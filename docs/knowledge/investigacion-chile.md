@@ -20,6 +20,22 @@ de botella en salud, puertos, aduanas, minería, energía, mantención y agricul
 La descripción y la rúbrica fueron aportadas por la inscripción del usuario el 2026-12-05. No se
 encontró una página pública independiente del track que permita verificar todos sus términos.
 
+### Rúbrica de evaluación
+
+Transcripción de la rúbrica aportada por el equipo mediante una imagen de la presentación del track,
+registrada el 2026-12-05. No se encontró una publicación oficial independiente que permita confirmar
+su vigencia; si cambia, prevalece la fuente de la organización.
+
+| Criterio | Peso | Pregunta orientadora |
+|---|---:|---|
+| Impacto | 35% | ¿Cuánto mejoraría la vida de las personas si este proyecto prospera? |
+| Creatividad | 25% | ¿La solución es novedosa, significativamente mejor o una copia de herramientas que ya existen? |
+| Funcionalidad | 25% | ¿El flujo principal funciona de principio a fin, o se queda solo en promesas en una presentación? |
+| Complejidad técnica | 15% | ¿Es solo una capa superficial sobre algo existente o representa la implementación de un sistema real? |
+
+La rúbrica orienta la comparación, pero no reemplaza la validación con usuarios. Un puntaje alto no
+compensa un problema sin evidencia.
+
 ## Evidencia verificada
 
 ### Agricultura familiar y adopción digital

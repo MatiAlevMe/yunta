@@ -3,7 +3,7 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en el handoff del slug activo y lo histórico en este archivo.
 
-## Pendiente de publicación — 2026-12-05
+## Publicado — 2026-12-05 · patrones documentales
 
 ### Added
 
@@ -26,6 +26,8 @@ en el handoff del slug activo y lo histórico en este archivo.
   publicación desde el flujo de pull requests.
 - `docs/README.md`, `docs/knowledge/README.md` y `docs/guides/README.md`: incorporar los nuevos
   documentos a los índices y recorridos.
+- `docs/knowledge/investigacion-chile.md` y `docs/guides/demo.md`: transcribir la rúbrica del track
+  con sus preguntas orientadoras y enlazarla desde la guía de demo.
 
 ### Verificación
 
@@ -35,7 +37,7 @@ en el handoff del slug activo y lo histórico en este archivo.
 - `git diff --check`: OK.
 - Sin aplicación, dependencias ni build: el cambio es documental.
 
-## Publicado — 2026-12-05
+## Publicado — 2026-12-05 · base inicial
 
 ### Added
 

@@ -1,14 +1,15 @@
 # Candidatos — ocho direcciones para Track 4
 
 > Documento de comparación. Ninguna dirección está elegida. Los puntajes son una hipótesis de trabajo
-> basada en la rúbrica del track, no una medición de impacto ni una validación de usuarios. Incorpora
-> las propuestas del equipo recibidas el 2026-12-05, incluidas las variantes AgroReserve, HarvestGuard
-> y AgroRecovery.
+> basada en la [rúbrica del track](track-4.md#rúbrica-de-evaluación), no una medición de impacto ni una
+> validación de usuarios. Incorpora las propuestas del equipo recibidas el 2026-12-05, incluidas las
+> variantes AgroReserve, HarvestGuard y AgroRecovery.
 
 ## Cómo leer la matriz
 
-Pesos: impacto 35%, creatividad 25%, funcionalidad 25%, complejidad técnica 15%. Escala 1–5 convertida a
-100 puntos.
+Pesos: impacto 35%, creatividad 25%, funcionalidad 25%, complejidad técnica 15%. La definición de cada
+criterio y sus preguntas orientadoras están en [`track-4.md`](track-4.md#rúbrica-de-evaluación). Escala
+1–5 convertida a 100 puntos.
 
 | Candidato | Impacto /35 | Creatividad /25 | Funcionalidad /25 | Técnica /15 | Total |
 |---|---:|---:|---:|---:|---:|

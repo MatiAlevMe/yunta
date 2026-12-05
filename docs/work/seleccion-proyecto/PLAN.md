@@ -34,6 +34,7 @@ con usuarios reales, con un flujo E2E demostrable, offline en dos escenarios y u
 - Contexto: `docs/PROJECT_CONTEXT.md`
 - Fases: `docs/ROADMAP.md`
 - Mapa: `docs/README.md`
+- Track y rúbrica: `docs/knowledge/track-4.md`
 - Evidencia: `docs/knowledge/investigacion-chile.md`
 - Candidatos: `docs/knowledge/candidatos.md`
 - Competencia: `docs/knowledge/competencia.md`

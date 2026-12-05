@@ -56,6 +56,7 @@ AgroRecovery queda como fallback si fallan las puertas de usuario o canal.
 - Offline: `docs/knowledge/offline-internacional.md`
 - Validación: `docs/guides/validacion-usuarios.md`
 - Demo: `docs/guides/demo.md`
+- Implementación paralela: `docs/work/mvp-cuadrillas/PLAN.md`
 
 ## Contexto técnico
 
@@ -88,6 +89,10 @@ Los roles técnicos son una propuesta de cobertura, no una aprobación de stack 
 Se confirman después del ADR de arquitectura y de que cada persona acepte el alcance. El responsable de
 este slug es Matías; Tomás responde por la aplicación de los instrumentos de campo.
 
+El reparto definitivo del MVP se decide en la reunión de arranque de `mvp-cuadrillas`. Tomás es candidato
+a Product Owner por su acceso a contactos y contexto de contratistas, pero no está confirmado. Esta tabla
+solo cubre el trabajo necesario para cerrar la selección.
+
 ## Decisiones cerradas
 
 1. Nombre Yunta y cuenta `MatiAlevMe`.
@@ -110,6 +115,8 @@ este slug es Matías; Tomás responde por la aplicación de los instrumentos de 
     confirmados y los proveedores mencionados son candidatos sin integración.
 16. El equipo trabaja con nombres de pila y roles explícitos; los roles técnicos definitivos dependen del
     ADR de stack y de la aceptación de cada integrante.
+17. `mvp-cuadrillas` se abre en paralelo para construir el corte sintético y la demo; este slug sigue
+    activo hasta cerrar la evidencia y no se archiva por optimismo.
 
 ## Decisiones abiertas
 
@@ -201,13 +208,13 @@ este slug es Matías; Tomás responde por la aplicación de los instrumentos de 
 
 ### T9 · Transferir al slug de implementación
 
-- **Qué:** abrir el primer slug real sin mezclar selección, stack y ejecución.
-- **Cómo:** al cerrar este slug, archivar `seleccion-proyecto` y crear `docs/work/mvp-cuadrillas/` con
-  `PLAN.md` y `HANDOFF.md`; transferir ADR de stack, fixtures, pruebas y responsabilidades técnicas.
-- **Criterio de aceptación:** el nuevo slug tiene objetivo, responsable, rama, primer hito y puertas
-  propias; no reabre la selección salvo que un ADR lo justifique.
-- **Verificación:** índice de trabajos activos, referencias y `CHANGELOG.md` actualizados; el slug anterior
-  queda en `docs/archive/` sin trabajo pendiente oculto.
+- **Qué:** abrir `mvp-cuadrillas` sin mezclar selección, stack y ejecución.
+- **Cómo:** crear ahora `docs/work/mvp-cuadrillas/` con `PLAN.md` y `HANDOFF.md`; transferir ADR de stack,
+  fixtures, pruebas y responsabilidades técnicas. Mantener este slug hasta completar T2 y T8.
+- **Criterio de aceptación:** ambos slugs declaran alcance y responsable; el nuevo no reabre la selección
+  salvo que un ADR lo justifique.
+- **Verificación:** índice de trabajos activos y referencias actualizados. Al cerrar T8, archivar este slug,
+  registrar el cierre y dejar `mvp-cuadrillas` como único trabajo de implementación.
 
 ## Riesgos
 

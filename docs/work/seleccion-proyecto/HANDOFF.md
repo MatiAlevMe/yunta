@@ -2,7 +2,7 @@
 
 > Máximo ~175 líneas. No es bitácora.
 
-**Slug:** `seleccion-proyecto` · **Actualizado:** `2026-12-05` · **Sesión:** encuestas, roles y cierre
+**Slug:** `seleccion-proyecto` · **Actualizado:** `2026-12-05` · **Sesión:** encuestas, roles y apertura del MVP
 **Rama / base:** `develop` · **Repositorio:** `yunta`
 
 ## Objetivo
@@ -17,10 +17,10 @@ AgroRecovery queda como fallback.
   de Git.
 - **Validación:** dos formularios públicos activos; Tomás coordina su aplicación con compañeros y
   contactos. No hay respuestas consolidadas todavía.
-- **Equipo:** reparto inicial propuesto; falta que cada persona confirme carga y rol técnico. El detalle
-  vive en `PLAN.md`.
-- **Documentación:** canvas como hipótesis, evaluación bidireccional diferida, formularios, roles, plan,
-  backlog y criterios de cierre actualizados.
+- **Equipo:** roles técnicos y Product Owner se confirman en la reunión de arranque de `mvp-cuadrillas`.
+  Tomás es candidato a PO; no está asignado.
+- **Implementación:** nuevo slug [`mvp-cuadrillas`](../mvp-cuadrillas/HANDOFF.md) abierto en paralelo para
+  MVP, demo, pitch y despliegue. Sin código ni stack todavía.
 - **Pendiente inmediato:** revisar privacidad de formularios, obtener respuestas elegibles, conversar con
   los tres perfiles y probar el canal real entre dos teléfonos.
 - **Pendiente de autorización:** push a `main`. El push a `develop` no requiere autorización adicional.
@@ -32,7 +32,7 @@ AgroRecovery queda como fallback.
 | Base abierta | Publicada | Repo público con documentación y workflow |
 | Validación | Parcial | Formularios activos; sin respuestas ni entrevistas consolidadas |
 | Selección | Elegida, sin validar | ADR 0002; continuidad pendiente de evidencia |
-| MVP | Especificado, no implementado | Se transfiere al slug `mvp-cuadrillas` |
+| MVP | Abierto para implementación | `mvp-cuadrillas`; sin stack, código ni demo todavía |
 
 ### Deudas con fecha
 
@@ -49,10 +49,11 @@ AgroRecovery queda como fallback.
 
 - Formularios de trabajadores y contratistas documentados en `docs/guides/validacion-usuarios.md`, con
   reglas de aplicación, privacidad y análisis agregado.
-- Reparto inicial de roles para Matías, Tomás, Miguel, Álvaro y Gabriel, separando validación de roles
-  técnicos tentativos.
+- Modelo inicial de cobertura para Matías, Tomás, Miguel, Álvaro y Gabriel; los roles definitivos y el PO
+  se confirman en la reunión de `mvp-cuadrillas`.
 - Criterios de cierre del slug y traspaso al primer slug de implementación añadidos al plan.
 - Backlog actualizado con revisión de formularios y validación comercial.
+- `mvp-cuadrillas` abierto con alcance de MVP, demo, pitch y despliegue; redes en trabajo posterior.
 
 **No se añadieron respuestas, nombres de encuestados ni datos personales.** No se implementó producto.
 
@@ -101,22 +102,24 @@ representatividad, entrevistas, canal, Croma, precios, formatos de ERP, piloto, 
 - [ ] Nuevo ADR de resultado y continuidad: seguir, ajustar o activar AgroRecovery.
 - [ ] Roles y responsable técnico del siguiente slug confirmados por el equipo.
 
-Al completar esas puertas, mover este slug a `docs/archive/`, actualizar índice y `CHANGELOG.md`, y abrir
-`docs/work/mvp-cuadrillas/` con `PLAN.md` y `HANDOFF.md`. El ADR de stack, los fixtures, las pruebas y la
-implementación se transfieren; no se exige implementar el MVP para cerrar selección.
+Al completar esas puertas, mover este slug a `docs/archive/`, actualizar índice y `CHANGELOG.md`.
+`docs/work/mvp-cuadrillas/` ya está abierto; recibe el ADR de stack, fixtures, pruebas e implementación. No
+se exige implementar el MVP para cerrar selección, pero tampoco se declara validada sin evidencia.
 
 ## Prompt de continuación
 
 ```text
-Lee AGENTS.md, docs/README.md, docs/work/seleccion-proyecto/HANDOFF.md, el ADR 0002, la especificación
-del MVP, docs/guides/validacion-usuarios.md y docs/knowledge/estrategia-comercial.md. Retoma la revisión de
-formularios, la validación con los tres perfiles y el canal real. No cierres el slug sin evidencia agregada
-ni abras mvp-cuadrillas antes de confirmar roles y la decisión de continuidad.
+Lee AGENTS.md, docs/README.md, docs/work/seleccion-proyecto/HANDOFF.md,
+docs/work/mvp-cuadrillas/HANDOFF.md, el ADR 0002, la especificación del MVP,
+docs/guides/validacion-usuarios.md y docs/knowledge/estrategia-comercial.md. Retoma la revisión de
+formularios, la validación con los tres perfiles y el canal real. No cierres selección sin evidencia
+agregada; la implementación avanza en mvp-cuadrillas con datos sintéticos.
 ```
 
 ## Referencias
 
 - Plan y roles: `PLAN.md`
+- Implementación activa: `docs/work/mvp-cuadrillas/HANDOFF.md`
 - ADR: `docs/decisions/0002-seleccion-coordinacion-cuadrillas.md`
 - MVP: `docs/plans/2026-12-05-mvp-cuadrillas.md`
 - Instrumentos y privacidad: `docs/guides/validacion-usuarios.md`

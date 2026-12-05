@@ -150,6 +150,24 @@ El seguimiento vive en [`BACKLOG.md`](../../BACKLOG.md), ítems B-011 y B-105. L
 de confianza y sus riesgos se tratan aparte en
 [`coordinacion-cuadrillas.md`](coordinacion-cuadrillas.md#evaluación-bidireccional-diferida).
 
+## Lanzamiento y redes
+
+Redes sociales, contenidos y campaña pertenecen a un trabajo posterior al MVP. La secuencia es producto,
+demo, pitch y despliegue; recién después se define audiencia, canales, calendario y responsable de
+lanzamiento.
+
+Álvaro está explorando redes como insumo, no como aprobación de campaña. No se crean cuentas, no se publica
+marca ni se promete empleo sin autorización, identidad visual y revisión de los límites del producto.
+
+## Croma y evidencia legal
+
+Croma es un candidato para buscar y citar evidencia legal; no es un certificador, no reemplaza asesoría
+jurídica y no decide cupos, contratación ni habilitación. Antes de integrarlo hay que definir casos de uso,
+cobertura, términos, costo, privacidad, fuente primaria y fecha.
+
+La evaluación de Croma corre en paralelo y no bloquea el P0. Cualquier afirmación legal en demo o pitch
+debe mostrar alcance y fecha, y pasar revisión humana.
+
 ## Límites para el pitch
 
 No usar este canvas para afirmar:

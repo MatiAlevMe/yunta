@@ -3,13 +3,13 @@
 > Máximo ~300 líneas. El estado y la siguiente acción viven en `HANDOFF.md`.
 
 **Slug:** `seleccion-proyecto` · **Actualizado:** `2026-12-05`
-**Repositorio:** `yunta` (documentación) · **Rama/base:** `docs/seleccion-cuadrillas` → `develop`
+**Repositorio:** `yunta` (documentación) · **Rama/base:** `develop`
 
 ## Objetivo
 
-Validar con usuarios la dirección elegida —coordinación de cupos y recuperación de cuadrillas— y dejar
-un MVP ejecutable de un solo flujo. AgroRecovery queda como fallback si fallan las puertas de usuario o
-canal.
+Validar con usuarios la dirección elegida —coordinación de cupos y recuperación de cuadrillas—, decidir
+su continuidad o fallback y transferir una especificación ejecutable al primer slug de implementación.
+AgroRecovery queda como fallback si fallan las puertas de usuario o canal.
 
 ## Alcance
 
@@ -22,10 +22,14 @@ canal.
 - Especificar el MVP elegido y sus límites.
 - Preparar el escenario y las pruebas del corte vertical.
 - Documentar el canvas comercial como hipótesis separada del alcance aprobado.
+- Aplicar formularios de trabajadores y contratistas, consolidar solo resultados agregados y registrar
+  limitaciones de la muestra.
+- Asignar roles de validación y preparar el cierre del slug y el traspaso a implementación.
 
 **Fuera:**
 
 - Implementar una aplicación antes de crear el ADR de stack.
+- Implementar el MVP dentro de este slug; la ejecución pertenece al slug de implementación.
 - Implementar el blueprint completo o varias direcciones en paralelo.
 - Elegir stack por preferencia sin relación con el flujo.
 - Prometer integraciones institucionales no verificadas.
@@ -64,7 +68,25 @@ canal.
 | FireGuard es AGPL y no se incorpora | `docs/decisions/0001-base-publica.md` |
 | La licencia de Yunta es MIT | `LICENSE` |
 | Hay tres perfiles de validación disponibles | Respuesta del usuario, 2026-12-05 |
+| Hay dos formularios activos para trabajadores y contratistas | `docs/guides/validacion-usuarios.md` |
 | Offline cubre sin datos y sin señal | `docs/knowledge/offline-internacional.md` |
+
+## Equipo y roles
+
+Reparto inicial propuesto en esta sesión, sujeto a confirmación de carga y preferencia de cada persona.
+Solo se publican nombres de pila; no se incorporan contactos, correos ni otros datos personales.
+
+| Persona | Rol en este slug | Responsabilidad inmediata | Rol técnico tentativo para el MVP |
+|---|---|---|---|
+| **Matías** | Producto y coordinación | Cierre del slug, ADR de continuidad, relación con contratistas e INDAP | Frontend, demo y QA |
+| **Tomás** | Investigación de campo | Revisar y aplicar los formularios; consolidar respuestas agregadas | Backend y núcleo transaccional |
+| **Miguel** | Canal y operaciones | Prueba real de canal, fallback, accesibilidad y soporte de demo | Adaptador de canal y offline |
+| **Álvaro** | Datos y métricas | Plan de análisis, línea base, fixtures y métricas de demo | Matching y optimización determinista |
+| **Gabriel** | Evidencia, privacidad y calidad | Configuración y privacidad de formularios, fuentes y límites legales | Evidencia, agentes y seguridad |
+
+Los roles técnicos son una propuesta de cobertura, no una aprobación de stack ni una asignación de código.
+Se confirman después del ADR de arquitectura y de que cada persona acepte el alcance. El responsable de
+este slug es Matías; Tomás responde por la aplicación de los instrumentos de campo.
 
 ## Decisiones cerradas
 
@@ -86,10 +108,13 @@ canal.
 14. Audio queda en P1; el P0 prueba primero un canal real de texto.
 15. El canvas se conserva como hipótesis: OMIL y gremios son prospectos, la salida es una lista de
     confirmados y los proveedores mencionados son candidatos sin integración.
+16. El equipo trabaja con nombres de pila y roles explícitos; los roles técnicos definitivos dependen del
+    ADR de stack y de la aceptación de cada integrante.
 
 ## Decisiones abiertas
 
 - Validar dolor, comprensión del “no viajes” y disposición de canal con los tres perfiles.
+- Confirmar los roles propuestos, la disponibilidad y el liderazgo técnico del siguiente slug.
 - Stack, arquitectura, proveedor de canal y mecanismo de sincronización.
 - Viabilidad real de SMS o llamada sin datos.
 - Modelo de datos y estrategia de resolución de conflictos.
@@ -109,10 +134,14 @@ canal.
 
 ### T2 · Validar con usuarios
 
-- **Qué:** conversaciones breves con los tres perfiles disponibles.
-- **Cómo:** `docs/guides/validacion-usuarios.md`; registro anónimo fuera de Git.
-- **Criterio de aceptación:** al menos una conversación por perfil, o limitación registrada.
-- **Verificación:** existe una conclusión agregada por perfil y no hay datos personales en el repo.
+- **Qué:** aplicar los formularios y conversar con los tres perfiles disponibles.
+- **Cómo:** `docs/guides/validacion-usuarios.md`; Tomás coordina la aplicación con compañeros y contactos;
+  respuestas crudas y enlaces de edición fuera de Git.
+- **Criterio de aceptación:** al menos una respuesta elegible por formulario y una conversación por perfil
+  —incluido agricultor/referente INDAP—, o limitación registrada. Una respuesta de un compañero solo
+  cuenta si cumple el perfil.
+- **Verificación:** existe una conclusión agregada por perfil, se conoce el denominador elegible y no hay
+  datos personales en el repo.
 
 ### T3 · Pruebas de humo de fuentes y canales
 
@@ -160,6 +189,26 @@ canal.
 - **Verificación:** imagen original por hash, enlaces, límites documentales, revisión de secretos y
   ausencia de afirmaciones no sustentadas en el material incorporado.
 
+### T8 · Consolidar validación y cerrar la selección
+
+- **Qué:** convertir respuestas y conversaciones en evidencia agregada y decidir continuidad o fallback.
+- **Cómo:** separar elegibles, registrar limitaciones, actualizar
+  `docs/knowledge/coordinacion-cuadrillas.md` y crear un ADR de resultado y continuidad.
+- **Criterio de aceptación:** existe al menos una señal por perfil, el canal está clasificado y la decisión
+  final explica qué evidencia la sostiene.
+- **Verificación:** no se usan porcentajes sin denominador ni citas identificables; el ADR no reescribe el
+  0002 y el handoff distingue lo observado de lo asumido.
+
+### T9 · Transferir al slug de implementación
+
+- **Qué:** abrir el primer slug real sin mezclar selección, stack y ejecución.
+- **Cómo:** al cerrar este slug, archivar `seleccion-proyecto` y crear `docs/work/mvp-cuadrillas/` con
+  `PLAN.md` y `HANDOFF.md`; transferir ADR de stack, fixtures, pruebas y responsabilidades técnicas.
+- **Criterio de aceptación:** el nuevo slug tiene objetivo, responsable, rama, primer hito y puertas
+  propias; no reabre la selección salvo que un ADR lo justifique.
+- **Verificación:** índice de trabajos activos, referencias y `CHANGELOG.md` actualizados; el slug anterior
+  queda en `docs/archive/` sin trabajo pendiente oculto.
+
 ## Riesgos
 
 | Riesgo | Impacto | Mitigación |
@@ -181,6 +230,9 @@ canal.
 | La evaluación bidireccional afecta acceso al empleo o usa datos sin base suficiente | Riesgo legal, sesgo y represalias | Fuera del P0; ADR, revisión legal, privacidad y equidad antes de cualquier experimento |
 | El canvas se presenta como piloto, alianza o modelo validado | Pérdida de credibilidad y promesa falsa | Hipótesis explícitas; OMIL y gremios solo como prospectos; precios vacíos |
 | La v6 reintroduce afirmaciones no sustentadas sobre competidores, Croma o nómina | Pitch refutado y riesgo legal | Usar `competencia.md`; lista de confirmados y CSV genérico; no atribuir precios ni formatos |
+| Las encuestas se confunden con una muestra representativa o con validación del canal | Decisión basada en evidencia débil | Separar elegibles, reportar denominadores, complementar con entrevistas y no prometer resultados |
+| Los formularios recolectan datos o exponen respuestas sin control | Privacidad y confianza | Revisión previa de configuración, acceso restringido y exportaciones fuera de Git |
+| Los roles se solapan o nadie asume un cierre | Trabajo detenido o duplicado | Responsable por rol, confirmación del equipo y traspaso explícito al nuevo slug |
 
 ## Registro
 

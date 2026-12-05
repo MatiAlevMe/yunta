@@ -22,6 +22,42 @@ Confirmar o descartar:
 Ideal: al menos una conversación por perfil antes de decidir. Si no se consigue, registrar la
 limitación y no presentar la idea como validada.
 
+## Instrumentos activos
+
+Al 2026-12-05 hay dos formularios públicos de Google Forms:
+
+| Instrumento | Público objetivo | Qué declara la portada | Enlace |
+|---|---|---|---|
+| **Trabajo de temporada en Las Cabras** | Personas de 18 años o más que buscan o realizan trabajo de temporada | Duración aproximada de 3 minutos; participación voluntaria y anónima; no pide nombre ni RUT; no ofrece trabajo; resultados solo para el proyecto y de forma agrupada | <https://forms.gle/MR5NCckt2QjcK7WV7> |
+| **Cómo se arman las cuadrillas de temporada** | Personas que durante los últimos 12 meses armaron o coordinaron cuadrillas en Las Cabras o cerca | Duración aproximada de 4 minutos; participación voluntaria; no pide nombre, empresa ni RUT; no vende nada; resultados solo para el proyecto y de forma agrupada | <https://forms.gle/mmL3QqHjJtxGzP1T7> |
+
+**Aplicación:** Tomás coordina la difusión y aplicación con sus compañeros y contactos. Una respuesta de
+un compañero solo cuenta para el perfil correspondiente si cumple la elegibilidad de la portada. Una
+muestra de conveniencia no se presenta como representativa de trabajadores o contratistas de la zona.
+
+Los formularios complementan las conversaciones. No reemplazan la entrevista con un referente
+agricultor/INDAP ni permiten afirmar que el problema, el canal o la disposición de pago están validados.
+
+### Revisión antes de difundir masivamente
+
+- [ ] La configuración no recolecta correos, archivos, ubicación ni identificadores de la cuenta.
+- [ ] Las preguntas abiertas no solicitan nombres, RUT, teléfonos, direcciones ni datos de terceros.
+- [ ] La elegibilidad de edad y experiencia está clara; quien no cumple no distorsiona los resultados.
+- [ ] No se promete empleo, pago, ayuda estatal ni contacto comercial.
+- [ ] Las preguntas no inducen una respuesta ni mezclan dolor, solución y disposición de pago.
+- [ ] El acceso a respuestas está restringido y no se publican exportaciones crudas.
+- [ ] El equipo conoce cuántas respuestas son elegibles y registra la tasa de finalización.
+- [ ] Cualquier cambio de preguntas o configuración queda registrado con fecha.
+
+### Análisis y privacidad
+
+- Separar respuestas elegibles de descartes; no inflar la muestra con personas fuera del perfil.
+- Reportar conteos, denominadores y limitaciones de la muestra. No usar porcentajes de una muestra
+  pequeña como resultado de mercado.
+- Agrupar respuestas abiertas por tema y eliminar citas que permitan identificar a una persona.
+- Mantener enlaces de edición, exportaciones y respuestas fuera de Git.
+- Contrastar los formularios con entrevistas antes de cambiar el ADR, el MVP o una promesa pública.
+
 ## Antes de conversar
 
 - Pedir consentimiento para usar la conversación de forma anónima.

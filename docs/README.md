@@ -41,7 +41,7 @@ retirar los que se archiven.
 
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
-| [`work/seleccion-proyecto/`](work/seleccion-proyecto/) | Validar y preparar el MVP de coordinación de cuadrillas | Producto e investigación | Activo; dirección elegida con validación pendiente; la fuente de verdad es su `HANDOFF.md` |
+| [`work/seleccion-proyecto/`](work/seleccion-proyecto/) | Validar la dirección y transferir el MVP de coordinación de cuadrillas | Matías — producto y coordinación; Tomás — investigación de campo | Activo; encuestas publicadas y validación pendiente; la fuente de verdad es su `HANDOFF.md` |
 
 Si dos personas necesitan el mismo slug, dividen el trabajo en slugs separados o coordinan para no
 editar el mismo alcance. Un slug sin trabajo real se cierra y se archiva; no se mantiene “activo” por

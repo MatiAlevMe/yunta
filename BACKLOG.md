@@ -8,7 +8,7 @@ tareas diarias.
 | ID | Ítem | Tipo | Responsable | Revisión | Límite o criterio de cierre | Estado |
 |---|---|---|---|---|---|---|
 | B-001 | Validar disponibilidad y clases de la marca Yunta | riesgo | Producto e investigación | 2026-12-12 | Consulta con Markip o buscador INAPI; registrar resultado y alternativa | abierto |
-| B-002 | Validar dolor con los tres perfiles disponibles | investigación | Producto e investigación | 2026-12-06 | Al menos una conversación con empleador, trabajador y agricultor/INDAP; conclusiones agregadas | abierto |
+| B-002 | Validar dolor con los tres perfiles disponibles | investigación | Tomás (campo) y Matías (decisión) | 2026-12-06 | Al menos una conversación con empleador, trabajador y agricultor/INDAP, más respuestas elegibles de ambos formularios; conclusiones agregadas | abierto |
 | B-003 | Confirmar fuentes y ofertas laborales vigentes | riesgo | Agentes y datos | 2026-12-19 | Revisar BNE/Empleo Agro y fuentes citadas; no usar cifras periodísticas sin fuente primaria | abierto |
 | B-004 | Decidir stack solo después del flujo elegido | decisión | Integración y calidad | Antes de implementar el P0 | ADR con lenguaje, componentes, pruebas y despliegue | abierto |
 | B-005 | Probar un adaptador de país sin hardcodear Chile | técnica | Agentes y datos | Durante el MVP de cuadrillas | Fixture de segundo país para moneda, idioma y fuentes | abierto |
@@ -18,6 +18,7 @@ tareas diarias.
 | B-009 | Contrastar cifras de empleo con fuente primaria INE | investigación | Agentes y datos | 2026-12-12 | Dato primario o retiro de la afirmación | abierto |
 | B-010 | Probar canal real de oferta, aceptación y cancelación | técnica | Voz y canales | 2026-12-06 | Dos teléfonos completan el ciclo; entrega y aceptación no se confunden | abierto |
 | B-011 | Validar las hipótesis comerciales del canvas | investigación | Producto e investigación | Después de B-002 | Cada hipótesis queda validada, refutada o pendiente con evidencia agregada; OMIL y gremios siguen siendo prospectos y no se inventan precios ni pilotos | abierto |
+| B-012 | Revisar privacidad y sesgo de los formularios activos | privacidad | Gabriel y Tomás | Antes de difusión masiva | Sin correos, archivos ni identificadores; consentimiento y elegibilidad claros; respuestas fuera de Git y conclusiones agregadas | abierto |
 
 ## Ideas diferidas
 

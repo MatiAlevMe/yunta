@@ -7,9 +7,10 @@
 
 - Reglas, mapa documental, contexto y roadmap.
 - Investigación de Chile y competencia.
-- Seis candidatos y requisitos transversales.
+- Ocho candidatos y requisitos transversales.
 - Guiones de validación y demo.
 - Workflow con planes, handoffs y decisiones.
+- Patrones de procesamiento documental y agentes confiables.
 
 **Criterio de cierre:** una persona nueva entiende qué se investiga, qué no está decidido y cómo
 colaborar sin reconstruir contexto.

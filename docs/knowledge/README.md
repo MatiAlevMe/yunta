@@ -17,3 +17,5 @@ Investigación, evidencia y requisitos reutilizables.
 | [`fireguard.md`](fireguard.md) | Cross-check técnico, reutilización y licencia |
 | [`offline-internacional.md`](offline-internacional.md) | Requisitos de offline, canales e internacionalización |
 | [`nfc-campo.md`](nfc-campo.md) | NFC como interfaz física, seguridad y demo |
+| [`procesamiento-documental.md`](procesamiento-documental.md) | Ingesta, procedencia por campo y revisión humana |
+| [`agentes-confiables.md`](agentes-confiables.md) | Alcance, costo, fuentes, degradación y evaluación de agentes |

@@ -36,10 +36,29 @@ internet, aunque depende de cobertura y del proveedor.
 | Llamada/IVR | Accesible para baja alfabetización | Costo, latencia y diseño de menús |
 | Radio | Práctico en faena | Requiere gateway y no es privado por defecto |
 | NFC | Convierte un objeto físico en una acción | No transmite a la nube ni reemplaza conectividad |
+| Enlace web o QR | Abre una acción puntual sin instalar una app | Requiere red y un token bien acotado; no prueba identidad |
 | Formulario mínimo | Respaldo y accesibilidad | No debe ser la única vía |
 
 NFC puede abrir un reporte, una ficha de activo o un punto de encuentro. Su disponibilidad depende del
 teléfono y navegador, y el tag no debe contener secretos. Ver [`nfc-campo.md`](nfc-campo.md).
+
+### Enlaces o tokens de propósito acotado
+
+Un enlace con token puede permitir que una persona externa confirme una reserva, reciba instrucciones
+o entregue evidencia sin crear una cuenta. Reduce fricción, pero no reemplaza autenticación fuerte.
+
+- Usar un token aleatorio, no un identificador predecible.
+- Acotarlo a un recurso y una acción concretos.
+- Definir expiración, revocación y un solo uso cuando corresponda.
+- Validar permisos en el servidor en cada solicitud.
+- No incluir nombres, RUT, ubicación exacta ni secretos en la URL.
+- Aplicar límite de intentos y registrar accesos denegados.
+- Permitir reenviar o recuperar el acceso por un canal alternativo.
+- Explicar que el enlace no acredita identidad, presencia ni consentimiento.
+- Si se pierde o se comparte, poder revocarlo y emitir uno nuevo.
+
+Un token es una comodidad de acceso. No es una firma, una credencial oficial ni una prueba de que la
+persona correcta realizó la acción.
 
 ## Accesibilidad e inclusión
 

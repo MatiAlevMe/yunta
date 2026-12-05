@@ -33,6 +33,7 @@ Yunta investiga una interfaz distinta:
 - Ocho direcciones de producto comparadas con la rúbrica del track.
 - Análisis de competencia y sustitutos reales.
 - Requisitos transversales de offline, inclusión e internacionalización.
+- Patrones de procesamiento documental con revisión humana y de agentes confiables.
 - Guiones para validar con empleadores, trabajadores y agricultores.
 - Un marco de demo honesto y verificable.
 - Workflow documental con planes, handoffs, decisiones y plantillas.

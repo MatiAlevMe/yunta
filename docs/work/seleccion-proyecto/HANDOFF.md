@@ -3,7 +3,7 @@
 > Máximo ~175 líneas. No es bitácora.
 
 **Slug:** `seleccion-proyecto` · **Actualizado:** `2026-12-05` · **Sesión:** creación de la base pública
-**Rama / base:** `main` · **Repositorio:** `yunta`
+**Rama / base:** `develop` · **Repositorio:** `yunta`
 
 ## Objetivo
 

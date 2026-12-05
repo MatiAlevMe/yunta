@@ -3,7 +3,7 @@
 > Máximo ~300 líneas. El estado y la siguiente acción viven en `HANDOFF.md`.
 
 **Slug:** `seleccion-proyecto` · **Actualizado:** `2026-12-05`
-**Repositorio:** `yunta` (documentación) · **Rama/base:** `main`
+**Repositorio:** `yunta` (documentación) · **Rama/base:** `develop`
 
 ## Objetivo
 

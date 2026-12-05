@@ -1,6 +1,6 @@
 # SESSION-START — prompts para abrir una sesión
 
-## Retomar el trabajo activo
+## Retomar un trabajo activo
 
 ```text
 Estamos en BUILD mode y continuamos Yunta en docs/work/<SLUG>/.
@@ -42,7 +42,7 @@ No implementes todavía.
 ```text
 Estamos en BUILD mode. Implementa una sola unidad verificable del plan activo.
 Antes de empezar, lee el plan y el handoff. Al terminar, ejecuta la verificación real, actualiza el
-handoff y no publiques sin autorización.
+handoff y publica en develop o en la rama de trabajo; no hagas push a main sin autorización.
 ```
 
 ## Cambio puntual sin slug
@@ -51,5 +51,5 @@ handoff y no publiques sin autorización.
 Estamos en BUILD mode. Este cambio es acotado y no requiere un slug nuevo.
 Lee AGENTS.md, docs/README.md y los archivos afectados; revisa git status y la rama.
 Trabaja en una rama corta, con commits atómicos y verificación real. Si el alcance crece, detente y
-propone un slug. No publiques sin autorización.
+propone un slug. Publica en develop o en la rama de trabajo; no hagas push a main sin autorización.
 ```

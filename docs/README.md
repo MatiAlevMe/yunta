@@ -11,7 +11,7 @@ durable, decisiones, procedimientos y trabajo activo.
 | [`knowledge/`](knowledge/) | Investigación durable y reusable | al comparar o construir | cuando cambia la evidencia |
 | [`guides/`](guides/) | Validación, demo y procedimientos | al ejecutar | cuando cambia el procedimiento |
 | [`plans/`](plans/) | Especificaciones aprobadas | al implementar | solo con autorización |
-| [`work/`](work/) | `PLAN.md` y `HANDOFF.md` obligatorios por slug | solo la tarea activa | cada sesión |
+| [`work/`](work/) | `PLAN.md` y `HANDOFF.md` obligatorios por slug; puede haber varios activos | solo el slug correspondiente | cada sesión |
 | [`templates/`](templates/) | Plantillas de plan, handoff y sesión | al crear un documento | rara vez |
 | [`archive/`](archive/) | Trabajo cerrado y congelado | solo para antecedentes | nunca |
 
@@ -33,16 +33,24 @@ durable, decisiones, procedimientos y trabajo activo.
 | `BACKLOG.md` | Deuda | al abrir o cerrar un ítem |
 | `archive/` | Congelado | nunca |
 
-## Trabajo activo
+## Trabajos activos
 
-| Slug | Objetivo | Estado |
-|---|---|---|
-| [`work/seleccion-proyecto/`](work/seleccion-proyecto/) | Validar y elegir una dirección con un flujo E2E demostrable | Activo; la fuente de verdad es su `HANDOFF.md` |
+Pueden coexistir varios slugs, uno por flujo de trabajo independiente. No hay un “slug activo único”:
+cada uno tiene responsable de rol, alcance y `HANDOFF.md` propios. Este índice debe listarlos todos y
+retirar los que se archiven.
+
+| Slug | Objetivo | Responsable | Estado |
+|---|---|---|---|
+| [`work/seleccion-proyecto/`](work/seleccion-proyecto/) | Validar y elegir una dirección con un flujo E2E demostrable | Producto e investigación | Activo; la fuente de verdad es su `HANDOFF.md` |
+
+Si dos personas necesitan el mismo slug, dividen el trabajo en slugs separados o coordinan para no
+editar el mismo alcance. Un slug sin trabajo real se cierra y se archiva; no se mantiene “activo” por
+inercia.
 
 ## Reglas
 
 1. Nada nuevo en la raíz de `docs/` salvo `README.md`, `PROJECT_CONTEXT.md` y `ROADMAP.md`.
-2. Cada slug abierto tiene `PLAN.md` y `HANDOFF.md`.
+2. Cada slug abierto tiene `PLAN.md` y `HANDOFF.md`; pueden coexistir varios slugs activos.
 3. Las especificaciones aprobadas viven en `plans/`.
 4. La investigación reusable vive en `knowledge/`; no se duplica en `work/`.
 5. Los documentos evergreen enlazan solo rutas estables; las rutas de slugs concretos viven en este
@@ -69,5 +77,5 @@ durable, decisiones, procedimientos y trabajo activo.
 | Preparar una demo honesta | `guides/demo.md` |
 | Publicar un repo o artefacto | `guides/publicacion-segura.md` |
 | Probar errores, permisos y canales de un agente | `guides/pruebas-agentes.md` |
-| Retomar el trabajo | `work/seleccion-proyecto/HANDOFF.md` |
+| Retomar un trabajo activo | `work/` |
 | Ver lo publicado | `../CHANGELOG.md` |

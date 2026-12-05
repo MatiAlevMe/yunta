@@ -73,9 +73,9 @@ Los nombres y perfiles se incorporarán solo si cada integrante autoriza su publ
 
 ## Cómo colaborar
 
-Lee [`CONTRIBUTING.md`](CONTRIBUTING.md) y [`AGENTS.md`](AGENTS.md). El trabajo avanza mediante
-ramas cortas y pull requests revisados. No se publican datos personales, credenciales, grabaciones,
-RUT, contactos ni información de usuarios reales.
+Lee [`CONTRIBUTING.md`](CONTRIBUTING.md) y [`AGENTS.md`](AGENTS.md). El trabajo avanza mediante ramas
+cortas: `develop` integra cambios verificados y `main` recibe pull requests revisados. No se publican
+datos personales, credenciales, grabaciones, RUT, contactos ni información de usuarios reales.
 
 ## Documentación
 

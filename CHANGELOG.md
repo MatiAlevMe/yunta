@@ -16,7 +16,10 @@ en los handoffs de los slugs activos y lo histórico en este archivo.
   fijar el corte vertical, el límite de WhatsApp y el uso probatorio de Croma.
 - `docs/work/seleccion-proyecto/HANDOFF.md`: actualizar estado y siguiente acción hacia la evaluación
   de coordinación de cuadrillas.
-- `docs/knowledge/competencia.md`: actualizar AgroJob con su beta Android declarada el 2026-03-28.
+- `docs/knowledge/competencia.md`: actualizar AgroJob con su beta Android declarada el 2026-03-28 y
+  agregar la evaluación aportada de MiEst, Agrik, Yadag y SWARM Engineering.
+- `docs/knowledge/coordinacion-cuadrillas.md`: corregir la diferenciación para reconocer competidores
+  chilenos e internacionales con WhatsApp, matching y optimización.
 - `docs/knowledge/candidatos.md`, índices y README: enlazar la nueva hipótesis de empleo sin elegirla.
 
 ### Verificación

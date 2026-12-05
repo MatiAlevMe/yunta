@@ -81,9 +81,15 @@ AgroJob anunció el 2026-03-28 una beta abierta para Android. Según su propio b
 perfil con correo, explorar ofertas por región, recibir un match y postular directamente. Es una
 declaración de producto, no una auditoría independiente.
 
+Una evaluación aportada por el equipo el 2026-12-05 identifica además a MiEst como amenaza alta en
+Chile, con reclutamiento, gestión de contratistas, asignación de cuadrillas, cumplimiento, pagos y
+ofertas compartidas por WhatsApp. También registra a Agrik, Yadag y SWARM Engineering como referencias
+internacionales de alta similitud conceptual o algorítmica. Son clasificaciones cualitativas, no una
+auditoría.
+
 La diferencia que Yunta puede explorar es la coordinación de cupos y la recuperación operativa, no
-afirmar que AgroJob no tiene match ni que ninguna otra app existe. La tabla completa vive en
-[`competencia.md`](competencia.md).
+afirmar que AgroJob no tiene match, que MiEst no usa WhatsApp ni que ninguna otra solución existe. La
+tabla completa vive en [`competencia.md`](competencia.md).
 
 ## Corte vertical propuesto
 

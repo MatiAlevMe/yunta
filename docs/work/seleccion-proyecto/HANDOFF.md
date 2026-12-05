@@ -54,7 +54,8 @@ de producto Track 4.
 - Track 04 y rúbrica transcritos y centralizados.
 - Patrones de procesamiento documental, agentes confiables, publicación segura y pruebas.
 - Propuesta de coordinación de cuadrillas evaluada como hipótesis, sin elegirla.
-- Competencia de AgroJob actualizada con su beta Android del 2026-03-28.
+- Competencia actualizada con AgroJob, MiEst, Agrik, Yadag y SWARM Engineering, sin tratarla como
+  auditoría.
 
 **No se tocó:** FireGuard, código de aplicación, datos personales, credenciales ni configuración global
 de Git.

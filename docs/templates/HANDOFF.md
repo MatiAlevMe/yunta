@@ -60,7 +60,7 @@
 ## Prompt de continuación
 
 ```text
-Lee AGENTS.md, docs/README.md y el handoff del slug activo.
+Lee AGENTS.md, docs/README.md y el handoff del slug correspondiente (`<SLUG>`).
 Acción manual: <pasos o «ninguna»>.
 Acción de agente: <una sola acción>.
 Si el prompt y el handoff discrepan, manda el handoff. Confirma la acción manual antes de ejecutar.

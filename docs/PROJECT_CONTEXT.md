@@ -1,6 +1,6 @@
 # Yunta — contexto del proyecto
 
-> Documento de entrada. El estado y la siguiente acción viven en el handoff del slug activo.
+> Documento de entrada. El estado y la siguiente acción viven en el handoff de cada slug activo.
 
 ## Qué es
 
@@ -58,7 +58,7 @@ Cuando se elija el flujo, un ADR deberá definir:
 | `decisions/` | Decisiones con alternativas y consecuencias |
 | `guides/` | Validación, demo y procedimientos repetibles |
 | `plans/` | Especificaciones aprobadas |
-| `work/` | Plan y handoff del trabajo activo |
+| `work/` | Planes y handoffs de los slugs activos |
 | `templates/` | Formatos para nuevos documentos |
 
 ## Decisiones vigentes
@@ -80,8 +80,8 @@ Cuando se elija el flujo, un ADR deberá definir:
 
 | Qué | Dónde |
 |---|---|
-| Estado, verificación y siguiente acción | `docs/work/seleccion-proyecto/HANDOFF.md` |
-| Alcance y tareas del trabajo activo | `docs/work/seleccion-proyecto/PLAN.md` |
+| Estado, verificación y siguiente acción | Handoffs de los slugs activos en `docs/work/<slug>/HANDOFF.md` |
+| Alcance y tareas de cada slug activo | `PLAN.md` del slug correspondiente en `docs/work/<slug>/` |
 | Qué se publicó | `CHANGELOG.md` |
 | Deuda y riesgos aceptados | `BACKLOG.md` |
 | Fases | `docs/ROADMAP.md` |

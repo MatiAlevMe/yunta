@@ -1,7 +1,32 @@
 # Changelog
 
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
-en el handoff del slug activo y lo histórico en este archivo.
+en los handoffs de los slugs activos y lo histórico en este archivo.
+
+## Publicado — 2026-12-05 · workflow de equipo
+
+### Added
+
+- Rama `develop` como integración del equipo, con push directo sin aprobación previa y sin revisión
+  obligatoria. Force-push y borrado quedan bloqueados, también para administradores.
+- Varios slugs activos simultáneos, cada uno con responsable de rol, alcance y `HANDOFF.md` propios.
+
+### Changed
+
+- `AGENTS.md`: reemplazar el supuesto de un slug activo único y separar las reglas de push entre
+  `develop`, ramas de trabajo y `main`.
+- `CONTRIBUTING.md`, `README.md`, `docs/README.md`, `docs/work/README.md`, `docs/PROJECT_CONTEXT.md` y
+  plantillas: documentar trabajo paralelo y el flujo `develop` → `main`.
+- `docs/README.md`: indexar todos los slugs activos y exigir que los cerrados salgan del índice.
+
+### Verificación
+
+- `develop` creado desde `main` y publicado en `origin`.
+- Protección de `develop` verificada: sin revisión obligatoria, force-push y borrado bloqueados.
+- Sin PR abiertos antes de crear `develop`.
+- Enlaces relativos: 36 documentos Markdown revisados, 0 destinos rotos.
+- `git diff --check`: OK.
+- Sin aplicación, dependencias ni build: el cambio es documental y de configuración Git.
 
 ## Publicado — 2026-12-05 · track 4
 

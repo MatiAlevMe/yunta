@@ -5,9 +5,10 @@ producto: una idea sin problema, evidencia y límites no está lista.
 
 ## Antes de empezar
 
-1. Lee [`AGENTS.md`](AGENTS.md), [`docs/README.md`](docs/README.md) y el handoff del trabajo activo.
+1. Lee [`AGENTS.md`](AGENTS.md), [`docs/README.md`](docs/README.md) y el handoff del slug que
+   corresponda. Puede haber varios trabajos activos; no asumas que hay uno solo.
 2. Revisa issues y pull requests abiertos para no duplicar trabajo.
-3. Usa una rama corta por unidad de trabajo.
+3. Usa una rama corta por unidad de trabajo, creada desde `develop`.
 4. Configura tu identidad **solo en este clon**, con tu correo noreply de GitHub:
 
 ```bash
@@ -27,6 +28,11 @@ No cambies la configuración global ni publiques correos personales.
 | Corrección | `fix/<tema>` | Defectos o afirmaciones incorrectas |
 | Mantención | `chore/<tema>` | Workflow, plantillas, configuración |
 
+`develop` es la rama de integración del equipo: admite push directo de cambios verificados y no exige
+revisión obligatoria. Su force-push y borrado están bloqueados. `main` es la rama estable y solo se
+actualiza mediante pull request revisado y autorización explícita. El trabajo parte de `develop`; los
+hitos estables se promueven a `main`.
+
 Commits en español, atómicos y con el formato:
 
 ```text
@@ -40,7 +46,8 @@ Ejemplos: `docs(competencia): agregar empleo estacional`, `fix(candidatos): corr
 - Una unidad de trabajo por PR.
 - Título y descripción explican problema, cambio y verificación.
 - Incluye fuentes, fechas y límites cuando agrega investigación.
-- Un integrante distinto del autor revisa antes de integrar.
+- Para integrar a `main`, un integrante distinto del autor revisa antes del merge. En `develop` la
+  revisión es recomendable, pero no obligatoria.
 - No se integra un PR con placeholders, secretos, datos personales o enlaces rotos.
 - No se hace merge solo porque la demo “se ve bien”: debe existir una verificación ejecutada.
 - No se publican resultados, métricas o integraciones simuladas como reales.

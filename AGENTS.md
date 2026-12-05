@@ -2,7 +2,7 @@
 
 Reglas para agentes que trabajan en este repositorio. **Este es el único archivo de instrucciones.**
 Es un documento evergreen: no lleva estado, fechas de progreso, hashes ni pendientes. El estado vive
-en el handoff del slug activo, lo histórico en `CHANGELOG.md` y lo cerrado en `docs/archive/`.
+en los handoffs de los slugs activos, lo histórico en `CHANGELOG.md` y lo cerrado en `docs/archive/`.
 
 ## 0. Qué es este repositorio
 
@@ -19,7 +19,7 @@ preguntar.
 | **Fuente de verdad** | Los documentos versionados y, cuando exista, el código son la fuente; el chat no es estado. |
 | **No inventar datos** | No completar hechos, métricas, fechas, resultados, tecnologías ni citas sin evidencia. |
 | **Commits atómicos** | Un cambio verificable por commit. |
-| **Push con aprobación** | Publicar, crear repositorios, cambiar visibilidad o tocar repositorios externos requiere autorización explícita. |
+| **Push según rama** | `develop` y las ramas de trabajo admiten push verificado; push a `main`, publicar, crear repositorios o cambiar visibilidad requiere autorización explícita en el momento. |
 | **Sin secretos** | No commitear `.env`, credenciales, tokens, claves, audios, capturas ni datos personales. |
 | **Datos de usuarios** | Solo datos sintéticos, públicos o autorizados. Nombres, RUT, contactos y grabaciones quedan fuera de Git. |
 | **Archivos ≤ 1000 líneas** | Si un documento o script supera el límite, se justifica y se divide por responsabilidad. |
@@ -58,7 +58,7 @@ docs/
 ├── knowledge/         investigación durable
 ├── guides/            validación, demo y procedimientos
 ├── plans/             especificaciones aprobadas
-├── work/<slug>/       PLAN.md + HANDOFF.md del trabajo activo
+├── work/<slug>/       PLAN.md + HANDOFF.md de cada trabajo activo
 ├── templates/         plantillas de documentos
 └── archive/           trabajo cerrado y congelado
 ```
@@ -66,7 +66,8 @@ docs/
 Reglas:
 
 1. Nada nuevo en la raíz de `docs/` salvo `README.md`, `PROJECT_CONTEXT.md` y `ROADMAP.md`.
-2. `PLAN.md` y `HANDOFF.md` son los dos únicos archivos obligatorios de cada slug.
+2. `PLAN.md` y `HANDOFF.md` son los dos únicos archivos obligatorios de cada slug. Pueden coexistir
+   varios slugs activos.
 3. Las especificaciones aprobadas viven en `docs/plans/`.
 4. Las decisiones con consecuencias duraderas viven en `docs/decisions/`.
 5. La investigación reutilizable vive en `docs/knowledge/`; no duplicar la misma conclusión en varios documentos.
@@ -75,11 +76,17 @@ Reglas:
 8. Sin datos personales innecesarios.
 9. `PLAN.md` ≤300 líneas y `HANDOFF.md` ≤175; si no cabe, el trabajo son dos slugs.
 10. Los documentos evergreen no enlazan slugs concretos de `work/`; esas rutas viven en `docs/README.md`.
+11. Cada trabajo activo tiene un `HANDOFF.md` propio; ningún handoff representa a los demás ni existe
+    un “slug activo único”. `docs/README.md` indexa todos.
+12. Varios slugs pueden estar activos a la vez. Cada uno declara responsable de rol y alcance en
+    `docs/README.md`; su rama vive en el `PLAN.md` o `HANDOFF.md` correspondiente. Si dos personas
+    necesitan el mismo slug, lo dividen o coordinan antes de editar.
 
 ## 4. Flujo de trabajo
 
 **Arranque de sesión:** leer este archivo y `docs/README.md`. Si se retoma trabajo, abrir el
-`PLAN.md` y `HANDOFF.md` del slug activo y contrastarlos con `git status` y `git log`.
+`PLAN.md` y `HANDOFF.md` del slug correspondiente y contrastarlos con `git status` y `git log`. Hay
+varios slug activos posibles: no asumir que el primero o el más reciente es el que corresponde.
 
 1. **Planificar:** definir problema, alcance, fuera de alcance, tareas verificables y riesgos.
 2. **Implementar:** una unidad verificable a la vez; no improvisar si el plan contradice los archivos.
@@ -95,14 +102,22 @@ El handoff registra la decisión, no la pregunta abierta.
 
 ## 5. Git
 
-- `main` es la rama permanente y la única fuente publicada.
-- El trabajo va en ramas cortas y se integra mediante pull request revisado por otra persona.
+- `main` es la rama estable y fuente pública de referencia. Está protegida: cambios mediante pull
+  request revisado por otra persona y push solo con autorización explícita en el momento.
+- `develop` es la rama de integración del equipo. Admite push directo sin aprobación previa y no exige
+  revisión obligatoria. El force-push y el borrado están prohibidos, también para administradores.
+- El trabajo se desarrolla en ramas cortas creadas desde `develop`. Los cambios verificados se
+  integran a `develop`; los hitos estables se promueven a `main` mediante pull request.
 - Ramas: `docs/<tema>`, `feat/<tema>`, `fix/<tema>` o `chore/<tema>`, en ASCII.
 - Commits: `tipo(scope): descripción` en español y atómicos.
 - Cada integrante configura su identidad local con su correo noreply de GitHub.
 - No cambiar la configuración global de Git.
 - No hacer force-push ni reescribir historial sin backup verificado y autorización explícita.
-- Los agentes no publican ni hacen push sin autorización en el momento.
+- Los agentes pueden hacer push a `develop` y a ramas de trabajo cuando el cambio está verificado y no
+  contiene secretos ni datos personales. Push a `main`, publicación, cambio de visibilidad o acción
+  sobre repositorios externos requiere autorización explícita.
+- Al integrar en `develop`, actualizar el `HANDOFF.md` del slug tocado. Al promover a `main`, registrar
+  el cambio en `CHANGELOG.md`.
 
 ## 6. Privacidad y seguridad
 
@@ -118,7 +133,7 @@ El handoff registra la decisión, no la pregunta abierta.
 
 Requieren autorización explícita:
 
-- Crear un repositorio o publicar en el remoto.
+- Hacer push a `main` o publicar en el remoto estable.
 - Cambiar la visibilidad de un repositorio.
 - Tocar repositorios externos.
 - Agregar dependencias, runtime, CI o servicios externos.
@@ -127,6 +142,9 @@ Requieren autorización explícita:
 - Reescribir historial o hacer force-push.
 - Publicar nombres, imágenes o voces de integrantes o usuarios.
 
+El push a `develop` y a ramas de trabajo no requiere una aprobación adicional, pero sí verificación y
+cumplimiento de las reglas de privacidad.
+
 ## 8. Índice mínimo
 
 | Documento | Para qué |
@@ -134,7 +152,7 @@ Requieren autorización explícita:
 | `docs/PROJECT_CONTEXT.md` | propósito, arquitectura y decisiones estables |
 | `docs/ROADMAP.md` | fases y criterios de cierre |
 | `docs/README.md` | mapa de la documentación |
-| `docs/work/<slug>/HANDOFF.md` | estado real y siguiente acción |
+| `docs/work/<slug>/HANDOFF.md` | estado real y siguiente acción de cada trabajo activo |
 | `CHANGELOG.md` | qué se publicó |
 | `BACKLOG.md` | deuda y riesgos aceptados |
 

@@ -8,8 +8,9 @@ Yunta es una base pública de investigación y experimentación para construir a
 en industrias esenciales y desatendidas. El objetivo es reducir trabajo operativo a personas que
 trabajan en terreno, sin exigirles un computador, un dashboard o un teclado.
 
-No es todavía un producto, una app ni una solución elegida. La primera decisión pendiente es qué
-problema resolver y con qué flujo demostrable.
+La dirección elegida para el primer MVP es **coordinación de cupos y recuperación de cuadrillas
+agrícolas**, documentada en el [`ADR 0002`](decisions/0002-seleccion-coordinacion-cuadrillas.md). Todavía
+no existe una aplicación, una validación con usuarios ni un producto comercial.
 
 ## Problema y usuarios
 
@@ -41,7 +42,7 @@ persona responsable.
 
 Todavía no hay stack aprobado. La base es documental.
 
-Cuando se elija el flujo, un ADR deberá definir:
+Cuando comience la implementación, un ADR deberá definir:
 
 - cliente instalable o PWA y estrategia de almacenamiento local;
 - backend y modelo de autenticación;
@@ -72,9 +73,10 @@ Cuando se elija el flujo, un ADR deberá definir:
 4. **Atribución.** Roles públicos; nombres solo con consentimiento.
 5. **Offline.** Deben cubrirse dos escenarios: sin datos móviles y sin señal.
 6. **Internacionalización.** Núcleo adaptable por país; la primera demo será chilena.
-7. **Selección abierta.** Se comparan ocho direcciones; no hay ganador decidido.
-8. **Propuestas del equipo.** AgroReserve, HarvestGuard, AgroRecovery, la capa de ejecución rural y NFC
-   se incorporan como material de investigación, no como decisiones de producto.
+7. **Dirección elegida.** Coordinación de cupos y recuperación de cuadrillas agrícolas, con un
+   contratista y su base existente; validación de usuarios y canal pendiente.
+8. **Otras propuestas del equipo.** AgroReserve, HarvestGuard, AgroRecovery, la capa de ejecución rural y
+   NFC se conservan como investigación. AgroRecovery es el fallback de la dirección elegida.
 
 ## Dónde vive el estado
 

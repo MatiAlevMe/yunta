@@ -28,9 +28,9 @@ colaborar sin reconstruir contexto.
 **Criterio de cierre:** existe una decisión registrada con usuario, problema, flujo E2E, límites,
 datos disponibles y razón para descartar las demás.
 
-## Fase 2 — MVP de un solo flujo
+## Fase 2 — MVP de coordinación de cupos
 
-- Implementar el recorrido principal de principio a fin.
+- Implementar el recorrido de dos faenas: oferta, aceptación, lista de espera, no viaje y recuperación.
 - Demostrar captura offline y sincronización.
 - Integrar el canal principal y un fallback sin datos.
 - Añadir datos de demo sintéticos y fuentes reales con procedencia.

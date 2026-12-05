@@ -3,12 +3,13 @@
 > Máximo ~300 líneas. El estado y la siguiente acción viven en `HANDOFF.md`.
 
 **Slug:** `seleccion-proyecto` · **Actualizado:** `2026-12-05`
-**Repositorio:** `yunta` (documentación) · **Rama/base:** `develop`
+**Repositorio:** `yunta` (documentación) · **Rama/base:** `docs/seleccion-cuadrillas` → `develop`
 
 ## Objetivo
 
-Elegir una sola dirección de producto para Track 4, sustentada en evidencia pública y conversaciones
-con usuarios reales, con un flujo E2E demostrable, offline en dos escenarios y un núcleo internacional.
+Validar con usuarios la dirección elegida —coordinación de cupos y recuperación de cuadrillas— y dejar
+un MVP ejecutable de un solo flujo. AgroRecovery queda como fallback si fallan las puertas de usuario o
+canal.
 
 ## Alcance
 
@@ -17,12 +18,14 @@ con usuarios reales, con un flujo E2E demostrable, offline en dos escenarios y u
 - Comparar ocho candidatos y su competencia.
 - Validar dolor y canal con empleadores, trabajadores y agricultores/INDAP.
 - Probar fuentes y canales críticos con pruebas de humo.
-- Elegir una dirección y un fallback mediante ADR.
+- Sostener la dirección elegida y su fallback mediante ADR.
 - Especificar el MVP elegido y sus límites.
+- Preparar el escenario y las pruebas del corte vertical.
 
 **Fuera:**
 
-- Implementar la aplicación antes de la decisión.
+- Implementar una aplicación antes de crear el ADR de stack.
+- Implementar el blueprint completo o varias direcciones en paralelo.
 - Elegir stack por preferencia sin relación con el flujo.
 - Prometer integraciones institucionales no verificadas.
 - Publicar datos personales o material crudo de entrevistas.
@@ -35,7 +38,9 @@ con usuarios reales, con un flujo E2E demostrable, offline en dos escenarios y u
 - Fases: `docs/ROADMAP.md`
 - Mapa: `docs/README.md`
 - Track y rúbrica: `docs/knowledge/track-4.md`
-- Propuesta de coordinación de cuadrillas: `docs/knowledge/coordinacion-cuadrillas.md`
+- Decisión: `docs/decisions/0002-seleccion-coordinacion-cuadrillas.md`
+- MVP: `docs/plans/2026-12-05-mvp-cuadrillas.md`
+- Coordinación de cuadrillas: `docs/knowledge/coordinacion-cuadrillas.md`
 - Evidencia: `docs/knowledge/investigacion-chile.md`
 - Candidatos: `docs/knowledge/candidatos.md`
 - Competencia: `docs/knowledge/competencia.md`
@@ -49,6 +54,8 @@ con usuarios reales, con un flujo E2E demostrable, offline en dos escenarios y u
 | Hecho | Evidencia |
 |---|---|
 | La base es documental, sin aplicación | `AGENTS.md` §2 |
+| La dirección elegida es coordinación de cuadrillas, con validación pendiente | `docs/decisions/0002-seleccion-coordinacion-cuadrillas.md` |
+| El MVP tiene dos faenas y 8–10 trabajadores sintéticos | `docs/plans/2026-12-05-mvp-cuadrillas.md` |
 | No hay stack aprobado | `docs/PROJECT_CONTEXT.md` |
 | FireGuard es AGPL y no se incorpora | `docs/decisions/0001-base-publica.md` |
 | La licencia de Yunta es MIT | `LICENSE` |
@@ -61,18 +68,21 @@ con usuarios reales, con un flujo E2E demostrable, offline en dos escenarios y u
 2. Licencia MIT, sin código FireGuard.
 3. Base documental, sin scaffold de aplicación.
 4. Atribución por roles; nombres solo con consentimiento.
-5. Comparación abierta; no hay producto elegido.
-6. Cualquier MVP se limita a un corte vertical; no se implementa el blueprint completo.
-7. Si se evalúa empleo por WhatsApp, se declara que requiere datos y no cubre L1 ni el escenario sin
+5. Dirección elegida: coordinación de cupos para un contratista con base propia; no es un marketplace.
+6. Fallback: AgroRecovery, sujeto a sus propias puertas de usuario y canal.
+7. Cualquier MVP se limita a un corte vertical; no se implementa el blueprint completo.
+8. Si se evalúa empleo por WhatsApp, se declara que requiere datos y no cubre L1 ni el escenario sin
    señal.
-8. Croma se usa para evidencia citada; no certifica ni valida contratistas.
+9. Croma se usa para evidencia citada; no certifica ni valida contratistas; queda fuera del P0.
+10. No se usan como propios el *What-If*, la mensajería sin app ni la optimización como diferenciadores.
+11. No se declara compatibilidad con Mi DT, MiEst, Agrak u otro ERP sin probar el formato.
 
 ## Decisiones abiertas
 
-- Problema y candidato ganador, incluida la variante de coordinación de cuadrillas.
-- Usuario primario y acción final.
-- Stack, canales e integraciones.
-- Modelo de datos y estrategia de sincronización.
+- Validar dolor, comprensión del “no viajes” y disposición de canal con los tres perfiles.
+- Stack, arquitectura, proveedor de canal y mecanismo de sincronización.
+- Viabilidad real de SMS o llamada sin datos.
+- Modelo de datos y estrategia de resolución de conflictos.
 - Licencia de futuros componentes o assets de terceros.
 - Nombre del producto y relación con Yunta; disponibilidad de marca.
 
@@ -94,17 +104,18 @@ con usuarios reales, con un flujo E2E demostrable, offline en dos escenarios y u
 
 ### T3 · Pruebas de humo de fuentes y canales
 
-- **Qué:** comprobar qué fuentes y canales están disponibles de verdad.
-- **Cómo:** prueba mínima de FIRMS/clima, un dataset público, un SMS o llamada de prueba, una captura
-  offline en navegador y NFC si el dispositivo lo soporta.
-- **Criterio de aceptación:** cada fuente queda como disponible, limitada o descartada.
+- **Qué:** comprobar qué canales y fuentes necesita el corte elegido.
+- **Cómo:** prueba de oferta, aceptación y cancelación por canal real; SMS o llamada si se promete; captura
+  offline en navegador; una fuente pública solo si el flujo la usa.
+- **Criterio de aceptación:** cada canal o fuente queda como disponible, limitado o descartado.
 - **Verificación:** fecha, resultado, costo si aplica y fallback registrados.
 
 ### T4 · Evaluar la hipótesis de coordinación de cuadrillas
 
-- **Qué:** evaluar la propuesta de empleo estacional sin cerrar la comparación de las ocho direcciones.
-- **Cómo:** usar `docs/knowledge/coordinacion-cuadrillas.md`; contrastar la competencia actualizada,
-  validar el flujo de reservas con usuarios y probar el canal elegido.
+- **Qué:** convertir la propuesta de empleo estacional en una dirección acotada y contrastar su
+  competencia y límites.
+- **Cómo:** usar `docs/knowledge/coordinacion-cuadrillas.md`; actualizar competencia; validar el flujo de
+  reservas con usuarios y probar el canal elegido.
 - **Criterio de aceptación:** problema, usuario, flujo E2E, acción final, corte vertical, límite de
   WhatsApp y evidencia quedan explícitos; no se afirma verificación oficial ni piloto.
 - **Verificación:** conclusión agregada por perfil, competencia con fuente y fecha, canal clasificado y
@@ -112,15 +123,16 @@ con usuarios reales, con un flujo E2E demostrable, offline en dos escenarios y u
 
 ### T5 · Decidir dirección y fallback
 
-- **Qué:** seleccionar un candidato con evidencia, incluida la variante evaluada en T4 si corresponde.
-- **Cómo:** actualizar matriz, escribir ADR y registrar descartes.
+- **Qué:** seleccionar una dirección y un fallback con evidencia y registrar los descartes.
+- **Cómo:** actualizar matriz, escribir ADR y revisar las promesas del blueprint.
 - **Criterio de aceptación:** usuario, problema, flujo E2E, acción final, datos y límites explícitos.
-- **Verificación:** el ADR explica por qué gana y por qué no los demás; no usa métricas inventadas.
+- **Verificación:** `docs/decisions/0002-seleccion-coordinacion-cuadrillas.md` explica por qué gana y por
+  qué no las demás; no usa métricas inventadas. La validación de usuarios sigue siendo una puerta aparte.
 
 ### T6 · Especificar el MVP
 
 - **Qué:** convertir la dirección elegida en una spec ejecutable.
-- **Cómo:** `docs/plans/` con alcance, arquitectura candidata, pruebas y demo.
+- **Cómo:** `docs/plans/2026-12-05-mvp-cuadrillas.md` con alcance, arquitectura candidata, pruebas y demo.
 - **Criterio de aceptación:** una persona puede implementar sin reabrir la selección; el alcance es un
   corte vertical y no el blueprint completo.
 - **Verificación:** cada requisito tiene criterio de aceptación y plan de contingencia.
@@ -133,9 +145,11 @@ con usuarios reales, con un flujo E2E demostrable, offline en dos escenarios y u
 | El flujo no cabe en el tiempo | Demo incompleta | Un solo recorrido de 3–5 pasos |
 | Se intenta el blueprint completo en el MVP | Nada termina de punta a punta | Corte vertical: dos faenas, 8–10 personas y una contingencia |
 | WhatsApp se presenta como offline | Promesa falsa | Declarar que requiere datos; no afirmar L1 ni operación sin señal |
-| Se promete “contratista verificado” | Riesgo legal y de confianza | Croma solo como evidencia citada; revisión legal antes de cualquier sello |
-| El nombre base y el producto se confunden | Marca y comunicación inconsistentes | Mantener Yunta como base hasta decidir nombre y relación |
-| No hay datos u ofertas reales | Demo simulada | Fixtures marcados y al menos una fuente real |
+| Canal real no funciona o no hay credenciales | El ciclo queda simulado | Prueba con dos teléfonos antes de implementar; fallback evaluado |
+| Se atribuye una ventaja única al canal o al *What-If* | Pitch refutado por competencia existente | Diferenciar por el estado multifaena y la recuperación |
+| Se promete “contratista verificado” | Riesgo legal y de confianza | Croma solo como evidencia citada; prevalidación fuera del MVP |
+| El nombre base y el producto se confunden | Marca y comunicación inconsistentes | Mantener Yunta como nombre de trabajo hasta decidir marca |
+| No hay ofertas reales | Demo simulada | Fixtures sintéticos marcados y un canal real; no presentar como piloto |
 | Se promete una integración oficial | Pérdida de credibilidad | Handoff humano y límites visibles |
 | Offline solo decorativo | Falla la rúbrica técnica | Prueba en modo avión y reconexión |
 | Se copia código AGPL | Conflicto de licencia | Clean-room; revisar antes de incorporar |

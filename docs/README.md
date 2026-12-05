@@ -41,7 +41,7 @@ retirar los que se archiven.
 
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
-| [`work/seleccion-proyecto/`](work/seleccion-proyecto/) | Validar y elegir una dirección con un flujo E2E demostrable | Producto e investigación | Activo; la fuente de verdad es su `HANDOFF.md` |
+| [`work/seleccion-proyecto/`](work/seleccion-proyecto/) | Validar y preparar el MVP de coordinación de cuadrillas | Producto e investigación | Activo; dirección elegida con validación pendiente; la fuente de verdad es su `HANDOFF.md` |
 
 Si dos personas necesitan el mismo slug, dividen el trabajo en slugs separados o coordinan para no
 editar el mismo alcance. Un slug sin trabajo real se cierra y se archiva; no se mantiene “activo” por
@@ -64,6 +64,8 @@ inercia.
 |---|---|
 | Entender qué es Yunta | `PROJECT_CONTEXT.md` |
 | Ver las fases | `ROADMAP.md` |
+| Revisar la decisión de producto | `decisions/0002-seleccion-coordinacion-cuadrillas.md` |
+| Ver el alcance y las pruebas del MVP | `plans/2026-12-05-mvp-cuadrillas.md` |
 | Revisar el track y la rúbrica | `knowledge/track-4.md` |
 | Evaluar coordinación de cuadrillas | `knowledge/coordinacion-cuadrillas.md` |
 | Comparar las ideas | `knowledge/candidatos.md` |

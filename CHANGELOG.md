@@ -3,6 +3,39 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
 
+## Publicado — 2026-12-05 · selección de coordinación de cuadrillas
+
+### Added
+
+- `docs/decisions/0002-seleccion-coordinacion-cuadrillas.md`: dirección elegida, alcance acotado,
+  descartes, puertas de validación y fallback AgroRecovery.
+- `docs/plans/2026-12-05-mvp-cuadrillas.md`: flujo, requisitos, estados, arquitectura candidata,
+  escenario sintético, pruebas, demo y métricas operacionales del P0.
+
+### Changed
+
+- `docs/knowledge/competencia.md`: contrastar el pitch con MiEst, AgroJob, Ganaz, Crew Check, Agrik y
+  SWARM; retirar afirmaciones sin evidencia sobre precios, canales únicos y compatibilidad de ERP.
+- `docs/knowledge/coordinacion-cuadrillas.md`: convertir la hipótesis en dirección elegida y alinear el
+  corte vertical con el P0.
+- `docs/knowledge/candidatos.md`: registrar la elección, el fallback y el estado de las puertas.
+- `docs/PROJECT_CONTEXT.md`, `README.md`, `docs/README.md`, `docs/ROADMAP.md`, índices y `BACKLOG.md`:
+  reflejar dirección, MVP, deuda de canal y límites.
+- `docs/work/seleccion-proyecto/PLAN.md` y `HANDOFF.md`: nuevo estado, alcance, verificación y siguiente
+  acción manual y de agente.
+- `docs/work/blueprint_maestro_completo_yunta_cuadrilla_ai_v5_0.md`: marcar como propuesta no vigente y
+  reemplazar nombres por roles para evitar datos personales en el repositorio público.
+
+### Verificación
+
+- Enlaces relativos: 40 documentos Markdown revisados, 0 destinos rotos.
+- `PLAN.md` y `HANDOFF.md`: 162 y 122 líneas, dentro de sus límites.
+- Nuevos ADR, MVP y blueprint: 106, 286 y 177 líneas, dentro del límite de 1000.
+- Sin correos, teléfonos ni RUT en los documentos del cambio.
+- `gitleaks detect --no-git`: sin hallazgos.
+- `git diff --check`: OK.
+- No aplica build ni pruebas de software: cambio documental.
+
 ## Publicado — 2026-12-05 · evaluación de empleo
 
 ### Added

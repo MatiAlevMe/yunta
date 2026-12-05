@@ -1,9 +1,10 @@
 # Coordinación de cuadrillas agrícolas
 
-> Propuesta de investigación para la dirección de empleo estacional. **No está elegida como producto ni
-> valida un piloto.** El nombre comercial sigue pendiente; este documento describe el problema y el
-> posible flujo, no una marca ni una promesa comercial. Recoge una propuesta del equipo del
-> 2026-12-05 y evita trasladar cifras, clientes, precios o datos internos.
+> Dirección elegida como corte inicial del MVP. **No valida un piloto ni un mercado.** La decisión y sus
+> condiciones viven en el [`ADR 0002`](../decisions/0002-seleccion-coordinacion-cuadrillas.md) y el
+> alcance ejecutable en la
+> [`especificación del MVP`](../plans/2026-12-05-mvp-cuadrillas.md). Este documento conserva el problema,
+> el flujo y los límites reutilizables; el nombre comercial sigue pendiente.
 
 ## Problema
 
@@ -28,7 +29,18 @@ personas, transporte y aceptación explícita.
 | Encargado de operación | Ver cobertura, lista de espera, cancelaciones y bloqueos |
 | Organización de apoyo | Entender brechas agregadas sin acceder a datos personales innecesarios |
 
-El cliente pagador, el piloto y el modelo comercial no están definidos ni validados en esta base.
+El cliente pagador propuesto es un contratista o encargado que ya tiene una base de trabajadores. Es una
+hipótesis comercial, no una disposición a pagar validada. El piloto y el modelo de negocio siguen sin
+definirse.
+
+## Dirección seleccionada
+
+La decisión reduce el alcance a **un contratista, su base existente y dos faenas**. No se construye un
+marketplace abierto ni una bolsa de empleo pública. La promesa es confirmar el cupo antes del viaje,
+impedir dobles compromisos y recuperar una vacante cuando alguien cancela.
+
+La selección es una decisión de producto para el siguiente corte, no una conclusión de las entrevistas.
+Las puertas de validación y el fallback AgroRecovery están en el ADR.
 
 ## Flujo de ciclo cerrado
 
@@ -72,51 +84,48 @@ coordinación posterior al descubrimiento de la oferta:
 - canal sin instalar una aplicación;
 - estado operacional compartido entre quien ofrece y quien trabaja.
 
-El canal puede ser WhatsApp con voz, pero eso no basta como diferenciador. El valor debe estar en el
-cierre del ciclo y en la consistencia de los cupos.
+El canal puede ser WhatsApp con voz, pero eso no basta como diferenciador. La mensajería sin app, la
+reconfirmación por SMS y la reposición de turnos ya existen en productos internacionales. El valor a
+validar está en la **consistencia del ciclo de cupos entre varias faenas**, no en la simpleza del canal.
 
 ## Competencia observada
 
-AgroJob anunció el 2026-03-28 una beta abierta para Android. Según su propio blog, permite crear un
-perfil con correo, explorar ofertas por región, recibir un match y postular directamente. Es una
-declaración de producto, no una auditoría independiente.
+AgroJob declara una beta Android desde el 2026-03-28, con perfil, ofertas por región, *match* y
+postulación directa. La página oficial de MiEst declara reclutamiento, contratos y un portal de empleo
+compartible por WhatsApp o QR. Ganaz declara SMS bidireccional traducido y alertas de ausencia, y Crew
+Check declara comunicación y confirmaciones por SMS sin aplicación. SWARM documenta planificación
+laboral y de transporte con escenarios *What-If* para operaciones de gran escala.
 
-Una evaluación aportada por el equipo el 2026-12-05 identifica además a MiEst como amenaza alta en
-Chile, con reclutamiento, gestión de contratistas, asignación de cuadrillas, cumplimiento, pagos y
-ofertas compartidas por WhatsApp. También registra a Agrik y Yadag como referencias internacionales de
-alta similitud conceptual, y a SWARM Engineering por similitud algorítmica alta. Son clasificaciones
-cualitativas, no una auditoría.
+La diferencia que Yunta puede explorar es la coordinación transaccional de cupos y la recuperación
+operativa, no afirmar que ningún competidor tiene mensajería, voz, *matching* o reemplazo de turnos. La
+tabla completa, las fuentes y los límites de cada declaración viven en
+[`competencia.md`](competencia.md).
 
-La diferencia que Yunta puede explorar es la coordinación de cupos y la recuperación operativa, no
-afirmar que AgroJob no tiene match, que MiEst no usa WhatsApp ni que ninguna otra solución existe. La
-tabla completa vive en [`competencia.md`](competencia.md).
+## Corte vertical seleccionado
 
-## Corte vertical propuesto
-
-Si esta dirección se elige, el MVP obligatorio debe ser un recorrido pequeño y verificable:
+El MVP obligatorio debe ser un recorrido pequeño y verificable:
 
 | Pieza | Alcance mínimo |
 |---|---|
-| Faenas | Dos faenas con cupos y condiciones distintas |
+| Faenas | Dos faenas con cupos y condiciones distintas, en horario superpuesto |
 | Personas | 8–10 trabajadores sintéticos con disponibilidad y restricciones |
-| Entrada | Un canal real elegido y probado; texto además de voz si el canal lo permite |
-| Voz | Un idioma validado; no prometer varios idiomas sin prueba |
-| Matching | Compatibilidad explicable y bloqueo de doble compromiso |
-| Cupos | Reserva, aceptación, lista de espera y aviso de no viaje |
-| Contingencia | Una cancelación con recuperación de vacante |
-| Diagnóstico | Una barrera concreta, por ejemplo transporte u horario |
-| Salida | Panel con estados y una exportación preparada, no un contrato |
-| Evidencia | Una fuente citada con fecha y estado honesto |
+| Entrada | Un canal real de texto elegido y probado entre dos teléfonos |
+| Matching | Compatibilidad explicable, orden explícito y bloqueo de doble compromiso |
+| Cupos | Oferta, aceptación, lista de espera, vencimiento y aviso de no viaje |
+| Contingencia | Una cancelación con recuperación de vacante y aceptación explícita |
+| Offline | Una llegada capturada en modo avión y sincronizada una sola vez |
+| Salida | Panel con estados; CSV genérico solo si se implementa |
+| Evidencia | Historial de eventos y límites visibles, sin fuentes inventadas |
 
 Quedan fuera del MVP:
 
 - contrato, pago o liquidación;
 - firma o certificación oficial;
-- OCR avanzado y pasaporte laboral completo;
-- optimización de flota;
+- prevalidación documental, OCR y vencimiento de documentos;
+- voz multilingüe, *What-If* y optimización de flota;
+- integración declarada con Croma, Mi DT, MiEst u otro sistema;
 - app móvil nativa;
-- ranking reputacional;
-- machine learning de inasistencia sin datos históricos;
+- ranking reputacional o predicción de inasistencia;
 - integración institucional no verificada.
 
 ## Límite de conectividad
@@ -134,7 +143,7 @@ Si se elige este flujo:
 
 ## Evidencia y verificación
 
-La propuesta utiliza fuentes y cifras que deben contrastarse con su publicación primaria antes de un
+El flujo utiliza fuentes y cifras que deben contrastarse con su publicación primaria antes de un
 pitch. No se incorporan aquí los valores del documento interno.
 
 Reglas:
@@ -177,8 +186,12 @@ No se atribuyen mejoras a la app si provienen de más trabajadores, más vehícu
 
 ## Relación con otros documentos
 
+- [`../decisions/0002-seleccion-coordinacion-cuadrillas.md`](../decisions/0002-seleccion-coordinacion-cuadrillas.md):
+  decisión, descartes, puertas y fallback.
+- [`../plans/2026-12-05-mvp-cuadrillas.md`](../plans/2026-12-05-mvp-cuadrillas.md): requisitos,
+  escenario y pruebas del corte vertical.
 - [`candidatos.md`](candidatos.md): comparación de las ocho direcciones.
-- [`competencia.md`](competencia.md): AgroJob, portales y sustitutos.
+- [`competencia.md`](competencia.md): AgroJob, MiEst, Ganaz, Crew Check, portales y sustitutos.
 - [`offline-internacional.md`](offline-internacional.md): límites de canales y captura local.
 - [`agentes-confiables.md`](agentes-confiables.md): alcance, costo, evaluación y degradación.
 - [`track-4.md`](track-4.md): rúbrica y encaje con industrias olvidadas.

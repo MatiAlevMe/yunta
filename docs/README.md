@@ -68,6 +68,7 @@ inercia.
 | Ver el alcance y las pruebas del MVP | `plans/2026-12-05-mvp-cuadrillas.md` |
 | Revisar el track y la rúbrica | `knowledge/track-4.md` |
 | Evaluar coordinación de cuadrillas | `knowledge/coordinacion-cuadrillas.md` |
+| Revisar las hipótesis comerciales | `knowledge/estrategia-comercial.md` |
 | Comparar las ideas | `knowledge/candidatos.md` |
 | Revisar evidencia de Chile | `knowledge/investigacion-chile.md` |
 | Ver competidores y sustitutos | `knowledge/competencia.md` |

@@ -11,7 +11,8 @@ Investigación, evidencia y requisitos reutilizables.
 | Documento | Contenido |
 |---|---|
 | [`track-4.md`](track-4.md) | Track 04, sus seis focos y la rúbrica de evaluación |
-| [`coordinacion-cuadrillas.md`](coordinacion-cuadrillas.md) | Dirección elegida, ciclo de cupos, límites y competencia |
+| [`coordinacion-cuadrillas.md`](coordinacion-cuadrillas.md) | Dirección elegida, ciclo de cupos, límites, evaluación diferida y competencia |
+| [`estrategia-comercial.md`](estrategia-comercial.md) | Canvas comercial, hipótesis de negocio y límites del pitch |
 | [`investigacion-chile.md`](investigacion-chile.md) | Evidencia pública de problemas y contexto |
 | [`candidatos.md`](candidatos.md) | Ocho direcciones, flujos E2E, rúbrica y puertas de decisión |
 | [`competencia.md`](competencia.md) | Competidores, sustitutos y diferenciación necesaria |

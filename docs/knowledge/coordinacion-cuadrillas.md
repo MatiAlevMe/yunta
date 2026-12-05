@@ -159,6 +159,59 @@ Reglas:
 - No crear listas negras por inasistencia.
 - Toda prevalidación laboral requiere revisión legal y de privacidad antes de implementarse.
 
+## Evaluación bidireccional diferida
+
+La propuesta de evaluación bidireccional del blueprint v6 queda **fuera del P0**. Incluye dos mecanismos
+distintos:
+
+- trabajador → contratista: reporte de pago, horario, transporte y condiciones, agregado como índice de
+  cumplimiento;
+- contratista → trabajador: asistencia y disposición a reconvocar, usadas como prioridad para futuras
+  faenas.
+
+El P0 registra `ASISTIO` y `NO_ASISTIO` como hechos operacionales, igual que una cancelación. No los
+convierte en reputación, índice, historial de confianza ni prioridad de asignación. Tampoco agrega una
+tabla de evaluaciones o un porcentaje de cumplimiento simulado.
+
+### Riesgos
+
+| Dimensión | Riesgo a resolver antes de evaluar |
+|---|---|
+| Legal y laboral | La prioridad histórica puede afectar el acceso al empleo aunque no expulse a nadie. Diferenciar por preferencias, asistencia o reportes sin sustento puede vulnerar reglas de no discriminación e idoneidad. Las afirmaciones sobre pago o condiciones también pueden generar disputas. |
+| Datos y decisiones automatizadas | El régimen de la [Ley 21.719](https://www.bcn.cl/leychile/navegar?idLey=21719), vigente desde el 1 de diciembre de 2026, exige revisar finalidad, base de licitud, transparencia y derechos de los titulares. Si la priorización constituye una decisión automatizada con efecto relevante, también deben existir explicación, oposición, intervención humana y revisión. No se presume que un aviso o consentimiento resuelva el caso. |
+| Sesgo | La respuesta voluntaria puede sobrerrepresentar a quien tiene mejor acceso digital o menos temor a represalias. La inasistencia puede deberse a transporte, salud o decisiones del empleador. Reconvocar solo a quienes ya trabajaron crea un círculo que perjudica a personas nuevas. “Buena evaluación” puede trasladar preferencias personales al motor. |
+| Validez | Pagos parciales, atrasos, condiciones variables y emergencias no caben en respuestas binarias. Una respuesta no verifica un hecho; “avisó a tiempo” y “condiciones básicas” necesitan definiciones y contradicción. |
+| Privacidad | La identidad queda vinculada a contratista, faena y respuesta aunque la vista sea anónima. En cuadrillas pequeñas la agregación puede permitir reidentificación. Audio y transcripción agregan datos, proveedores, retención y superficie de incidentes. |
+| Agregación | Un porcentaje sin denominador, período, tasa de respuesta y número de respuestas es engañoso. Publicaciones sucesivas o filtros pequeños pueden revelar respuestas individuales. |
+| Represalias y poder | El trabajador puede temer perder futuras convocatorias y el contratista puede castigar una respuesta negativa. Que la evaluación sea “positiva” o “sin listas negras” no elimina esa asimetría. |
+
+La Dirección del Trabajo ha objetado el uso de registros para impedir contrataciones
+([ORD. 1782/30](https://www.dt.gob.cl/legislacion/1624/w3-article-105416.html)) y ha exigido que los
+antecedentes usados en selección se relacionen con idoneidad y capacidad
+([ORD. 541/24](https://www.dt.gob.cl/legislacion/1624/w3-article-128171.html)). Son antecedentes para una
+revisión jurídica específica, no una conclusión legal sobre este diseño.
+
+### Puertas post-MVP
+
+1. Validar el problema por separado con trabajadores y contratistas, incluida la posibilidad de
+   represalias y la comprensión de las preguntas.
+2. Decidir qué mecanismo se investiga; no asumir que ambas direcciones tienen el mismo riesgo.
+3. Empezar con retroalimentación privada y operacional, sin índice público, sin prioridad automática y
+   sin compartir historial entre contratistas.
+4. Realizar evaluación de impacto, revisión legal y definición de finalidad, base de licitud,
+   responsables, encargados, acceso, retención, rectificación, supresión, oposición y apelación.
+5. Definir hechos observables, tratamiento de la falta de respuesta, denominadores, ventanas de tiempo y
+   corrección de errores.
+6. Definir agregación con tamaño mínimo de cohorte, supresión de grupos pequeños y protección contra
+   reidentificación por filtros o publicaciones sucesivas. El umbral requiere revisión especializada; no
+   se inventa aquí.
+7. Probar sesgo, seguridad y abuso, y mantener revisión humana antes de cualquier efecto en asignación.
+8. Crear un ADR nuevo antes de diseñar o implementar. Sin esas puertas, la evaluación no entra ni como
+   piloto.
+
+La interpretación comercial y sus demás hipótesis viven en
+[`estrategia-comercial.md`](estrategia-comercial.md).
+
 ## Métricas a validar
 
 Las metas del documento interno son hipótesis, no resultados. Antes de prometerlas hay que medir:
@@ -190,6 +243,7 @@ No se atribuyen mejoras a la app si provienen de más trabajadores, más vehícu
   decisión, descartes, puertas y fallback.
 - [`../plans/2026-12-05-mvp-cuadrillas.md`](../plans/2026-12-05-mvp-cuadrillas.md): requisitos,
   escenario y pruebas del corte vertical.
+- [`estrategia-comercial.md`](estrategia-comercial.md): canvas, hipótesis de negocio y límites del pitch.
 - [`candidatos.md`](candidatos.md): comparación de las ocho direcciones.
 - [`competencia.md`](competencia.md): AgroJob, MiEst, Ganaz, Crew Check, portales y sustitutos.
 - [`offline-internacional.md`](offline-internacional.md): límites de canales y captura local.

@@ -1,5 +1,11 @@
 # Yunta / Cuadrilla AI — Plan Táctico para Maximizar Puntaje (85 → 94/100)
 
+> **Documento de trabajo, no vigente.** Las puntuaciones y proyecciones son estimaciones del documento,
+> no una evaluación oficial ni evidencia de producto. Recomienda funciones que el ADR 0002 y el MVP dejan
+> fuera del P0. El alcance activo está en
+> [`mvp-cuadrillas`](mvp-cuadrillas/PLAN.md); no usar este plan para prometer alcance, impacto o
+> funcionalidad.
+
 **Competencia:** Hack Infra Futuro 2026 · **Track 04:** Industrias Olvidadas  
 **Equipo:** Gabriel, Tomás, Álvaro, Miguel y Matías  
 **Repositorio:** `MatiAlevMe/yunta` (rama `develop`)  

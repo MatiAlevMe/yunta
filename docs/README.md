@@ -1,0 +1,66 @@
+# docs/ — mapa documental
+
+Yunta es una base de investigación y experimentación. La documentación distingue reglas, conocimiento
+durable, decisiones, procedimientos y trabajo activo.
+
+| Carpeta / archivo | Qué contiene | Se lee… | Se actualiza |
+|---|---|---|---|
+| [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) | Propósito, límites y decisiones estables | al comenzar | cuando cambia el contrato |
+| [`ROADMAP.md`](ROADMAP.md) | Fases y criterios de cierre | al planificar | al cerrar una fase |
+| [`decisions/`](decisions/) | ADR con contexto, alternativas y consecuencias | al revisar una decisión | al decidir |
+| [`knowledge/`](knowledge/) | Investigación durable y reusable | al comparar o construir | cuando cambia la evidencia |
+| [`guides/`](guides/) | Validación, demo y procedimientos | al ejecutar | cuando cambia el procedimiento |
+| [`plans/`](plans/) | Especificaciones aprobadas | al implementar | solo con autorización |
+| [`work/`](work/) | `PLAN.md` y `HANDOFF.md` obligatorios por slug | solo la tarea activa | cada sesión |
+| [`templates/`](templates/) | Plantillas de plan, handoff y sesión | al crear un documento | rara vez |
+| [`archive/`](archive/) | Trabajo cerrado y congelado | solo para antecedentes | nunca |
+
+## Naturaleza de los documentos
+
+| Documento | Naturaleza | Se actualiza |
+|---|---|---|
+| `AGENTS.md` | Evergreen | reglas, estructura y comandos |
+| `README.md` | Evergreen | uso y entrada humana |
+| `PROJECT_CONTEXT.md` | Evergreen | arquitectura y contrato |
+| `ROADMAP.md` | Evergreen | fases, no progreso |
+| `decisions/` | Estable | cuando se toma una decisión |
+| `knowledge/` | Durable | cuando cambia la evidencia |
+| `guides/` | Vivo | cuando cambia el procedimiento |
+| `plans/` | Aprobado | solo con autorización |
+| `work/<slug>/PLAN.md` | Estable por slug (≤300 líneas) | cuando cambia el alcance |
+| `work/<slug>/HANDOFF.md` | Estado (≤175 líneas) | cada sesión |
+| `CHANGELOG.md` | Histórico | al publicar |
+| `BACKLOG.md` | Deuda | al abrir o cerrar un ítem |
+| `archive/` | Congelado | nunca |
+
+## Trabajo activo
+
+| Slug | Objetivo | Estado |
+|---|---|---|
+| [`work/seleccion-proyecto/`](work/seleccion-proyecto/) | Validar y elegir una dirección con un flujo E2E demostrable | Activo; la fuente de verdad es su `HANDOFF.md` |
+
+## Reglas
+
+1. Nada nuevo en la raíz de `docs/` salvo `README.md`, `PROJECT_CONTEXT.md` y `ROADMAP.md`.
+2. Cada slug abierto tiene `PLAN.md` y `HANDOFF.md`.
+3. Las especificaciones aprobadas viven en `plans/`.
+4. La investigación reusable vive en `knowledge/`; no se duplica en `work/`.
+5. Los documentos evergreen enlazan solo rutas estables; las rutas de slugs concretos viven en este
+   mapa.
+6. Slugs ASCII y sin datos personales.
+7. `PLAN.md` ≤300 líneas y `HANDOFF.md` ≤175.
+
+## Recorridos típicos
+
+| Quiero… | Ruta |
+|---|---|
+| Entender qué es Yunta | `PROJECT_CONTEXT.md` |
+| Ver las fases | `ROADMAP.md` |
+| Comparar las ideas | `knowledge/candidatos.md` |
+| Revisar evidencia de Chile | `knowledge/investigacion-chile.md` |
+| Ver competidores y sustitutos | `knowledge/competencia.md` |
+| Entender offline e internacionalización | `knowledge/offline-internacional.md` |
+| Preparar entrevistas | `guides/validacion-usuarios.md` |
+| Preparar una demo honesta | `guides/demo.md` |
+| Retomar el trabajo | `work/seleccion-proyecto/HANDOFF.md` |
+| Ver lo publicado | `../CHANGELOG.md` |

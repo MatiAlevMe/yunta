@@ -1,0 +1,63 @@
+# ROADMAP — Yunta
+
+> Fases y orden de trabajo. Lo futuro no es un requisito comprometido. Este documento no marca
+> progreso: el estado vive en el handoff y lo publicado en `CHANGELOG.md`.
+
+## Fase 0 — Base abierta
+
+- Reglas, mapa documental, contexto y roadmap.
+- Investigación de Chile y competencia.
+- Seis candidatos y requisitos transversales.
+- Guiones de validación y demo.
+- Workflow con planes, handoffs y decisiones.
+
+**Criterio de cierre:** una persona nueva entiende qué se investiga, qué no está decidido y cómo
+colaborar sin reconstruir contexto.
+
+## Fase 1 — Validación y selección
+
+- Entrevistar al menos a un empleador, un trabajador y un agricultor o referente de INDAP.
+- Contrastar dolor, canal, disposición y restricciones reales.
+- Ejecutar pruebas de humo de fuentes y canales necesarios.
+- Puntuar las alternativas con evidencia, no solo con la rúbrica teórica.
+- Elegir una dirección y un fallback.
+
+**Criterio de cierre:** existe una decisión registrada con usuario, problema, flujo E2E, límites,
+datos disponibles y razón para descartar las demás.
+
+## Fase 2 — MVP de un solo flujo
+
+- Implementar el recorrido principal de principio a fin.
+- Demostrar captura offline y sincronización.
+- Integrar el canal principal y un fallback sin datos.
+- Añadir datos de demo sintéticos y fuentes reales con procedencia.
+- Documentar arquitectura, seguridad y límites.
+
+**Criterio de cierre:** una persona externa puede ejecutar el flujo con instrucciones y observar una
+acción final verificable, incluso al perder conectividad.
+
+## Fase 3 — Piloto asistido
+
+- Probar con usuarios reales y consentimiento.
+- Medir tiempo, errores, entrega y recuperación.
+- Revisar accesibilidad, privacidad y riesgos.
+- Ajustar o detener el proyecto según evidencia.
+
+**Criterio de cierre:** existe evidencia de utilidad con usuarios, no solo una demo frente a jurado.
+
+## Fase 4 — Futuro no comprometido
+
+- Adaptador de un segundo país.
+- Más industrias o fuentes.
+- Automatizaciones y operación.
+- Cualquier integración institucional.
+
+**Criterio de cierre:** cada idea tiene dueño, problema, alcance y criterio antes de comprometerse.
+
+## Fuera de alcance por ahora
+
+- Agregar un stack antes de elegir el problema.
+- Construir varios flujos en paralelo.
+- Prometer pagos, contratos, diagnóstico o despacho oficial sin integración y validación.
+- Publicar datos sensibles.
+- Reescribir historial sin backup y autorización.

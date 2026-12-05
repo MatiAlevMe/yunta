@@ -1,0 +1,102 @@
+# Guía de demo verificable
+
+> Criterios para una demo de hackathon que no confunda una promesa, un mock o un dato cacheado con una
+> acción real. Se completa cuando exista un flujo elegido.
+
+## Regla principal
+
+**Una acción de punta a punta vale más que cinco pantallas conectadas.** La demo debe mostrar:
+
+1. una persona con un problema concreto;
+2. un canal que ya usa;
+3. una acción final con efecto verificable;
+4. lo que ocurre al perder conectividad;
+5. una fuente de datos con fecha y límites.
+
+## Antes de implementar
+
+- [ ] El flujo cabe en 3–5 pasos y se explica en una frase.
+- [ ] Existe un usuario real o un caso claramente sintético.
+- [ ] La acción final no depende de una integración oficial inexistente.
+- [ ] El canal principal tiene un fallback sin datos móviles.
+- [ ] Los datos sensibles están fuera de la demo pública.
+- [ ] Hay un plan B si falla internet, una API o un proveedor.
+
+## Estructura del guion
+
+| Minuto | Qué se muestra | Evidencia |
+|---:|---|---|
+| 0:00 | Persona, problema y costo | Cita o caso autorizado |
+| 0:20 | Acción por voz/audio/foto | Entrada real, no video pregrabado |
+| 0:50 | Agente procesa y muestra fuentes | Traza, fecha y estado |
+| 1:20 | Acción final | Confirmación, orden, expediente o mensaje |
+| 1:50 | Offline y reconexión | Modo avión y estado pendiente |
+| 2:20 | Límites y siguiente paso | Qué no hace y qué falta |
+
+## Pruebas obligatorias
+
+### Flujo principal
+
+- [ ] Ejecutar desde una sesión limpia.
+- [ ] Verificar que la acción final ocurrió, no solo que se mostró un mensaje.
+- [ ] Repetir al menos dos veces para detectar dependencia de estado oculto.
+- [ ] Medir duración total.
+
+### Offline
+
+- [ ] Activar modo avión antes de capturar.
+- [ ] Guardar audio, foto, texto y ubicación.
+- [ ] Mostrar el estado pendiente.
+- [ ] Cerrar y reabrir la aplicación sin perder la captura.
+- [ ] Recuperar conexión y confirmar acuse.
+- [ ] Provocar un error de red y comprobar reintento.
+- [ ] Probar SMS o llamada real si se promete ese canal.
+
+### Datos
+
+- [ ] Cada dato externo muestra fuente y fecha.
+- [ ] Un fallback no se etiqueta como “en vivo”.
+- [ ] Los datos sintéticos se identifican como tales.
+- [ ] Ninguna captura muestra RUT, teléfonos, nombres ni direcciones reales.
+- [ ] La demo funciona con la caché preparada y sin ella.
+
+## Frases que no se deben usar
+
+- “En tiempo real” si solo se consultó al cargar.
+- “Integrado con INDAP/CONAF/BNE” si no existe convenio o acceso.
+- “La IA detecta” cuando solo se muestra una probabilidad o una heurística.
+- “Funciona offline” si la acción final requiere internet y no se dice.
+- “Ahorra X horas” sin una medición propia.
+- “Enviamos el SMS” si solo se simuló el envío.
+
+## Rúbrica del track
+
+| Criterio | Peso | Qué debe verse |
+|---|---:|---|
+| Impacto | 35% | Usuario, dolor y consecuencia real |
+| Creatividad | 25% | Solución distinta de un portal, chat o dashboard |
+| Funcionalidad | 25% | Flujo completo y repetible |
+| Complejidad técnica | 15% | Offline, voz, sincronización o integración reales |
+
+## Evidencia para entregar
+
+- README reproducible.
+- URL o instrucciones de ejecución.
+- Video corto de respaldo.
+- Datos de demo sintéticos.
+- Registro de pruebas ejecutadas.
+- Capturas sin información personal.
+- Lista de límites y trabajo no realizado.
+
+## Plan de contingencia
+
+| Falla | Respuesta |
+|---|---|
+| Internet | Cambiar a datos cacheados y captura offline |
+| API externa | Mostrar error honesto y usar fixture marcado |
+| Voz | Usar texto o audio pregrabado identificado como respaldo |
+| SMS/llamada | Mostrar el mensaje preparado, sin afirmar entrega |
+| Base de datos | Mantener una semilla local reproducible |
+| Proyector | Llevar capturas y video de la corrida verificada |
+
+La demo debe seguir siendo comprensible cuando algo falla. La honestidad también puntúa.

@@ -1,0 +1,11 @@
+# decisions/ — decisiones y ADR
+
+- Convención: `NNNN-tema.md`, con números consecutivos y tema ASCII.
+- Cada ADR incluye contexto, alternativas, decisión y consecuencias.
+- Una decisión vigente se enlaza desde `PROJECT_CONTEXT.md` cuando cambia el contrato.
+- No se reescribe una decisión: si cambia, se crea otra que la reemplace.
+- No guarda estado ni bitácora.
+
+| ADR | Decisión |
+|---|---|
+| [`0001-base-publica.md`](0001-base-publica.md) | Nombre, licencia, alcance y atribución de la base |

@@ -1,0 +1,28 @@
+# Sistema y editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Secretos
+.env
+.env.*
+!.env.example
+credentials/
+secrets/
+
+# Material de investigación fuera de Git
+docs/tmp/
+interviews/
+recordings/
+private-data/
+data/raw/
+
+# Dependencias y artefactos futuros
+node_modules/
+vendor/
+dist/
+build/
+coverage/
+*.log

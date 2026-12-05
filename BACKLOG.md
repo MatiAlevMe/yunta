@@ -1,0 +1,23 @@
+# BACKLOG — Yunta
+
+Deuda, riesgos aceptados e ideas diferidas que no son una fase ni trabajo activo. No es un tablero de
+tareas diarias.
+
+## Deuda y riesgos aceptados
+
+| ID | Ítem | Tipo | Responsable | Revisión | Límite o criterio de cierre | Estado |
+|---|---|---|---|---|---|---|
+| B-001 | Validar disponibilidad y clases de la marca Yunta | riesgo | Producto e investigación | 2026-12-12 | Consulta con Markip o buscador INAPI; registrar resultado y alternativa | abierto |
+| B-002 | Validar dolor con los tres perfiles disponibles | investigación | Producto e investigación | 2026-12-06 | Al menos una conversación con empleador, trabajador y agricultor/INDAP; conclusiones agregadas | abierto |
+| B-003 | Confirmar fuentes y ofertas laborales vigentes | riesgo | Agentes y datos | 2026-12-19 | Revisar BNE/Empleo Agro y fuentes citadas; no usar cifras periodísticas sin fuente primaria | abierto |
+| B-004 | Decidir stack solo después del flujo elegido | decisión | Integración y calidad | Al cerrar la selección | ADR con lenguaje, componentes, pruebas y despliegue | abierto |
+| B-005 | Probar un adaptador de país sin hardcodear Chile | técnica | Agentes y datos | Después de elegir candidato | Fixture de segundo país para moneda, idioma y fuentes | abierto |
+| B-006 | Definir política de retención para audio y fotos | privacidad | Voz y canales | Antes de implementar captura real | Registro de consentimiento, retención, borrado y acceso | abierto |
+
+## Ideas diferidas
+
+| ID | Idea | Motivo para diferir | Revisión |
+|---|---|---|---|
+| B-101 | Riego autónomo con hardware | Competencia fuerte y dependencia de sensores; solo con hardware disponible | Después de validación |
+| B-102 | Pagos y escrow para empleo temporal | Alcance regulatorio y de confianza demasiado grande para el primer MVP | Después de demo |
+| B-103 | Scoring de solvencia de empresas | Las fuentes públicas no permiten una conclusión integral ni segura | No continuar sin base legal y datos adecuados |

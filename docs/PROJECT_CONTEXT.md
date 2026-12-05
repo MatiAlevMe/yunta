@@ -1,0 +1,95 @@
+# Yunta — contexto del proyecto
+
+> Documento de entrada. El estado y la siguiente acción viven en el handoff del slug activo.
+
+## Qué es
+
+Yunta es una base pública de investigación y experimentación para construir agentes de IA que operen
+en industrias esenciales y desatendidas. El objetivo es reducir trabajo operativo a personas que
+trabajan en terreno, sin exigirles un computador, un dashboard o un teclado.
+
+No es todavía un producto, una app ni una solución elegida. La primera decisión pendiente es qué
+problema resolver y con qué flujo demostrable.
+
+## Problema y usuarios
+
+Los usuarios prioritarios son:
+
+- trabajadores de temporada, choferes, técnicos, contratistas y pequeños productores;
+- micro y pequeñas organizaciones sin back office;
+- personas mayores o con baja alfabetización digital;
+- equipos agrícolas, municipales o de asistencia técnica que operan con datos fragmentados.
+
+El proyecto prioriza inclusión, operación sin conectividad confiable y acciones completas con una
+persona responsable.
+
+## Principios estables
+
+1. **Canal primero.** Voz, audio, foto, SMS o llamada antes que un formulario de escritorio.
+2. **Offline real.** Sin señal se captura localmente; sin datos móviles se consideran SMS o llamada.
+3. **Human-in-the-loop.** El agente prepara, recomienda y ejecuta acciones acotadas; no reemplaza una
+   validación oficial, una decisión médica, legal o de seguridad.
+4. **Procedencia visible.** Cada dato externo debe mostrar fuente, fecha y si está en vivo, cacheado o
+   es sintético.
+5. **Núcleo internacional.** Chile es el primer país, no una dependencia hardcodeada.
+6. **Privacidad por diseño.** Datos mínimos, consentimiento y retención explícita.
+7. **Demo honesta.** Una acción completa real vale más que varias promesas; una simulación debe
+   identificarse como tal.
+
+## Stack y arquitectura
+
+Todavía no hay stack aprobado. La base es documental.
+
+Cuando se elija el flujo, un ADR deberá definir:
+
+- cliente instalable o PWA y estrategia de almacenamiento local;
+- backend y modelo de autenticación;
+- cola de sincronización y resolución de conflictos;
+- canal de voz y telefonía;
+- fuentes de datos, caché y evaluación;
+- pruebas end-to-end y despliegue.
+
+## Módulos documentales
+
+| Módulo | Responsabilidad |
+|---|---|
+| `knowledge/` | Evidencia, competencia y requisitos reutilizables |
+| `decisions/` | Decisiones con alternativas y consecuencias |
+| `guides/` | Validación, demo y procedimientos repetibles |
+| `plans/` | Especificaciones aprobadas |
+| `work/` | Plan y handoff del trabajo activo |
+| `templates/` | Formatos para nuevos documentos |
+
+## Decisiones vigentes
+
+1. **Nombre y base pública.** El repositorio se llama Yunta y se publica en la organización
+   `nightstar73`.
+2. **Licencia.** MIT para el contenido original. No se incorpora código AGPL de FireGuard sin una
+   decisión y revisión específicas.
+3. **Alcance inicial.** Documentación y workflow; no hay scaffold ni producto antes de seleccionar el
+   problema.
+4. **Atribución.** Roles públicos; nombres solo con consentimiento.
+5. **Offline.** Deben cubrirse dos escenarios: sin datos móviles y sin señal.
+6. **Internacionalización.** Núcleo adaptable por país; la primera demo será chilena.
+7. **Selección abierta.** Se comparan varias direcciones; no hay ganador decidido.
+
+## Dónde vive el estado
+
+| Qué | Dónde |
+|---|---|
+| Estado, verificación y siguiente acción | `docs/work/seleccion-proyecto/HANDOFF.md` |
+| Alcance y tareas del trabajo activo | `docs/work/seleccion-proyecto/PLAN.md` |
+| Qué se publicó | `CHANGELOG.md` |
+| Deuda y riesgos aceptados | `BACKLOG.md` |
+| Fases | `docs/ROADMAP.md` |
+| Decisiones con consecuencias | `docs/decisions/` |
+
+## Fuera de alcance por ahora
+
+- Elegir una idea por intuición sin validación.
+- Implementar funcionalidades antes de definir un flujo E2E.
+- Presentar datos públicos como validación oficial.
+- Publicar datos personales, audios, imágenes o información de clientes.
+- Declarar afiliación con instituciones sin convenio verificable.
+
+Este documento describe lo estable. No lleva estado, fechas de progreso ni pendientes.

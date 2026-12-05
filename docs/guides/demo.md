@@ -22,6 +22,18 @@
 - [ ] Los datos sensibles están fuera de la demo pública.
 - [ ] Hay un plan B si falla internet, una API o un proveedor.
 
+## Ejemplos prácticos con NFC
+
+Un tag físico puede bajar la carga cognitiva y hacer visible el flujo:
+
+1. **Parcela:** tocar el tag abre un reporte con el predio ya seleccionado.
+2. **Bomba o generador:** abre manual, bitácora y solicitud de repuesto.
+3. **Bus o punto de encuentro:** confirma llegada/salida o presencia.
+4. **Punto de riesgo:** abre una orden de mitigación con ubicación y foto.
+
+El tag **no envía datos por sí solo**. Si se usa en la demo, mostrar que la app conserva la captura
+offline y sincroniza después; además, mantener un botón de respaldo para quien no tenga NFC.
+
 ## Estructura del guion
 
 | Minuto | Qué se muestra | Evidencia |
@@ -51,6 +63,8 @@
 - [ ] Recuperar conexión y confirmar acuse.
 - [ ] Provocar un error de red y comprobar reintento.
 - [ ] Probar SMS o llamada real si se promete ese canal.
+- [ ] Si se usa NFC, probar el teléfono exacto, modo avión, tag desconocido y fallback manual.
+- [ ] Si se avisa a vecinos o contactos, comprobar consentimiento previo y registro de entrega.
 
 ### Datos
 
@@ -66,6 +80,8 @@
 - “Integrado con INDAP/CONAF/BNE” si no existe convenio o acceso.
 - “La IA detecta” cuando solo se muestra una probabilidad o una heurística.
 - “Funciona offline” si la acción final requiere internet y no se dice.
+- “Despacho automático” si solo se prepara un mensaje o una orden interna.
+- “NFC funciona sin batería” o “NFC envía solo”: el teléfono y la app hacen el trabajo.
 - “Ahorra X horas” sin una medición propia.
 - “Enviamos el SMS” si solo se simuló el envío.
 

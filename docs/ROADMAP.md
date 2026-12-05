@@ -19,6 +19,8 @@ colaborar sin reconstruir contexto.
 - Entrevistar al menos a un empleador, un trabajador y un agricultor o referente de INDAP.
 - Contrastar dolor, canal, disposición y restricciones reales.
 - Ejecutar pruebas de humo de fuentes y canales necesarios.
+- Probar NFC solo si el dispositivo de demo lo soporta y existe fallback.
+- Revisar legal y privacidad de cualquier prevalidación laboral sensible.
 - Puntuar las alternativas con evidencia, no solo con la rúbrica teórica.
 - Elegir una dirección y un fallback.
 

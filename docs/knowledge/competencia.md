@@ -44,14 +44,29 @@ está en ordenar esa evidencia antes de que se pierda.
 
 ### Prevención de incendios
 
-- [FireGuard](https://fireguardemergency.app/): inteligencia de incendios para ciudadanos y viajeros.
-- [AiDash](https://www.aidash.com/): gestión de vegetación y riesgo para utilities.
-- [Grid Vision / eSmart Systems](https://www.esmartsystems.com/): inspección y analítica para redes
-  eléctricas.
-- Reporte a CONAF, municipios, SEC y empresas eléctricas según el caso.
+| Producto / sistema | Qué ofrece | Límite |
+|---|---|---|
+| [AGROMET](https://agrometeorologia.cl/) | Estaciones y datos agroclimáticos | Datos para interpretar, no una acción |
+| [Riesgos agrícolas MINAGRI](https://riesgosagricolas.minagri.gob.cl/) | Diagnóstico y riesgo agroclimático | Portal separado de la faena |
+| [Visor Chile Preparado](https://www.senapred.cl/visor-chile-preparado/) | Exposición territorial a amenazas | No genera una orden predial |
+| [Visor Comunal CONAF](https://www.conaf.cl/presentan-visor-comunal-para-fortalecer-la-prevencion-de-incendios-forestales/) | Planes comunales e historial | Publicado el 2026-12-03; no es un sistema de tareas |
+| [FireGuard](https://fireguardemergency.app/) | Mapa, clima, alertas y SOS | Información ciudadana, no expediente agrícola |
+| [AiDash](https://www.aidash.com/) | Gestión de vegetación y riesgo para utilities | Enfocado en grandes operadores |
+| [Grid Vision / eSmart Systems](https://www.esmartsystems.com/) | Inspección y analítica de redes | No cubre al parcelero pequeño |
 
-La diferencia no puede ser “una app con mapa de focos”. Debe ser el cierre operativo para actores
-pequeños que hoy no tienen sistema de órdenes.
+La diferencia no puede ser “una app con mapa de focos” ni “el sexto visor”. Debe ser una capa que
+convierta la señal en una **orden de mitigación cerrada**, un expediente o una confirmación con
+evidencia. Ver [`ejecucion-rural.md`](ejecucion-rural.md).
+
+### Recursos compartidos y cosecha anticipada
+
+| Categoría | Sustitutos | Implicación |
+|---|---|---|
+| AgroReserve | Arriendo informal, vecinos, cooperativas, maquinaria agrícola | La confianza y el inventario disponible son el producto |
+| HarvestGuard | Asesor agronómico, pronóstico, decisión manual del productor | Requiere madurez del cultivo, logística y trabajadores reales |
+
+Son propuestas del equipo, no categorías con un competidor único. Antes de elegirlas hay que verificar
+que exista una decisión operativa que hoy se tome tarde y con costo medible.
 
 ### Mantención
 

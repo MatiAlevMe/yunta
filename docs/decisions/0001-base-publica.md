@@ -24,7 +24,7 @@ condiciones:
 - licencia MIT para el contenido original;
 - documentación y workflow, sin aplicación ni stack elegido;
 - atribución pública por roles, sin nombres hasta contar con consentimiento;
-- comparación abierta de seis direcciones, sin declarar ganador;
+- comparación abierta de ocho direcciones, sin declarar ganador;
 - núcleo internacional y requisitos offline definidos antes de implementar;
 - ningún código de FireGuard incorporado.
 

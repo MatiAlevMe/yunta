@@ -35,7 +35,11 @@ internet, aunque depende de cobertura y del proveedor.
 | SMS | Sin datos móviles | Texto corto, costo, entrega no siempre confirmada |
 | Llamada/IVR | Accesible para baja alfabetización | Costo, latencia y diseño de menús |
 | Radio | Práctico en faena | Requiere gateway y no es privado por defecto |
+| NFC | Convierte un objeto físico en una acción | No transmite a la nube ni reemplaza conectividad |
 | Formulario mínimo | Respaldo y accesibilidad | No debe ser la única vía |
+
+NFC puede abrir un reporte, una ficha de activo o un punto de encuentro. Su disponibilidad depende del
+teléfono y navegador, y el tag no debe contener secretos. Ver [`nfc-campo.md`](nfc-campo.md).
 
 ## Accesibilidad e inclusión
 

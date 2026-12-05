@@ -40,7 +40,9 @@ de producto Track 4.
 ## Completado en esta sesión
 
 - Investigación de Chile separando hechos, observaciones e hipótesis.
-- Comparación de seis candidatos y matriz de rúbrica.
+- Comparación de ocho candidatos y matriz de rúbrica.
+- Capa de ejecución rural, AgroReserve, HarvestGuard y AgroRecovery.
+- NFC como interfaz física y sus límites de demo.
 - Análisis de competencia y sustitutos.
 - Cross-check de FireGuard y decisión de no copiar código AGPL.
 - Requisitos de offline y núcleo internacional.

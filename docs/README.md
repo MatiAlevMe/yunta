@@ -60,6 +60,8 @@ durable, decisiones, procedimientos y trabajo activo.
 | Revisar evidencia de Chile | `knowledge/investigacion-chile.md` |
 | Ver competidores y sustitutos | `knowledge/competencia.md` |
 | Entender offline e internacionalización | `knowledge/offline-internacional.md` |
+| Diseñar una capa de ejecución | `knowledge/ejecucion-rural.md` |
+| Usar NFC en una demo | `knowledge/nfc-campo.md` |
 | Preparar entrevistas | `guides/validacion-usuarios.md` |
 | Preparar una demo honesta | `guides/demo.md` |
 | Retomar el trabajo | `work/seleccion-proyecto/HANDOFF.md` |

@@ -55,6 +55,8 @@ Evitar preguntas hipotéticas del tipo “¿usarías una app?” sin pedir una h
 - ¿Cuántas llamadas o mensajes requiere una jornada?
 - ¿Qué causa inasistencia, atraso o abandono?
 - ¿Cómo organizas transporte, herramientas y pago?
+- ¿Qué pasa cuando llega más gente que cupos y cómo avisas que no viajen?
+- ¿Cómo reasignas cuando alguien cancela?
 - ¿Qué datos del trabajador necesitas y cuáles no?
 - ¿Qué canal usas en terreno?
 
@@ -63,7 +65,8 @@ Evitar preguntas hipotéticas del tipo “¿usarías una app?” sin pedir una h
 - ¿Cómo encontraste tu última pega?
 - ¿Qué te dijeron y qué faltó saber antes de aceptar?
 - ¿Cómo confirmaste y cómo supiste dónde llegar?
-- ¿Usas smartphone, SMS o llamadas?
+- ¿Has viajado sin que hubiera cupo? ¿Cómo podrías evitarlo?
+- ¿Usas smartphone, SMS o llamadas? ¿Tu teléfono lee NFC?
 - ¿Qué haces cuando no hay datos o señal?
 - ¿Qué te hizo desconfiar de una oferta?
 - ¿Qué documentos o datos no entregarías a una app?
@@ -74,6 +77,7 @@ Evitar preguntas hipotéticas del tipo “¿usarías una app?” sin pedir una h
 - ¿Qué ocurre desde el evento hasta que se levanta la FAS?
 - ¿Qué evidencia se pierde o se repite?
 - ¿Cómo se enteran las personas de las ayudas y plazos?
+- ¿Qué portal o sistema público usas hoy: AGROMET, Riesgos Agrícolas, SENAPRED, Visor CONAF u otro?
 - ¿Quién valida y qué decisión no puede tomar un sistema?
 - ¿Qué canal funciona sin señal?
 - ¿Qué información no se puede publicar?

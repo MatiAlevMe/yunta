@@ -25,15 +25,16 @@ persona responsable.
 
 ## Principios estables
 
-1. **Canal primero.** Voz, audio, foto, SMS o llamada antes que un formulario de escritorio.
+1. **Canal primero.** Voz, audio, foto, SMS, llamada o NFC antes que un formulario de escritorio.
 2. **Offline real.** Sin señal se captura localmente; sin datos móviles se consideran SMS o llamada.
-3. **Human-in-the-loop.** El agente prepara, recomienda y ejecuta acciones acotadas; no reemplaza una
+3. **Ejecución declarada.** El agente informa, recomienda, prepara o ejecuta según un nivel explícito.
+4. **Human-in-the-loop.** El agente prepara, recomienda y ejecuta acciones acotadas; no reemplaza una
    validación oficial, una decisión médica, legal o de seguridad.
-4. **Procedencia visible.** Cada dato externo debe mostrar fuente, fecha y si está en vivo, cacheado o
+5. **Procedencia visible.** Cada dato externo debe mostrar fuente, fecha y si está en vivo, cacheado o
    es sintético.
-5. **Núcleo internacional.** Chile es el primer país, no una dependencia hardcodeada.
-6. **Privacidad por diseño.** Datos mínimos, consentimiento y retención explícita.
-7. **Demo honesta.** Una acción completa real vale más que varias promesas; una simulación debe
+6. **Núcleo internacional.** Chile es el primer país, no una dependencia hardcodeada.
+7. **Privacidad por diseño.** Datos mínimos, consentimiento y retención explícita.
+8. **Demo honesta.** Una acción completa real vale más que varias promesas; una simulación debe
    identificarse como tal.
 
 ## Stack y arquitectura
@@ -71,7 +72,9 @@ Cuando se elija el flujo, un ADR deberá definir:
 4. **Atribución.** Roles públicos; nombres solo con consentimiento.
 5. **Offline.** Deben cubrirse dos escenarios: sin datos móviles y sin señal.
 6. **Internacionalización.** Núcleo adaptable por país; la primera demo será chilena.
-7. **Selección abierta.** Se comparan varias direcciones; no hay ganador decidido.
+7. **Selección abierta.** Se comparan ocho direcciones; no hay ganador decidido.
+8. **Propuestas del equipo.** AgroReserve, HarvestGuard, AgroRecovery, la capa de ejecución rural y NFC
+   se incorporan como material de investigación, no como decisiones de producto.
 
 ## Dónde vive el estado
 

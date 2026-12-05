@@ -21,7 +21,7 @@ compras y prevención dependen de datos fragmentados.
 
 Yunta investiga una interfaz distinta:
 
-- voz, audio, foto y WhatsApp antes que formularios;
+- voz, audio, foto, WhatsApp y tags NFC antes que formularios;
 - operación sin datos móviles y captura local cuando no hay señal;
 - acciones completas con una persona responsable, no recomendaciones sueltas;
 - datos públicos o autorizados, con fuente, fecha y límites visibles;
@@ -41,14 +41,18 @@ Yunta investiga una interfaz distinta:
 
 | Dirección | Workflow principal |
 |---|---|
-| Recuperación agrícola | Audio/foto offline → expediente de daño → ayuda gestionada |
-| Empleo estacional | Oferta por voz → confirmación mult canal → asistencia registrada |
-| Prevención de incendios | Reporte en terreno → orden de mitigación → evidencia de cierre |
+| Recuperación agrícola / AgroRecovery | Audio/foto offline → expediente de daño → recuperación priorizada |
+| Empleo estacional | Oferta por voz → cupos y lista de espera → asistencia registrada |
+| Prevención con ejecución | Señal en terreno → orden de mitigación → evidencia de cierre |
+| HarvestGuard | Amenaza con anticipación → prioridad de cosecha → recursos confirmados |
+| AgroReserve | Recurso compartido → match explicable → reserva y devolución |
 | Mantención y repuestos | Foto/audio de falla → diagnóstico acotado → cotización y orden |
 | Comercialización colectiva | Producción por voz → lote agregado → comprador y despacho |
 | Abastecimiento en ruta | Necesidad por voz → requerimiento → cotizaciones → orden |
 
 La comparación y sus límites viven en [`docs/knowledge/candidatos.md`](docs/knowledge/candidatos.md).
+La tesis de ejecución está en [`docs/knowledge/ejecucion-rural.md`](docs/knowledge/ejecucion-rural.md)
+y los ejemplos físicos con NFC en [`docs/knowledge/nfc-campo.md`](docs/knowledge/nfc-campo.md).
 
 ## Equipo
 

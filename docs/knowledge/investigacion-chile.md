@@ -94,6 +94,42 @@ Las cifras de 2021 de “5.000 vacantes” y “150.000 trabajadores en el peak�
 usan aquí como tamaño actual. Tampoco se encontró fuente primaria para el déficit de 300.000 puestos
 citado por algunos medios en 2026; queda fuera de las afirmaciones del proyecto.
 
+### Observación de terreno en empleo estacional
+
+El equipo aportó una observación de la zona de Las Cabras / Lago Rapel: en procesos de reclutamiento
+presencial se habrían reunido alrededor de 100 personas para unos 50 cupos, obligando a muchas a
+perder el viaje, el pasaje y el día.
+
+Esta observación **no es una muestra representativa ni una medición formal**. Es evidencia cualitativa
+para formular hipótesis y debe validarse con entrevistas. Su valor es mostrar que el problema puede
+ser de coordinación y aviso, no solo de “falta de trabajadores”.
+
+Señales cuantitativas para contrastar:
+
+| Señal | Dato | Fuente | Uso |
+|---|---|---|---|
+| Desocupación regional | 10,8% en O'Higgins, junio–agosto 2026 | [INE O'Higgins](https://regiones.ine.gob.cl/ohiggins/prensa/la-tasa-de-desocupaci%C3%B3n-en-la-regi%C3%B3n-de-o-higgins-fue-10-8-en-el-trimestre-junio-agosto-2026) | Verificada; evita explicar todo por escasez |
+| Informalidad agrícola | 40,7% en junio–agosto 2025 | INE citado por prensa | Secundaria; verificar base INE antes del pitch |
+| Demanda de temporada | 350 mil personas para cerezas | Proyección gremial citada por prensa | No usar como dato propio sin fuente primaria |
+
+**Implicación:** una solución puede reducir viajes perdidos, mejorar la formalización y reasignar
+cupos. No debe prometer “resolver el déficit” ni afirmar que todos los trabajadores están disponibles.
+
+### Ecosistema público fragmentado
+
+El equipo identificó y la revisión confirmó la existencia de varios sistemas separados:
+
+- [AGROMET / agrometeorología INIA](https://agrometeorologia.cl/): datos de estaciones.
+- [Riesgos agrícolas MINAGRI](https://riesgosagricolas.minagri.gob.cl/): diagnóstico agroclimático.
+- [Visor Chile Preparado de SENAPRED](https://www.senapred.cl/visor-chile-preparado/): exposición a
+  incendios y otras amenazas.
+- [Visor Comunal de CONAF](https://www.conaf.cl/presentan-visor-comunal-para-fortalecer-la-prevencion-de-incendios-forestales/):
+  planes comunales, publicado el 2026-12-03.
+- Canales locales: radio, llamadas, WhatsApp, municipio.
+
+**Implicación:** la oportunidad no es crear otro visor, sino una capa de ejecución que lea las fuentes,
+explique límites y prepare una acción para el usuario.
+
 ### Brecha de uso en personas mayores
 
 La Encuesta de Acceso y Usos de Internet de SUBTEL 2025 reporta avances generales, pero también una
@@ -145,6 +181,9 @@ activar una alerta de seguridad.
 - Que los datos de FIRMS confirman un incendio en un punto específico.
 - Que una cifra de ahorro de horas o dinero es real sin una medición propia.
 - Que la marca Yunta está disponible para registro.
+- Que existe una fila de 100 personas para 50 cupos como patrón nacional: es una observación local.
+- Que la regla 30-30-30 es una norma oficial o una predicción validada de propagación.
+- Que un prechequeo documental reemplaza la verificación del empleador o de la autoridad migratoria.
 
 ## Fuentes consultadas
 

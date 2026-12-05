@@ -13,6 +13,9 @@ tareas diarias.
 | B-004 | Decidir stack solo después del flujo elegido | decisión | Integración y calidad | Al cerrar la selección | ADR con lenguaje, componentes, pruebas y despliegue | abierto |
 | B-005 | Probar un adaptador de país sin hardcodear Chile | técnica | Agentes y datos | Después de elegir candidato | Fixture de segundo país para moneda, idioma y fuentes | abierto |
 | B-006 | Definir política de retención para audio y fotos | privacidad | Voz y canales | Antes de implementar captura real | Registro de consentimiento, retención, borrado y acceso | abierto |
+| B-007 | Revisar legalidad y privacidad de prevalidar habilitación laboral | riesgo | Producto e investigación | Antes de especificar empleo | Opinión legal, regla igualitaria, sin fotos de documentos ni filtro por nacionalidad | abierto |
+| B-008 | Probar NFC en el dispositivo y navegador de demo | técnica | Frontend y offline | Antes de incluir NFC en la demo | Tag, modo avión, contenido cacheado, tag desconocido y fallback | abierto |
+| B-009 | Contrastar cifras de empleo con fuente primaria INE | investigación | Agentes y datos | 2026-12-12 | Dato primario o retiro de la afirmación | abierto |
 
 ## Ideas diferidas
 

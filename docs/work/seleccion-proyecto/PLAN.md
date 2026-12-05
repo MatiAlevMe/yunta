@@ -14,7 +14,7 @@ con usuarios reales, con un flujo E2E demostrable, offline en dos escenarios y u
 
 **Dentro:**
 
-- Comparar seis candidatos y su competencia.
+- Comparar ocho candidatos y su competencia.
 - Validar dolor y canal con empleadores, trabajadores y agricultores/INDAP.
 - Probar fuentes y canales críticos con pruebas de humo.
 - Elegir una dirección y un fallback mediante ADR.
@@ -89,8 +89,8 @@ con usuarios reales, con un flujo E2E demostrable, offline en dos escenarios y u
 ### T3 · Pruebas de humo de fuentes y canales
 
 - **Qué:** comprobar qué fuentes y canales están disponibles de verdad.
-- **Cómo:** prueba mínima de FIRMS/clima, un dataset público, un SMS o llamada de prueba y una captura
-  offline en navegador.
+- **Cómo:** prueba mínima de FIRMS/clima, un dataset público, un SMS o llamada de prueba, una captura
+  offline en navegador y NFC si el dispositivo lo soporta.
 - **Criterio de aceptación:** cada fuente queda como disponible, limitada o descartada.
 - **Verificación:** fecha, resultado, costo si aplica y fallback registrados.
 

@@ -2,8 +2,8 @@
 
 > Máximo ~175 líneas. No es bitácora.
 
-**Slug:** `seleccion-proyecto` · **Actualizado:** `2026-12-05` · **Sesión:** selección y especificación del MVP
-**Rama / base:** `develop` · **Repositorio:** `yunta`
+**Slug:** `seleccion-proyecto` · **Actualizado:** `2026-12-05` · **Sesión:** delta de la v6 y canvas comercial
+**Rama / base:** `docs/estrategia-comercial` → `develop` · **Repositorio:** `yunta`
 
 ## Objetivo
 
@@ -12,14 +12,14 @@ un MVP ejecutable de un solo flujo. AgroRecovery queda como fallback.
 
 ## Estado actual
 
-- **Git:** `develop` integrada con `origin/develop`; la v6 y el canvas todavía no están en el repositorio.
-- **Documentación:** ADR de selección, especificación del MVP, comparación actualizada, competencia
-  corregida, contexto, README, índices y backlog.
-- **Decisiones:** coordinación de cupos para un contratista con base propia; dos faenas, 8–10
-  trabajadores sintéticos, canal real y recuperación de una cancelación. No es marketplace.
-- **Fallback:** AgroRecovery, sujeto a sus propias puertas de usuario y proceso.
-- **Pendiente inmediato:** validar con los tres perfiles, probar oferta, aceptación y cancelación entre
-  dos teléfonos y revisar en Plan mode el delta de la v6 y el canvas de estrategia.
+- **Git:** revisión implementada en `docs/estrategia-comercial`; se integra a `develop` al cerrar la
+  sesión. La v6 con nombres de integrantes permanece fuera de Git.
+- **Documentación:** ADR, especificación del MVP, canvas como PNG original más resumen de hipótesis,
+  evaluación bidireccional diferida, índices, plan y backlog actualizados.
+- **Decisiones:** evaluación bidireccional fuera del P0; demo de dos faenas y piloto futuro de una;
+  audio en P1; “lista de confirmados” en vez de nómina; OMIL y gremios como prospectos.
+- **Pendiente inmediato:** validar con los tres perfiles y probar oferta, aceptación y cancelación entre
+  dos teléfonos.
 - **Pendiente de autorización:** push a `main`. El push a `develop` no requiere autorización adicional.
 
 ### Estado por fase
@@ -37,41 +37,36 @@ un MVP ejecutable de un solo flujo. AgroRecovery queda como fallback.
 |---|---|---|---|
 | Validar dolor con tres perfiles | 2026-12-06 | Producto e investigación | Una conversación por perfil o limitación registrada |
 | Probar canal real | 2026-12-06 | Voz y canales | Oferta, aceptación y cancelación entre dos teléfonos |
-| Revisar v6 y canvas en Plan mode | 2026-12-06 | Producto e investigación | Decisión sobre evaluación bidireccional y plan para documentar el canvas |
 | Validar marca Yunta | 2026-12-12 | Producto e investigación | Resultado INAPI/Markip y alternativa |
 | Confirmar fuentes y ofertas vigentes | 2026-12-19 | Agentes y datos | Fuente primaria y fecha por cada dato usado |
 
 ## Completado en esta sesión
 
-- Contraste del blueprint de coordinación con páginas oficiales de MiEst, AgroJob, Ganaz, Crew Check,
-  Agrik y SWARM.
-- Corrección de afirmaciones sobre WhatsApp, *What-If*, mensajería sin app, precios y compatibilidad CSV.
-- Decisión de dirección y fallback en `docs/decisions/0002-seleccion-coordinacion-cuadrillas.md`.
-- Especificación del P0, escenario, invariantes, pruebas y demo en
-  `docs/plans/2026-12-05-mvp-cuadrillas.md`.
-- Actualización de candidatos, coordinación, competencia, track, contexto, README, índices, plan y
-  backlog.
-- Recorte explícito del blueprint: Croma, documentos, voz multilingüe, *What-If*, exportación a ERP,
-  contratos y pagos quedan fuera del P0.
-- Blueprint marcado como propuesta no vigente y nombres reemplazados por roles.
+- Contraste del delta de la v6 con el ADR 0002 y el MVP, sin reelegir proyecto.
+- Evaluación bidireccional diferida con riesgos legales, de sesgo, privacidad y agregación, más puertas
+  post-MVP.
+- Canvas incorporado como PNG original y resumen Markdown marcado como hipótesis no validada.
+- Resolución de una faena de piloto frente a dos de demo, audio P1, lista de confirmados y OMIL como
+  prospecto.
+- Backlog con validación comercial, evaluación diferida y audio P1; plan e índices actualizados.
 
-**No se añadieron datos personales.** No se tocó código de aplicación, FireGuard, credenciales ni
+**No se añadieron datos personales.** La v6 no se incorporó. No se tocó código, stack, credenciales ni
 configuración global de Git.
 
 ## Verificación real
 
 | Verificación | Resultado |
 |---|---|
-| Repositorio público | Existente en <https://github.com/MatiAlevMe/yunta> |
-| Enlaces relativos | 40 documentos Markdown revisados, 0 destinos rotos |
-| Límites de documentos | `PLAN.md` 162 y `HANDOFF.md` 141; ADR 106, MVP 286 y blueprint 177 |
-| Datos personales y secretos | Nombres del blueprint reemplazados por roles; sin correos, teléfonos ni RUT en el cambio |
+| PNG original | SHA-256 idéntico al archivo fuente; 3200 × 2560; sin metadatos de ubicación |
+| Enlaces relativos | Revisión final del árbol Markdown; 0 destinos rotos |
+| Límites de documentos | `PLAN.md` 188 y `HANDOFF.md` dentro del máximo; resumen comercial bajo 1000 líneas |
+| Afirmaciones y datos personales | Archivos nuevos sin nombres de integrantes, precios inventados, nómina externa ni alianzas |
 | `gitleaks detect --no-git` | Sin hallazgos |
 | `git diff --check` | OK |
-| Aplicación/build | No aplica: cambio documental |
+| Aplicación/build | No aplica: cambio documental y asset |
 
-**No verificado:** entrevistas, funcionamiento del canal, entrega de SMS/llamada, disponibilidad de
-marca, comportamiento de competidores, precios de terceros e impacto del producto.
+**No verificado:** entrevistas, canal, SMS o llamada, Croma, competidores, precios, formatos de ERP,
+piloto, marca, evaluación segura e impacto del producto.
 
 ## Problemas conocidos y bloqueos
 
@@ -82,18 +77,16 @@ marca, comportamiento de competidores, precios de terceros e impacto del product
 5. La marca Yunta no está validada y el nombre comercial sigue pendiente.
 6. No hay código, fixtures ni demo ejecutable todavía.
 7. No se puede prometer compatibilidad con ERP, nómina, Croma ni verificación de contratistas.
-8. La v6 incorpora evaluación bidireccional fuera del alcance aprobado y el canvas aún no está
-   documentado.
+8. La evaluación bidireccional requiere ADR, revisión legal y puertas de privacidad y equidad.
+9. El canvas no prueba piloto, pagador, disposición de pago, aliados ni costos.
 
 ## Siguiente acción
 
-`[manual: usuario]` — Realizar las tres conversaciones de validación y una prueba de canal entre dos
-teléfonos. Adjuntar la v6 y el canvas al abrir la próxima sesión en Plan mode. Registrar solo
-conclusiones agregadas y resultados técnicos fuera de Git.
+`[manual: usuario]` — Realizar las conversaciones de validación y la prueba de canal entre dos teléfonos.
+Registrar solo conclusiones agregadas y resultados técnicos fuera de Git.
 
-`[agente]` — En Plan mode, analizar solo el delta de la v6 frente al ADR 0002 y al MVP aprobado, y
-preparar el plan para documentar el canvas como hipótesis. No editar el repositorio ni implementar mientras
-dure Plan mode.
+`[agente]` — Cuando existan resultados de validación y canal, preparar el ADR de arquitectura y stack.
+No implementar evaluación bidireccional, audio ni integraciones externas sin sus puertas.
 
 ## Criterios de aceptación pendientes
 
@@ -108,26 +101,10 @@ dure Plan mode.
 ## Prompt de continuación
 
 ```text
-Lee AGENTS.md, docs/README.md, docs/work/seleccion-proyecto/HANDOFF.md, el ADR 0002 y la especificación
-del MVP. Trabaja en Plan mode y no edites el repositorio.
-
-Adjunto el blueprint v6.0 y el canvas de estrategia comercial como documentos de trabajo fuera de Git.
-No los trates como decisiones aprobadas: la dirección vigente sigue siendo el ADR 0002 y el P0 de
-coordinación de cupos.
-
-Analiza solo el delta, sin reelegir proyecto:
-1. La evaluación bidireccional de la v6: decide si queda fuera del P0, qué riesgos legales, de sesgo,
-   privacidad y agregación introduce, y qué haría falta para evaluarla post-MVP.
-2. El canvas: comprueba coherencia con el MVP. Resuelve una faena de piloto frente a dos faenas de demo,
-   audio como P1, “lista de confirmados” en vez de nómina y OMIL como prospecto, no socio.
-3. Las afirmaciones de la v6 sobre competidores, precios, Croma, nómina y exportaciones: identifica cuáles
-   no tienen evidencia y no deben entrar al pitch.
-4. La incorporación del canvas ya está decidida como PNG original más resumen Markdown. Propón dónde
-   guardarlo, qué debe contener el resumen y cómo marcarlo como hipótesis.
-
-Entrega un plan de cambios con archivos exactos, ADR o actualizaciones necesarias, backlog, criterios de
-verificación y orden de implementación. No implementes ni escribas documentación del producto todavía.
-Haz preguntas solo si bloquean una decisión. Si el prompt y el handoff discrepan, manda el handoff.
+Lee AGENTS.md, docs/README.md, docs/work/seleccion-proyecto/HANDOFF.md, el ADR 0002, la especificación
+del MVP y docs/knowledge/estrategia-comercial.md. Retoma la validación con los tres perfiles y la prueba
+del canal real. Mantén la evaluación bidireccional, el audio, Croma, la nómina y las exportaciones fuera
+del P0. No presentes el canvas como piloto, alianza o modelo validado.
 ```
 
 ## Referencias
@@ -135,7 +112,7 @@ Haz preguntas solo si bloquean una decisión. Si el prompt y el handoff discrepa
 - Plan: `PLAN.md`
 - ADR: `docs/decisions/0002-seleccion-coordinacion-cuadrillas.md`
 - MVP: `docs/plans/2026-12-05-mvp-cuadrillas.md`
-- Aportes externos pendientes: blueprint v6 y canvas de estrategia; se adjuntan en la próxima sesión
+- Canvas e hipótesis: `docs/knowledge/estrategia-comercial.md`
+- Evaluación diferida: `docs/knowledge/coordinacion-cuadrillas.md`
 - Contexto: `docs/PROJECT_CONTEXT.md`
-- Roadmap: `docs/ROADMAP.md`
 - Reglas: `AGENTS.md`

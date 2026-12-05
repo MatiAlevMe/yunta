@@ -17,6 +17,7 @@ tareas diarias.
 | B-008 | Probar NFC en el dispositivo y navegador de demo | técnica | Frontend y offline | Antes de incluir NFC en la demo | Tag, modo avión, contenido cacheado, tag desconocido y fallback | abierto |
 | B-009 | Contrastar cifras de empleo con fuente primaria INE | investigación | Agentes y datos | 2026-12-12 | Dato primario o retiro de la afirmación | abierto |
 | B-010 | Probar canal real de oferta, aceptación y cancelación | técnica | Voz y canales | 2026-12-06 | Dos teléfonos completan el ciclo; entrega y aceptación no se confunden | abierto |
+| B-011 | Validar las hipótesis comerciales del canvas | investigación | Producto e investigación | Después de B-002 | Cada hipótesis queda validada, refutada o pendiente con evidencia agregada; OMIL y gremios siguen siendo prospectos y no se inventan precios ni pilotos | abierto |
 
 ## Ideas diferidas
 
@@ -25,3 +26,5 @@ tareas diarias.
 | B-101 | Riego autónomo con hardware | Competencia fuerte y dependencia de sensores; solo con hardware disponible | Después de validación |
 | B-102 | Pagos y escrow para empleo temporal | Alcance regulatorio y de confianza demasiado grande para el primer MVP | Después de demo |
 | B-103 | Scoring de solvencia de empresas | Las fuentes públicas no permiten una conclusión integral ni segura | No continuar sin base legal y datos adecuados |
+| B-104 | Evaluación bidireccional de contratistas y trabajadores | Requiere resolver efectos en el acceso al empleo, sesgo, privacidad, agregación y derechos de revisión; no cabe en el P0 | Solo después del MVP, con ADR nuevo, evaluación de impacto y revisión legal; sin prioridad automática ni índice público en la primera investigación |
+| B-105 | Audio, transcripción y síntesis para ofertas y respuestas | P1: el P0 debe probar primero el canal real de texto; el audio agrega costo, latencia, retención y proveedores | Después de B-010 y de cerrar B-006; sin presentarlo como requisito ni como integración existente |

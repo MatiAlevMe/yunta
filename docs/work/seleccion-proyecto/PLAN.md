@@ -21,6 +21,7 @@ canal.
 - Sostener la dirección elegida y su fallback mediante ADR.
 - Especificar el MVP elegido y sus límites.
 - Preparar el escenario y las pruebas del corte vertical.
+- Documentar el canvas comercial como hipótesis separada del alcance aprobado.
 
 **Fuera:**
 
@@ -30,6 +31,8 @@ canal.
 - Prometer integraciones institucionales no verificadas.
 - Publicar datos personales o material crudo de entrevistas.
 - Presentar simulación como integración real.
+- Implementar evaluación bidireccional, audio, Croma, nómina o exportaciones externas en el P0.
+- Convertir prospectos del canvas en socios, pilotos o clientes sin evidencia.
 
 ## Contexto que hay que leer
 
@@ -41,6 +44,7 @@ canal.
 - Decisión: `docs/decisions/0002-seleccion-coordinacion-cuadrillas.md`
 - MVP: `docs/plans/2026-12-05-mvp-cuadrillas.md`
 - Coordinación de cuadrillas: `docs/knowledge/coordinacion-cuadrillas.md`
+- Estrategia comercial: `docs/knowledge/estrategia-comercial.md`
 - Evidencia: `docs/knowledge/investigacion-chile.md`
 - Candidatos: `docs/knowledge/candidatos.md`
 - Competencia: `docs/knowledge/competencia.md`
@@ -76,6 +80,12 @@ canal.
 9. Croma se usa para evidencia citada; no certifica ni valida contratistas; queda fuera del P0.
 10. No se usan como propios el *What-If*, la mensajería sin app ni la optimización como diferenciadores.
 11. No se declara compatibilidad con Mi DT, MiEst, Agrak u otro ERP sin probar el formato.
+12. La evaluación bidireccional queda fuera del P0; asistencia y cancelación se registran como hechos
+    operacionales, no como reputación ni prioridad.
+13. La demo mantiene dos faenas; un piloto futuro de una faena no sustituye la prueba multifaena.
+14. Audio queda en P1; el P0 prueba primero un canal real de texto.
+15. El canvas se conserva como hipótesis: OMIL y gremios son prospectos, la salida es una lista de
+    confirmados y los proveedores mencionados son candidatos sin integración.
 
 ## Decisiones abiertas
 
@@ -85,6 +95,8 @@ canal.
 - Modelo de datos y estrategia de resolución de conflictos.
 - Licencia de futuros componentes o assets de terceros.
 - Nombre del producto y relación con Yunta; disponibilidad de marca.
+- Validar las hipótesis comerciales, el pagador y la disposición de pago del canvas.
+- Decidir si existe un experimento seguro de evaluación bidireccional después del MVP.
 
 ## Tareas
 
@@ -137,6 +149,17 @@ canal.
   corte vertical y no el blueprint completo.
 - **Verificación:** cada requisito tiene criterio de aceptación y plan de contingencia.
 
+### T7 · Documentar el delta de la v6 y el canvas
+
+- **Qué:** conservar el canvas como hipótesis comercial y registrar las decisiones de alcance que no
+  cambian el MVP.
+- **Cómo:** resumen Markdown junto al PNG original, evaluación bidireccional diferida, límites de pitch
+  y backlog.
+- **Criterio de aceptación:** no se reintroduce evaluación, audio, nómina ni compatibilidad externa en el
+  P0; los prospectos y precios no se presentan como hechos.
+- **Verificación:** imagen original por hash, enlaces, límites documentales, revisión de secretos y
+  ausencia de afirmaciones no sustentadas en el material incorporado.
+
 ## Riesgos
 
 | Riesgo | Impacto | Mitigación |
@@ -155,6 +178,9 @@ canal.
 | Se copia código AGPL | Conflicto de licencia | Clean-room; revisar antes de incorporar |
 | Marca Yunta no disponible | Riesgo legal | Consulta INAPI/Markip antes de publicar marca |
 | Datos personales en Git | Privacidad | Datos sintéticos, revisión y `.gitignore` |
+| La evaluación bidireccional afecta acceso al empleo o usa datos sin base suficiente | Riesgo legal, sesgo y represalias | Fuera del P0; ADR, revisión legal, privacidad y equidad antes de cualquier experimento |
+| El canvas se presenta como piloto, alianza o modelo validado | Pérdida de credibilidad y promesa falsa | Hipótesis explícitas; OMIL y gremios solo como prospectos; precios vacíos |
+| La v6 reintroduce afirmaciones no sustentadas sobre competidores, Croma o nómina | Pitch refutado y riesgo legal | Usar `competencia.md`; lista de confirmados y CSV genérico; no atribuir precios ni formatos |
 
 ## Registro
 

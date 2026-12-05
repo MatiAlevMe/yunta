@@ -1,15 +1,16 @@
 # Competencia y sustitutos
 
-> Consulta de sitios el 2026-12-05. Las funciones son las **declaradas por cada producto**; no se
-> auditó su funcionamiento, cobertura, precios, seguridad ni resultados. Los sustitutos incluyen
-> procesos manuales, porque muchas veces compiten mejor que un software nuevo.
+> Consulta de sitios el 2026-12-05 y evaluación de competencia aportada por el equipo en la misma
+> fecha. Las funciones son las **declaradas por cada producto**; no se auditó su funcionamiento,
+> cobertura, precios, seguridad ni resultados. Los sustitutos incluyen procesos manuales, porque muchas
+> veces compiten mejor que un software nuevo.
 
 ## Mapa por candidato
 
 | Candidato | Competidores / sustitutos | Diferenciación necesaria |
 |---|---|---|
 | Recuperación agrícola | INDAP/municipio, FAS presencial, formularios, apps de emergencia, FireGuard | De daño disperso a expediente preparado, entregado y con estado |
-| Empleo estacional | BNE/Empleo Agro, AgroJob, TempChile, Ganaz, Seso, OMIL, WhatsApp | Voz + offline + confirmación/asistencia, no otro portal |
+| Empleo estacional | BNE/Empleo Agro, AgroJob, MiEst, TempChile, Ganaz, Seso, Agrik, Yadag, SWARM, OMIL, WhatsApp | Coordinación operacional verificable, no otro portal ni otra app con match |
 | Prevención de incendios | CONAF/municipio, FireGuard, AiDash, Grid Vision | Orden de mitigación cerrada con evidencia, no mapa o alerta |
 | Mantención | MaintainX, Fracttal, Plantix, catálogos, teléfono | Activo acotado + manual offline + repuesto/orden |
 | Comercialización | PortalAgro, Mundo Rural, cooperativas, WhatsApp | Lote colectivo por voz + despacho real |
@@ -22,13 +23,29 @@
 | Producto | Qué declara | Implicación para Yunta |
 |---|---|---|
 | [BNE — Portal Empleo Agro](https://www.bne.cl/feria-laboral/portalagro) | Canal público gratuito para publicar y buscar empleo del campo | No inventar una integración; la página consultada no mostraba ofertas |
-| [AgroJob](https://www.agrojob.cl/) | App de ofertas, mapa, CV, práctica de entrevista por voz y clima | La voz como entrenamiento ya existe; hay que resolver operación y offline |
+| [AgroJob](https://www.agrojob.cl/) | Beta Android anunciada el 2026-03-28: perfil con correo, ofertas por región, match y postulación; además declara mapa, CV, práctica de entrevista por voz y clima | La app y el perfil escrito no resuelven por sí solos la reserva de cupos, el aviso de “no viajes” ni la recuperación operativa; verificar funciones vigentes antes del pitch |
+| MiEst | Reclutamiento, gestión de contratistas, contratación laboral, asignación de cuadrillas a predios, cumplimiento normativo y pago de trato; declara compartir ofertas por WhatsApp y atender al mismo cliente empresarial | Competidor directo de alta amenaza según la evaluación aportada. No basta con ofrecer WhatsApp: hay que demostrar coordinación de cupos, transporte, reemplazos y trazabilidad |
 | [TempChile](https://trabajoestacional.com/) | MVP de matching, contrato digital y pagos seguros | Declara una visión amplia; su diferenciación real no está auditada |
 | [Ganaz](https://www.ganaz.com/) | Onboarding, mensajería multilingüe, textos y tarjetas de pago | Referencia internacional; requiere internet para onboarding |
 | [Seso](https://www.sesolabor.com/) | H-2A, onboarding, nómina y firma por SMS/WhatsApp | Fuerte en back office; mercado y regulación distintos a Chile |
+| Agrik | Matching inteligente, trabajadores verificados, programación laboral, transporte, alojamiento, traducción y documentación de cumplimiento | Referente internacional de similitud conceptual muy alta; mercado y regulación australianos, sin integración chilena verificada |
+| Yadag | Plataforma integral de contratación, matching, gestión de trabajadores agrícolas y cumplimiento laboral | Similitud conceptual alta; el país no está indicado en la evaluación aportada y no se auditó su operación |
+| SWARM Engineering | Optimización de planificación laboral agrícola, contratación y logística bajo restricciones operacionales | Similitud algorítmica alta; evidencia internacional, no una solución chilena auditada |
 
 **Sustituto principal:** el boca a boca y los grupos de WhatsApp locales. Una solución debe ser más
 confiable que el contacto de confianza, no solo más moderna.
+
+**Evaluación de amenaza aportada el 2026-12-05:** AgroJob, media-alta; MiEst, alta; Agrik, similitud
+conceptual muy alta; Yadag, similitud conceptual alta; SWARM, similitud algorítmica alta. Es una
+clasificación cualitativa del equipo, no una medición objetiva, una auditoría ni un ranking para el
+pitch. La existencia de MiEst con WhatsApp obliga a no afirmar que ningún competidor chileno usa ese
+canal.
+
+**AgroJob, beta Android:** la publicación del 2026-03-28 declara registro con correo, perfil,
+ofertas por región, match y postulación directa desde la app. Es una declaración de producto, no una
+auditoría de funciones ni de cobertura. No se encontró en esa publicación un flujo de reserva de
+cupos, aviso de no viaje o recuperación de vacantes; no se afirma que no exista fuera de ella.
+Fuente: [AgroJob — beta Android](https://www.agrojob.cl/blog/agrojob-ya-esta-en-android-descarga-la-beta-y-conectate-con-el-campo).
 
 ### Recuperación y emergencias agrícolas
 

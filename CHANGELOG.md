@@ -3,6 +3,34 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
 
+## Publicado — 2026-12-05 · evaluación de empleo
+
+### Added
+
+- `docs/knowledge/coordinacion-cuadrillas.md`: problema, ciclo de cupos, reglas mínimas, competencia,
+  corte vertical, límite de WhatsApp y revisión de evidencia para empleo estacional.
+
+### Changed
+
+- `docs/work/seleccion-proyecto/PLAN.md`: agregar T4 de evaluación, conservar la comparación abierta y
+  fijar el corte vertical, el límite de WhatsApp y el uso probatorio de Croma.
+- `docs/work/seleccion-proyecto/HANDOFF.md`: actualizar estado y siguiente acción hacia la evaluación
+  de coordinación de cuadrillas.
+- `docs/knowledge/competencia.md`: actualizar AgroJob con su beta Android declarada el 2026-03-28 y
+  agregar la evaluación aportada de MiEst, Agrik, Yadag y SWARM Engineering.
+- `docs/knowledge/coordinacion-cuadrillas.md`: corregir la diferenciación para reconocer competidores
+  chilenos e internacionales con WhatsApp, matching y optimización.
+- `docs/knowledge/candidatos.md`, índices y README: enlazar la nueva hipótesis de empleo sin elegirla.
+
+### Verificación
+
+- Enlaces relativos: 37 documentos Markdown revisados, 0 destinos rotos.
+- `docs/knowledge/coordinacion-cuadrillas.md`: 178 líneas.
+- `PLAN.md` y `HANDOFF.md`: 148 y 124 líneas, dentro de sus límites.
+- Sin nombres del equipo, precios, clientes ni cifras internas en el nuevo documento.
+- `git diff --check`: OK.
+- No aplica build ni pruebas de software: cambio documental.
+
 ## Publicado — 2026-12-05 · workflow de equipo
 
 ### Added

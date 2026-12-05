@@ -53,6 +53,8 @@ Yunta investiga una interfaz distinta:
 | Abastecimiento en ruta | Necesidad por voz → requerimiento → cotizaciones → orden |
 
 La comparación y sus límites viven en [`docs/knowledge/candidatos.md`](docs/knowledge/candidatos.md).
+La hipótesis de coordinación de cuadrillas y sus límites están en
+[`docs/knowledge/coordinacion-cuadrillas.md`](docs/knowledge/coordinacion-cuadrillas.md).
 La tesis de ejecución está en [`docs/knowledge/ejecucion-rural.md`](docs/knowledge/ejecucion-rural.md)
 y los ejemplos físicos con NFC en [`docs/knowledge/nfc-campo.md`](docs/knowledge/nfc-campo.md).
 

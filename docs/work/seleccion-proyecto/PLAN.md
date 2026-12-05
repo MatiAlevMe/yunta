@@ -35,6 +35,7 @@ con usuarios reales, con un flujo E2E demostrable, offline en dos escenarios y u
 - Fases: `docs/ROADMAP.md`
 - Mapa: `docs/README.md`
 - Track y rúbrica: `docs/knowledge/track-4.md`
+- Propuesta de coordinación de cuadrillas: `docs/knowledge/coordinacion-cuadrillas.md`
 - Evidencia: `docs/knowledge/investigacion-chile.md`
 - Candidatos: `docs/knowledge/candidatos.md`
 - Competencia: `docs/knowledge/competencia.md`
@@ -61,15 +62,19 @@ con usuarios reales, con un flujo E2E demostrable, offline en dos escenarios y u
 3. Base documental, sin scaffold de aplicación.
 4. Atribución por roles; nombres solo con consentimiento.
 5. Comparación abierta; no hay producto elegido.
+6. Cualquier MVP se limita a un corte vertical; no se implementa el blueprint completo.
+7. Si se evalúa empleo por WhatsApp, se declara que requiere datos y no cubre L1 ni el escenario sin
+   señal.
+8. Croma se usa para evidencia citada; no certifica ni valida contratistas.
 
 ## Decisiones abiertas
 
-- Problema y candidato ganador.
+- Problema y candidato ganador, incluida la variante de coordinación de cuadrillas.
 - Usuario primario y acción final.
 - Stack, canales e integraciones.
 - Modelo de datos y estrategia de sincronización.
 - Licencia de futuros componentes o assets de terceros.
-- Nombre comercial y disponibilidad de marca.
+- Nombre del producto y relación con Yunta; disponibilidad de marca.
 
 ## Tareas
 
@@ -95,18 +100,29 @@ con usuarios reales, con un flujo E2E demostrable, offline en dos escenarios y u
 - **Criterio de aceptación:** cada fuente queda como disponible, limitada o descartada.
 - **Verificación:** fecha, resultado, costo si aplica y fallback registrados.
 
-### T4 · Decidir dirección y fallback
+### T4 · Evaluar la hipótesis de coordinación de cuadrillas
 
-- **Qué:** seleccionar un candidato con evidencia.
+- **Qué:** evaluar la propuesta de empleo estacional sin cerrar la comparación de las ocho direcciones.
+- **Cómo:** usar `docs/knowledge/coordinacion-cuadrillas.md`; contrastar la competencia actualizada,
+  validar el flujo de reservas con usuarios y probar el canal elegido.
+- **Criterio de aceptación:** problema, usuario, flujo E2E, acción final, corte vertical, límite de
+  WhatsApp y evidencia quedan explícitos; no se afirma verificación oficial ni piloto.
+- **Verificación:** conclusión agregada por perfil, competencia con fuente y fecha, canal clasificado y
+  revisión legal/privacidad identificada.
+
+### T5 · Decidir dirección y fallback
+
+- **Qué:** seleccionar un candidato con evidencia, incluida la variante evaluada en T4 si corresponde.
 - **Cómo:** actualizar matriz, escribir ADR y registrar descartes.
 - **Criterio de aceptación:** usuario, problema, flujo E2E, acción final, datos y límites explícitos.
 - **Verificación:** el ADR explica por qué gana y por qué no los demás; no usa métricas inventadas.
 
-### T5 · Especificar el MVP
+### T6 · Especificar el MVP
 
 - **Qué:** convertir la dirección elegida en una spec ejecutable.
 - **Cómo:** `docs/plans/` con alcance, arquitectura candidata, pruebas y demo.
-- **Criterio de aceptación:** una persona puede implementar sin reabrir la selección.
+- **Criterio de aceptación:** una persona puede implementar sin reabrir la selección; el alcance es un
+  corte vertical y no el blueprint completo.
 - **Verificación:** cada requisito tiene criterio de aceptación y plan de contingencia.
 
 ## Riesgos
@@ -115,6 +131,10 @@ con usuarios reales, con un flujo E2E demostrable, offline en dos escenarios y u
 |---|---|---|
 | Se elige por entusiasmo y no por evidencia | Producto sin usuario | Entrevistas y puertas de decisión |
 | El flujo no cabe en el tiempo | Demo incompleta | Un solo recorrido de 3–5 pasos |
+| Se intenta el blueprint completo en el MVP | Nada termina de punta a punta | Corte vertical: dos faenas, 8–10 personas y una contingencia |
+| WhatsApp se presenta como offline | Promesa falsa | Declarar que requiere datos; no afirmar L1 ni operación sin señal |
+| Se promete “contratista verificado” | Riesgo legal y de confianza | Croma solo como evidencia citada; revisión legal antes de cualquier sello |
+| El nombre base y el producto se confunden | Marca y comunicación inconsistentes | Mantener Yunta como base hasta decidir nombre y relación |
 | No hay datos u ofertas reales | Demo simulada | Fixtures marcados y al menos una fuente real |
 | Se promete una integración oficial | Pérdida de credibilidad | Handoff humano y límites visibles |
 | Offline solo decorativo | Falla la rúbrica técnica | Prueba en modo avión y reconexión |

@@ -97,6 +97,11 @@ coordinación, aviso y formalización.
 **Acción final:** cupo confirmado, no-viaje evitado y asistencia registrada. No incluye contrato
 automático, pago ni certificación de identidad.
 
+**Variante de coordinación de cuadrillas:** extiende esta dirección con reservas, lista de espera,
+matching multifaena, recuperación de vacantes y una salida operativa explicable. El nombre comercial
+sigue pendiente y la variante no está elegida. Ver
+[`coordinacion-cuadrillas.md`](coordinacion-cuadrillas.md).
+
 **Por qué puede ganar:** impacto en inclusión, acceso al trabajo y reducción de viajes perdidos; el
 flujo supera al típico portal de empleo si resuelve confirmación, cupos, lista de espera y operación de
 terreno.

@@ -3,7 +3,7 @@
 > Máximo ~175 líneas. No es bitácora.
 
 **Slug:** `seleccion-proyecto` · **Actualizado:** `2026-12-05` · **Sesión:** delta de la v6 y canvas comercial
-**Rama / base:** `docs/estrategia-comercial` → `develop` · **Repositorio:** `yunta`
+**Rama / base:** `develop` · **Repositorio:** `yunta`
 
 ## Objetivo
 
@@ -12,8 +12,8 @@ un MVP ejecutable de un solo flujo. AgroRecovery queda como fallback.
 
 ## Estado actual
 
-- **Git:** revisión implementada en `docs/estrategia-comercial`; se integra a `develop` al cerrar la
-  sesión. La v6 con nombres de integrantes permanece fuera de Git.
+- **Git:** revisión integrada en `develop` local; `origin/develop` está pendiente de push. La v6 con
+  nombres de integrantes permanece fuera de Git.
 - **Documentación:** ADR, especificación del MVP, canvas como PNG original más resumen de hipótesis,
   evaluación bidireccional diferida, índices, plan y backlog actualizados.
 - **Decisiones:** evaluación bidireccional fuera del P0; demo de dos faenas y piloto futuro de una;

@@ -30,7 +30,7 @@ Yunta investiga una interfaz distinta:
 ## Qué contiene esta base
 
 - Investigación de problemas y evidencia pública de Chile.
-- Seis direcciones de producto comparadas con la rúbrica del track.
+- Ocho direcciones de producto comparadas con la rúbrica del track.
 - Análisis de competencia y sustitutos reales.
 - Requisitos transversales de offline, inclusión e internacionalización.
 - Guiones para validar con empleadores, trabajadores y agricultores.
@@ -94,6 +94,6 @@ Yunta; las fuentes enlazadas conservan sus propios términos y licencias.
 ## English summary
 
 Yunta is an open research base for AI agents that support workers in essential, underserved
-industries. It compares six product directions, documents public evidence from Chile, defines
+industries. It compares eight product directions, documents public evidence from Chile, defines
 offline-first and international-by-design requirements, and provides a human-in-the-loop workflow for
 selecting and testing one end-to-end use case. It is not a product or a final solution yet.

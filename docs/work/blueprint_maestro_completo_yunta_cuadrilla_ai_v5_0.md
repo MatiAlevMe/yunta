@@ -1,11 +1,20 @@
 # Yunta / Cuadrilla AI — Blueprint Maestro Completo (v5.0)
 ## Infraestructura inteligente de coordinación laboral agrícola territorial
 
-**Competencia:** Hack Infra Futuro 2026 · **Track 04:** Industrias Olvidadas  
-**Equipo:** Gabriel, Tomás, Álvaro, Miguel y Matías  
-**Repositorio:** `MatiAlevMe/yunta`  
-**Fecha:** 5 de diciembre de 2026 (19:30 hrs)  
-**Nota de marca:** Cerrar hoy un solo nombre para código, dashboard y pitch (**Yunta** o **Cuadrilla AI**).
+> **Documento de propuesta original, no vigente.** Se conserva como antecedente del equipo. El alcance
+> aprobado está en [`../plans/2026-12-05-mvp-cuadrillas.md`](../plans/2026-12-05-mvp-cuadrillas.md) y la
+> decisión en
+> [`../decisions/0002-seleccion-coordinacion-cuadrillas.md`](../decisions/0002-seleccion-coordinacion-cuadrillas.md).
+> Las afirmaciones sobre competidores, precios, compatibilidad de formatos y alcance del MVP deben
+> contrastarse con [`../knowledge/competencia.md`](../knowledge/competencia.md). Los nombres de
+> integrantes se reemplazaron por roles para no publicar datos personales sin consentimiento.
+
+- **Competencia:** Hack Infra Futuro 2026 · **Track 04:** Industrias Olvidadas
+- **Equipo:** Cinco integrantes del Track 4
+- **Repositorio:** `MatiAlevMe/yunta`
+- **Fecha:** 5 de diciembre de 2026 (19:30 hrs)
+- **Nota de marca:** Cerrar un solo nombre para código, dashboard y pitch; no se valida disponibilidad de
+  marca con este documento.
 
 ---
 
@@ -137,15 +146,17 @@ Firma electrónica de contratos, pagos/liquidaciones, ML de inasistencia sin dat
 
 ## 9. Asignación de roles para los 5 integrantes (`MatiAlevMe/yunta`)
 
-*Regla de Git (`AGENTS.md`): un dueño por carpeta, ramas `feat/<nombre>-<modulo>`, PRs pequeños y Tomás como integrador en `main`. (Los roles 2 al 5 pueden intercambiarse entre ustedes según preferencia de lenguaje antes de las 20:00).*
+*Regla de Git (`AGENTS.md`): un dueño por carpeta, ramas `feat/<nombre>-<modulo>`, PRs pequeños y el rol
+de Integración y calidad como responsable de `main`. (Los roles 2 al 5 pueden intercambiarse entre
+ustedes según preferencia de lenguaje antes de las 20:00).*
 
 | Integrante | Rol asignado | Carpeta(s) | Responsabilidades y entregables exactos |
 | :--- | :--- | :--- | :--- |
-| **1. Tomás** | **Integrador + Backend Core** | `/backend` + `docs/API.md` | FastAPI, esquema de DB, máquina de estados, reservas atómicas con idempotencia, bloqueo de doble compromiso, sello de tiempo de aceptación, exportador CSV (Mi DT/Agrak), revisión/merge de PRs y deploy. |
-| **2. Gabriel** | **Agentes, Croma & Producto** | `/agents` | Extracción estructurada de ofertas/respuestas (LLM + Pydantic), validación de campos obligatorios (repregunta), integración real con **Croma** (normativa citada + verificación de contratista con estados honestos) y alineación del flujo E2E. |
-| **3. Álvaro** | **Optimización & Simulación** | `/optimization` | Motor determinista multifaena (OR-Tools / flujo) para 2 fundos + 8–10 trabajadores, lógica del **Simulador What-If** (barrera de transporte/bus) y script reproducible **B0 / B1 / B2** con pruebas de invariantes. |
-| **4. Miguel** | **Canal WhatsApp & Voz** | `/channels`, `/voice` | `ChannelAdapter` + Webhook de WhatsApp Sandbox (timebox 45 min → fallback Telegram), recepción/envío de audios y pins de bus, STT y síntesis multilingüe con **ElevenLabs** (Español + Portugués). |
-| **5. Matías** | **Frontend Dashboard, QA & Pitch** | `/frontend`, `/docs` | Dashboard en tiempo real (2 faenas, cupos/espera, tarjeta *What-If*, alertas de vencimiento documental, descarga CSV, tabla B0/B1/B2), pruebas de concurrencia/duplicados con celulares reales y guion del pitch. |
+| **1. Integración y calidad** | **Integrador + Backend Core** | `/backend` + `docs/API.md` | FastAPI, esquema de DB, máquina de estados, reservas atómicas con idempotencia, bloqueo de doble compromiso, sello de tiempo de aceptación, exportador CSV (Mi DT/Agrak), revisión/merge de PRs y deploy. |
+| **2. Agentes y producto** | **Agentes, Croma & Producto** | `/agents` | Extracción estructurada de ofertas/respuestas (LLM + Pydantic), validación de campos obligatorios (repregunta), integración real con **Croma** (normativa citada + verificación de contratista con estados honestos) y alineación del flujo E2E. |
+| **3. Optimización** | **Optimización & Simulación** | `/optimization` | Motor determinista multifaena (OR-Tools / flujo) para 2 fundos + 8–10 trabajadores, lógica del **Simulador What-If** (barrera de transporte/bus) y script reproducible **B0 / B1 / B2** con pruebas de invariantes. |
+| **4. Voz y canales** | **Canal WhatsApp & Voz** | `/channels`, `/voice` | `ChannelAdapter` + Webhook de WhatsApp Sandbox (timebox 45 min → fallback Telegram), recepción/envío de audios y pins de bus, STT y síntesis multilingüe con **ElevenLabs** (Español + Portugués). |
+| **5. Frontend y calidad** | **Frontend Dashboard, QA & Pitch** | `/frontend`, `/docs` | Dashboard en tiempo real (2 faenas, cupos/espera, tarjeta *What-If*, alertas de vencimiento documental, descarga CSV, tabla B0/B1/B2), pruebas de concurrencia/duplicados con celulares reales y guion del pitch. |
 
 ### Cronograma operativo (desde las 19:30)
 * **19:30 – 20:15:** Confirmar nombre final y reparto de roles, cerrar `docs/API.md` y validar credenciales vivas (**WhatsApp Sandbox, ElevenLabs, Croma**).

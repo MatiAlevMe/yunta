@@ -9,3 +9,4 @@
 | ADR | Decisión |
 |---|---|
 | [`0001-base-publica.md`](0001-base-publica.md) | Nombre, licencia, alcance y atribución de la base |
+| [`0002-seleccion-coordinacion-cuadrillas.md`](0002-seleccion-coordinacion-cuadrillas.md) | Dirección del MVP, alcance acotado, puertas y fallback |

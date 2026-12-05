@@ -3,7 +3,7 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en el handoff del slug activo y lo histórico en este archivo.
 
-## Pendiente de publicación — 2026-12-05 · track 4
+## Publicado — 2026-12-05 · track 4
 
 ### Added
 

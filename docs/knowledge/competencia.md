@@ -30,7 +30,7 @@
 | [Seso](https://www.sesolabor.com/) | H-2A, onboarding, nómina y firma por SMS/WhatsApp | Fuerte en back office; mercado y regulación distintos a Chile |
 | Agrik | Matching inteligente, trabajadores verificados, programación laboral, transporte, alojamiento, traducción y documentación de cumplimiento | Referente internacional de similitud conceptual muy alta; mercado y regulación australianos, sin integración chilena verificada |
 | Yadag | Plataforma integral de contratación, matching, gestión de trabajadores agrícolas y cumplimiento laboral | Similitud conceptual alta; el país no está indicado en la evaluación aportada y no se auditó su operación |
-| SWARM Engineering | Optimización de planificación laboral agrícola, contratación y logística bajo restricciones operacionales | Similitud algorítmica alta; evidencia internacional, no una solución chilena auditada |
+| SWARM Engineering | Optimización de planificación laboral agrícola, contratación y logística bajo restricciones operacionales | Similitud algorítmica alta; no se auditó su operación ni una implementación chilena |
 
 **Sustituto principal:** el boca a boca y los grupos de WhatsApp locales. Una solución debe ser más
 confiable que el contacto de confianza, no solo más moderna.

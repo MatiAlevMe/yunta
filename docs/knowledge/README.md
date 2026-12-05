@@ -10,7 +10,8 @@ Investigación, evidencia y requisitos reutilizables.
 
 | Documento | Contenido |
 |---|---|
-| [`investigacion-chile.md`](investigacion-chile.md) | Evidencia pública de problemas, contexto y rúbrica |
+| [`track-4.md`](track-4.md) | Track 04, sus seis focos y la rúbrica de evaluación |
+| [`investigacion-chile.md`](investigacion-chile.md) | Evidencia pública de problemas y contexto |
 | [`candidatos.md`](candidatos.md) | Ocho direcciones, flujos E2E, rúbrica y puertas de decisión |
 | [`competencia.md`](competencia.md) | Competidores, sustitutos y diferenciación necesaria |
 | [`ejecucion-rural.md`](ejecucion-rural.md) | De visores fragmentados a acciones verificables |

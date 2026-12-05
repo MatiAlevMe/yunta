@@ -3,6 +3,29 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en el handoff del slug activo y lo histórico en este archivo.
 
+## Pendiente de publicación — 2026-12-05 · track 4
+
+### Added
+
+- `docs/knowledge/track-4.md`: definición del Track 04 — Industrias Olvidadas, sus seis focos, la
+  rúbrica completa y criterios de aplicación.
+- README, mapa documental, candidatos, demo y plan de selección: referencias al track y a la rúbrica
+  canónica.
+
+### Changed
+
+- `docs/knowledge/investigacion-chile.md`: reemplazar la transcripción local de la rúbrica por un
+  enlace al documento canónico del track.
+- La rúbrica deja de estar enterrada en la investigación de Chile y pasa a ser documentación de
+  primer nivel para comparar candidatos y preparar la demo.
+
+### Verificación
+
+- Enlaces relativos: 36 documentos Markdown revisados, 0 destinos rotos.
+- `docs/knowledge/track-4.md`: 111 líneas, dentro del límite de 1000.
+- `git diff --check`: OK.
+- Sin datos personales, secretos ni aplicación ejecutable: el cambio es documental.
+
 ## Publicado — 2026-12-05 · patrones documentales
 
 ### Added

@@ -56,6 +56,7 @@ durable, decisiones, procedimientos y trabajo activo.
 |---|---|
 | Entender qué es Yunta | `PROJECT_CONTEXT.md` |
 | Ver las fases | `ROADMAP.md` |
+| Revisar el track y la rúbrica | `knowledge/track-4.md` |
 | Comparar las ideas | `knowledge/candidatos.md` |
 | Revisar evidencia de Chile | `knowledge/investigacion-chile.md` |
 | Ver competidores y sustitutos | `knowledge/competencia.md` |

@@ -30,6 +30,7 @@ Yunta investiga una interfaz distinta:
 ## Qué contiene esta base
 
 - Investigación de problemas y evidencia pública de Chile.
+- Track 04 — Industrias Olvidadas, sus focos y la rúbrica de evaluación.
 - Ocho direcciones de producto comparadas con la rúbrica del track.
 - Análisis de competencia y sustitutos reales.
 - Requisitos transversales de offline, inclusión e internacionalización.

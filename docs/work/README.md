@@ -1,4 +1,4 @@
-# work/ — trabajo activo
+# Work/ — Trabajo Activo
 
 Cada slug representa una unidad de trabajo con alcance propio.
 

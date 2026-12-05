@@ -55,7 +55,7 @@ con usuarios reales, con un flujo E2E demostrable, offline en dos escenarios y u
 
 ## Decisiones cerradas
 
-1. Nombre Yunta y organización `nightstar73`.
+1. Nombre Yunta y cuenta `MatiAlevMe`.
 2. Licencia MIT, sin código FireGuard.
 3. Base documental, sin scaffold de aplicación.
 4. Atribución por roles; nombres solo con consentimiento.

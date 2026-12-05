@@ -63,8 +63,8 @@ Cuando se elija el flujo, un ADR deberá definir:
 
 ## Decisiones vigentes
 
-1. **Nombre y base pública.** El repositorio se llama Yunta y se publica en la organización
-   `nightstar73`.
+1. **Nombre y base pública.** El repositorio se llama Yunta y se publica en la cuenta
+   `MatiAlevMe`; puede transferirse a una organización cuando exista.
 2. **Licencia.** MIT para el contenido original. No se incorpora código AGPL de FireGuard sin una
    decisión y revisión específicas.
 3. **Alcance inicial.** Documentación y workflow; no hay scaffold ni producto antes de seleccionar el

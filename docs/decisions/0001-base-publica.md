@@ -18,7 +18,7 @@ MVP con licencia AGPL-3.0, y de una plantilla documental MIT.
 
 ## Decisión
 
-Se crea una base pública documental llamada **Yunta** en la organización `nightstar73`, con estas
+Se crea una base pública documental llamada **Yunta** en la cuenta `MatiAlevMe`, con estas
 condiciones:
 
 - licencia MIT para el contenido original;

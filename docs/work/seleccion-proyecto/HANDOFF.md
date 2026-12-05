@@ -12,19 +12,18 @@ de producto Track 4.
 
 ## Estado actual
 
-- **Git:** repositorio local inicializado y primer commit pendiente al escribir este handoff; remoto
-  público en la organización `nightstar73` pendiente de creación y push autorizado.
-- **Documentación:** README, reglas, contexto, roadmap, investigación, candidatos, competencia,
-  FireGuard, offline/internacionalización, guías, plantillas y ADR inicial.
+- **Git:** publicado en `origin/main` como <https://github.com/MatiAlevMe/yunta>; rama `main`.
+- **Documentación:** README, reglas, contexto, roadmap, investigación, ocho candidatos, competencia,
+  capa de ejecución, FireGuard, offline/internacionalización, NFC, guías, plantillas y ADR inicial.
 - **Decisiones:** Yunta; MIT; documentación sin aplicación; atribución por roles; comparación abierta.
 - **Pendiente inmediato:** validar con los tres perfiles y comprobar fuentes/canales.
-- **Pendiente de autorización:** ninguna acción nueva; el push inicial fue solicitado por el usuario.
+- **Pendiente de autorización:** ninguna nueva; creación y push inicial autorizados el 2026-12-05.
 
 ### Estado por fase
 
 | Fase | Estado | Nota |
 |---|---|---|
-| Base abierta | En curso | Repo local creado; publicación pendiente al escribir este archivo |
+| Base abierta | Publicada | Repo público con documentación y workflow |
 | Validación | Pendiente | Hay acceso a empleador, trabajadores y agricultor/INDAP |
 | Selección | Pendiente | No hay candidato ganador |
 | MVP | Fuera de alcance | Requiere decisión previa |
@@ -56,14 +55,17 @@ de Git.
 
 | Verificación | Resultado |
 |---|---|
+| Repositorio público | Creado y publicado en <https://github.com/MatiAlevMe/yunta> |
 | Estructura documental | Creada según el mapa de `docs/README.md` |
 | Aplicación/build | No aplica: base documental |
-| Datos personales | Revisión pendiente antes del push; solo roles públicos |
-| Enlaces relativos | Revisión pendiente antes del push |
-| `git diff --check` | Pendiente al escribir este handoff |
+| Enlaces relativos | 0 destinos rotos |
+| Placeholders | Solo en `docs/templates/` |
+| Datos personales | Sin nombres del equipo, RUT, teléfonos, correos ni rutas locales |
+| `git diff --check` | OK en los commits publicados |
+| `gitleaks` | Ejecutado antes de la publicación final |
 
-**No verificado:** funcionamiento de APIs, canales SMS/llamada, disponibilidad de ofertas, marca Yunta,
-resultados de entrevistas y calidad de los competidores.
+**No verificado:** funcionamiento de APIs, canales SMS/llamada, NFC en dispositivos, disponibilidad de
+ofertas, marca Yunta, resultados de entrevistas y calidad de los competidores.
 
 ## Problemas conocidos y bloqueos
 

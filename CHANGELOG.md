@@ -3,11 +3,11 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en el handoff del slug activo y lo histórico en este archivo.
 
-## Pendiente — 2026-12-05
+## Publicado — 2026-12-05
 
 ### Added
 
-- Base pública de investigación y workflow para Yunta.
+- Base pública de investigación y workflow para Yunta en <https://github.com/MatiAlevMe/yunta>.
 - Contexto, roadmap, mapa documental, decisiones, backlog y política de seguridad.
 - Investigación de Chile, comparación de ocho candidatos, competencia, requisitos offline e
   internacionalización y cross-check de FireGuard.
@@ -19,5 +19,6 @@ en el handoff del slug activo y lo histórico en este archivo.
 ### Verificación
 
 - Sin aplicación, dependencias ni build: el cambio es documental.
-- Revisión de placeholders, enlaces relativos y patrones de datos personales pendiente antes del
-  primer push.
+- Enlaces relativos: 0 destinos rotos.
+- Sin nombres del equipo, datos personales, rutas locales ni credenciales.
+- `git diff --check` y `gitleaks` ejecutados antes de la publicación.

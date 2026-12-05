@@ -12,12 +12,16 @@ de producto Track 4.
 
 ## Estado actual
 
-- **Git:** publicado en `origin/main` como <https://github.com/MatiAlevMe/yunta>; rama `main`.
-- **Documentación:** README, reglas, contexto, roadmap, investigación, ocho candidatos, competencia,
-  capa de ejecución, FireGuard, offline/internacionalización, NFC, guías, plantillas y ADR inicial.
-- **Decisiones:** Yunta; MIT; documentación sin aplicación; atribución por roles; comparación abierta.
-- **Pendiente inmediato:** validar con los tres perfiles y comprobar fuentes/canales.
-- **Pendiente de autorización:** ninguna nueva; creación y push inicial autorizados el 2026-12-05.
+- **Git:** `main` y `develop` sincronizados; el trabajo nuevo parte desde `develop`. El repositorio
+  público sigue en <https://github.com/MatiAlevMe/yunta>.
+- **Documentación:** README, reglas, contexto, roadmap, track y rúbrica, investigación, ocho
+  candidatos, coordinación de cuadrillas, competencia, capa de ejecución, FireGuard,
+  offline/internacionalización, NFC, patrones de agentes, guías, plantillas y ADR inicial.
+- **Decisiones:** Yunta; MIT; documentación sin aplicación; atribución por roles; comparación abierta;
+  corte vertical para cualquier MVP; WhatsApp no se presenta como offline; Croma no certifica.
+- **Pendiente inmediato:** evaluar la hipótesis de coordinación de cuadrillas y validar con los tres
+  perfiles; comprobar canales y fuentes.
+- **Pendiente de autorización:** push a `main`; push a `develop` no requiere autorización adicional.
 
 ### Estado por fase
 
@@ -47,6 +51,10 @@ de producto Track 4.
 - Requisitos de offline y núcleo internacional.
 - Guiones de validación y demo.
 - Workflow documental adaptado de `work-slug-template`.
+- Track 04 y rúbrica transcritos y centralizados.
+- Patrones de procesamiento documental, agentes confiables, publicación segura y pruebas.
+- Propuesta de coordinación de cuadrillas evaluada como hipótesis, sin elegirla.
+- Competencia de AgroJob actualizada con su beta Android del 2026-03-28.
 
 **No se tocó:** FireGuard, código de aplicación, datos personales, credenciales ni configuración global
 de Git.
@@ -70,35 +78,41 @@ ofertas, marca Yunta, resultados de entrevistas y calidad de los competidores.
 ## Problemas conocidos y bloqueos
 
 1. No hay candidato elegido ni especificación de MVP.
-2. La marca Yunta no está validada.
+2. La marca Yunta no está validada y el nombre del producto sigue pendiente.
 3. No se probó todavía ningún canal ni fuente en vivo.
-4. El repositorio público no existía al iniciar la sesión.
-5. La demo requerirá datos sintéticos si no hay ofertas o casos reales disponibles.
+4. La propuesta de coordinación de cuadrillas usa WhatsApp, que requiere datos y no cubre L1 ni señal.
+5. Las cifras y metas de la propuesta interna requieren fuente primaria y medición propia.
+6. Cualquier prevalidación de contratistas requiere revisión legal y de privacidad.
+7. La demo requerirá datos sintéticos si no hay ofertas o casos reales disponibles.
 
 ## Siguiente acción
 
-`[manual: usuario]` — Realizar una conversación breve con un empleador, una con un trabajador de
-temporada y una con un agricultor o referente INDAP, usando la guía de validación. Guardar notas
-anónimas fuera de Git y traer solo conclusiones agregadas.
+`[manual: usuario]` — Validar el problema de coordinación de cuadrillas con un empleador, un trabajador
+de temporada y un agricultor o referente INDAP, usando la guía de validación. Guardar notas anónimas
+fuera de Git y traer solo conclusiones agregadas.
 
-`[agente]` — Con las conclusiones, actualizar la matriz de candidatos y proponer un ADR de selección
-con una dirección recomendada y un fallback, sin implementar todavía.
+`[agente]` — Con las conclusiones, evaluar la hipótesis de coordinación de cuadrillas, actualizar la
+matriz y proponer un ADR de selección con una dirección recomendada y un fallback. No implementar
+código todavía.
 
 ## Criterios de aceptación pendientes
 
 - [ ] Al menos una conversación por perfil.
 - [ ] Fuentes y canales clasificados como disponibles, limitados o descartados.
+- [ ] Hipótesis de coordinación de cuadrillas evaluada sin prometer piloto.
 - [ ] Candidato y fallback elegidos con razón documentada.
 - [ ] Especificación del MVP aprobada.
-- [ ] Marca verificada o reemplazada.
+- [ ] Marca y nombre del producto verificados o reemplazados.
 
 ## Prompt de continuación
 
 ```text
 Lee AGENTS.md, docs/README.md y docs/work/seleccion-proyecto/HANDOFF.md.
-Acción manual: realiza las tres conversaciones de validación y deja notas anónimas fuera de Git.
-Acción de agente: con las conclusiones agregadas, actualiza knowledge/candidatos.md y propone un ADR
-de selección con una dirección recomendada y un fallback; no implementes código todavía.
+Acción manual: valida el problema de coordinación de cuadrillas con los tres perfiles y deja notas
+anónimas fuera de Git.
+Acción de agente: con las conclusiones agregadas, evalúa la hipótesis de coordinación de cuadrillas,
+actualiza knowledge/candidatos.md y propone un ADR de selección con una dirección recomendada y un
+fallback; no implementes código todavía.
 Si el prompt y el handoff discrepan, manda el handoff. Confirma la acción manual antes de ejecutar.
 ```
 

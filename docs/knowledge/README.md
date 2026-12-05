@@ -11,6 +11,7 @@ Investigación, evidencia y requisitos reutilizables.
 | Documento | Contenido |
 |---|---|
 | [`track-4.md`](track-4.md) | Track 04, sus seis focos y la rúbrica de evaluación |
+| [`coordinacion-cuadrillas.md`](coordinacion-cuadrillas.md) | Propuesta de empleo estacional, ciclo de cupos y límites |
 | [`investigacion-chile.md`](investigacion-chile.md) | Evidencia pública de problemas y contexto |
 | [`candidatos.md`](candidatos.md) | Ocho direcciones, flujos E2E, rúbrica y puertas de decisión |
 | [`competencia.md`](competencia.md) | Competidores, sustitutos y diferenciación necesaria |

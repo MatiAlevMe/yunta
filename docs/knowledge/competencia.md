@@ -22,13 +22,19 @@
 | Producto | Qué declara | Implicación para Yunta |
 |---|---|---|
 | [BNE — Portal Empleo Agro](https://www.bne.cl/feria-laboral/portalagro) | Canal público gratuito para publicar y buscar empleo del campo | No inventar una integración; la página consultada no mostraba ofertas |
-| [AgroJob](https://www.agrojob.cl/) | App de ofertas, mapa, CV, práctica de entrevista por voz y clima | La voz como entrenamiento ya existe; hay que resolver operación y offline |
+| [AgroJob](https://www.agrojob.cl/) | Beta Android anunciada el 2026-03-28: perfil con correo, ofertas por región, match y postulación; además declara mapa, CV, práctica de entrevista por voz y clima | La app y el perfil escrito no resuelven por sí solos la reserva de cupos, el aviso de “no viajes” ni la recuperación operativa; verificar funciones vigentes antes del pitch |
 | [TempChile](https://trabajoestacional.com/) | MVP de matching, contrato digital y pagos seguros | Declara una visión amplia; su diferenciación real no está auditada |
 | [Ganaz](https://www.ganaz.com/) | Onboarding, mensajería multilingüe, textos y tarjetas de pago | Referencia internacional; requiere internet para onboarding |
 | [Seso](https://www.sesolabor.com/) | H-2A, onboarding, nómina y firma por SMS/WhatsApp | Fuerte en back office; mercado y regulación distintos a Chile |
 
 **Sustituto principal:** el boca a boca y los grupos de WhatsApp locales. Una solución debe ser más
 confiable que el contacto de confianza, no solo más moderna.
+
+**AgroJob, beta Android:** la publicación del 2026-03-28 declara registro con correo, perfil,
+ofertas por región, match y postulación directa desde la app. Es una declaración de producto, no una
+auditoría de funciones ni de cobertura. No se encontró en esa publicación un flujo de reserva de
+cupos, aviso de no viaje o recuperación de vacantes; no se afirma que no exista fuera de ella.
+Fuente: [AgroJob — beta Android](https://www.agrojob.cl/blog/agrojob-ya-esta-en-android-descarga-la-beta-y-conectate-con-el-campo).
 
 ### Recuperación y emergencias agrícolas
 

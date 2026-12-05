@@ -62,7 +62,11 @@ durable, decisiones, procedimientos y trabajo activo.
 | Entender offline e internacionalización | `knowledge/offline-internacional.md` |
 | Diseñar una capa de ejecución | `knowledge/ejecucion-rural.md` |
 | Usar NFC en una demo | `knowledge/nfc-campo.md` |
+| Procesar documentos con revisión humana | `knowledge/procesamiento-documental.md` |
+| Diseñar un agente con alcance y costo explícitos | `knowledge/agentes-confiables.md` |
 | Preparar entrevistas | `guides/validacion-usuarios.md` |
 | Preparar una demo honesta | `guides/demo.md` |
+| Publicar un repo o artefacto | `guides/publicacion-segura.md` |
+| Probar errores, permisos y canales de un agente | `guides/pruebas-agentes.md` |
 | Retomar el trabajo | `work/seleccion-proyecto/HANDOFF.md` |
 | Ver lo publicado | `../CHANGELOG.md` |

@@ -44,6 +44,8 @@ Ejemplos: `docs(competencia): agregar empleo estacional`, `fix(candidatos): corr
 - No se integra un PR con placeholders, secretos, datos personales o enlaces rotos.
 - No se hace merge solo porque la demo “se ve bien”: debe existir una verificación ejecutada.
 - No se publican resultados, métricas o integraciones simuladas como reales.
+- Antes de publicar un repositorio, demo o artefacto, ejecutar
+  [`docs/guides/publicacion-segura.md`](docs/guides/publicacion-segura.md).
 
 ## Propiedad por área
 

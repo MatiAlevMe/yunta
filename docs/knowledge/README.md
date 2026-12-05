@@ -10,10 +10,12 @@ Investigación, evidencia y requisitos reutilizables.
 
 | Documento | Contenido |
 |---|---|
-| [`investigacion-chile.md`](investigacion-chile.md) | Evidencia pública de problemas y contexto |
+| [`investigacion-chile.md`](investigacion-chile.md) | Evidencia pública de problemas, contexto y rúbrica |
 | [`candidatos.md`](candidatos.md) | Ocho direcciones, flujos E2E, rúbrica y puertas de decisión |
 | [`competencia.md`](competencia.md) | Competidores, sustitutos y diferenciación necesaria |
 | [`ejecucion-rural.md`](ejecucion-rural.md) | De visores fragmentados a acciones verificables |
 | [`fireguard.md`](fireguard.md) | Cross-check técnico, reutilización y licencia |
 | [`offline-internacional.md`](offline-internacional.md) | Requisitos de offline, canales e internacionalización |
 | [`nfc-campo.md`](nfc-campo.md) | NFC como interfaz física, seguridad y demo |
+| [`procesamiento-documental.md`](procesamiento-documental.md) | Ingesta, procedencia por campo y revisión humana |
+| [`agentes-confiables.md`](agentes-confiables.md) | Alcance, costo, fuentes, degradación y evaluación de agentes |

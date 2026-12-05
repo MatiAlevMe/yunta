@@ -87,6 +87,10 @@ offline y sincroniza después; además, mantener un botón de respaldo para quie
 
 ## Rúbrica del track
 
+La definición completa y las preguntas orientadoras viven en
+[`../knowledge/investigacion-chile.md`](../knowledge/investigacion-chile.md#rúbrica-de-evaluación).
+Esta tabla traduce esa rúbrica a evidencia observable en la demo.
+
 | Criterio | Peso | Qué debe verse |
 |---|---:|---|
 | Impacto | 35% | Usuario, dolor y consecuencia real |

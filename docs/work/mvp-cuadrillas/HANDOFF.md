@@ -3,7 +3,7 @@
 > Máximo ~175 líneas. No es bitácora.
 
 **Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-05` · **Sesión:** apertura y arranque
-**Rama / base:** `docs/mvp-cuadrillas` → `develop` · **Repositorio:** `yunta`
+**Rama / base:** `develop` · **Repositorio:** `yunta`
 
 ## Objetivo
 
@@ -13,7 +13,7 @@ reproducible. Redes sociales, evaluación, audio y Croma como dependencia quedan
 
 ## Estado actual
 
-- **Git:** documentación de apertura en `docs/mvp-cuadrillas`; se integra a `develop` al cerrar la sesión.
+- **Git:** documentación de apertura integrada en `develop`; no hay rama de código ni implementación.
 - **Producto:** recomendación confirmada: continuar con el MVP de cuadrillas y no reelegir proyecto.
 - **Selección:** `seleccion-proyecto` sigue activo hasta completar evidencia, formularios y canal.
 - **Implementación:** no hay código, stack, repositorio desplegado ni rol definitivo todavía.

@@ -3,7 +3,7 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
 
-## Pendiente de publicación — 2026-12-05 · evaluación de empleo
+## Publicado — 2026-12-05 · evaluación de empleo
 
 ### Added
 

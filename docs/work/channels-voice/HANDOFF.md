@@ -2,47 +2,48 @@
 
 > Máximo ~175 líneas. No es bitácora.
 
-**Slug:** `channels-voice` · **Actualizado:** `2026-12-06` · **Sesión:** implementación T1–T4 y pruebas
-**Rama / base:** `feat/channels-voice` local (`afe9495`) → `develop` (`eadb21c`) · **Repositorio:** Yunta
+**Slug:** `channels-voice` · **Actualizado:** `2026-12-06` · **Sesión:** soporte bidireccional `es` ↔ `ht`
+**Rama / base:** `feat/channels-voice` local (`3a35204`) → `develop` (`eadb21c`) · **Repositorio:** Yunta
 
 ## Objetivo
 
-Integrar ElevenLabs (`voice/`) como biblioteca interna según ADR 0003 D23 y construir el adaptador y
-webhook firmado de WhatsApp Cloud API (T2/T5) en `app/backend/yunta/integrations/`, listo para desarrollo
-en Railway sin montar `/api/voice/*` ni `/static/audio`.
+Integrar ElevenLabs (`voice/`) como biblioteca interna según ADR 0003 D23 con auto-detección de idioma
+(`scribe_v2`), síntesis multilingüe (`eleven_v3`, español y criollo haitiano), traducción bidireccional
+`es` ↔ `ht` y webhook firmado de WhatsApp Cloud API (T2/T5) listos para Railway desarrollo.
 
 ## Estado actual
 
-- **Git:** rama local `feat/channels-voice` con 5 commits atómicos desde `develop` (`eadb21c`); aún NO
+- **Git:** rama local `feat/channels-voice` con commits atómicos desde `develop` (`eadb21c`); aún NO
   integrada en `develop` ni publicada en `origin`.
-- **Implementación:** completados T1–T4 en `voice/`, `app/backend/yunta/integrations/`, `config.py`,
-  `main.py`, `Dockerfile`, `.env.example` y `app/backend/README.md` sin agregar dependencias nuevas.
-- **Decisiones:** D23 mantenido estrictamente (`VOICE_ENABLED=false` por defecto, `save_to_disk=False`,
-  eco escrito obligatorio en SQLite, `/api/voice/*` y `/static/audio` → 404).
+- **Implementación:** completados T1–T5 en `voice/`, `app/backend/yunta/integrations/`, `config.py`,
+  `main.py`, `Dockerfile`, `.env.example` y `app/backend/README.md` sin dependencias nuevas.
+- **Decisiones:** D23 estricto mantenido (`VOICE_ENABLED=false` por defecto, `save_to_disk=False`, eco
+  escrito obligatorio en `es`/`ht`, `/api/voice/*` y `/static/audio` → 404). ElevenLabs Scribe detecta
+  idioma y transcribe, pero no traduce; la traducción libre vive en `TranslationPort` con guardia anti-A08.
 - **Pendiente inmediato:** autorización explícita para integrar `feat/channels-voice` en `develop`, hacer
   push a `origin/develop` y configurar variables en el panel web de Railway.
-- **Pendiente de autorización:** merge/push a `develop`, activación de variables en Railway dev y prueba
-  live con 2 teléfonos en Meta (T2).
+- **Pendiente de autorización:** merge/push a `develop`, activación de variables en Railway dev y pruebas
+  live de ElevenLabs (`--live --bilingual`) y Meta (T2).
 
 ### Estado por fase
 
 | Fase | Estado | Nota |
 |---|---|---|
 | Apertura del slug | Hecho | `PLAN.md`, `HANDOFF.md` e índice en `docs/README.md` (`5b07355`) |
-| T1 · `voice/` como biblioteca | Hecho | Carga diferida de router y `dotenv` opcional (`a9d8918`) |
+| T1 · `voice/` como biblioteca y modelos `scribe_v2`/`eleven_v3` | Hecho | Carga diferida, `dotenv` opcional y auto-detección (`a9d8918`, `38ed628`) |
 | T2 · Contratos, `VoiceAdapter` y eco escrito | Hecho | `contracts.py`, `voice.py`, `command_parser.py` (`11e9dcd`) |
 | T3 · `WhatsAppCloudAdapter`, webhook y capabilities | Hecho | `whatsapp.py`, `webhook_router.py`, `voice_smoke.py` (`e7d0085`) |
-| T4 · `Dockerfile`, docs y verificación | Hecho | 17/17 en `app/backend/tests`, 6/6 en `tests/test_voice.py` (`afe9495`) |
+| T4 · `Dockerfile`, docs y verificación base | Hecho | `Dockerfile`, `.env.example`, `README.md` (`afe9495`) |
+| T5 · Bidireccional `es` ↔ `ht` y relay de voz | Hecho | `translation.py`, `relay.py`, parser creole y 6 tests (`f72374f`–`3a35204`) |
 
 ## Completado en esta sesión
 
-- Desacoplado `voice/__init__.py` (`__getattr__` diferido) y `voice/config.py` (`dotenv` opcional).
-- Implementados `VoicePort`, `ChannelPort`, `ElevenLabsVoiceAdapter` / `DisabledVoiceAdapter` (D23),
-  `parse_deterministic_command`, `VoiceEchoStore` y `VoiceCommandOrchestrator` (eco escrito en SQLite).
-- Implementados `WhatsAppCloudAdapter` (firma `X-Hub-Signature-256`, challenge GET, allowlist enmascarada,
-  SSRF + tope de bytes en `fetch_media`, deduplicación I6), `SimulatedChannelAdapter`, router
-  `/api/webhooks/whatsapp`, `GET /api/capabilities` y CLI `python -m yunta.integrations.voice_smoke`.
-- Actualizados `Dockerfile` (`COPY voice ./voice`), `.env.example` y `app/backend/README.md`.
+- Configurados `scribe_v2` con auto-detección (`language_code=None`) y `eleven_v3` (soporta `es` y `ht`).
+- Implementados `LanguagePreferenceStore` (SQLite), plantillas deterministas `es`/`ht`, `TranslationPort`
+  (`OpenAICompatibleTranslator` compatible con Inkling 2 Mini + guardia numérica anti-A08) y `BidirectionalRelayService`.
+- Extendido `command_parser.py` a comandos y negaciones en criollo haitiano (`WI`, `AKSEPTE`, `ANILE`,
+  `ESTATI`, `LANG HT`/`IDIOMA ES`) con eco escrito D23 en el idioma del remitente.
+- Conectado en `webhook_router.py`, `config.py`, `main.py` y `voice_smoke.py --live --bilingual`.
 
 **No se tocó:** `docs/work/mvp-cuadrillas/`, `docs/work/backend-core/`, `docs/work/frontend-mvp/`,
 `docs/work/optimization-engine/`, `app/web/`, `optimization/`, `app/backend/requirements.txt`, `main`.
@@ -51,46 +52,45 @@ en Railway sin montar `/api/voice/*` ni `/static/audio`.
 
 | Verificación | Resultado |
 |---|---|
-| `pytest -q tests/test_voice.py -k "not live"` (Python 3.12.0 `.venv`) | 6 passed, 1 deselected (`test_live_tts_to_stt_roundtrip`) |
-| `pytest -v app/backend/tests` (Python 3.12.0 `.venv`) | 17 passed (`test_salud`: 3, `test_voice_integration`: 6, `test_whatsapp_webhook`: 8) |
-| `python -m yunta.integrations.voice_smoke` (modo sin red) | Exit 0; `voice: DISABLED`, `channel: MOCK` |
-| Seguridad C21/I12 (`/api/voice/*` y `/static/audio`) | 404 verificado en `test_c21_i12_voice_router_and_static_audio_are_never_mounted` |
+| `pytest -q tests/test_voice.py -k "not live"` (Python 3.12.0 `.venv`) | 6 passed, 1 deselected |
+| `pytest -v app/backend/tests` (Python 3.12.0 `.venv`) | 23 passed (`salud`: 3, `voice_integration`: 6, `whatsapp_webhook`: 8, `bilingual_voice`: 6) |
+| `python -m yunta.integrations.voice_smoke` (modo sin red) | Exit 0; `voice: DISABLED`, `channel: MOCK`, `translation: DISABLED` |
+| Seguridad C21/I12 (`/api/voice/*` y `/static/audio`) | 404 verificado en tests de integración |
 
-**No verificado:** build Docker local (Docker Desktop no probado), `voice_smoke --live` contra ElevenLabs,
-despliegue en Railway dev y prueba T2 de WhatsApp Cloud API con 2 teléfonos reales.
+**No verificado:** build Docker local, precisión en vivo de criollo haitiano en `scribe_v2` / `eleven_v3`
+(`voice_smoke --live --bilingual`), traducción live con Inkling 2 Mini, despliegue en Railway dev y prueba
+T2 de WhatsApp Cloud API con 2 teléfonos reales.
 
 ## Problemas conocidos y bloqueos
 
-1. `backend-core` sigue en H0: el webhook registra y valida comandos y ecos escritos en SQLite, pero no
-   muta cupos hasta conectar `AssignmentService` cuando el Core congele H2/H5.
-2. La CLI de Railway está bloqueada en Windows; las variables y el branch `develop` se configuran en el
-   panel web de Railway.
+1. ElevenLabs Scribe no publica WER oficial para criollo haitiano; validar con audio real antes del pitch.
+2. `backend-core` sigue en H0: el webhook valida comandos y ecos en SQLite sin mutar cupos hasta conectar
+   `AssignmentService`.
+3. La CLI de Railway está bloqueada en Windows; las variables y el branch `develop` se operan en el panel web.
 
 ## Checklist de variables para Railway (entorno desarrollo)
 
-- `VOICE_ENABLED=true` (solo en dev para probar; default en código es `false`)
-- `VERIFY_VOICE_PROVIDER=true` (sondea `/v1/voices` al arrancar)
-- `ELEVENLABS_API_KEY=<tu clave en Railway, nunca en Git>`
-- `CHANNEL_MODE=whatsapp` (cuando conectes Meta; dejar `simulated` si aún no hay credenciales Meta)
-- `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`,
-  `WHATSAPP_ALLOWED_NUMBERS` (CSV de teléfonos autorizados de prueba)
+- `VOICE_ENABLED=true`, `VERIFY_VOICE_PROVIDER=true`, `VOICE_TTS_REPLY_ENABLED=true` (solo en dev)
+- `ELEVENLABS_API_KEY=<clave en Railway>`, `ELEVENLABS_STT_MODEL=scribe_v2`, `ELEVENLABS_TTS_MODEL=eleven_v3`
+- `TRANSLATION_ENABLED=true`, `TRANSLATION_API_KEY=<o INKLING_API_KEY>`, `TRANSLATION_BASE_URL=https://inkling.velum.sh/v1`, `TRANSLATION_MODEL=inkling-2-mini`
+- `CHANNEL_MODE=whatsapp` + `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`,
+  `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_ALLOWED_NUMBERS`, `WHATSAPP_CONTRACTOR_NUMBER`
 
 ## Siguiente acción
 
-`[manual: usuario]` — Autorizar la integración de `feat/channels-voice` en `develop` (y push a
-`origin/develop`), apuntar el servicio dev de Railway a `develop` y cargar las variables del checklist.
+`[manual: usuario]` — Autorizar merge de `feat/channels-voice` en `develop` (y push a `origin/develop`),
+apuntar Railway dev a `develop` y cargar las variables del checklist.
 
-`[agente]` — Tras autorización, hacer merge a `develop`, push a `origin/develop` y verificar `/api/salud`,
-`/api/capabilities` y `404` en `/api/voice/health` contra el dominio público de Railway.
+`[agente]` — Tras autorización, integrar en `develop`, hacer push y verificar `/api/salud`, `/api/capabilities`
+y `404` en `/api/voice/health` en Railway.
 
 ## Criterios de aceptación pendientes
 
-- [x] `voice/` seguro como biblioteca sin crear `static/audio` al importar.
-- [x] `VoiceAdapter` (D23) y eco escrito obligatorio probados.
-- [x] `WhatsAppCloudAdapter`, webhook firmado y `GET /api/capabilities` probados.
-- [x] `Dockerfile` actualizado con `COPY voice ./voice` y suite completa en verde.
-- [ ] Autorización explícita obtenida, integración en `develop` y verificación en Railway dev.
-- [ ] Prueba T2 en vivo con 2 teléfonos reales y conexión posterior con `AssignmentService`.
+- [x] `voice/` con `scribe_v2` (auto-detect) y `eleven_v3` (`es`/`ht`) seguro como biblioteca.
+- [x] `VoiceAdapter` (D23), eco escrito `es`/`ht`, `TranslationPort` anti-A08 y `BidirectionalRelayService` probados.
+- [x] `WhatsAppCloudAdapter`, webhook firmado y `GET /api/capabilities` probados (29/29 tests en verde).
+- [ ] Autorización explícita, integración en `develop` y verificación en Railway dev.
+- [ ] Prueba live `--live --bilingual` (ElevenLabs `es`/`ht`) y T2 con 2 teléfonos en Meta.
 
 ## Prompt de continuación
 

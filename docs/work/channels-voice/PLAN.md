@@ -22,10 +22,15 @@ cupos de `backend-core`.
   `ChannelPort`, `InboundEnvelope`, `OutboundMessage`, `SendResult`, `TranscribeInput/Result`,
   `SynthesizeInput/Result`, `CapabilityReport`).
 - `ElevenLabsVoiceAdapter` y `DisabledVoiceAdapter` detrás de `VOICE_ENABLED` (apagado por defecto, D23),
-  procesando audio solo en memoria (`save_to_disk=False`), sin montar `/api/voice/*` ni `/static/audio`.
-- Parser determinista de comandos (`SI A`, `NO A`, `CANCELAR A`, `SI CANCELO A`, `ESTADO`, `AYUDA`) y
-  almacén SQLite de acciones pendientes para **eco escrito obligatorio** antes de cualquier confirmación.
-- Generador de texto canónico TTS desde condiciones validadas (sin montos ni horarios inventados).
+  usando `scribe_v2` con auto-detección de idioma (`language_code=None`) y `eleven_v3` para síntesis en
+  español (`es`) y criollo haitiano (`ht`) solo en memoria (`save_to_disk=False`), sin montar `/api/voice/*`
+  ni `/static/audio`.
+- Parser determinista bilingüe (`es`/`ht`: `SI`/`WI`, `NO`/`NON`, `CANCELAR`/`ANILE`, `ESTADO`/`ESTATI`,
+  `IDIOMA`/`LANG`), almacén SQLite de preferencias de idioma (`LanguagePreferenceStore`) y eco escrito
+  obligatorio (`VoiceEchoStore`) en el idioma del remitente.
+- Traducción bidireccional `es` ↔ `ht` en dos capas: plantillas operacionales canónicas deterministas
+  (`es`/`ht`) y `TranslationPort` (`OpenAICompatibleTranslator` con guardia anti-A08 de preservación numérica
+  + `DisabledTranslator`), más `BidirectionalRelayService` para mensajes libres contratista ↔ trabajador.
 - `WhatsAppCloudAdapter` (firma `X-Hub-Signature-256`, challenge GET, allowlist de números, descarga de
   media con guardias SSRF y tope de tamaño, envío de texto/botones/audio, deduplicación `UNIQUE` en SQLite)
   y `SimulatedChannelAdapter` (`provenance="synthetic"`).
@@ -104,6 +109,13 @@ cupos de `backend-core`.
 - **Qué:** Actualizar `Dockerfile` (`COPY voice ./voice`), `.env.example`, `app/backend/README.md` y `HANDOFF.md`.
 - **Criterio de aceptación:** Suite completa en verde, CLI smoke sin errores y checklist de variables Railway listo.
 - **Verificación:** `pytest` completo + `python -m yunta.integrations.voice_smoke`.
+
+### T5 · Soporte multilingüe bidireccional `es` ↔ `ht`
+- **Qué:** Auto-detección en `scribe_v2` (`language_code=None`), TTS `eleven_v3`, parser bilingüe `es`/`ht`,
+  `LanguagePreferenceStore`, `TranslationPort` con guardia anti-A08 y `BidirectionalRelayService`.
+- **Criterio de aceptación:** Contratista (`es`) y trabajador (`ht`) intercambian texto/audio en su idioma
+  configurado sin alterar montos ni omitir el eco escrito D23.
+- **Verificación:** `app/backend/tests/test_bilingual_voice.py` (6/6) y `voice_smoke --live --bilingual`.
 
 ## Riesgos
 

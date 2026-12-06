@@ -40,8 +40,9 @@ Objetivo: convertir el P0 documentado en responsabilidades y decisiones ejecutab
 `[manual: usuario]` — En Railway, revisar que el volumen esté montado en `/data` y que `DATABASE_PATH` sea
 `/data/demo.sqlite`. Después, ejecutar T0 (ver «Próxima reunión»).
 
-`[agente]` — Tras el próximo redespliegue, confirmar persistencia (`arranques` 2, mismo `primer_arranque`,
-`siembra_demo` en `BASE_CON_DATOS`); luego conectar el frontend por HTTP (`docs/guides/integracion-backend.md`) y preparar T2 contra el puerto de canal.
+`[agente]` — Mantener la matriz de afirmación y evidencia al día con lo que el despliegue y la suite
+demuestran; el canal real y la interfaz tienen responsables fuera de este slug. El frontend ya opera por
+HTTP y la persistencia de la base está registrada (2026-12-06).
 
 ## Decisiones cerradas
 
@@ -49,7 +50,9 @@ Objetivo: convertir el P0 documentado en responsabilidades y decisiones ejecutab
 - Congelar el P0 del ADR 0002: dos faenas, 8–10 trabajadores sintéticos, texto real, aceptación, no viaje,
   cancelación, recuperación, panel, histórico y captura offline.
 - Usar datos sintéticos y etiquetar la comparación como simulación.
-- No contratos, pagos, nómina, ERP, ranking, audio ni *What-If* en el P0.
+- No contratos, pagos, nómina, ERP, ranking ni *What-If* en el P0.
+- La voz queda habilitada en el entorno de demo por [`ADR 0008`](../../decisions/0008-voz-habilitada-en-demo.md);
+  no se presenta como función de la demo mientras B-124 siga abierto.
 - Prototipo con contratista y trabajador; zona futura separada, rotulada “no implementado / sin validez”.
 - La aceptación es operacional, no contrato ni consentimiento legal.
 - `NO_ASISTIO` requiere revisión humana; falta de respuesta no equivale a inasistencia.

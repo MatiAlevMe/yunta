@@ -1,58 +1,60 @@
-# HANDOFF — smart-recovery-engine
+# HANDOFF - smart-recovery-engine
 
-**Slug** `smart-recovery-engine` · **Actualizado** 2026-12-06 · **Sesión** BUILD
-**Rama/base** `feat/smart-recovery-engine` desde `origin/develop` · **Repositorio** Yunta
+**Slug** `smart-recovery-engine` - **Actualizado** 2026-12-06
+**Sesion** BUILD - **Rama** `feat/smart-recovery-engine`
 
-## Objetivo
+## Estado
 
-Evaluar recuperación y continuidad F07 usando el solver F05 en memoria.
+El motor puro F07 está verificado. El Core H2 ya tiene su propio flujo FIFO en
+`app/backend/yunta/services/recovery.py` (`22e65a6`). H2 aún no consume este motor.
+El slug sigue activo para registrar la integración y la evidencia cuantitativa F15.
 
-## Estado actual
+## Entregado
 
-| Fase | Estado | Evidencia |
-|---|---|---|
-| PLAN | Completada | F07 reconciliada con ADR y contratos H1 |
-| BUILD | Verificada | Evaluación FIFO, continuidad voluntaria y diagnóstico F05 |
-| Core / F15 | Pendiente | Servicio H2, pruebas transaccionales y simulación dinámica |
+- `assess_recovery`: FIFO por recepcion persistida, exclusiones explicitas, cutoff de viaje,
+  capacidad residual, recursos compartidos, oferta activa, limite de intentos y hash stale.
+- `Vacancy` y `RecoveryAttempt`: read models inmutables con estados y validacion de invariantes.
+- `plan_recovery`: adaptador de vacante que devuelve la siguiente propuesta sin efectos laterales.
+- `advance_recovery` requiere `attempt_no` y `observed_at`. Solo aplica un desenlace al intento
+  activo correspondiente. Los eventos repetidos, anteriores y desconocidos conservan el estado.
+  El fallo, rechazo o vencimiento cierra en `UNFILLED` al alcanzar el límite de intentos o el cutoff.
+- `rank_recovery_candidates` mantiene el orden FIFO sin ejecutar el solver. `plan_recovery`
+  permite omitir el diagnóstico con `include_diagnostic=False` cuando solo se necesita la decisión.
+- `recommend_continuity`: rutas futuras sin solapamiento, solo cuando se solicita.
+- Diagnostico F05 pareado: cobertura baseline/forzada, delta y timeout honesto.
 
-## Completado en esta sesión
-
-- `optimization/yunta_opt/recovery.py` consume el `Snapshot` de F05. `assess_recovery` devuelve
-  el motivo, el hash y, cuando hay una alternativa FIFO, su vigencia y el diagnóstico F05.
-  `recommend_continuity` devuelve rutas posteriores y factibles para el trabajador que las solicita.
-- El adaptador de H2 podrá transmitir el corte de `Vacancy`, los tiempos de recepción de
-  `WaitlistEntry` y el historial de intentos junto con su snapshot de lectura consistente. Antes de
-  registrar una oferta, el Core tiene que comprobar otra vez la vacante, su versión, la existencia
-  de una oferta activa, la vigencia, el consentimiento y la capacidad dentro de la transacción.
-- Comparación estática relevante para F15. En el fixture F05, la opción FIFO W01→A cuesta una
-  propuesta potencial, de 4 libres a 3 forzadas. Se usó el mismo snapshot en ambos cálculos.
-
-## Verificación real
-
-- Base `4a8e1e7` con árbol limpio al abrir rama. Se inspeccionaron contratos, migraciones y árbol
-  del backend. Incluye `Vacancy` y `recovery_attempts`; el servicio aparece en la propuesta de H2.
+## Verificacion real
 
 | Comando | Resultado |
 |---|---|
-| `python -m unittest discover -s optimization/tests -q` con `PYTHONPATH=optimization`, Python 3.10.11 | 34 pruebas pasaron |
-| `& (uv python find 3.14) -m pytest optimization/tests -q`, Python 3.14.5 con `optimization` y pytest 9.2.0 desde caché local de uv en `PYTHONPATH` | 34 pruebas y 27 subpruebas pasaron |
+| `python -m unittest discover -s optimization/tests -q` con `PYTHONPATH=optimization` | 39 pruebas pasaron, Python 3.10.11 |
+| `& (uv python find 3.14) -m pytest optimization/tests -q` con `optimization` y pytest en `PYTHONPATH` desde la caché local de uv | 39 pruebas y 29 subpruebas pasaron, Python 3.14.5 |
+| `git diff --check` | Sin errores |
 
-Se ejecutaron siete pruebas nuevas de selección y recomendación. R02/R03 se cubren como nuevas
-evaluaciones con intentos ya reportados, R06/R07 como exclusiones y R12 como continuidad voluntaria.
-La guarda de oferta activa y el caso stale verifican decisiones puras. Unicidad, causalidad,
-confirmación, reintentos, recuperación de outbox y E2E quedan por verificar en H2. El caso estático
-no acredita recuperación real ni sustituye la simulación F15 B0/B1/B2.
+Los casos sintéticos incluyen rechazo, vencimiento y aceptación en tres intentos, y una secuencia
+que queda sin cubrir al alcanzar dos intentos. El fixture adversarial F05 conserva cobertura
+potencial de 4 con selección libre y 3 al forzar la primera opción FIFO. Quedan pendientes
+la comparación dinámica F15 y las pruebas de integración, concurrencia y outbox con este motor.
 
-## Siguiente acción
+## Bloqueos y limites
 
-`[manual: usuario]` — coordinar con el dueño de Core el punto de integración y el alcance
-de etapa aplicable una vez disponible H2.
+- El adaptador debe mapear `OFFERED`/intento `PENDING` de H2 a `OFFERING`/intento `OFFERED`
+  del motor y preservar `tie_break_id` de la cola de H2. El empate del motor aislado usa
+  `worker_id`. El Core debe correlacionar desenlaces por vacante y oferta y revalidar estado,
+  versiones, vigencia y capacidad dentro de su transacción.
+- TTL, margen de viaje, `max_attempts`, unicidad y dead-letter son decisiones del backend.
+- OR-Tools, `OPTIMIZED_WAVES` y orden objetivo alternativo requieren aprobacion explicita.
 
-`[agente]` — integrar la evaluación pura como dependencia del `RecoveryService` cuando exista
-el servicio y se haya acordado el contrato de etapa.
+## Siguiente accion
+
+`[manual: usuario]` Coordinar con el dueño de Backend Core el cambio en `services/recovery.py`
+y el contrato de integración.
+
+`[agente]` Preparar el adaptador sobre el servicio H2 existente cuando se habilite ese cambio.
+Cerrar el slug después de verificar el recorrido integrado y registrar la evidencia F15.
 
 ## Referencias
 
 - [Plan](PLAN.md)
 - [F07](../mvp-cuadrillas/features/07_Recuperacion_Continuidad.md)
-- [Integración](../mvp-cuadrillas/backend/INTEGRACION_BACKEND.md)
+- [Integracion](../mvp-cuadrillas/backend/INTEGRACION_BACKEND.md)

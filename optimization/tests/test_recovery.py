@@ -1,11 +1,20 @@
 from dataclasses import replace
 from datetime import timedelta
 import unittest
+from unittest.mock import patch
 
 from test_engine import BASE, WORK, adversarial, candidate, sample
 from yunta_opt.contracts import Commitment, Resource, Window
 from yunta_opt.options import prepare
-from yunta_opt.recovery import assess_recovery, recommend_continuity
+from yunta_opt.recovery import (
+    RecoveryAttempt,
+    Vacancy,
+    advance_recovery,
+    assess_recovery,
+    plan_recovery,
+    rank_recovery_candidates,
+    recommend_continuity,
+)
 
 
 def assess(snapshot, **kwargs):
@@ -95,3 +104,73 @@ class RecoveryTest(unittest.TestCase):
         self.assertEqual(recommend_continuity(snapshot, "C01", requested=False), ())
         options = recommend_continuity(snapshot, "C01", requested=True)
         self.assertEqual(tuple(option.id for option in options), ("W01-B",))
+
+    def test_vacancy_plan_and_terminal_advancement_are_idempotent(self):
+        snapshot = adversarial()
+        vacancy = Vacancy("V01", "A", WORK.start, status="OFFERING",
+                          attempts=(RecoveryAttempt("W01", 1),), active_offer_worker_id="W01")
+        self.assertIsNone(plan_recovery(snapshot, vacancy, first_yes={}).option)
+        declined = advance_recovery(vacancy, "DECLINED", attempt_no=1, observed_at=BASE)
+        decision = plan_recovery(snapshot, declined, first_yes={"W01": BASE})
+        self.assertEqual(decision.option.worker_id, "W02")
+        self.assertEqual(decision.attempt_no, 2)
+        self.assertEqual(declined.status, "OPEN")
+        self.assertIsNone(declined.active_offer_worker_id)
+        self.assertIs(advance_recovery(declined, "DECLINED", attempt_no=1, observed_at=BASE), declined)
+        second = replace(declined, status="OFFERING", active_offer_worker_id="W02",
+                         attempts=declined.attempts + (RecoveryAttempt("W02", 2),))
+        for stale_no in (1, 3):
+            self.assertIs(advance_recovery(second, "EXPIRED", attempt_no=stale_no, observed_at=BASE), second)
+        late = advance_recovery(second, "EXPIRED", attempt_no=2, observed_at=WORK.start)
+        self.assertEqual(late.status, "UNFILLED")
+
+    def test_missing_or_conflicting_active_attempt_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "active offer"):
+            Vacancy("V01", "A", WORK.start, attempts=(RecoveryAttempt("W01", 1),))
+        with self.assertRaisesRegex(ValueError, "active offer"):
+            Vacancy("V01", "A", WORK.start, status="OFFERING",
+                    active_offer_worker_id="W02", attempts=(RecoveryAttempt("W01", 1),))
+
+    def test_scripted_recovery_sequences(self):
+        snapshot = adversarial()
+        scenarios = (
+            (("DECLINED", "EXPIRED", "ACCEPTED"), 5, "RECOVERED"),
+            (("FAILED", "EXPIRED", "ACCEPTED"), 2, "UNFILLED"),
+        )
+        for outcomes, limit, expected in scenarios:
+            with self.subTest(limit=limit):
+                vacancy = Vacancy("V01", "A", WORK.start, max_attempts=limit)
+                for index, outcome in enumerate(outcomes):
+                    now = BASE + timedelta(minutes=index)
+                    decision = plan_recovery(replace(snapshot, as_of=now), vacancy,
+                                             first_yes={}, include_diagnostic=False)
+                    if decision.option is None:
+                        break
+                    worker_id = decision.option.worker_id
+                    self.assertNotIn(worker_id, {attempt.worker_id for attempt in vacancy.attempts})
+                    vacancy = replace(vacancy, status="OFFERING", active_offer_worker_id=worker_id,
+                                      attempts=vacancy.attempts + (RecoveryAttempt(worker_id, decision.attempt_no),))
+                    vacancy = advance_recovery(vacancy, outcome, attempt_no=decision.attempt_no,
+                                               observed_at=now)
+                self.assertEqual(vacancy.status, expected)
+                self.assertIsNone(plan_recovery(snapshot, vacancy, first_yes={}).option)
+
+    def test_vacancy_guards_status_and_attempt_limit(self):
+        snapshot = adversarial()
+        closed = plan_recovery(snapshot, Vacancy("V01", "A", WORK.start, status="CLOSED"), first_yes={})
+        self.assertEqual(closed.reason, "CLOSED")
+        exhausted = Vacancy(
+            "V01", "A", WORK.start, max_attempts=1,
+            attempts=(RecoveryAttempt("W01", 1, "DECLINED"),),
+        )
+        self.assertEqual(plan_recovery(snapshot, exhausted, first_yes={}).reason, "ATTEMPT_LIMIT")
+
+    def test_candidate_order_is_deterministic_and_excludes_attempted_workers(self):
+        snapshot = adversarial()
+        with patch("yunta_opt.recovery.opportunity_cost", side_effect=AssertionError("unexpected solve")):
+            ranked = rank_recovery_candidates(snapshot, "A", first_yes={"W03": BASE}, attempted=("W02",))
+        self.assertEqual(tuple(row.id for row in ranked), ("W03-A", "W01-A", "W04-A"))
+        ranked = rank_recovery_candidates(snapshot, "A", first_yes={"W03": BASE})
+        self.assertEqual(tuple(row.id for row in ranked), ("W03-A", "W01-A", "W02-A", "W04-A"))
+        ranked_again = rank_recovery_candidates(snapshot, "A", first_yes={"W03": BASE})
+        self.assertEqual(ranked, ranked_again)

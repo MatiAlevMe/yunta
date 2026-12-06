@@ -52,6 +52,7 @@ export interface YuntaApiClient {
   getFaenas(): Promise<FaenaDetail[]>;
   getFaena(faenaId: string): Promise<FaenaDetail>;
   getWorkerAssignments(workerId: string): Promise<WorkerAssignmentsResponse>;
+  offerAssignment(faenaId: string, workerId: string): Promise<void>;
   acceptAssignment(assignmentId: string, payload: AcceptAssignmentPayload): Promise<AssignmentRecord>;
   declineAssignment(assignmentId: string, payload: DeclineAssignmentPayload): Promise<AssignmentRecord>;
   cancelAssignment(assignmentId: string, payload: CancelAssignmentPayload): Promise<AssignmentRecord>;
@@ -139,6 +140,17 @@ export class HttpYuntaApiClient implements YuntaApiClient {
     return this.request<WorkerAssignmentsResponse>(
       `/api/demo/workers/${encodeURIComponent(workerId)}/assignments`,
     );
+  }
+
+  public async offerAssignment(faenaId: string, workerId: string): Promise<void> {
+    await this.request<unknown>('/api/assignments/offer', {
+      method: 'POST',
+      body: JSON.stringify({
+        faena_id: faenaId,
+        worker_id: workerId,
+        idempotency_key: crypto.randomUUID(),
+      }),
+    });
   }
 
   public acceptAssignment(

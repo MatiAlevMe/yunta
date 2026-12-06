@@ -536,6 +536,11 @@ export class MockYuntaApiClient implements YuntaApiClient {
           if (otherAsg.offer && otherAsg.offer.state === 'SENT') {
             otherAsg.offer.state = 'SUPERSEDED';
           }
+          for (const wlEntry of other.waitlist) {
+            if (wlEntry.worker_id === assignment.worker_id && wlEntry.state === 'WAITING') {
+              wlEntry.state = 'FILLED_OTHER';
+            }
+          }
           this.appendEvent(
             'assignment.blocked',
             otherAsg.id,
@@ -794,8 +799,23 @@ export class MockYuntaApiClient implements YuntaApiClient {
         continue;
       }
 
+      let found: { faena: FaenaDetail; assignment: AssignmentRecord };
+      try {
+        found = this.findAssignment(item.assignment_id);
+      } catch {
+        results.push({
+          local_id: item.local_id,
+          assignment_id: item.assignment_id,
+          status: 'FAILED',
+          server_recorded_at: null,
+          current_state: null,
+          current_version: null,
+          message: `Asignación ${item.assignment_id} no encontrada en el servidor; evento aislado sin abortar el lote.`,
+        });
+        continue;
+      }
+
       if (this.processedArrivals.has(item.local_id)) {
-        const found = this.findAssignment(item.assignment_id);
         results.push({
           local_id: item.local_id,
           assignment_id: item.assignment_id,
@@ -808,7 +828,7 @@ export class MockYuntaApiClient implements YuntaApiClient {
         continue;
       }
 
-      const { faena, assignment } = this.findAssignment(item.assignment_id);
+      const { faena, assignment } = found;
 
       // Si fue cancelada mientras el encargado estaba offline -> 409 CONFLICT (no resucitar)
       if (assignment.state === 'CANCELADA' || assignment.state !== 'CONFIRMADA') {

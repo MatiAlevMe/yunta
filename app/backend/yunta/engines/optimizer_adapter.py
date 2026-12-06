@@ -18,6 +18,7 @@ from yunta.engines import ensure_optimization_on_path
 from yunta.engines.snapshot_builder import build_snapshot
 from yunta.services import assignments
 from yunta.services.common import load_faena, load_list
+from yunta.services.transport import configured as transport_configured
 
 ensure_optimization_on_path()
 
@@ -306,6 +307,14 @@ def offer_batch_fifo(
     dispatched: list[dict[str, Any]] = []
     skipped: list[dict[str, str]] = []
     required_skills = load_list(faena["required_skills"])
+    transport_by_worker = None
+    if transport_configured(conn, faena_id):
+        built = build_snapshot(conn, clock, tenant_id, faena_ids_filter={faena_id}, realtime_clock=True)
+        transport_by_worker = {}
+        for option in sorted(prepare(built.snapshot).options, key=lambda row: (-(row.preference or 0), row.id)):
+            transport_id = built.candidate_meta[option.id].get("transport_option_id")
+            if transport_id:
+                transport_by_worker.setdefault(option.worker_id, transport_id)
 
     for row in candidate_rows:
         wid = str(row["id"])
@@ -316,6 +325,9 @@ def offer_batch_fifo(
             continue
         if max_offers is not None and len(dispatched) >= max_offers:
             break
+        if transport_by_worker is not None and wid not in transport_by_worker:
+            skipped.append({"worker_id": wid, "reason": "NO_ELIGIBLE_TRANSPORT"})
+            continue
         compat = evaluate(
             worker_skills=load_list(row["skills_declared"]),
             required_skills=required_skills,
@@ -356,6 +368,7 @@ def offer_batch_fifo(
                 actor_id=actor_id,
                 idempotency_key=item_key,
                 allow_waitlist_consent=row["waitlist_id"] is not None,
+                transport_option_id=transport_by_worker[wid] if transport_by_worker is not None else None,
             )
             dispatched.append(
                 {

@@ -6,10 +6,12 @@ import sqlite3
 from typing import Any
 
 from yunta.contracts.clock import Clock
+from yunta.db import read_tx
 from yunta.engines import ensure_optimization_on_path
 from yunta.engines.optimizer_adapter import serialize_plan
 from yunta.engines.snapshot_builder import build_snapshot, build_vacancy_model
 from yunta.services.common import load_faena, load_worker
+from yunta.services.recovery import build_recovery_context
 
 ensure_optimization_on_path()
 
@@ -30,8 +32,19 @@ def plan_faena_recovery(
     timeout_seconds: float = 2.0,
 ) -> dict[str, Any]:
     """Proyecta el orden FIFO determinista y las decisiones F07 sobre vacantes abiertas de la faena."""
+    with read_tx(conn):
+        return _plan_faena_recovery(conn, clock, tenant_id, faena_id,
+                                    include_diagnostic=include_diagnostic, timeout_seconds=timeout_seconds)
+
+
+def _plan_faena_recovery(conn, clock, tenant_id, faena_id, *, include_diagnostic, timeout_seconds):
     load_faena(conn, faena_id, tenant_id)
-    built = build_snapshot(conn, clock, tenant_id)
+    context = build_recovery_context(conn, clock, tenant_id, faena_id)
+    if context is None:
+        return {"tenant_id": tenant_id, "faena_id": faena_id, "as_of": clock.now().isoformat(),
+                "policy": "FIFO_COMPATIBLE", "mutates_state": False, "ranked_candidates": [],
+                "vacancies": []}
+    built, _ = context
 
     attempted_rows = conn.execute(
         "SELECT DISTINCT worker_id FROM recovery_attempts ra "

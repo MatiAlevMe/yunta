@@ -47,7 +47,7 @@ from yunta.integrations.whatsapp import (
     mask_subject_ref,
     normalize_phone,
 )
-from yunta.jobs.outbox import offer_suppression_reason, suppress_outbox
+from yunta.jobs.outbox import claim_send, pending
 
 
 def _is_live_channel_adapter(adapter: Any) -> bool:
@@ -125,7 +125,7 @@ def _pick_available_transport(conn: sqlite3.Connection, faena_id: str) -> str | 
     """Elige la primera opción de transporte de la faena con cupo de asiento y recurso disponible."""
     options = conn.execute(
         "SELECT id, seats, resource_id FROM transport_options "
-        "WHERE faena_id = ? ORDER BY departure_at, id",
+        "WHERE faena_id = ? AND active = 1 AND managed = 0 ORDER BY departure_at, id",
         (faena_id,),
     ).fetchall()
     for opt in options:
@@ -272,7 +272,7 @@ class CoreChannelBridge:
         lang: str,
     ) -> CoreCommandExecutionResult:
         row = conn.execute(
-            "SELECT a.id, a.state, f.terms_version, f.location_label "
+            "SELECT a.id, a.state, a.transport_option_id, f.terms_version, f.location_label "
             "FROM assignments a JOIN faenas f ON f.id = a.faena_id "
             "WHERE a.tenant_id = ? AND a.worker_id = ? AND a.faena_id = ? "
             "AND a.state IN ('OFERTA_ENVIADA', 'EN_ESPERA', 'CONFIRMADA') "
@@ -285,7 +285,7 @@ class CoreChannelBridge:
                 reply_text=render_system_message("no_open_offer", language=lang, faena_id=faena_id),
             )
 
-        transport_id = _pick_available_transport(conn, faena_id)
+        transport_id = row["transport_option_id"] or _pick_available_transport(conn, faena_id)
         try:
             result = cupos.accept(
                 conn,
@@ -599,30 +599,25 @@ class CoreOutboxDispatcher:
         interactive_buttons: bool = False,
         only_templates: set[str] | None = None,
         limit: int = 50,
+        tenant_id: str | None = None,
     ) -> dict[str, int]:
         now = clock.now()
         # 1. Leer filas pendientes y construir mensajes en una conexión corta (sin HTTP dentro).
         conn = connect(database_path)
         try:
-            rows = conn.execute(
-                "SELECT * FROM outbox WHERE state = 'PENDING' "
-                "OR (state = 'FAILED' AND (next_retry_at IS NULL OR next_retry_at <= ?)) "
-                "ORDER BY created_at, id LIMIT ?",
-                (iso(now), limit),
-            ).fetchall()
+            rows = pending(conn, now, limit=limit, tenant_id=tenant_id, templates=only_templates)
             prepared: list[dict[str, Any]] = []
             for row in rows:
                 template_code = str(row["template_code"])
                 if only_templates is not None and template_code not in only_templates:
                     continue
-                suppression = offer_suppression_reason(conn, row, now=now)
-                if suppression is not None:
-                    suppress_outbox(conn, clock, row, reason=suppression)
-                    continue
                 payload = json.loads(row["payload_minimal"] or "{}")
                 worker_id = str(row["recipient_ref"])
                 phone = self._resolver.resolve_phone_for_worker(worker_id)
-                wrow = conn.execute("SELECT language FROM workers WHERE id = ?", (worker_id,)).fetchone()
+                wrow = conn.execute("SELECT language FROM workers WHERE id = ? AND tenant_id = ?",
+                                    (worker_id, row["tenant_id"])).fetchone()
+                if wrow is None:
+                    continue
                 worker_default_lang = normalize_language_code(wrow["language"] if wrow else None) or "es"
                 subject_ref = mask_subject_ref(phone) if phone else worker_id
                 target_lang = self._lang_store.get_preference(subject_ref, default=worker_default_lang)
@@ -658,23 +653,13 @@ class CoreOutboxDispatcher:
         counts = {"sent": 0, "failed": 0, "unknown": 0, "audio_sent": 0}
         # 2. Despachar HTTP fuera de toda transacción SQLite.
         for item in prepared:
-            if item["template_code"] in {"assignment.offered", "recovery.offered"}:
-                conn_check = connect(database_path)
-                try:
-                    outbox_row = conn_check.execute(
-                        "SELECT * FROM outbox WHERE id = ?", (item["outbox_id"],)
-                    ).fetchone()
-                    suppression = (
-                        offer_suppression_reason(conn_check, outbox_row, now=clock.now())
-                        if outbox_row is not None
-                        else "ASSIGNMENT_NOT_FOUND"
-                    )
-                    if suppression is not None and outbox_row is not None:
-                        suppress_outbox(conn_check, clock, outbox_row, reason=suppression)
-                finally:
-                    conn_check.close()
-                if suppression is not None:
-                    continue
+            conn_claim = connect(database_path)
+            try:
+                claimed = claim_send(conn_claim, clock, item["outbox_id"])
+            finally:
+                conn_claim.close()
+            if not claimed:
+                continue
             use_live = bool(item["phone"]) and _is_live_channel_adapter(self._channel)
             target_adapter: ChannelPort = self._channel if use_live else self._simulated_fallback
             recipient = item["phone"] if use_live else item["worker_id"]
@@ -740,7 +725,7 @@ class CoreOutboxDispatcher:
             try:
                 with write_tx(conn_upd):
                     conn_upd.execute(
-                        "UPDATE outbox SET state = ?, attempts = attempts + 1, "
+                        "UPDATE outbox SET state = ?, "
                         "provider_message_id = ?, next_retry_at = ? WHERE id = ?",
                         (new_state, send_res.provider_message_id, next_retry, item["outbox_id"]),
                     )
@@ -755,6 +740,7 @@ async def schedule_outbox_dispatch(
     clock: Clock,
     *,
     only_templates: set[str] | None = None,
+    tenant_id: str | None = None,
 ) -> None:
     """Despacha outbox en segundo plano cuando WHATSAPP_AUTO_DISPATCH y WhatsApp Cloud están activos."""
     settings = getattr(app_state, "settings", None)
@@ -786,6 +772,7 @@ async def schedule_outbox_dispatch(
             include_tts_audio=bool(settings.voice_enabled and settings.voice_tts_reply_enabled),
             interactive_buttons=bool(getattr(settings, "whatsapp_interactive_buttons", False)),
             only_templates=only_templates,
+            tenant_id=tenant_id,
         )
     except Exception as exc:  # pragma: no cover - defensa de background task sin filtrar secretos
         logger.warning("Fallo en auto-despacho de outbox (%s)", type(exc).__name__)

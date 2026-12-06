@@ -28,6 +28,8 @@ _DELETE_ORDER = (
     "interview_sessions",
     "scenarios",
     "evaluations",
+    "proof_challenge_audit",
+    "proof_challenges",
     "proof_events",
     "proof_summaries",
     "evidence_records",

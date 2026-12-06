@@ -7,7 +7,7 @@ import logging
 import sqlite3
 from typing import Any
 
-from yunta.contracts.clock import Clock, SystemClock
+from yunta.contracts.clock import Clock, SystemClock, iso
 from yunta.contracts.ports import ChannelPort
 from yunta.db import connect
 from yunta.jobs import outbox as outbox_job
@@ -24,7 +24,7 @@ def run_maintenance_cycle(
     channel: ChannelPort | None = None,
 ) -> dict[str, Any]:
     """Ejecuta un ciclo determinista de mantenimiento sin depender de llamadas manuales."""
-    expired_offers = assignments.expire_due(conn, clock)
+    expired_offers = assignments.expire_due(conn, clock, tenant_id=tenant_id)
 
     query = "SELECT DISTINCT tenant_id, faena_id FROM vacancies WHERE state IN ('OPEN', 'OFFERED')"
     params: list[object] = []
@@ -45,7 +45,7 @@ def run_maintenance_cycle(
         recovered_vacancies.extend(res)
 
     outbox_counts = (
-        outbox_job.dispatch_pending(conn, clock, channel)
+        outbox_job.dispatch_pending(conn, clock, channel, tenant_id=tenant_id)
         if channel is not None
         else {"sent": 0, "failed": 0, "unknown": 0}
     )
@@ -84,6 +84,7 @@ async def run_maintenance_cycle_async(
             settings.database_path,
             clock=active_clock,
             include_tts_audio=settings.voice_tts_reply_enabled,
+            tenant_id=tenant_id,
         )
     return core_summary
 
@@ -95,8 +96,10 @@ async def background_worker_loop(app_state: Any, stop_event: asyncio.Event) -> N
     while not stop_event.is_set():
         try:
             await run_maintenance_cycle_async(app_state)
+            app_state.jobs_last_success_at = iso(SystemClock().now())
         except Exception as exc:  # noqa: BLE001
-            logger.warning("Error no fatal en ciclo del worker autónomo: %s", exc)
+            app_state.jobs_last_error_at = iso(SystemClock().now())
+            logger.warning("Error no fatal en ciclo del worker autónomo (%s)", type(exc).__name__)
         try:
             await asyncio.wait_for(stop_event.wait(), timeout=poll_seconds)
         except asyncio.TimeoutError:

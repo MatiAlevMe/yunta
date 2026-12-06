@@ -246,6 +246,26 @@ def list_evidence_with_alerts(
     }
 
 
+def dashboard_document_alerts(conn, tenant_id: str, faena_ids: set[str], as_of: datetime) -> list[dict]:
+    """Proyecta metadatos de vigencia de documentos de las faenas de la vista."""
+    rows = conn.execute(
+        "SELECT e.* FROM evidence_records e WHERE e.tenant_id = ? AND e.subject_type = 'FAENA' "
+        "AND e.kind = 'DOCUMENT_REVIEW' AND NOT EXISTS "
+        "(SELECT 1 FROM evidence_records n WHERE n.tenant_id = e.tenant_id AND n.supersedes_id = e.id) "
+        "ORDER BY e.subject_id, e.id", (tenant_id,),
+    )
+    records = [_evidence_from_row(row) for row in rows if row["subject_id"] in faena_ids]
+    thresholds: dict[str, list[int]] = {}
+    for identifier, days in expiry_alerts(records, as_of=as_of):
+        thresholds.setdefault(identifier, []).append(days)
+    return [
+        {"faena_id": record.subject_id, "evidence_id": record.id,
+         "status": evidence_state(record, as_of=as_of), "days_thresholds": thresholds.get(record.id, [])}
+        for record in records
+        if record.id in thresholds or evidence_state(record, as_of=as_of) == "EXPIRED"
+    ]
+
+
 def correct_evidence_record(
     conn: sqlite3.Connection,
     clock: Clock,
@@ -391,7 +411,7 @@ def _load_or_hydrate_proof(conn: sqlite3.Connection, clock: Clock, tenant_id: st
         )
         summary = apply_proof_event(summary, checkin_evt)
 
-    with write_tx(conn):
+    with write_tx(conn, allow_nested=True):
         conn.execute(
             "INSERT OR IGNORE INTO proof_summaries (assignment_id, tenant_id, worker_id, contractor_id, "
             "faena_id, status, version, summary_version, checkin_at, checkout_at, worker_ack, "
@@ -448,7 +468,12 @@ def assert_proof_access(
         raise YuntaError(ErrorCode.FORBIDDEN, "Solo el contratista participante puede consultar esta jornada")
 
 
-def record_proof_event(
+def record_proof_event(conn: sqlite3.Connection, clock: Clock, **event) -> dict[str, Any]:
+    with write_tx(conn, allow_nested=True):
+        return _record_proof_event(conn, clock, **event)
+
+
+def _record_proof_event(
     conn: sqlite3.Connection,
     clock: Clock,
     *,
@@ -482,13 +507,19 @@ def record_proof_event(
     now = clock.now().astimezone(timezone.utc)
     if client_event_id:
         existing_evt = conn.execute(
-            "SELECT id FROM proof_events WHERE tenant_id = ? AND client_event_id = ?",
+            "SELECT assignment_id, actor, kind FROM proof_events WHERE tenant_id = ? AND client_event_id = ?",
             (tenant_id, client_event_id),
         ).fetchone()
         if existing_evt is not None:
+            if (existing_evt["assignment_id"], existing_evt["actor"], existing_evt["kind"]) != (
+                assignment_id, actor, kind
+            ):
+                raise YuntaError(ErrorCode.CONFLICT, "Identificador de evento de Proof ya utilizado")
             return get_proof_summary(conn, clock, tenant_id, assignment_id)
 
     summary = _load_or_hydrate_proof(conn, clock, tenant_id, assignment_id)
+    if summary.status == "DISPUTED" and kind != "DISPUTE":
+        raise YuntaError(ErrorCode.CONFLICT, "La jornada está en disputa")
     occ = occurred_at.astimezone(timezone.utc) if occurred_at else now
     try:
         event = ProofEvent(
@@ -507,7 +538,7 @@ def record_proof_event(
     except (ConfidenceConflict, ValueError) as exc:
         raise YuntaError(ErrorCode.CONFLICT, "Conflicto de estado en Proof", {"detalle": str(exc)}) from exc
 
-    with write_tx(conn):
+    with write_tx(conn, allow_nested=True):
         conn.execute(
             "INSERT INTO proof_events (id, tenant_id, assignment_id, actor, kind, occurred_at, recorded_at, "
             "summary_version, client_event_id, reason, provenance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -558,7 +589,12 @@ def record_proof_event(
     return _proof_to_dict(updated)
 
 
-def correct_proof_record(
+def correct_proof_record(conn: sqlite3.Connection, clock: Clock, **correction) -> dict[str, Any]:
+    with write_tx(conn, allow_nested=True):
+        return _correct_proof_record(conn, clock, **correction)
+
+
+def _correct_proof_record(
     conn: sqlite3.Connection,
     clock: Clock,
     *,
@@ -576,7 +612,7 @@ def correct_proof_record(
         raise YuntaError(ErrorCode.VALIDATION_ERROR, "Corrección de Proof inválida", {"detalle": str(exc)}) from exc
 
     evt_id = _tech_id("PE-")
-    with write_tx(conn):
+    with write_tx(conn, allow_nested=True):
         conn.execute(
             "INSERT INTO proof_events (id, tenant_id, assignment_id, actor, kind, occurred_at, recorded_at, "
             "summary_version, client_event_id, reason, provenance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",

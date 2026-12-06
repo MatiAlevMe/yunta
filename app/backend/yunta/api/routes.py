@@ -5,13 +5,16 @@ from __future__ import annotations
 import csv
 import io
 import sqlite3
+from datetime import date as CalendarDate
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from fastapi.responses import Response
 
+from yunta.api.dashboard_schemas import OperationalDashboard
 from yunta.api.deps import get_clock, get_db, get_session, require_role
 from yunta.api.openapi import FUTURE_FUNCTIONS
+from yunta.api.runtime_status import runtime_status
 from yunta.api.schemas import (
     AcceptRequest,
     ArrivalSyncRequest,
@@ -39,6 +42,7 @@ from yunta.jobs.worker import run_maintenance_cycle_async
 from yunta.services import arrivals as arrivals_svc
 from yunta.services import assignments as cupos
 from yunta.services import faenas as faenas_svc
+from yunta.services import proof_challenges
 from yunta.services import recovery as recovery_svc
 from yunta.services import workers as workers_svc
 from yunta.services.common import emit, load_assignment, new_id
@@ -53,6 +57,9 @@ def ready(
     conn: sqlite3.Connection = Depends(get_db),
 ):
     """Comprueba disponibilidad real de SQLite y migraciones aplicadas."""
+    settings = request.app.state.settings
+    if settings.proof_challenge_required and not proof_challenges.available(settings):
+        raise YuntaError(ErrorCode.PROVIDER_UNAVAILABLE, "La política de Proof requiere una clave operativa")
     migrations = getattr(request.app.state, "migrations", {})
     tenants_count = int(conn.execute("SELECT COUNT(*) FROM tenants").fetchone()[0])
     workers_count = int(conn.execute("SELECT COUNT(*) FROM workers").fetchone()[0])
@@ -220,6 +227,7 @@ def create_faena(
         declared_pay_minor=body.declared_pay_minor,
         pay_unit=body.pay_unit,
         required_skills=body.required_skills,
+        transport_options=tuple(item.model_dump() for item in body.transport_options),
     )
 
 
@@ -250,6 +258,10 @@ def update_faena(
 ):
     changes = body.model_dump(exclude_none=True)
     expected_version = changes.pop("expected_version")
+    if "transport_options" in changes and session.role != "SYSTEM":
+        existing = faenas_svc.get_faena(conn, faena_id, session.tenant_id)
+        if existing["contractor_id"] != session.actor_id:
+            raise YuntaError(ErrorCode.FORBIDDEN, "Solo el contratista dueño puede editar el transporte")
     return faenas_svc.update_faena(
         conn,
         clock,
@@ -326,6 +338,7 @@ def recover_faena(
             request.app.state,
             clock,
             only_templates={"recovery.offered"},
+            tenant_id=session.tenant_id,
         )
     return {"faena": faena, "recovery_results": results}
 
@@ -355,6 +368,7 @@ def apply_to_faena(
         request.app.state,
         clock,
         only_templates={"assignment.offered"},
+        tenant_id=session.tenant_id,
     )
     return result
 
@@ -466,6 +480,7 @@ def offer(
         request.app.state,
         clock,
         only_templates={"assignment.offered"},
+        tenant_id=session.tenant_id,
     )
     return result
 
@@ -564,6 +579,9 @@ def join_waitlist(
         )
     now = iso(clock.now())
     with write_tx(conn):
+        current = load_assignment(conn, assignment_id)
+        if current["state"] != assignment["state"] or current["version"] != assignment["version"]:
+            raise YuntaError(ErrorCode.CONFLICT, "La oferta cambió antes de ingresar a la lista de espera")
         conn.execute(
             "UPDATE assignments SET state = 'EN_ESPERA', reason_code = 'USER_WAITLIST_OPTIN', "
             "version = version + 1, updated_at = ? WHERE id = ?",
@@ -595,6 +613,7 @@ def join_waitlist(
 @router.post("/arrivals/sync", operation_id="sync_arrivals")
 def sync_arrivals(
     body: ArrivalSyncRequest,
+    request: Request,
     session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER", "WORKER")),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
@@ -609,6 +628,9 @@ def sync_arrivals(
                 raise YuntaError(ErrorCode.FORBIDDEN, "La asignación pertenece a otro tenant")
             if session.role == "WORKER" and assignment["worker_id"] != session.actor_id:
                 raise YuntaError(ErrorCode.FORBIDDEN, "La asignación pertenece a otra persona")
+            if request.app.state.settings.proof_challenge_required:
+                raise YuntaError(ErrorCode.CONFLICT, "Captura pendiente de validar con un desafío Proof",
+                                 {"proof_status": "PENDING_VALIDATION"})
             arrival = arrivals_svc.checkin(
                 conn,
                 clock,
@@ -652,6 +674,7 @@ def sync_arrivals(
                     "current_state": current["state"] if current is not None else None,
                     "current_version": current["version"] if current is not None else None,
                     "message": exc.message,
+                    **({"proof_status": exc.details["proof_status"]} if "proof_status" in exc.details else {}),
                 }
             )
     meta = conn.execute("SELECT demo_run_id FROM demo_meta WHERE id = 1").fetchone()
@@ -672,12 +695,18 @@ def list_arrivals(
     return {"arrivals": arrivals_svc.list_arrivals(conn, session.tenant_id, demo_run_id=demo_run_id)}
 
 
-@router.get("/dashboard", operation_id="get_dashboard")
+@router.get("/dashboard", operation_id="get_dashboard", response_model=OperationalDashboard)
 def dashboard(
+    request: Request,
+    date: CalendarDate | None = None,
     session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER")),
     conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
 ):
-    return dashboard_projection(conn, session.tenant_id)
+    return {
+        **dashboard_projection(conn, session.tenant_id, clock, date),
+        "capabilities": runtime_status(request.app.state),
+    }
 
 
 @router.get("/capabilities", operation_id="get_capabilities")
@@ -712,9 +741,13 @@ async def capabilities(
                 "mode": "governed_apply" if settings.what_if_apply_enabled else "read_only_simulation",
             },
             "confidence_f09_f10_f13_f03": {"available": True, "mode": "explicit_evidence"},
+            "proof_challenges": {
+                "available": proof_challenges.available(settings),
+                "required": settings.proof_challenge_required,
+            },
             "agents_f02_f03_f04_f08": {
-                "available": True,
-                "mode": "llm_assisted" if (settings.llm_enabled and settings.llm_api_key) else "deterministic_local",
+                "available": request.app.state.llm_client.available(),
+                "mode": "llm_assisted" if request.app.state.llm_client.available() else "unavailable",
             },
             "arrivals_f16": {"available": True, "mode": "offline_explicit_sync"},
             "roster_export_f12": {"available": True, "mode": "operational_csv"},

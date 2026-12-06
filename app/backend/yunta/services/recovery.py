@@ -20,7 +20,7 @@ from yunta.db import write_tx
 from yunta.engines.snapshot_builder import Window
 from yunta.domain import policy
 from yunta.engines import ensure_optimization_on_path
-from yunta.engines.snapshot_builder import build_snapshot, build_vacancy_model, subtract_unavailability
+from yunta.engines.snapshot_builder import BuiltSnapshot, build_snapshot, build_vacancy_model, subtract_unavailability
 from yunta.services.common import emit, load_faena, new_id
 
 ensure_optimization_on_path()
@@ -72,6 +72,38 @@ def _recover_locked(
     if not rows:
         return []
 
+    context = build_recovery_context(conn, clock, tenant_id, faena_id)
+    if context is None:
+        return [{"vacancy_id": str(row["id"]), "state": "UNFILLED", "reason": "SHIFT_CLOSED"} for row in rows]
+    built, waitlist_by_worker = context
+    eligible_snapshot = built.snapshot
+    results: list[dict] = []
+    for row in rows:
+        result = _advance(
+            conn,
+            clock,
+            faena,
+            dict(row),
+            eligible_snapshot=eligible_snapshot,
+            first_yes=built.first_yes,
+            tie_break_ids=built.tie_break_ids,
+            waitlist_by_worker=waitlist_by_worker,
+            candidate_meta=built.candidate_meta,
+            demo_run_id=demo_run_id,
+        )
+        results.append(result)
+        if result["state"] == "OFFERED":
+            eligible_snapshot = replace(
+                eligible_snapshot,
+                candidates=tuple(c for c in eligible_snapshot.candidates if c.worker_id != result["worker_id"]),
+            )
+    return results
+
+
+def build_recovery_context(
+    conn: sqlite3.Connection, clock: Clock, tenant_id: str, faena_id: str
+) -> tuple[BuiltSnapshot, dict[str, str]] | None:
+    """Proyecta las mismas restricciones y la misma cola para diagnóstico y ejecución."""
     built = build_snapshot(conn, clock, tenant_id, realtime_clock=True)
     waitlist_rows = conn.execute(
         "SELECT id, worker_id, first_yes_received_at, tie_break_id FROM waitlist "
@@ -88,13 +120,18 @@ def _recover_locked(
 
     target_shift = next((s for s in built.snapshot.shifts if s.id == faena_id), None)
     if target_shift is None:
-        return [{"vacancy_id": str(row["id"]), "state": "UNFILLED", "reason": "SHIFT_CLOSED"} for row in rows]
+        return None
+    target_start = min(
+        (candidate.occupancy.start for candidate in built.snapshot.candidates
+         if candidate.shift_id == faena_id and candidate.occupancy is not None),
+        default=target_shift.window.start,
+    )
     scoped_commitments = []
     for c in built.snapshot.commitments:
         if c.shift_id == faena_id:
             scoped_commitments.append(c)
         elif (
-            c.occupancy.start < target_shift.window.end and target_shift.window.start < c.occupancy.end
+            c.occupancy.start < target_shift.window.end and target_start < c.occupancy.end
         ):
             scoped_commitments.append(c)
         else:
@@ -110,7 +147,7 @@ def _recover_locked(
     rejected = {
         str(r[0]) for r in conn.execute(
             "SELECT worker_id FROM assignments WHERE tenant_id = ? AND faena_id = ? "
-            "AND state IN ('RECHAZADA', 'CANCELADA')",
+            "AND (state = 'RECHAZADA' OR (state = 'CANCELADA' AND COALESCE(reason_code, '') <> 'TERMS_CHANGED'))",
             (tenant_id, faena_id),
         ).fetchall()
     }
@@ -147,10 +184,18 @@ def _recover_locked(
             for block in block_rows
             if policy.parse(str(block["end_at"])) > policy.parse(str(block["start_at"]))
         ]
+        # El SÍ cubre la jornada. La salida anterior requiere disponibilidad ya declarada.
+        known_windows = [target_shift.window, *(worker.availability or ())]
+        merged: list[Window] = []
+        for window in sorted(known_windows, key=lambda item: item.start):
+            if merged and window.start <= merged[-1].end:
+                merged[-1] = Window(merged[-1].start, max(merged[-1].end, window.end))
+            else:
+                merged.append(window)
         workers.append(replace(
             worker,
             allows_contact=True,
-            availability=subtract_unavailability([target_shift.window], blocks),
+            availability=subtract_unavailability(merged, blocks),
         ))
 
     # Espera explícita primero; después personas que permitieron contacto y aún no respondieron.
@@ -173,27 +218,8 @@ def _recover_locked(
         for wid, ts in first_yes.items()
     }
 
-    results: list[dict] = []
-    for row in rows:
-        result = _advance(
-            conn,
-            clock,
-            faena,
-            dict(row),
-            eligible_snapshot=eligible_snapshot,
-            first_yes=bounded_first_yes,
-            tie_break_ids=tie_break_ids,
-            waitlist_by_worker=waitlist_by_worker,
-            candidate_meta=built.candidate_meta,
-            demo_run_id=demo_run_id,
-        )
-        results.append(result)
-        if result["state"] == "OFFERED":
-            eligible_snapshot = replace(
-                eligible_snapshot,
-                candidates=tuple(c for c in eligible_snapshot.candidates if c.worker_id != result["worker_id"]),
-            )
-    return results
+    return replace(built, snapshot=eligible_snapshot, first_yes=bounded_first_yes,
+                   tie_break_ids=tie_break_ids), waitlist_by_worker
 
 
 def release_recovery_state(
@@ -343,6 +369,12 @@ def _advance(
     chosen_worker_id = decision.option.worker_id
     chosen_waitlist_id = waitlist_by_worker.get(chosen_worker_id)
     chosen_transport_id = candidate_meta.get(decision.option.id, {}).get("transport_option_id")
+    departure = conn.execute(
+        "SELECT departure_at FROM transport_options WHERE id = ? AND active = 1 AND managed = 1",
+        (chosen_transport_id,),
+    ).fetchone()
+    if departure is not None:
+        expires = min(expires, policy.parse(departure["departure_at"]))
 
     with _write_if_needed(conn):
         assignment = conn.execute(

@@ -37,6 +37,7 @@ from yunta.engines import (
     recovery_adapter,
     what_if_adapter,
 )
+from yunta.services import proof_challenges
 
 router = APIRouter(prefix="/api", tags=["engines"])
 
@@ -276,12 +277,16 @@ def appeal_evidence_endpoint(
 def record_proof_event_endpoint(
     assignment_id: str,
     body: ProofEventRequest,
+    request: Request,
     session=Depends(require_role("WORKER", "CONTRACTOR", "SYSTEM")),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
 ):
     confidence_adapter.assert_proof_access(conn, tenant_id=session.tenant_id, assignment_id=assignment_id,
                                            actor_role=session.role, actor_id=session.actor_id)
+    if request.app.state.settings.proof_challenge_required and body.kind in {"CHECKIN", "CHECKOUT"}:
+        raise YuntaError(ErrorCode.CONFLICT, "La captura requiere validación de un desafío Proof",
+                         {"proof_status": "PENDING_VALIDATION"})
     actor = "WORKER" if session.role == "WORKER" else "CONTRACTOR"
     if body.kind == "WORKER_ACK" and session.role != "WORKER":
         raise YuntaError(
@@ -317,7 +322,8 @@ def get_proof_summary_endpoint(
 ):
     confidence_adapter.assert_proof_access(conn, tenant_id=session.tenant_id, assignment_id=assignment_id,
                                            actor_role=session.role, actor_id=session.actor_id)
-    return confidence_adapter.get_proof_summary(conn, clock, session.tenant_id, assignment_id)
+    summary = confidence_adapter.get_proof_summary(conn, clock, session.tenant_id, assignment_id)
+    return {**summary, "cryptographic_checks": proof_challenges.checks(conn, session.tenant_id, assignment_id)}
 
 
 @router.post("/evaluations", status_code=201, operation_id="submit_evaluation")

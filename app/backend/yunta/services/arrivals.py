@@ -16,7 +16,12 @@ from yunta.db import write_tx
 from yunta.services.common import emit, load_assignment, new_id
 
 
-def checkin(
+def checkin(conn: sqlite3.Connection, clock: Clock, **data) -> dict:
+    with write_tx(conn, allow_nested=True):
+        return _checkin(conn, clock, **data)
+
+
+def _checkin(
     conn: sqlite3.Connection,
     clock: Clock,
     *,
@@ -31,6 +36,8 @@ def checkin(
 ) -> dict:
     existing = conn.execute("SELECT * FROM arrivals WHERE local_id = ?", (local_id,)).fetchone()
     if existing is not None:
+        if existing["tenant_id"] != tenant_id:
+            raise YuntaError(ErrorCode.CONFLICT, "El local_id no está disponible")
         if existing["assignment_id"] != assignment_id:
             raise YuntaError(
                 ErrorCode.CONFLICT,
@@ -60,7 +67,7 @@ def checkin(
     now = clock.now()
     arrival_id = new_id("L-")
     try:
-        with write_tx(conn):
+        with write_tx(conn, allow_nested=True):
             conn.execute(
                 "INSERT INTO arrivals (id, tenant_id, local_id, assignment_id, actor_id, client_occurred_at, "
                 "server_recorded_at, demo_run_id, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",

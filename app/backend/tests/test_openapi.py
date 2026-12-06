@@ -40,6 +40,9 @@ def test_c19_openapi_es_json_valido_y_operation_ids_unicos():
     identifiers = operation_ids(schema)
     assert len(identifiers) == len(set(identifiers))
     assert {"accept_assignment", "get_dashboard", "get_capabilities"} <= set(identifiers)
+    assert {"issue_proof_challenge", "validate_proof_challenge", "revoke_proof_challenge"} <= set(identifiers)
+    assert "transport_options" in schema["components"]["schemas"]["FaenaCreate"]["properties"]
+    assert "OperationalDashboard" in schema["components"]["schemas"]
 
 
 def test_c19_auth_documentada_y_rutas_futuras_separadas():

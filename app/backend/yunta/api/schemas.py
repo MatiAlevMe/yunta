@@ -21,6 +21,14 @@ class WorkerCreate(StrictRequest):
     opt_in: bool = False
 
 
+class TransportOptionRequest(StrictRequest):
+    mode: Literal["SELF", "BUS", "VAN"]
+    pickup_zone: str = Field(min_length=1, max_length=200)
+    departure_at: AwareDatetime
+    seats: int = Field(ge=1)
+    resource_id: str | None = Field(default=None, min_length=1, max_length=100)
+
+
 class FaenaCreate(StrictRequest):
     title: str = Field(min_length=1)
     location_label: str = Field(min_length=1)
@@ -32,6 +40,7 @@ class FaenaCreate(StrictRequest):
     declared_pay_minor: int = Field(ge=0)
     pay_unit: PayUnit
     required_skills: tuple[str, ...] = ()
+    transport_options: tuple[TransportOptionRequest, ...] = Field(default=(), max_length=50)
 
 
 class FaenaUpdate(StrictRequest):
@@ -45,6 +54,7 @@ class FaenaUpdate(StrictRequest):
     declared_pay_minor: int | None = Field(default=None, ge=0)
     pay_unit: PayUnit | None = None
     required_skills: tuple[str, ...] | None = None
+    transport_options: tuple[TransportOptionRequest, ...] | None = Field(default=None, max_length=50)
 
 
 class PublishRequest(StrictRequest):

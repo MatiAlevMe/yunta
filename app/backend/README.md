@@ -15,11 +15,13 @@ y de pruebas.
 
 ```bash
 python3.14 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/python -m pytest -q app/backend/tests optimization/tests tests/test_voice.py -k "not live"
+.venv/bin/pip install -r requirements.txt -r app/backend/requirements.txt
+.venv/bin/python -m pytest -q app/backend/tests optimization/tests tests
 ```
 
-En Windows, usar `.venv\Scripts\python.exe`.
+En Windows, usar `.venv\Scripts\python.exe`. La prueba live de voz necesita
+`ELEVENLABS_API_KEY` con acceso autorizado. Para ejecutar solo la suite local, agregar
+`-k 'not live_tts_to_stt_roundtrip'`.
 
 Desde `app/backend`, para levantar la API con ese mismo intérprete:
 
@@ -87,10 +89,13 @@ TTS→STT en `es` y `ht` sin exponer rutas HTTP de voz.
 ## Pasaporte Laboral y agentes
 
 El backend expone el Pasaporte bajo `/api/passport/*` y `/api/contractors/workers/{worker_id}/passport`.
-La sesiÃ³n WORKER solo muta su propio pasaporte; CONTRACTOR recibe una vista autorizada y sin datos
-confidenciales. Proof exige tenant y participaciÃ³n efectiva, y F10 exige un cierre Proof vÃ¡lido antes
-de aceptar evaluaciones. `LLM_ENABLED=true` activa Mistral mediante `MISTRAL_API_KEY`; sin credencial el
-agente falla cerrado con `LLM_UNAVAILABLE` y no usa regex como sustituto.
+La sesión WORKER modifica su propio pasaporte. CONTRACTOR recibe una vista autorizada. Proof exige
+tenant y participación efectiva, y F10 exige un cierre válido antes de aceptar evaluaciones.
+`LLM_ENABLED=true` activa Mistral mediante `MISTRAL_API_KEY`. Los fallos de proveedor conservan
+la edición manual y se informan como `503` con el motivo en `error.details.reason_code`.
+
+Los contratos de transporte, Proof QR/OTP, dashboard y pasos de despliegue están en la guía de
+integración. [Candidato de cierre del backend](../../docs/BACKEND_FINAL_RELEASE.md)
 
 ## Variables de entorno
 
@@ -117,7 +122,7 @@ agente falla cerrado con `LLM_UNAVAILABLE` y no usa regex como sustituto.
 | `TRANSLATION_API_KEY` | vacío (o `INKLING_API_KEY`) | Clave API OpenAI-compatible para traducción libre |
 | `TRANSLATION_BASE_URL` | `https://inkling.velum.sh/v1` | URL base del traductor OpenAI-compatible |
 | `TRANSLATION_MODEL` | `inkling-2-mini` | Modelo de traducción con guardia anti-A08 |
-| `CHANNEL_MODE` | `simulated` | `simulated` o `whatsapp` (Meta Cloud API) |
+| `CHANNEL_MODE` | `simulated` | `simulated`, `whatsapp` (Meta Cloud API) o `twilio_whatsapp` |
 | `WHATSAPP_ACCESS_TOKEN` / `PHONE_NUMBER_ID` / `APP_SECRET` / `VERIFY_TOKEN` | vacío | Credenciales Meta Graph API y firma webhook |
 | `WHATSAPP_ALLOWED_NUMBERS` / `WHATSAPP_WORKER_MAP` / `WHATSAPP_CONTRACTOR_NUMBER` | vacío | Teléfonos autorizados y mapeo runtime `W01:<tel>,...` (enmascarados en DB/logs) |
 | `WEB_DIST` | vacío | Directorio de la UI compilada; `/srv/web` en la imagen Docker. Vacío no monta estáticos |
@@ -127,7 +132,8 @@ agente falla cerrado con `LLM_UNAVAILABLE` y no usa regex como sustituto.
 | `CROMA_ENABLED` / `CROMA_BASE_URL` | `false` / `https://api.croma.run` | Consulta normativa F09; sin clave responde `503` (falla cerrado) |
 | `OPTIMIZED_WAVES_ENABLED` | `false` | Habilita el despacho de propuestas F05 (ADR 0007, propuesta) |
 | `WHAT_IF_APPLY_ENABLED` | `false` | Habilita aplicar escenarios What-If con versión y hash (ADR 0007) |
-| `LLM_ENABLED` / `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` | `false` / vacío / `https://api.openai.com/v1` / `gpt-4o-mini` | Bandera del ADR 0007. **No hay cliente LLM implementado**: la extracción es determinista y la API lo informa así; `OPENAI_API_KEY` se acepta como alias |
+| `LLM_ENABLED` / `MISTRAL_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` | `false` / vacío / `https://api.mistral.ai/v1` / `mistral-small-latest` | Cliente Mistral estructurado para los cuatro agentes; acepta `LLM_API_KEY` como alternativa |
+| `PROOF_CHALLENGE_SECRET` / `PROOF_CHALLENGE_REQUIRED` / `PROOF_CHALLENGE_TTL_SECONDS` | vacío / `false` / `300` | Secreto de al menos 32 bytes, exigencia opcional y vigencia en segundos de QR/OTP |
 | `BACKGROUND_JOBS_ENABLED` / `JOBS_POLL_SECONDS` | `false` / `30` | Expiración de ofertas, reintentos de recuperación y drenaje de `outbox` en segundo plano |
 | `SIMULATION_ARTIFACTS_DIR` | vacío | Directorio de artefactos F15; vacío usa `/srv/optimization/...` o el del repositorio |
 | `ELEVENLABS_BASE_URL` | `https://api.elevenlabs.io` | Base de la API de voz; no suele cambiarse |

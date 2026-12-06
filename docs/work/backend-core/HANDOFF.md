@@ -3,7 +3,7 @@
 > Máximo ~175 líneas. No es bitácora.
 
 **Slug:** `backend-core` · **Actualizado:** `2026-12-06` · **Sesión:** H1, contratos, migraciones e invariantes
-**Rama / base:** `feat/backend-core` local → `develop` · **Repositorio:** `yunta`
+**Rama / base:** `develop` (H1 integrado el `2026-12-06`) · **Repositorio:** `yunta`
 
 ## Objetivo
 
@@ -13,8 +13,8 @@ vertical del P0 con canal simulado, puerta C01–C24 y contratos tipados para co
 
 ## Estado actual
 
-- **Git:** la rama local `feat/backend-core` contiene `develop` y el commit de H1; su rama remota se
-  eliminó según la regla de `AGENTS.md`.
+- **Git:** H1 está integrado en `develop` (`b207228`). La rama local `feat/backend-core` continúa para
+  H2 y no se publica, según `AGENTS.md`.
 - **Código H1:** `yunta/contracts/` (enums, DTO estrictos, errores, eventos, reloj y puertos),
   `yunta/persistence/` (migrador con checksum y migraciones 001–004), `yunta/country_packs/` (`cl` y
   `lab`) y `db.write_tx` con rollback ante fallo de `COMMIT`. `GET /api/salud` informa migraciones.
@@ -83,7 +83,7 @@ recuperación y llegadas sobre los contratos de H1; cubrir C02–C04, C07–C09,
 - [ ] Comando de *smoke* falla con código no cero si se viola una invariante.
 - [ ] OpenAPI real, contrato de extensiones y guía de integración en la rama.
 - [ ] Sin secretos ni datos personales.
-- [ ] Rama integrada en `develop` con aprobación y handoff actualizado.
+- [x] H1 integrado en `develop` con aprobación (2026-12-06).
 
 ## Prompt de continuación
 

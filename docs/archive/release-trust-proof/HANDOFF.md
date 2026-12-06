@@ -1,9 +1,9 @@
 # HANDOFF — release-trust-proof
 
-> Máximo ~175 líneas. No es bitácora.
+> Máximo ~175 líneas. No es bitácora. **Slug cerrado y archivado.**
 
-**Slug:** `release-trust-proof` · **Actualizado:** `2026-12-06` · **Sesión:** implementación y verificación de la etapa
-**Rama / base:** `feat/release-trust-proof` desde `develop` (`431714e`) · **Repositorio:** Yunta
+**Slug:** `release-trust-proof` · **Actualizado:** `2026-12-06` · **Sesión:** integración en `develop` y cierre
+**Rama / base:** `feat/release-trust-proof` desde `develop` · **Repositorio:** Yunta
 
 ## Objetivo
 
@@ -12,13 +12,12 @@ sincronización offline backend (F16) con datos sintéticos, banderas externas a
 
 ## Estado actual
 
-- **Git:** worktree `E:\repos\yunta-release-trust-proof`, rama local `feat/release-trust-proof`.
-  Sin merge ni push. `develop` local en `origin/develop` (`431714e`).
-- **Commits de la rama:** `fc1db39` (slug + ADR 0010), `a29ca57` (motor/servicios/migración),
-  `7786ac6` (pruebas + integridad). HEAD de referencia al cerrar: ver `git rev-parse HEAD`.
-- **Documentación:** ADR 0010, `PLAN.md`, este `HANDOFF.md` y `CONTRATOS.md` (entrega al Agente 4).
-- **Pendiente de autorización:** integración en `develop`, push, merge y cualquier dato real o proveedor
-  de identidad/normativa live.
+- **Estado:** cerrado e integrado en `origin/develop` el 2026-12-06.
+- **Git:** rama `feat/release-trust-proof` publicada en `origin`; `origin/develop` incluye el módulo.
+  La rama se integró por merge con `origin/develop` y se resolvieron conflictos (ADR 0010 por choque con
+  0009, migraciones 009/010/011 y bloque de evidencia Croma delegado a `evidence_service`).
+- **Documentación:** ADR 0010, `PLAN.md`, `HANDOFF.md` y `CONTRATOS.md`; slug archivado en `docs/archive/`.
+- **Pendiente de datos reales:** acreditación externa de identidad, Croma live y revisión legal (`B-123`).
 
 ### Estado por fase
 
@@ -99,7 +98,7 @@ credenciales; no integra ni publica sin autorización.
 ## Prompt de continuación
 
 ```text
-Lee AGENTS.md, docs/README.md, docs/work/release-trust-proof/{PLAN.md,HANDOFF.md,CONTRATOS.md} y el ADR 0010.
+Lee AGENTS.md, docs/README.md, docs/archive/release-trust-proof/{PLAN.md,HANDOFF.md,CONTRATOS.md} y el ADR 0010.
 Acción manual: revisar el ADR 0010 y los contratos; decidir la coordinación con el Agente 1 y el frontend.
 Acción de agente: ejecutar Playwright/Docker cuando existan herramientas; no integrar en develop ni hacer push sin autorización.
 Si el prompt y el handoff discrepan, manda el handoff.

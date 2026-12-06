@@ -46,17 +46,17 @@ coincide con el estado persistido. Si el canal real no está probado, la demo lo
 
 | Componente | Estado real | Límite |
 |---|---|---|
-| `app/backend` | Core READY + read model `/api/demo/*`; 102 pruebas | Las mutaciones siguen en `/api/*` con payloads por reconciliar |
+| `app/backend` | Core READY + read model `/api/demo/*` + mutaciones T4 + `/api/arrivals/sync` T5; 106 pruebas | Reset sigue CLI; prueba en navegador y despliegue pendientes |
 | Fixtures | `yunta.demo` con W01–W09, faenas A/B, reset protegido y smoke | Reset es CLI; `DEMO_SEED_IF_EMPTY` solo siembra una base vacía |
-| `app/web` | 4 vistas; lecturas HTTP verificadas; `mock` sigue por defecto | Mutaciones, llegadas y recorrido en navegador pendientes |
-| `HttpYuntaApiClient` | Envía `X-Demo-Access` y lee `/api/demo/*` | Aceptar/rechazar/cancelar y recuperar sin reconciliar (T4) |
+| `app/web` | 4 vistas conectadas a HTTP (ofertas, mutaciones T4, llegadas T5); `mock` sigue por defecto | Recorrido interactivo en navegador pendiente (T7) |
+| `HttpYuntaApiClient` | Envía `X-Demo-Access`, lee `/api/demo/*` y muta en `/api/*` con payloads estrictos | El código del trabajador sigue atado al worker seleccionado |
 | Acceso demo D16 | Panel pide códigos derivados de `DEMO_ACCESS_CODE` | El código del trabajador está atado al worker seleccionado |
 | `Dockerfile` | Multi-stage; compila `app/web` y sirve `/srv/web` | Build local y despliegue todavía no verificados |
 | Railway | Core responde `/api/salud` | La URL pública no muestra la UI hasta desplegar esta rama |
 
 ## Brecha de integración identificada
 
-Esto es lectura del código actual, no una promesa. T1–T3 están implementados en
+Esto es lectura del código actual, no una promesa. T1–T5 están implementados en
 `feat/demo-e2e-http`; el detalle y la evidencia viven en `HANDOFF.md`.
 
 | Brecha | Evidencia | Tarea | Estado |
@@ -64,10 +64,10 @@ Esto es lectura del código actual, no una promesa. T1–T3 están implementados
 | Falta sesión en el cliente HTTP | `HttpYuntaApiClient` no enviaba `X-Demo-Access` | T2 | Hecho |
 | `/api/dashboard` no tiene el DTO de `DashboardSnapshot` | El servicio devuelve `{tenant_id, faenas:[resumen]}` | T3 | Hecho con `/api/demo/dashboard` |
 | No existe lectura por trabajador | `routes.py` solo expone `/api/assignments/{id}` | T3 | Hecho con `/api/demo/workers/{id}/assignments` |
-| No existe `/api/arrivals/sync` | `arrivals.checkin` existe, pero no hay ruta | T5 | Pendiente |
-| No existe `/api/faenas/{id}/recover` | `recovery.recover` existe, pero no hay ruta | T4 | Pendiente |
-| No existe cancelación por contratista | `cancel` exige rol `WORKER` y `worker_id` | T4 | Pendiente |
-| Payloads y respuestas no coinciden | `AcceptRequest`/`CancelRequest` y el DTO de retorno del Core | T4 | Pendiente |
+| No existe `/api/arrivals/sync` | `arrivals.sync_batch` expuesto en `/api/arrivals/sync` | T5 | Hecho |
+| No existe `/api/faenas/{id}/recover` | `recovery.recover` expuesto en `/api/faenas/{id}/recover` | T4 | Hecho |
+| No existe cancelación por contratista | `cancel` soporta `CONTRACTOR`/`SYSTEM` con motivo y confirmación | T4 | Hecho |
+| Payloads y respuestas no coinciden | `HttpYuntaApiClient` alinea payloads estrictos y normaliza `AssignmentRecord` | T4 | Hecho |
 | `PayUnit` distinto | Frontend `JOURNEY/HOUR/UNIT`; Core `JORNADA/HORA/TRATO` | T3 | Hecho en la proyección |
 | Campos de perfil no persistidos | `zone_label`, `declared_restrictions`, `availability_interval` | T3 | Parcial: restricciones vacías y ventana derivada |
 | Reinicio de demo no es HTTP | El reset es CLI protegido | T6 | Pendiente |

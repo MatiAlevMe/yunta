@@ -685,7 +685,6 @@ export class HttpYuntaApiClient implements YuntaApiClient {
   public dispatchWhatsApp(): Promise<DispatchJobsResponse> {
     return this.request<DispatchJobsResponse>('/api/jobs/dispatch', {
       method: 'POST',
-      access: 'contractor',
     });
   }
 }

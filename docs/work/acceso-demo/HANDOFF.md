@@ -69,7 +69,7 @@ convertirlo en autenticación de producción ni ampliar el P0 de cupos.
 | `VITE_API_MODE=http npm run build` | Exit 0 |
 | `npm run e2e:demo` (Chrome + Playwright, build HTTP + Uvicorn) | **15 pasos OK**: login, 2 faenas, 4 ofertas, 3 confirmaciones, W04 en espera, cancelación, recuperación, aceptación de W04, offline/IndexedDB con recarga, sync única, revisor y `429` de login |
 | `docker build --build-arg VITE_API_MODE=http` + contenedor con volumen `/data` | Build OK; `/` y `/api/salud` 200; `/assets/no-existe.js` 404; E2E de 15 pasos OK contra el contenedor |
-| E2E tras integrar `competitive-release-90` | **15 pasos OK** contra Uvicorn con 7 migraciones aplicadas |
+| E2E tras integrar `competitive-release-90` | **15 pasos OK** contra Uvicorn y contra el contenedor Docker del merge, ambos con 7 migraciones aplicadas |
 | Playwright contra Railway (`https://yunta-production.up.railway.app/`) | Login, cookie `HttpOnly`/`Secure`/`SameSite=Lax`, oferta, aceptación, cancelación, reemplazo, offline, revisor y logout: OK (sesión previa, build anterior) |
 | Login/logout real con `uvicorn` + `curl` y cookie | 200 login, 200 `/api/auth/me`, 200 dashboard, 401 tras logout |
 | Migración `006` sobre base con `001`–`005` + `ensure_demo_auth` | Aplicó solo `006`; creó 4 usuarios sin borrar el tenant |

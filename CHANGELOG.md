@@ -48,6 +48,8 @@ en los handoffs de los slugs activos y lo histórico en este archivo.
 - `npm run e2e:demo` contra el contenedor (`BASE_URL=http://127.0.0.1:8792`): **15 pasos OK**.
 - Repetibilidad: dos corridas E2E desde bases sucias distintas; `reset` converge al hash
   `104b22b4…` y ambas terminan OK (16 s y 14 s de automatización).
+- E2E de 15 pasos contra el contenedor Docker del merge (`competitive-release-90` + hardening):
+  OK, con 7 migraciones.
 - Playwright local con Chrome y la build HTTP servida por Uvicorn (`npm run e2e:demo`): **15 pasos
   OK** (login, dos faenas, cuatro ofertas, tres confirmaciones, W04 en espera, cancelación con motivo,
   recuperación, aceptación de W04, offline con IndexedDB y recarga, sincronización única, revisor y

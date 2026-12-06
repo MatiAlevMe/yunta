@@ -16,11 +16,13 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from yunta import __version__
+from yunta.agents.llm_client import MistralLLMClient
 from yunta.agents.smart_profile import ProfileAgentPortBridge
 from yunta.api.agents_routes import router as agents_router
 from yunta.api.auth_routes import router as auth_router
 from yunta.api.demo_routes import router as demo_router
 from yunta.api.engines_routes import router as engines_router
+from yunta.api.passport_routes import router as passport_router
 from yunta.api.routes import router as api_router
 from yunta.auth.rate_limit import LoginRateLimiter
 from yunta.auth.users import ensure_demo_auth, passwords_from_settings
@@ -131,6 +133,7 @@ def create_app(
     voice_adapter: VoicePort | None = None,
     channel_adapter: ChannelPort | None = None,
     translator: TranslationPort | None = None,
+    llm_client: MistralLLMClient | None = None,
 ) -> FastAPI:
     """Construye la aplicación FastAPI del Core + webhooks firmados (sin /api/voice/* ni /static/audio)."""
 
@@ -181,6 +184,8 @@ def create_app(
                 CoreChannelPortBridge(configured=True),
             )
         register_extension(app_instance.state.ports, OPTIMIZER_MANIFEST, YoeOptimizerAdapter())
+        active_llm = llm_client or MistralLLMClient(active_settings)
+        app_instance.state.llm_client = active_llm
         register_extension(
             app_instance.state.ports,
             ExtensionManifest(
@@ -188,10 +193,10 @@ def create_app(
                 version="1.0.0",
                 capability=Capability.PROFILE_AGENT,
                 contract_version=CONTRACT_VERSION,
-                description="Agente conversacional de perfil laboral F03 (es/ht, confirmación explícita).",
-                enabled=True,
+                description="Agente conversacional de perfil laboral F03 vía Mistral LLM (es/ht, confirmación explícita).",
+                enabled=active_llm.available(),
             ),
-            ProfileAgentPortBridge(enabled=True),
+            ProfileAgentPortBridge(enabled=active_llm.available(), llm_client=active_llm),
         )
         croma_adapter = CromaSourceAdapter(active_settings)
         if croma_adapter.available():
@@ -248,6 +253,7 @@ def create_app(
     application.include_router(demo_router)
     application.include_router(engines_router)
     application.include_router(agents_router)
+    application.include_router(passport_router)
     application.include_router(build_channels_router())
 
     @application.exception_handler(YuntaError)

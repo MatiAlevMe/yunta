@@ -98,8 +98,58 @@ def seed_demo(
                 "INSERT INTO workers (id, tenant_id, alias, language, profile_version, active, opt_in, "
                 "skills_declared, transport_preferences, created_at, updated_at) "
                 "VALUES (?, ?, ?, 'es-CL', 1, 1, 0, ?, '[]', ?, ?)",
-                (worker_id, TENANT, f"Trabajador {worker_id}", dump(list(skills)), moment, moment),
+                (
+                    worker_id,
+                    TENANT,
+                    f"Trabajador {worker_id}",
+                    dump(list(skills)),
+                    moment,
+                    moment,
+                ),
             )
+            avail_status = "UNKNOWN" if worker_id == "W09" else "AVAILABLE"
+            conn.execute(
+                "INSERT INTO worker_passport_profiles "
+                "(worker_id, tenant_id, zone_label, availability_status, continuity_opt_in, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    worker_id,
+                    TENANT,
+                    "Valle Central (sintético)" if worker_id != "W09" else "",
+                    avail_status,
+                    1 if worker_id in {"W01", "W02", "W03"} else 0,
+                    moment,
+                ),
+            )
+            for idx_sk, skill in enumerate(skills, start=1):
+                conn.execute(
+                    "INSERT INTO worker_competencies "
+                    "(id, tenant_id, worker_id, activity_code, seasons_declared, tasks_description, "
+                    "backing_status, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'DECLARED', ?)",
+                    (
+                        f"COMP-{worker_id}-{idx_sk}",
+                        TENANT,
+                        worker_id,
+                        skill.lower(),
+                        2,
+                        f"Experiencia sintética declarada en {skill.lower()}",
+                        moment,
+                    ),
+                )
+            if worker_id != "W09":
+                conn.execute(
+                    "INSERT INTO worker_availability "
+                    "(id, tenant_id, worker_id, start_at, end_at, state, source_event_id, confirmed_at) "
+                    "VALUES (?, ?, ?, ?, ?, 'AVAILABLE', 'SEED', ?)",
+                    (
+                        f"AV-{worker_id}-1",
+                        TENANT,
+                        worker_id,
+                        iso(now - timedelta(hours=1)),
+                        iso(now + timedelta(days=10)),
+                        moment,
+                    ),
+                )
             if codes:
                 conn.execute(
                     "INSERT INTO sessions (id, tenant_id, actor_type, actor_id, role, expires_at, created_at) "

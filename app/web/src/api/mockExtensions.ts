@@ -11,7 +11,12 @@ import {
   type FaenaCreatePayload,
   type FaenaDetail,
   type FilterParseResponse,
+  type ContractorWorkerPassport,
   type JobsCycleResponse,
+  type LaborPassport,
+  type PassportAvailabilityInput,
+  type PassportCompetencyInput,
+  type PassportProfileUpdate,
   type NormativeQueryResponse,
   type OpportunityCostResult,
   type OptimizationProposal,
@@ -184,5 +189,45 @@ export class MockExtensionsBase {
   }
   public async runJobsCycle(): Promise<JobsCycleResponse> {
     return { expired_offers: 0, faenas_checked: 0, recovered_vacancies: [], outbox: {} };
+  }
+  public async getMyPassport(): Promise<LaborPassport> {
+    return mockDisabled();
+  }
+
+  public async getSkillsCatalog(): Promise<{ catalog: Array<{ code: string; label_es: string; label_ht: string }> }> {
+    return { catalog: [] };
+  }
+  public async updateMyPassportProfile(_p: PassportProfileUpdate): Promise<LaborPassport> {
+    return mockDisabled();
+  }
+  public async addPassportCompetency(_p: PassportCompetencyInput): Promise<LaborPassport> {
+    return mockDisabled();
+  }
+  public async deletePassportCompetency(_id: string): Promise<LaborPassport> {
+    return mockDisabled();
+  }
+  public async addPassportAvailability(_p: PassportAvailabilityInput): Promise<LaborPassport> {
+    return mockDisabled();
+  }
+  public async deletePassportAvailability(_id: string): Promise<LaborPassport> {
+    return mockDisabled();
+  }
+  public async createPassportShare(): Promise<{ id: string; token: string; expires_at: string; disclaimer: string }> {
+    return mockDisabled();
+  }
+  public async revokePassportShare(): Promise<{ id: string; revoked_at: string }> {
+    return mockDisabled();
+  }
+  public async getContractorWorkerPassport(_w: string): Promise<ContractorWorkerPassport> {
+    return mockDisabled();
+  }
+  public async rectifyEvaluation(): Promise<Record<string, unknown>> {
+    return mockDisabled();
+  }
+  public async withdrawEvaluation(): Promise<Record<string, unknown>> {
+    return mockDisabled();
+  }
+  public async appealEvaluation(): Promise<Record<string, unknown>> {
+    return mockDisabled();
   }
 }

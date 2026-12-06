@@ -11,6 +11,8 @@ from fastapi import APIRouter, Depends, Query, Request
 from yunta.api.deps import get_clock, get_db, require_role
 from yunta.api.schemas import (
     EvaluationCreateRequest,
+    EvaluationReasonRequest,
+    EvaluationRectifyRequest,
     EvidenceAppealRequest,
     EvidenceCorrectRequest,
     EvidenceCreateRequest,
@@ -281,6 +283,7 @@ def record_proof_event_endpoint(
         tenant_id=session.tenant_id,
         assignment_id=assignment_id,
         actor=actor,
+        actor_id=session.actor_id,
         kind=body.kind,
         occurred_at=body.occurred_at,
         summary_version=body.summary_version,
@@ -317,23 +320,86 @@ def submit_evaluation_endpoint(
         assignment_id=body.assignment_id,
         direction=body.direction,
         answers=[(item.question, item.answer) for item in body.answers],
+        actor_role=session.role,
+        actor_id=session.actor_id,
+    )
+
+
+@router.post("/evaluations/{evaluation_id}/rectify", operation_id="rectify_evaluation")
+def rectify_evaluation_endpoint(
+    evaluation_id: str,
+    body: EvaluationRectifyRequest,
+    session=Depends(require_role("WORKER", "CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return confidence_adapter.rectify_evaluation(
+        conn,
+        clock,
+        tenant_id=session.tenant_id,
+        evaluation_id=evaluation_id,
+        answers=[(item.question, item.answer) for item in body.answers],
+        reason=body.reason,
+        actor_role=session.role,
+        actor_id=session.actor_id,
+    )
+
+
+@router.post("/evaluations/{evaluation_id}/withdraw", operation_id="withdraw_evaluation")
+def withdraw_evaluation_endpoint(
+    evaluation_id: str,
+    body: EvaluationReasonRequest,
+    session=Depends(require_role("WORKER", "CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return confidence_adapter.withdraw_evaluation(
+        conn,
+        clock,
+        tenant_id=session.tenant_id,
+        evaluation_id=evaluation_id,
+        reason=body.reason,
+        actor_role=session.role,
+        actor_id=session.actor_id,
+    )
+
+
+@router.post("/evaluations/{evaluation_id}/appeal", operation_id="appeal_evaluation")
+def appeal_evaluation_endpoint(
+    evaluation_id: str,
+    body: EvaluationReasonRequest,
+    session=Depends(require_role("WORKER", "CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return confidence_adapter.appeal_evaluation(
+        conn,
+        clock,
+        tenant_id=session.tenant_id,
+        evaluation_id=evaluation_id,
+        reason=body.reason,
+        actor_role=session.role,
+        actor_id=session.actor_id,
     )
 
 
 @router.get("/evaluations/aggregates/{subject_id}", operation_id="get_evaluation_aggregates")
 def get_evaluation_aggregates_endpoint(
+    request: Request,
     subject_id: str,
     min_sample: int = Query(default=5, ge=1, le=50),
     session=Depends(require_role("CONTRACTOR", "SYSTEM", "WORKER", "REVIEWER")),
     conn: sqlite3.Connection = Depends(get_db),
 ):
+    enforced = int(getattr(request.app.state.settings, "evaluation_min_sample", 5))
     return confidence_adapter.get_evaluation_aggregates(
-        conn, session.tenant_id, subject_id, min_sample=min_sample
+        conn, session.tenant_id, subject_id, min_sample=min_sample, enforced_min_sample=enforced
     )
 
 
 @router.get("/trust-card/{subject_type}/{subject_id}", operation_id="get_trust_card")
 def get_trust_card_endpoint(
+    request: Request,
     subject_type: str,
     subject_id: str,
     min_sample: int = Query(default=5, ge=1, le=50),
@@ -343,6 +409,7 @@ def get_trust_card_endpoint(
 ):
     if session.role == "WORKER" and (subject_type != "WORKER" or subject_id != session.actor_id):
         raise YuntaError(ErrorCode.FORBIDDEN, "Solo puedes consultar tu propia tarjeta laboral")
+    enforced = int(getattr(request.app.state.settings, "evaluation_min_sample", 5))
     return confidence_adapter.get_trust_card(
         conn,
         clock,
@@ -350,6 +417,7 @@ def get_trust_card_endpoint(
         subject_type=subject_type,
         subject_id=subject_id,
         min_sample=min_sample,
+        enforced_min_sample=enforced,
     )
 
 

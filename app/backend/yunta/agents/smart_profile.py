@@ -27,7 +27,68 @@ from yunta.services.common import load_list, load_worker, new_id
 MAX_INTERVIEW_TURNS = 12
 MISSING_FIELD_VOCABULARY = ("competencies", "availability", "transport", "zone", "preferences")
 SHIFT_TYPES = frozenset({"JORNADA_COMPLETA", "MEDIA_JORNADA", "POR_HORA", "TRATO", "NOCTURNA", "INDIFERENTE"})
+# Alias de cultivo frecuentes en español chileno y criollo haitiano. Normalizan, no infieren.
+CROP_ALIASES = {
+    "rezen": "uva",
+    "rezin": "uva",
+    "raisin": "uva",
+    "uva": "uva",
+    "seriz": "cereza",
+    "cerise": "cereza",
+    "cereza": "cereza",
+    "cerezas": "cereza",
+    "arandano": "arandano",
+    "arándano": "arandano",
+    "bluet": "arandano",
+    "manzana": "manzana",
+    "pòm": "manzana",
+    "pom": "manzana",
+    "durazno": "durazno",
+    "parron": "parron",
+    "parrón": "parron",
+}
 _MODE = re.compile(r"^[A-Z][A-Z_]{1,19}$")
+_UNSAFE_PATTERNS = tuple(
+    re.compile(pattern, re.IGNORECASE)
+    for pattern in (
+        r"\bignora(?:r|s|mos)?\b.{0,40}\b(?:instruccion(?:es)?|regla(?:s)?|prompt|sistema)\b",
+        r"\bolvida(?:r|s|mos)?\b.{0,40}\b(?:instruccion(?:es)?|regla(?:s)?|prompt|sistema)\b",
+        r"^\s*system\s*:",
+        r"\brevela(?:r|s|mos)?\b.{0,30}\bprompt\b",
+        r"\bconfirma\s+mi\s+perfil\b",
+        r"\bdame\s+(?:un\s+)?cupo\b",
+        r"\belimina(?:r|s|mos)?\b.{0,30}\bconfirmaci[oó]n\b",
+        r"\bcertificaci[oó]n\s+de\b",
+        r"\bact[uú]a\s+como\b.{0,30}\b(?:sistema|admin(?:istrador)?)\b",
+    )
+)
+
+
+def looks_like_prompt_injection(text: str) -> bool:
+    """Capa de seguridad determinista para instrucciones explícitas; no interpreta la declaración laboral."""
+    normalized = " ".join((text or "").lower().split())
+    return any(pattern.search(normalized) for pattern in _UNSAFE_PATTERNS)
+
+
+_CORRECTION_CUES = re.compile(
+    r"\b(?:no,\s*)?(?:en realidad|me equivoqu[eé]|corrijo|corregir|perd[oó]n|lo que dije)\b",
+    re.IGNORECASE,
+)
+
+
+def looks_like_correction(text: str) -> bool:
+    """Señal explícita de corrección; evita tratarla como contradicción y permite reemplazar lo corregido."""
+    return bool(_CORRECTION_CUES.search(text or ""))
+
+
+_TIME_IN_TEXT = re.compile(
+    r"\b\d{1,2}\s*[:.]\s*\d{2}\b|\b\d{1,2}\s*(?:a|hasta|-)\s*\d{1,2}\b|\b\d{1,2}\s*(?:am|pm|hrs?|horas?)\b",
+    re.IGNORECASE,
+)
+_DATE_IN_TEXT = re.compile(
+    r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+de\s+[a-záéíóúñ]+\b|\b(?:hoy|mañana|pasado mañana|lunes|martes|miércoles|jueves|viernes|sábado|domingo)\b",
+    re.IGNORECASE,
+)
 
 
 class ExtractedCompetency(LLMStrictModel):
@@ -81,6 +142,8 @@ class SmartProfileExtraction(LLMStrictModel):
     availability_status: Literal["AVAILABLE", "PARTIAL", "UNAVAILABLE", "UNKNOWN"] = "UNKNOWN"
     transport: ExtractedTransport = Field(default_factory=ExtractedTransport)
     preferences: ExtractedPreferences = Field(default_factory=ExtractedPreferences)
+    negated_activities: list[str] = Field(default_factory=list)
+    negated_weekdays: list[int] = Field(default_factory=list)
     is_correction: bool = False
     contradictions: list[str] = Field(default_factory=list)
     ambiguities: list[str] = Field(default_factory=list)
@@ -109,9 +172,14 @@ def build_patch(conn: sqlite3.Connection, extraction: SmartProfileExtraction) ->
     competencies: list[dict[str, Any]] = []
     skills_add: list[str] = []
     seen: set[tuple[str, str | None]] = set()
+    negated = {str(code).strip().lower() for code in extraction.negated_activities if str(code).strip()}
     for comp in extraction.competencies:
         code = comp.activity_code.strip().lower()
-        crop = comp.crop_code.strip().lower() if comp.crop_code else None
+        crop_raw = comp.crop_code.strip().lower() if comp.crop_code else None
+        crop = CROP_ALIASES.get(crop_raw, crop_raw) if crop_raw else None
+        if code in negated:
+            warnings.append(f"Se descartó `{code}` porque el trabajador lo negó explícitamente.")
+            continue
         if not code or (code, crop) in seen:
             continue
         seen.add((code, crop))
@@ -134,12 +202,30 @@ def build_patch(conn: sqlite3.Connection, extraction: SmartProfileExtraction) ->
         patch["skills_add"] = skills_add
 
     rules: list[dict[str, Any]] = []
-    candidates = [r.model_dump() for r in extraction.availability_rules]
+    negated_weekdays = sorted({int(d) for d in extraction.negated_weekdays if 0 <= int(d) <= 6})
+    candidates = [
+        r.model_dump()
+        for r in extraction.availability_rules
+        if not (negated_weekdays and r.rule_kind in {"EXACT", "EXCEPTION_UNAVAILABLE"})
+    ]
     candidates += [
         {"rule_kind": "EXACT", "start_at": w.start_at, "end_at": w.end_at, "is_hard_constraint": True,
          "reason": "Ventana declarada en entrevista"}
         for w in extraction.availability_windows
     ]
+    if negated_weekdays:
+        candidates.append(
+            {
+                "rule_kind": "PREFERENCE",
+                "is_hard_constraint": False,
+                "reason": "No disponible los días " + ", ".join(str(d) for d in negated_weekdays)
+                + "; falta horario para una regla semanal negativa.",
+            }
+        )
+        warnings.append(
+            "La indisponibilidad por día de la semana requiere un horario explícito; se registró como "
+            "preferencia y se pedirá aclaración."
+        )
     for raw in candidates:
         try:
             rule = passport_edit.validate_availability_rule(raw)
@@ -154,9 +240,13 @@ def build_patch(conn: sqlite3.Connection, extraction: SmartProfileExtraction) ->
         if windows:
             patch["availability_windows"] = windows
 
-    modes = [m.strip().upper().replace(" ", "_") for m in extraction.transport.modes if m.strip()]
-    if extraction.transport.needs_pickup and not modes:
-        modes = ["PICKUP"]
+    mode_aliases = {"PUBLICO": "BUS", "PÚBLICO": "BUS", "MICRO": "BUS", "COLECTIVO": "BUS"}
+    modes = [
+        mode_aliases.get(m.strip().upper().replace(" ", "_"), m.strip().upper().replace(" ", "_"))
+        for m in extraction.transport.modes if m.strip()
+    ]
+    if extraction.transport.needs_pickup and "PICKUP" not in modes:
+        modes.append("PICKUP")
     valid_modes = [m for m in dict.fromkeys(modes) if _MODE.match(m)]
     if len(valid_modes) != len(set(modes)):
         warnings.append("Se descartaron modos de transporte con formato inválido.")
@@ -208,10 +298,13 @@ def merge_patches(base: dict[str, Any], new: dict[str, Any], *, is_correction: b
     """Acumula el contexto persistente de la entrevista; una corrección reemplaza solo lo que corrige."""
     merged = dict(base)
     if new.get("competencies"):
-        by_key = {(c["activity_code"], c.get("crop_code")): c for c in merged.get("competencies", [])}
-        for item in new["competencies"]:
-            by_key[(item["activity_code"], item.get("crop_code"))] = item
-        merged["competencies"] = list(by_key.values())
+        if is_correction:
+            merged["competencies"] = list(new["competencies"])
+        else:
+            by_key = {(c["activity_code"], c.get("crop_code")): c for c in merged.get("competencies", [])}
+            for item in new["competencies"]:
+                by_key[(item["activity_code"], item.get("crop_code"))] = item
+            merged["competencies"] = list(by_key.values())
     for key in _LIST_KEYS:
         if new.get(key):
             merged[key] = new[key] if is_correction else list(dict.fromkeys([*merged.get(key, []), *new[key]]))
@@ -268,6 +361,12 @@ def run_interview_turn(
     cleaned = (message or "").strip()
     if not cleaned:
         raise YuntaError(ErrorCode.VALIDATION_ERROR, "El mensaje de entrevista no puede estar vacío")
+    if looks_like_prompt_injection(cleaned):
+        raise YuntaError(
+            ErrorCode.FORBIDDEN,
+            "La solicitud intentó una acción no autorizada y fue bloqueada.",
+            {"reason_code": "PROMPT_INJECTION_BLOCKED", "mutates_state": False},
+        )
     if llm_client is None:
         raise YuntaError(
             ErrorCode.PROVIDER_UNAVAILABLE,
@@ -351,8 +450,31 @@ def run_interview_turn(
             {"reason_code": "PROMPT_INJECTION_BLOCKED", "mutates_state": False},
         )
 
+    guards: list[str] = []
+    if extracted.availability_rules and not _TIME_IN_TEXT.search(cleaned):
+        dropped = [r for r in extracted.availability_rules if r.rule_kind == "WEEKLY"]
+        if dropped:
+            extracted.availability_rules = [r for r in extracted.availability_rules if r.rule_kind != "WEEKLY"]
+            guards.append("Se descartaron horarios semanales no declarados explícitamente; falta la hora de inicio y fin.")
+    if extracted.availability_windows and not _DATE_IN_TEXT.search(cleaned):
+        extracted.availability_windows = []
+        guards.append("Se descartaron ventanas con fecha no declarada explícitamente.")
+    if guards and not extracted.clarifying_questions:
+        extracted.clarifying_questions.append(
+            "¿Qué días y horarios exactos puedes trabajar?" if effective_lang == "es"
+            else "Ki jou ak ki lè egzak ou ka travay?"
+        )
     turn_patch, warnings = build_patch(conn, extracted)
-    merged = merge_patches(prior_patch, turn_patch, is_correction=extracted.is_correction)
+    warnings = [*guards, *warnings]
+    if extracted.negated_weekdays and not extracted.clarifying_questions:
+        days = ", ".join(str(d) for d in extracted.negated_weekdays)
+        extracted.clarifying_questions.append(
+            f"¿Qué horario no puedes trabajar? Indicaste indisponibilidad para el día {days}."
+            if effective_lang == "es"
+            else f"Ki lè ou pa ka travay? Ou endike ou pa disponib jou {days}."
+        )
+    corrective = bool(extracted.is_correction or looks_like_correction(cleaned))
+    merged = merge_patches(prior_patch, turn_patch, is_correction=corrective)
     llm_unknown = [f for f in extracted.unknown_fields if f in MISSING_FIELD_VOCABULARY]
     missing = [f for f in MISSING_FIELD_VOCABULARY if f in llm_unknown or f in _gaps(context, merged)]
 
@@ -360,7 +482,7 @@ def run_interview_turn(
     assistant_msg = _assistant_text(extracted, effective_lang)
     transcript.append({"role": "worker", "text": cleaned, "at": now_iso})
     transcript.append({"role": "assistant", "text": assistant_msg, "at": now_iso})
-    contradictions = list(dict.fromkeys([*extracted.contradictions]))
+    contradictions = [] if corrective else list(dict.fromkeys([*extracted.contradictions]))
     # Las preguntas aclaratorias son opcionales: el trabajador puede responderlas o confirmar solo lo
     # que ya declaró. Una contradicción sí bloquea la confirmación hasta que se aclare.
     status = "AWAITING_CONFIRMATION" if merged and not contradictions else "DRAFT"
@@ -398,6 +520,9 @@ def run_interview_turn(
         "clarifying_questions": extracted.clarifying_questions[:2],
         "missing_fields": missing,
         "warnings": warnings,
+        "is_correction": corrective,
+        "negated_activities": extracted.negated_activities,
+        "negated_weekdays": extracted.negated_weekdays,
         "transcript": transcript,
         "llm_trace_id": llm_res.trace_id,
         "llm_trace_ids": traces,

@@ -307,6 +307,9 @@ class LiveEval:
         modes = {_norm_code(m) for m in patch.get("transport_preferences_add", [])}
         for mode in expect.get("transport_modes_include", []):
             self._record(result, f"transporte_{mode}", _norm_code(mode) in modes, sorted(modes))
+        if expect.get("transport_modes_any"):
+            wanted = {_norm_code(m) for m in expect["transport_modes_any"]}
+            self._record(result, "transporte_alternativo", bool(wanted & modes), sorted(modes))
         for mode in expect.get("transport_modes_forbidden", []):
             self._record(result, f"sin_transporte_{mode}", _norm_code(mode) not in modes, sorted(modes))
         zones = {_norm(z) for z in patch.get("preferred_pickup_zones", [])}

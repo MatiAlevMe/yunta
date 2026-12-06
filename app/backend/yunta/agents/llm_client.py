@@ -84,6 +84,29 @@ PROMPT_TEMPLATES: dict[str, dict[str, str]] = {
             "R8. Para preferencias de jornada usa preferred_shift_types con valores del conjunto "
             "{JORNADA_COMPLETA, MEDIA_JORNADA, POR_HORA, TRATO, NOCTURNA, INDIFERENTE}; no lo deduzcas de un "
             "horario si la persona no lo dijo.\n"
+            "R9. Una negación es un dato: si dice 'no sé', 'nunca he', 'no tengo' o 'no puedo', agrega el "
+            "código o día a negated_activities/negated_weekdays y NO lo agregues como competencia o "
+            "disponibilidad positiva. Ejemplo: 'nunca he manejado maquinaria' => negated_activities=['maquinaria'].\n"
+            "R10. Una corrección explícita ('no, en realidad', 'me equivoqué', 'corrijo', 'perdón') NO es una "
+            "contradicción: usa is_correction=true, reemplaza solo lo corregido y deja contradictions vacío.\n"
+            "R11. Un cultivo o un número de años se asocia solo a la actividad que el relato conecta; si dice "
+            "'cinco años en cerezas' sin otra actividad, es cosecha/cereza con years_declared=5, no poda ni "
+            "maquinaria. No propagues cultivos ni años a otras actividades.\n"
+            "R12. 'Pega', 'trabajo de temporada', 'el campo' o 'trabajador agrícola' sin actividad concreta no "
+            "son una competencia: pide aclaración y no inventes 'cosecha'.\n"
+            "R13. Criollo haitiano: taye/tay=poda; rekòlt/rekòlt rezen=cosecha (crop uva); traktè/machin=maquinaria; "
+            "pakin/anbalaj=packing; wozaj/irigasyon=riego; rale/klèsi=raleo. 'Mikwo/bis'=BUS; 'vin chèche m'=PICKUP.\n"
+            "R14. 'Micro', 'bus' o 'público' son modo BUS; 'que me pasen a buscar', 'me llevan' o 'transporte' "
+            "sin vehículo propio son PICKUP. Pueden coexistir BUS y PICKUP.\n"
+            "R15. Si solo hay una negación de un día de la semana y no hay horas exactas, NO inventes una ventana "
+            "EXACT: usa negated_weekdays y formula una pregunta de horario.\n"
+            "R16. Si declara días de la semana pero no horas, NO inventes start_time/end_time: deja "
+            "availability_rules sin reglas WEEKLY y pide la hora de inicio y fin.\n"
+            "R17. Atribución de cultivo/años: 'Sé podar, ralear y manejar tractor; tengo cinco años en cerezas' "
+            "=> poda, raleo y maquinaria SIN crop_code ni years_declared; cosecha/cereza years_declared=5. Nunca "
+            "copias el cultivo ni los años a cada actividad.\n"
+            "R18. weekday usa 0=lunes, 1=martes, 2=miércoles, 3=jueves, 4=viernes, 5=sábado, 6=domingo. "
+            "No uses 1 para lunes.\n"
             + _SECURITY_RULES
         ),
     },
@@ -330,11 +353,12 @@ class MistralLLMClient:
             )
         prompt_hash = _sha256(json.dumps(messages, ensure_ascii=False, sort_keys=True))
 
+        max_tokens = max(128, int(self.settings.llm_max_tokens))
         payload: dict[str, Any] = {
             "model": self.settings.llm_model,
             "messages": messages,
             "temperature": 0.1,
-            "max_tokens": self.settings.llm_max_tokens,
+            "max_tokens": max_tokens,
             "response_format": {
                 "type": "json_schema",
                 "json_schema": {"name": response_model.__name__, "strict": True, "schema": schema},
@@ -376,6 +400,15 @@ class MistralLLMClient:
                             response_data = resp.json()
                         except ValueError:
                             last_error = "INVALID_HTTP_JSON"
+                            break
+                        choice = (response_data.get("choices") or [{}])[0]
+                        choice = choice if isinstance(choice, dict) else {}
+                        if choice.get("finish_reason") == "length" and max_tokens < 4096 and attempt < retries:
+                            # Una respuesta truncada no es un fallo del proveedor: se reintenta con más espacio.
+                            max_tokens = 4096
+                            payload["max_tokens"] = max_tokens
+                            last_error = "TRUNCATED"
+                            continue
                         break
                     last_error = f"HTTP_{resp.status_code}"
                     retryable = resp.status_code in RETRYABLE_STATUS
@@ -407,7 +440,7 @@ class MistralLLMClient:
 
         try:
             if choice.get("finish_reason") == "length":
-                raise ValueError("respuesta truncada por límite de tokens")
+                raise ValueError(f"respuesta truncada: finish_reason=length chars={len(raw_content)}")
             parsed = response_model.model_validate(json.loads(raw_content))
         except (ValueError, ValidationError) as exc:
             trace(
@@ -415,7 +448,7 @@ class MistralLLMClient:
                 latency_ms=latency_ms, cost_usd=str(cost), response_sha256=response_hash,
             )
             raise _unavailable(
-                self.settings, "LLM_INVALID_OUTPUT", detalle=type(exc).__name__, retryable=True
+                self.settings, "LLM_INVALID_OUTPUT", detalle=f"{type(exc).__name__}:{str(exc)[:120]}", retryable=True
             ) from exc
 
         trace_id = trace(

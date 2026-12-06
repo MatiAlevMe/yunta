@@ -169,7 +169,7 @@ class Settings:
     llm_model: str = "mistral-small-latest"
     llm_timeout_seconds: float = 20.0
     llm_max_retries: int = 2
-    llm_max_tokens: int = 1024
+    llm_max_tokens: int = 4096
     # Tarifas verificadas de Mistral Small 4 (mistral-small-latest): USD por millón de tokens.
     # Se pueden sobreescribir si el proveedor cambia de modelo o de precio.
     llm_cost_input_per_mtok: float = 0.15
@@ -282,7 +282,7 @@ def get_settings() -> Settings:
         llm_model=(os.getenv("LLM_MODEL", "").strip() or "mistral-small-latest"),
         llm_timeout_seconds=float(os.getenv("LLM_TIMEOUT_SECONDS", "20")),
         llm_max_retries=_int_env("LLM_MAX_RETRIES", 2, minimum=0),
-        llm_max_tokens=_int_env("LLM_MAX_TOKENS", 1024, minimum=128),
+        llm_max_tokens=_int_env("LLM_MAX_TOKENS", 4096, minimum=128),
         llm_cost_input_per_mtok=_float_env("LLM_COST_INPUT_PER_MTOK", 0.15, minimum=0),
         llm_cost_output_per_mtok=_float_env("LLM_COST_OUTPUT_PER_MTOK", 0.6, minimum=0),
         evaluation_min_sample=_int_env("EVALUATION_MIN_SAMPLE", 5, minimum=1),

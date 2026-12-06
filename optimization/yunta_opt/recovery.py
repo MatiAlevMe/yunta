@@ -1,13 +1,16 @@
 """Read-only F07 decisions for the Core's future RecoveryService."""
 
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from .contracts import Candidate, Snapshot, integer, utc
 from .diagnostics import Comparison, opportunity_cost
 from .options import prepare
 from .solver import DEFAULT_TIMEOUT_SECONDS
+
+
+TERMINAL_OUTCOMES = frozenset({"DECLINED", "EXPIRED", "FAILED", "ACCEPTED"})
 
 
 @dataclass(frozen=True)
@@ -32,7 +35,7 @@ class RecoveryAttempt:
 
     def __post_init__(self):
         integer(self.attempt_no, "attempt number", 1)
-        if self.outcome not in {"OFFERED", "DECLINED", "EXPIRED", "FAILED", "ACCEPTED"}:
+        if self.outcome != "OFFERED" and self.outcome not in TERMINAL_OUTCOMES:
             raise ValueError("unknown recovery attempt outcome")
 
 
@@ -56,6 +59,17 @@ class Vacancy:
         numbers = [attempt.attempt_no for attempt in self.attempts]
         if len(numbers) != len(set(numbers)):
             raise ValueError("duplicate recovery attempt number")
+        pending = [attempt for attempt in self.attempts if attempt.outcome == "OFFERED"]
+        if pending:
+            if (len(pending) != 1 or pending[0].attempt_no != max(numbers)
+                    or self.status != "OFFERING"
+                    or self.active_offer_worker_id != pending[0].worker_id):
+                raise ValueError("active offer must match the latest pending attempt")
+        elif self.status == "OFFERING" or self.active_offer_worker_id is not None:
+            raise ValueError("active offer requires a pending attempt")
+        if any(attempt.outcome == "ACCEPTED" for attempt in self.attempts):
+            if self.status != "RECOVERED":
+                raise ValueError("accepted attempt requires a recovered vacancy")
 
 
 def assess_recovery(
@@ -70,6 +84,7 @@ def assess_recovery(
     has_active_offer: bool,
     expected_snapshot_hash: str | None = None,
     timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
+    include_diagnostic: bool = True,
 ) -> RecoveryDecision:
     """Evaluate one open vacancy using state already read by the Core.
 
@@ -132,12 +147,14 @@ def assess_recovery(
         timestamp = received.get(row.worker_id)
         return timestamp is None, timestamp or snapshot.as_of, row.worker_id, row.id
 
-    option, valid_until = min(eligible, key=fifo)
-    diagnostic = opportunity_cost(problem, option.id, timeout_seconds=timeout_seconds)
+    eligible.sort(key=fifo)
+    option, valid_until = eligible[0]
+    diagnostic = (opportunity_cost(problem, option.id, timeout_seconds=timeout_seconds)
+                  if include_diagnostic else None)
     return RecoveryDecision(
         problem.snapshot_hash, "FIFO_COMPATIBLE", option, valid_until, diagnostic, exclusions,
         attempt_no=attempt_count + 1,
-        candidate_order=tuple(row.id for row, _ in sorted(eligible, key=fifo)),
+        candidate_order=tuple(row.id for row, _ in eligible),
     )
 
 
@@ -148,6 +165,7 @@ def plan_recovery(
     first_yes: Mapping[str, datetime],
     expected_snapshot_hash: str | None = None,
     timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
+    include_diagnostic: bool = True,
 ) -> RecoveryDecision:
     """Plan the next offer from a vacancy read model, without side effects.
 
@@ -156,10 +174,12 @@ def plan_recovery(
     """
     if vacancy.status != "OPEN":
         problem = prepare(snapshot)
-        return RecoveryDecision(problem.snapshot_hash, vacancy.status)
+        reason = vacancy.status
+        if expected_snapshot_hash is not None and expected_snapshot_hash != problem.snapshot_hash:
+            reason = "STALE_SNAPSHOT"
+        return RecoveryDecision(problem.snapshot_hash, reason)
     attempted = {attempt.worker_id for attempt in vacancy.attempts}
-    offered = vacancy.active_offer_worker_id is not None
-    return assess_recovery(
+    decision = assess_recovery(
         snapshot,
         vacancy.shift_id,
         cutoff_at=vacancy.cutoff_at,
@@ -167,20 +187,31 @@ def plan_recovery(
         attempted=attempted,
         attempt_count=len(vacancy.attempts),
         max_attempts=vacancy.max_attempts,
-        has_active_offer=offered or vacancy.status == "OFFERING",
+        has_active_offer=False,
         expected_snapshot_hash=expected_snapshot_hash,
         timeout_seconds=timeout_seconds,
+        include_diagnostic=include_diagnostic,
     )
+    if decision.option is None:
+        return decision
+    next_no = max((attempt.attempt_no for attempt in vacancy.attempts), default=0) + 1
+    return replace(decision, attempt_no=next_no)
 
 
-def advance_recovery(vacancy: Vacancy, outcome: str) -> Vacancy:
-    """Apply one idempotent terminal outcome to an immutable vacancy read model."""
-    if outcome not in {"DECLINED", "EXPIRED", "FAILED", "ACCEPTED"}:
+def advance_recovery(
+    vacancy: Vacancy, outcome: str, *, attempt_no: int, observed_at: datetime,
+) -> Vacancy:
+    """Apply a Core-validated outcome only to its own active attempt.
+
+    The caller correlates the event to this vacancy and validates offer expiry
+    and acceptance against authoritative state before applying the outcome.
+    """
+    if outcome not in TERMINAL_OUTCOMES:
         raise ValueError("outcome must be terminal")
-    if not vacancy.attempts:
-        raise ValueError("vacancy has no attempt to advance")
-    current = max(vacancy.attempts, key=lambda attempt: attempt.attempt_no)
-    if current.outcome != "OFFERED":
+    integer(attempt_no, "attempt number", 1)
+    observed_at = utc(observed_at)
+    current = next((attempt for attempt in vacancy.attempts if attempt.attempt_no == attempt_no), None)
+    if vacancy.status != "OFFERING" or current is None or current.outcome != "OFFERED":
         return vacancy
     updated = tuple(
         RecoveryAttempt(attempt.worker_id, attempt.attempt_no, outcome)
@@ -188,15 +219,12 @@ def advance_recovery(vacancy: Vacancy, outcome: str) -> Vacancy:
         for attempt in vacancy.attempts
     )
     status = "RECOVERED" if outcome == "ACCEPTED" else (
-        "UNFILLED" if len(updated) >= vacancy.max_attempts else "OPEN"
+        "UNFILLED" if len(updated) >= vacancy.max_attempts or observed_at >= vacancy.cutoff_at else "OPEN"
     )
-    return Vacancy(
-        vacancy.id,
-        vacancy.shift_id,
-        vacancy.cutoff_at,
+    return replace(
+        vacancy,
         status=status,
         attempts=updated,
-        max_attempts=vacancy.max_attempts,
         active_offer_worker_id=None,
     )
 
@@ -215,7 +243,8 @@ def rank_recovery_candidates(
     decision = assess_recovery(
         snapshot, shift_id, cutoff_at=shift.cutoff,
         first_yes=first_yes, attempted=attempted, attempt_count=len(set(attempted)),
-        max_attempts=max(1, len(snapshot.candidates) + 1), has_active_offer=False,
+        max_attempts=len(set(attempted)) + 1, has_active_offer=False,
+        include_diagnostic=False,
     )
     if decision.option is None:
         return ()

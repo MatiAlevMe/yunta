@@ -29,7 +29,7 @@ es una propuesta sin efectos laterales: `snapshot_hash`, `reason`, `option`, `va
 | YOE/F05 | Elegibilidad, recursos y objetivo lexicografico | Reutilizar `prepare` y `opportunity_cost`. |
 | F07 | Recuperar causalmente, respetar cutoff y avanzar al declinar/expirar | Read model inmutable y transicion pura; el Core persiste. |
 | F06/ADR 0003 | La oferta baseline no reserva y FIFO sigue vigente | El motor no crea reservas ni altera FIFO. |
-| 18/19 | `RecoveryService` y efectos pertenecen al backend | Integracion H2 queda pendiente; no se duplica servicio. |
+| 18/19 | El Core gobierna los efectos de recuperación | H2 ya expone `services.recovery.recover`; la conexión con F05 queda pendiente. |
 | ADR 0004 | P0 por etapas | Sin mover/copiar el paquete ni activar politica experimental. |
 | F15 | Medir impacto con escenarios reproducibles | Diagnostico estatico incluido; simulacion dinamica pendiente. |
 
@@ -48,10 +48,10 @@ es una propuesta sin efectos laterales: `snapshot_hash`, `reason`, `option`, `va
 | T2 | Seleccion FIFO y exclusiones completas | Pruebas adversariales y de capacidad |
 | T3 | Diagnostico F05 con timeout etiquetado | Cobertura baseline/forzada y cotas |
 | T4 | `Vacancy`/`RecoveryAttempt` inmutables | Estados, limites e invariantes |
-| T5 | Avance terminal idempotente | Decline/expire/fail/accept y re-evaluacion |
+| T5 | Avance por intento causal y corte al vencer | Rechazo, vencimiento, fallo, aceptación, entregas repetidas y fuera de orden |
 | T6 | Continuidad voluntaria | R12 sintetico, sin solapamiento |
 | T7 | Handoff y evidencia | Suite completa y diff limpio |
-| T8 | Core H2 y F15 | Pendiente de otro slug/aprobacion |
+| T8 | Conectar H2 con F05 y cerrar la evidencia F15 | Pendiente de coordinar el cambio en el Core y ejecutar los baselines F15 |
 
 ## Riesgos
 

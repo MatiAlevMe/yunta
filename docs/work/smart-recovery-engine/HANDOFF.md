@@ -1,58 +1,53 @@
-# HANDOFF — smart-recovery-engine
+# HANDOFF - smart-recovery-engine
 
-**Slug** `smart-recovery-engine` · **Actualizado** 2026-12-06 · **Sesión** BUILD
-**Rama/base** `feat/smart-recovery-engine` desde `origin/develop` · **Repositorio** Yunta
+**Slug** `smart-recovery-engine` - **Actualizado** 2026-12-06
+**Sesion** BUILD - **Rama** `feat/smart-recovery-engine`
 
-## Objetivo
+## Estado
 
-Evaluar recuperación y continuidad F07 usando el solver F05 en memoria.
+La implementacion pura F07 esta completa para el alcance P0. No es aun un `RecoveryService`
+operativo: no escribe ofertas, reservas, intentos, outbox ni estados y no conecta HTTP/DB.
 
-## Estado actual
+## Entregado
 
-| Fase | Estado | Evidencia |
-|---|---|---|
-| PLAN | Completada | F07 reconciliada con ADR y contratos H1 |
-| BUILD | Verificada | Evaluación FIFO, continuidad voluntaria y diagnóstico F05 |
-| Core / F15 | Pendiente | Servicio H2, pruebas transaccionales y simulación dinámica |
+- `assess_recovery`: FIFO por recepcion persistida, exclusiones explicitas, cutoff de viaje,
+  capacidad residual, recursos compartidos, oferta activa, limite de intentos y hash stale.
+- `Vacancy` y `RecoveryAttempt`: read models inmutables con estados y validacion de invariantes.
+- `plan_recovery`: adaptador de vacante que devuelve la siguiente propuesta sin efectos laterales.
+- `advance_recovery`: transicion terminal idempotente para `DECLINED`, `EXPIRED`, `FAILED` y
+  `ACCEPTED`; al agotar intentos devuelve `UNFILLED`.
+- `rank_recovery_candidates`: orden reproducible para diagnostico/UI, sin cambiar la politica FIFO.
+- `recommend_continuity`: rutas futuras sin solapamiento, solo cuando se solicita.
+- Diagnostico F05 pareado: cobertura baseline/forzada, delta y timeout honesto.
 
-## Completado en esta sesión
-
-- `optimization/yunta_opt/recovery.py` consume el `Snapshot` de F05. `assess_recovery` devuelve
-  el motivo, el hash y, cuando hay una alternativa FIFO, su vigencia y el diagnóstico F05.
-  `recommend_continuity` devuelve rutas posteriores y factibles para el trabajador que las solicita.
-- El adaptador de H2 podrá transmitir el corte de `Vacancy`, los tiempos de recepción de
-  `WaitlistEntry` y el historial de intentos junto con su snapshot de lectura consistente. Antes de
-  registrar una oferta, el Core tiene que comprobar otra vez la vacante, su versión, la existencia
-  de una oferta activa, la vigencia, el consentimiento y la capacidad dentro de la transacción.
-- Comparación estática relevante para F15. En el fixture F05, la opción FIFO W01→A cuesta una
-  propuesta potencial, de 4 libres a 3 forzadas. Se usó el mismo snapshot en ambos cálculos.
-
-## Verificación real
-
-- Base `4a8e1e7` con árbol limpio al abrir rama. Se inspeccionaron contratos, migraciones y árbol
-  del backend. Incluye `Vacancy` y `recovery_attempts`; el servicio aparece en la propuesta de H2.
+## Verificacion real
 
 | Comando | Resultado |
 |---|---|
-| `python -m unittest discover -s optimization/tests -q` con `PYTHONPATH=optimization`, Python 3.10.11 | 34 pruebas pasaron |
-| `& (uv python find 3.14) -m pytest optimization/tests -q`, Python 3.14.5 con `optimization` y pytest 9.2.0 desde caché local de uv en `PYTHONPATH` | 34 pruebas y 27 subpruebas pasaron |
+| `python -m unittest discover -s optimization/tests -q` con `PYTHONPATH=optimization` | 37 pruebas pasaron, Python 3.10.11 |
+| `uv python find 3.14 -m pytest optimization/tests -q` con rutas de cache local | 37 pasaron y 27 subpruebas, Python 3.14.5 |
+| `git diff --check` | Sin errores |
 
-Se ejecutaron siete pruebas nuevas de selección y recomendación. R02/R03 se cubren como nuevas
-evaluaciones con intentos ya reportados, R06/R07 como exclusiones y R12 como continuidad voluntaria.
-La guarda de oferta activa y el caso stale verifican decisiones puras. Unicidad, causalidad,
-confirmación, reintentos, recuperación de outbox y E2E quedan por verificar en H2. El caso estático
-no acredita recuperación real ni sustituye la simulación F15 B0/B1/B2.
+La suite cubre el fixture adversarial F05, determinismo, capacidad, transporte, timeout,
+entrada invalida, continuidad, estados de vacante y avance idempotente. No se declara evidencia
+de integracion real, concurrencia, outbox, recuperacion tras crash ni simulacion F15.
 
-## Siguiente acción
+## Bloqueos y limites
 
-`[manual: usuario]` — coordinar con el dueño de Core el punto de integración y el alcance
-de etapa aplicable una vez disponible H2.
+- H2 debe mapear contratos Core a estos read models y revalidar version/hash dentro de una
+  transaccion antes de persistir un intento/oferta.
+- TTL, margen de viaje, `max_attempts`, unicidad y dead-letter son decisiones del backend.
+- OR-Tools, `OPTIMIZED_WAVES` y orden objetivo alternativo requieren aprobacion explicita.
 
-`[agente]` — integrar la evaluación pura como dependencia del `RecoveryService` cuando exista
-el servicio y se haya acordado el contrato de etapa.
+## Siguiente accion
+
+`[manual: usuario]` Aprobar el contrato Core -> motor y el alcance de integracion H2.
+
+`[agente]` Hacer commit atomico y preparar integracion cuando H2 este disponible; mantener este
+motor sin efectos laterales.
 
 ## Referencias
 
 - [Plan](PLAN.md)
 - [F07](../mvp-cuadrillas/features/07_Recuperacion_Continuidad.md)
-- [Integración](../mvp-cuadrillas/backend/INTEGRACION_BACKEND.md)
+- [Integracion](../mvp-cuadrillas/backend/INTEGRACION_BACKEND.md)

@@ -20,6 +20,7 @@ const SECTIONS: Array<{ key: string; es: string; ht: string }> = [
 
 export function PassportSharePanel({ passport, lang, busy, onCreate, onRevoke }: Props) {
   const [selected, setSelected] = useState<string[]>(['basic_info', 'competencies']);
+  const [copied, setCopied] = useState<string | null>(null);
   const toggle = (k: string) => setSelected((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]));
   const shares = (passport.shares ?? []).filter((s) => !s.revoked_at);
 
@@ -65,6 +66,15 @@ export function PassportSharePanel({ passport, lang, busy, onCreate, onRevoke }:
             className="rounded-md border border-slate-300 p-2 hover:bg-slate-100"
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              void navigator.clipboard?.writeText(s.token).then(() => setCopied(s.id));
+            }}
+            className="rounded-md border border-slate-300 px-2 py-1 text-xs font-bold hover:bg-slate-100"
+          >
+            {copied === s.id ? (lang === 'ht' ? 'Kopye' : 'Copiado') : lang === 'ht' ? 'Kopye lyen' : 'Copiar enlace'}
           </button>
         </div>
       ))}

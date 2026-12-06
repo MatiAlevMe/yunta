@@ -13,7 +13,7 @@ automáticas ni secretos.
 La integraciÃ³n funcional estÃ¡ publicada en `develop`. La vista WORKER usa la sesiÃ³n real y la vista
 CONTRACTOR consulta un contrato restringido. La evidencia de pruebas y los lÃ­mites live estÃ¡n abajo.
 
-- **Git:** integración publicada en `develop` en SHA `a99098847726cb533163ab534758f9d3180ad0ec`.
+- **Git:** este delta está pendiente de commit; `develop` base actual `593592c`.
 - **Documentación:** este plan/handoff creado.
 - **Decisiones:** Mistral configurable, fail-closed sin key, confirmación humana obligatoria.
 - **Pendiente inmediato:** habilitar smoke live solo cuando existan credenciales autorizadas.
@@ -42,6 +42,14 @@ CONTRACTOR consulta un contrato restringido. La evidencia de pruebas y los lÃ­
 - Proof exige tenant y participación efectiva en lectura/escritura; evaluaciones requieren Proof cerrado.
 - Las reglas `WEEKLY` se renuevan al construir cada snapshot y las excepciones se restan.
 - Shares filtran por tenant y respetan expiración/revocación.
+- Las reglas `WEEKLY` ya no persisten ventanas materializadas; las ventanas obsoletas se excluyen y la
+  fuente de verdad es la regla activa del Pasaporte.
+- `allows_contact` consume `workers.opt_in` o el opt-in explícito de lista de espera; se eliminó el valor
+  hardcodeado.
+- Preferencias de remuneración mínima, transporte, zona y traslado se aplican como restricciones duras o
+  preferencia de orden en el snapshot; continuidad se mantiene como objetivo del solver.
+- Se retiró `WorkerProfileAssistant` de la web; la entrevista queda en WhatsApp y la web conserva edición
+  estructurada del Pasaporte.
 
 **No se tocó:** `main`, datos reales, credenciales, despliegues ni conectores externos.
 
@@ -51,7 +59,7 @@ CONTRACTOR consulta un contrato restringido. La evidencia de pruebas y los lÃ­
 |---|---|
 | `npm run typecheck` | OK |
 | `npm run build` | OK |
-| Suite backend `uv run ... pytest app/backend/tests -q` | **148 passed, 13 warnings** |
+| Suite backend `uv run ... pytest app/backend/tests -q` | **158 passed, 13 warnings** |
 | Suite optimización (`PYTHONPATH=optimization;app/backend ... pytest optimization/tests -q`) | **65 passed, 29 subtests** |
 | Migraciones sobre base de tests existente | OK dentro de suite backend |
 | `git diff --check` | OK |
@@ -73,6 +81,8 @@ CONTRACTOR consulta un contrato restringido. La evidencia de pruebas y los lÃ­
 - [x] Evaluación bloqueada hasta Proof cerrado.
 - [x] Disponibilidad semanal, excepciones y consumo del snapshot.
 - [x] Share con expiración, revocación y tenant.
+- [x] Opt-out de contacto respetado por optimización y recuperación.
+- [x] Edición estructurada web sin asistente conversacional.
 - [x] Typecheck, build web, backend y optimización ejecutados.
 - [ ] Smoke Mistral/WhatsApp live con credenciales autorizadas.
 - [ ] Playwright y Docker en entorno con las herramientas disponibles.

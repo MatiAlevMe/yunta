@@ -47,7 +47,9 @@ export function PassportEvaluationsProofPanel({ api, passport, lang, onChanged, 
   const sendEvaluation = (assignmentId: string) =>
     run(async () => {
       const body = QUESTIONS.filter((q) => answers[q.key]).map((q) => ({ question: q.key, answer: answers[q.key] }));
-      await api.submitEvaluation({ assignment_id: assignmentId, direction: 'WORKER_TO_CONTRACTOR', answers: body });
+      const existing = evaluations.find((e) => e.assignment_id === assignmentId && e.direction === 'WORKER_TO_CONTRACTOR' && e.status !== 'WITHDRAWN');
+      if (existing) await api.rectifyEvaluation(existing.id, body, 'Rectificación solicitada por el trabajador');
+      else await api.submitEvaluation({ assignment_id: assignmentId, direction: 'WORKER_TO_CONTRACTOR', answers: body });
       setEvalFor(null);
       setAnswers({});
     });
@@ -61,7 +63,7 @@ export function PassportEvaluationsProofPanel({ api, passport, lang, onChanged, 
       )}
       {passport.labor_history.items.map((it) => {
         const existing = evaluations.find((e) => e.assignment_id === it.assignment_id && e.direction === 'WORKER_TO_CONTRACTOR' && e.status !== 'WITHDRAWN');
-        const closed = it.assignment_state === 'ASISTIO' || ['AWAITING_ACK', 'VERIFIED_BILATERAL'].includes(it.proof_status);
+        const closed = ['AWAITING_ACK', 'VERIFIED_BILATERAL', 'CLOSED_UNVERIFIED'].includes(it.proof_status);
         return (
           <article key={it.assignment_id} className="space-y-3 rounded-xl border border-slate-300 bg-white p-4">
             <div>
@@ -102,6 +104,14 @@ export function PassportEvaluationsProofPanel({ api, passport, lang, onChanged, 
                   className="mt-1 text-sm font-bold text-rose-800 underline"
                 >
                   {lang === 'ht' ? 'Retire evalyasyon an' : 'Retirar mi evaluación'}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void run(() => api.appealEvaluation(existing.id, 'Disputa iniciada por el trabajador'))}
+                  className="ml-3 mt-1 text-sm font-bold text-amber-800 underline"
+                >
+                  {lang === 'ht' ? 'Konteste evalyasyon an' : 'Disputar evaluación'}
                 </button>
               </div>
             )}

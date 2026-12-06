@@ -166,7 +166,7 @@ Hechos comprobados el 2026-12-06 contra el repositorio y el despliegue, no contr
   [`ADR 0006`](../../decisions/0006-autenticacion-demo.md),
   [`ADR 0007`](../../decisions/0007-extensiones-operacionales-por-bandera.md)
 - Especificación del MVP y pruebas: [`docs/plans/2026-12-05-mvp-cuadrillas.md`](../../plans/2026-12-05-mvp-cuadrillas.md)
-- Slug del MVP: [`docs/work/mvp-cuadrillas/`](../mvp-cuadrillas/)
+- Slug del MVP: [`docs/work/mvp-cuadrillas/`](../../work/mvp-cuadrillas/)
 - Guías: [`verificacion-api`](../../guides/verificacion-api.md),
   [`integracion-backend`](../../guides/integracion-backend.md),
   [`canal-whatsapp-live`](../../guides/canal-whatsapp-live.md)

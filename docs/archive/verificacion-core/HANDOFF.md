@@ -102,12 +102,9 @@ producción.
 
 ## Siguiente acción
 
-`[manual: usuario]` — Agregar `VERIFY_VOICE_PROVIDER=true` a las variables del servicio en Railway y
-reiniciar. No se versiona el valor; el agente solo comprueba el estado de `/api/salud`.
+`[manual: usuario]` — Ninguna dentro del slug. Verificar la voz en vivo queda en `BACKLOG.md` B-124.
 
-`[agente]` — Tras el reinicio, confirmar en `/api/salud` que `voz.status` pasa a `LIVE_TESTED` con
-`provider_reachable` y registrar el resultado en B-124. Si queda `DEGRADED`, registrar la causa sin
-afirmar que la voz funciona.
+`[agente]` — Ninguna.
 
 ## Criterios de aceptación pendientes
 
@@ -132,13 +129,22 @@ Mantén el P0 congelado. No toques app/web/ ni integrations/ sin coordinación c
 Si el prompt y el handoff discrepan, manda el handoff. Confirma la acción manual antes de ejecutar.
 ```
 
+## Cierre
+
+- **Cerrado:** 2026-12-06. Auditoría, correcciones y suite reproducible integradas en `develop` y
+  desplegadas; el objetivo del slug está cumplido.
+- **Deuda trasladada a `BACKLOG.md`:** B-124 (voz en vivo), B-130 (recuperación de segundo nivel) y
+  B-132 (reconciliar `INTEGRACION_BACKEND.md`). Ninguna bloquea el P0.
+- **Rama local:** `fix/verificacion-core`. Su borrado requiere autorización explícita.
+- **No se reabre:** volver sobre el contrato o la política de recuperación exige un slug nuevo.
+
 ## Referencias
 
 - Plan: [`PLAN.md`](PLAN.md) · Auditoría: [`AUDITORIA.md`](AUDITORIA.md)
 - Reglas y mapa: [`AGENTS.md`](../../../AGENTS.md), [`docs/README.md`](../../README.md)
 - Fases: [`docs/ROADMAP.md`](../../ROADMAP.md)
 - Decisiones: ADR 0002, 0003, 0004, 0006 y 0007 en [`docs/decisions/`](../../decisions/)
-- Slug del MVP: [`docs/work/mvp-cuadrillas/`](../mvp-cuadrillas/)
+- Slug del MVP: [`docs/work/mvp-cuadrillas/`](../../work/mvp-cuadrillas/)
 - Guías: [`integracion-backend`](../../guides/integracion-backend.md),
   [`verificacion-api`](../../guides/verificacion-api.md),
   [`canal-whatsapp-live`](../../guides/canal-whatsapp-live.md)

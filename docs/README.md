@@ -41,11 +41,10 @@ retirar los que se archiven.
 
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
-| [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Por definir en reunión; Matías — coordinación documental provisional | Activo; P0 congelado; ADR 0003 aceptado; Core, WhatsApp y voz integrados (T2 y B-124 en vivo pendientes); T0 pendiente; UI HTTP pública; E2E local de 15 pasos; despliegue con 7 migraciones y canal simulado verificado el 2026-12-06; auditoría cruzada en `verificacion-core` |
-| [`work/acceso-demo/`](work/acceso-demo/) | Login demo con usuarios, contraseñas, roles y sesiones persistidas en SQLite | Por definir; Matías — coordinación documental provisional | Activo; ADR 0006; backend, web y Playwright local/deploy verificados; rate limiting en memoria (B-127) y seis usuarios demo (W01–W04); E2E local de 15 pasos OK; falta cargar `DEMO_PASSWORD_TRABAJADOR3/4`, redesplegar y reiniciar la base para una demo limpia |
-| [`work/competitive-release-90/`](work/competitive-release-90/) | Integración end-to-end de motores OR/What-If/Confianza, agentes, benchmark F15 CRN y PWA offline real | Equipo integral Yunta (integrado en `develop`) | Integrado en `develop`; `ADR 0007` propuesto; banderas apagadas por defecto; pendiente validar rollout en Railway y eventual PR a `main` |
-| [`work/verificacion-core/`](work/verificacion-core/) | Contrastar el código del núcleo con su documentación, corregir discrepancias y dejar la suite reproducible | Por definir; Matías — coordinación documental provisional | Activo; rama `fix/verificacion-core`; auditoría de 4 frentes en `AUDITORIA.md`; defectos de seguridad y recuperación corregidos con prueba; suite completa reproducible desde un entorno limpio |
-| [`work/worker-intelligence-passport/`](work/worker-intelligence-passport/) | Pasaporte Laboral, agentes LLM estructurados, confianza bilateral e integración de evidencia | Responsable: equipo Yunta | Activo en `feat/pasaporte-yunta`; 128 pruebas backend en verde; pendientes build web y credenciales externas |
+| [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Por definir en reunión; Matías — coordinación documental provisional | Activo; P0 congelado; ADR 0003 aceptado; Core, WhatsApp, Twilio y voz integrados (T2 y B-124 en vivo pendientes); T0 pendiente; UI HTTP pública; E2E local de 15 pasos; despliegue verificado el 2026-12-06 con 8 migraciones |
+
+Los slugs `acceso-demo`, `competitive-release-90`, `verificacion-core` y `worker-intelligence-passport`
+se cerraron y archivaron el 2026-12-06; su deuda residual vive en `BACKLOG.md`.
 
 Si dos personas necesitan el mismo slug, dividen el trabajo en slugs separados o coordinan para no
 editar el mismo alcance. Un slug sin trabajo real se cierra y se archiva; no se mantiene “activo” por

@@ -13,7 +13,7 @@ automáticas ni secretos.
 La integraciÃ³n funcional estÃ¡ publicada en `develop`. La vista WORKER usa la sesiÃ³n real y la vista
 CONTRACTOR consulta un contrato restringido. La evidencia de pruebas y los lÃ­mites live estÃ¡n abajo.
 
-- **Git:** este delta está pendiente de commit; `develop` base actual `593592c`.
+- **Git:** cambios QA en commits `40c80bb` y `7b3409e`; pendiente publicar en `develop` tras integrar el remoto concurrente.
 - **Documentación:** este plan/handoff creado.
 - **Decisiones:** Mistral configurable, fail-closed sin key, confirmación humana obligatoria.
 - **Pendiente inmediato:** habilitar smoke live solo cuando existan credenciales autorizadas.

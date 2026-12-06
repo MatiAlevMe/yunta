@@ -1,0 +1,48 @@
+# Contexto de build de Docker (ADR 0003, D22). Excluye lo que nunca debe entrar a una imagen.
+
+# Git y editor
+.git/
+.gitignore
+.gitattributes
+.editorconfig
+.idea/
+.vscode/
+
+# Secretos: las variables se configuran en el hosting, no en la imagen
+.env
+.env.*
+!.env.example
+credentials/
+secrets/
+
+# Documentación y material privado: no se ejecuta en la imagen
+docs/
+interviews/
+recordings/
+private-data/
+data/raw/
+*.md
+!app/**/README.md
+
+# Bases de datos locales: la base de demo vive en el volumen del hosting
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+
+# Audios generados por el módulo de voz
+static/audio/
+
+# Dependencias y artefactos que se reconstruyen dentro del build
+node_modules/
+**/node_modules/
+dist/
+build/
+coverage/
+.venv/
+venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+*.log

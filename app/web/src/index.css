@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+/* Yunta · Sistema de diseño V4. Paleta y tipografía del documento de producto. */
+@theme {
+  --font-sans: "Lato", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+
+  --color-bosque: #133b2e;
+  --color-accion: #205d45;
+  --color-accion-hover: #184a37;
+  --color-marfil: #f5f6f0;
+  --color-tinta: #172c26;
+  --color-ambar: #fff0d7;
+  --color-ambar-borde: #f1d6a6;
+  --color-ambar-texto: #874b08;
+  --color-rojo: #fbe9e6;
+  --color-rojo-borde: #efc4bd;
+  --color-rojo-texto: #a33228;
+  --color-menta: #e5eee5;
+  --color-menta-fuerte: #e6ece6;
+  --color-gris: #eceeea;
+  --color-gris-texto: #4d5a54;
+  --color-suave: #516b60;
+  --color-linea: #d4dfd5;
+  --color-panel: #f1f4ef;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    color: var(--color-tinta);
+    background: var(--color-marfil);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    background: var(--color-marfil);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-accion);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .y-input {
+    @apply block w-full min-h-11 rounded-lg border border-linea bg-white px-3 py-2 text-[15px] text-tinta;
+  }
+
+  .y-input::placeholder {
+    color: color-mix(in srgb, var(--color-suave) 75%, transparent);
+  }
+
+  .y-input:focus {
+    @apply border-accion outline-none ring-2 ring-accion/25;
+  }
+
+  .y-input[aria-invalid="true"] {
+    @apply border-rojo-texto;
+  }
+}

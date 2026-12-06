@@ -12,8 +12,9 @@
 > “Los sectores que mueven el país todavía operan como en 1998. Construye software o agentes de IA
 > para cambiarle la vida a quien hace el trabajo duro.”
 
-El track no elige una industria ni un producto. Yunta sigue comparando ocho direcciones y no declara
-un candidato ganador hasta validar usuario, dolor, canal y acción final.
+El track no elige una industria ni un producto. Yunta comparó ocho direcciones y eligió coordinación de
+empleo estacional como corte inicial, con validación de usuarios pendiente y AgroRecovery como fallback;
+la decisión vive en [`../decisions/0002-seleccion-coordinacion-cuadrillas.md`](../decisions/0002-seleccion-coordinacion-cuadrillas.md).
 
 ## Seis focos del track
 
@@ -107,5 +108,5 @@ existente no sube el puntaje.
 - [`investigacion-chile.md`](investigacion-chile.md): evidencia pública y límites.
 - [`competencia.md`](competencia.md): competidores y sustitutos reales.
 - [`../guides/demo.md`](../guides/demo.md): evidencia observable para la demo.
-- [`../work/seleccion-proyecto/PLAN.md`](../work/seleccion-proyecto/PLAN.md): proceso de validación y
+- [`../archive/seleccion-proyecto/PLAN.md`](../archive/seleccion-proyecto/PLAN.md): proceso de validación y
   selección.

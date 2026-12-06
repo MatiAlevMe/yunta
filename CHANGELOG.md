@@ -14,7 +14,7 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
 
-## Pendiente de publicación — 2026-12-06 · cierre de T0, archivo de slugs y ADR 0007
+## Publicado en `develop` — 2026-12-06 · cierre de T0, archivo de slugs y ADR 0007
 
 ### Changed
 
@@ -23,9 +23,11 @@ en los handoffs de los slugs activos y lo histórico en este archivo.
 - `docs/work/mvp-cuadrillas/PLAN.md` registra T0 y ADR 0007 como cerrados.
 - `docs/decisions/0007-extensiones-operacionales-por-bandera.md` pasa de propuesta a aceptada; todas las
   banderas siguen en `false` y ninguna extensión se activa.
-- `docs/README.md` deja solo `mvp-cuadrillas` como trabajo activo y enlaza ADR 0007.
-- `BACKLOG.md` agrega B-129 para dejar la demo pública limpia y actualiza B-119/B-122/B-123 al ADR 0007
-  aceptado.
+- `docs/README.md` retira `acceso-demo` y `competitive-release-90` del índice activo y conserva
+  `mvp-cuadrillas`, `worker-intelligence-passport` y `verificacion-core`.
+- `BACKLOG.md` agrega B-136 para dejar la demo pública limpia, conserva B-129–B-135 de
+  `origin/develop` y actualiza B-119/B-122/B-123 al ADR 0007 aceptado.
+- Se integra `origin/develop` (30 commits) conservando `verificacion-core`, ADR 0008 y las 8 migraciones.
 
 ### Archived
 

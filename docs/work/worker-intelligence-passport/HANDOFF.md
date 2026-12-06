@@ -10,11 +10,10 @@ automáticas ni secretos.
 
 ## Estado actual
 
-- **Git:** cambios existentes de Antigravity conservados; se añadieron correcciones de seguridad y
-  compatibilidad de fixture. No se hizo push.
+- **Git:** cambios verificados y guardados en commits `06dbcaa` y `a4e0f14`; no se hizo push.
 - **Documentación:** este plan/handoff creado.
 - **Decisiones:** Mistral configurable, fail-closed sin key, confirmación humana obligatoria.
-- **Pendiente inmediato:** revisión humana y commit/push autorizado.
+- **Pendiente inmediato:** revisión humana y eventual push autorizado.
 - **Pendiente de autorización:** API key/proveedor productivo y despliegue.
 
 ### Estado por fase
@@ -56,7 +55,7 @@ automáticas ni secretos.
 
 ## Siguiente acción
 
-`[manual: usuario]` — revisar el diff y autorizar commit/push a la rama de trabajo; proporcionar una
+`[manual: usuario]` — revisar los commits y autorizar push a la rama de trabajo; proporcionar una
 API key Mistral solo mediante el gestor de secretos del entorno de ejecución.
 
 `[agente]` — ejecutar el build frontend disponible y separar los cambios en commits atómicos.

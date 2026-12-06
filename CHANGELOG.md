@@ -1,7 +1,84 @@
 # Changelog
 
+## Publicado en `develop` â€” 2026-12-06 Â· Pasaporte Laboral y cierre de integraciÃ³n
+
+### Estado y verificaciÃ³n
+
+- Pasaporte Laboral accesible desde WORKER y consulta restringida desde CONTRACTOR.
+- Proof aislado por tenant, rol y participaciÃ³n; evaluaciones condicionadas a cierre Proof.
+- Disponibilidad `WEEKLY` renovada al construir snapshots; excepciones y eliminaciÃ³n aplicadas.
+- Shares con expiraciÃ³n, revocaciÃ³n y aislamiento por tenant; agentes Mistral estructurados y fail-closed.
+- Backend **148 passed**; optimizaciÃ³n **65 passed, 29 subtests**; `npm run typecheck` y `npm run build` OK.
+- No se declara smoke live Mistral/WhatsApp, Playwright independiente ni Docker sin credenciales/herramientas autorizadas.
+
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
+
+## Publicado en `develop` — 2026-12-06 · verificación del núcleo y cierre de slugs
+
+### Fixed
+
+- Arranque en Docker: el cargador de `.env` ya no asume la profundidad del paquete. Con el paquete en
+  `/srv/yunta`, el acceso a `parents[3]` lanzaba `IndexError` y el servicio respondía `502`.
+- `GET /api/demo/faenas` y su detalle acotan asignaciones y lista de espera al trabajador autenticado,
+  conservando los agregados de la faena.
+- Proof y evaluaciones exigen tenant y participación efectiva; el ACK del trabajador solo lo registra
+  una sesión de trabajador.
+- `X-Demo-Access` deja de autenticar cuando `DEMO_MODE=false` (ADR 0006 D5).
+- Una oferta de recuperación vencida, bloqueada o declinada libera la vacante y conserva a la persona en
+  la espera (`EN_ESPERA`, o `RETIRADA` si declina), según ADR 0003 D3.
+
+### Changed
+
+- `ROADMAP.md` deja de describir progreso: conserva fases y criterios, y exige ADR para cerrar una fase
+  sin su criterio.
+- `app/backend/README.md`, `.env.example` y `.gitignore` reconciliados con el código; comando único de
+  pruebas documentado.
+- `docs/guides/demo.md` documenta la URL pública, sus límites y el reinicio por CLI.
+- `ADR 0008` registra la voz habilitada en el entorno de demo y precisa el alcance de D23.
+
+### Moved
+
+- `acceso-demo`, `competitive-release-90`, `verificacion-core` y `worker-intelligence-passport` pasan de
+  `docs/work/` a `docs/archive/`, cerrados el 2026-12-06. La deuda residual queda en `BACKLOG.md`:
+  B-132 pendiente; B-136, B-137 y B-138 nuevos.
+
+### Verification
+
+- `pytest -q app/backend/tests optimization/tests tests/test_voice.py -k "not live"`: **224 pasan**,
+  6 deseleccionadas, 29 subtests, desde un entorno recién creado con `requirements.txt` de la raíz.
+- Despliegue: `/`, `/api/salud` y `/api/ready` en 200; 8 migraciones; `auth_demo: OK`.
+
+
+## Publicado en `develop` — 2026-12-06 · cierre de T0, archivo de slugs y ADR 0007
+
+### Changed
+
+- `docs/work/mvp-cuadrillas/HANDOFF.md` declara T0 cerrada con vacíos explícitos, actualiza el estado de
+  la demo, el canal delegado y los criterios de aceptación.
+- `docs/work/mvp-cuadrillas/PLAN.md` registra T0 y ADR 0007 como cerrados.
+- `docs/decisions/0007-extensiones-operacionales-por-bandera.md` pasa de propuesta a aceptada; todas las
+  banderas siguen en `false` y ninguna extensión se activa.
+- `docs/README.md` retira los cuatro slugs cerrados del índice activo y conserva solo
+  `mvp-cuadrillas`; la deuda residual queda en `BACKLOG.md`.
+- `BACKLOG.md` agrega B-136 para dejar la demo pública limpia, conserva B-129–B-135 de
+  `origin/develop` y actualiza B-119/B-122/B-123 al ADR 0007 aceptado.
+- Se integra `origin/develop` (30 commits) conservando ADR 0008, las correcciones de
+  `verificacion-core` y las 8 migraciones; `verificacion-core` y `worker-intelligence-passport` se
+  archivan en este mismo cierre.
+
+### Archived
+
+- `docs/work/acceso-demo/` → `docs/archive/acceso-demo/`.
+- `docs/work/competitive-release-90/` → `docs/archive/competitive-release-90/`.
+- `docs/work/verificacion-core/` → `docs/archive/verificacion-core/`.
+- `docs/work/worker-intelligence-passport/` → `docs/archive/worker-intelligence-passport/`.
+
+### Verification
+
+- Cambio documental: no se ejecutaron pruebas de código en esta sesión.
+- Los números de suite citados provienen del CHANGELOG de Twilio (148 backend + 65 optimization + 6 voice).
+- La verificación de las correcciones de código está en la sección anterior: 224 pruebas en verde.
 
 ## Pendiente de publicación — 2026-12-06 · Twilio Sandbox, botones WhatsApp es/ht y WorkerView bilingüe
 

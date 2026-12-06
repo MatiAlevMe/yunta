@@ -232,6 +232,38 @@ def test_c08_recuperacion_fifo_una_sola_oferta_y_reemplazo(conn, clock):
         cupos.cancel(conn, clock, assignment_id=first["id"], worker_id="W01", tenant_id=TENANT)
 
 
+def test_recuperacion_vencida_conserva_la_espera_y_no_cierra_la_vacante(conn, clock):
+    """ADR 0003 D3: que una oferta de recuperación venza no saca a la persona de la espera."""
+    seed_tenant(conn)
+    make_worker(conn, clock, "W01")
+    make_worker(conn, clock, "W02")
+    make_faena(conn, clock, "A", capacity=1)
+
+    first = offer(conn, clock, "A", "W01")
+    accept(conn, clock, first["id"], "W01")
+    waiting = offer(conn, clock, "A", "W02")
+    accept(conn, clock, waiting["id"], "W02", opt_in=True)
+
+    cancelled = cupos.cancel(conn, clock, assignment_id=first["id"], worker_id="W01", tenant_id=TENANT)
+    vacancy_id = cancelled["vacancy_id"]
+    offered = recovery.recover(conn, clock, tenant_id=TENANT, faena_id="A")
+    assert offered[0]["worker_id"] == "W02"
+
+    clock.advance(timedelta(minutes=10))
+    recovery.recover(conn, clock, tenant_id=TENANT, faena_id="A")
+
+    waitlist = conn.execute(
+        "SELECT * FROM waitlist WHERE worker_id = 'W02' AND faena_id = 'A'"
+    ).fetchone()
+    assert waitlist["state"] == "EN_ESPERA", waitlist["state"]
+    vacancy = conn.execute("SELECT * FROM vacancies WHERE id = ?", (vacancy_id,)).fetchone()
+    assert vacancy["state"] != "OFFERED", vacancy["state"]
+    attempt = conn.execute(
+        "SELECT * FROM recovery_attempts WHERE vacancy_id = ? AND worker_id = 'W02'", (vacancy_id,)
+    ).fetchone()
+    assert attempt["outcome"] == "EXPIRED", attempt["outcome"]
+
+
 def test_c09_plaza_llenada_por_otra_via_cierra_la_vacante(conn, clock):
     seed_tenant(conn)
     for worker in ("W01", "W02", "W03"):

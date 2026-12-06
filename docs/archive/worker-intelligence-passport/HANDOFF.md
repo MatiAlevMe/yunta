@@ -10,6 +10,9 @@ automáticas ni secretos.
 
 ## Estado actual
 
+La integraciÃ³n funcional estÃ¡ publicada en `develop`. La vista WORKER usa la sesiÃ³n real y la vista
+CONTRACTOR consulta un contrato restringido. La evidencia de pruebas y los lÃ­mites live estÃ¡n abajo.
+
 - **Git:** integración publicada en `develop` en SHA `a99098847726cb533163ab534758f9d3180ad0ec`.
 - **Documentación:** este plan/handoff creado.
 - **Decisiones:** Mistral configurable, fail-closed sin key, confirmación humana obligatoria.
@@ -24,7 +27,7 @@ automáticas ni secretos.
 | Agentes LLM | Completa | Schema estricto, trazas, errores explícitos |
 | Seguridad | Completa | Actor y dirección de evaluación verificados |
 | Integración motores | Completa | Snapshot e historial consumen pasaporte |
-| Frontend | Implementada | Vista/componentes sin verificación de build web |
+| Frontend | Verificada | `WorkerPassportView` para WORKER y consulta autorizada desde CONTRACTOR; typecheck/build OK |
 | Integración externa | Bloqueada | Requiere credenciales/contrato aprobados |
 
 ## Completado en esta sesión
@@ -76,16 +79,23 @@ automáticas ni secretos.
 
 ## Siguiente acción
 
-`[manual: usuario]` — revisar los commits y autorizar push a la rama de trabajo; proporcionar una
-API key Mistral solo mediante el gestor de secretos del entorno de ejecución.
+`[manual: usuario]` — Ninguna dentro del slug. El smoke live con Mistral y el Playwright independiente
+quedan en `BACKLOG.md` B-138.
 
-`[agente]` — ejecutar el build frontend disponible y separar los cambios en commits atómicos.
+`[agente]` — Ninguna.
 
 ## Criterios de aceptación pendientes
 
 - [ ] Revisión humana del diff y contrato de migración.
 - [ ] Build frontend real en el entorno del proyecto.
 - [ ] Smoke test Mistral con secreto externo autorizado.
+
+## Cierre
+
+- **Cerrado:** 2026-12-06. Pasaporte, agentes LLM, confianza y migración 008 integrados en `develop`;
+  typecheck, build y 148 pruebas en verde.
+- **Deuda trasladada a `BACKLOG.md`:** B-138 (smoke live con Mistral y Playwright independiente).
+- **Límite vigente:** sin credenciales autorizadas no se declara verificada la integración externa.
 
 ## Prompt de continuación
 

@@ -286,27 +286,44 @@ def faena_detail(
     *,
     include_children: bool = True,
     channel_mode: str = "simulated",
+    worker_view: str | None = None,
 ) -> dict:
+    """Proyección de una faena.
+
+    `worker_view` acota la vista a un trabajador: conserva los agregados de la faena (cupos,
+    confirmados, espera) pero solo devuelve sus propias asignaciones e inscripciones en espera. Lo usan
+    las rutas `/api/demo/*` cuando la sesión es de rol WORKER, para que un trabajador no vea a los demás.
+    """
     faena_id = str(faena["id"])
     transports, transport_by_id = _transport_options(conn, faena_id, str(faena["timezone"]))
-    assignments = conn.execute(
+    all_assignments = conn.execute(
         "SELECT a.*, w.alias AS worker_alias, w.profile_version AS worker_profile_version, "
         "w.skills_declared AS worker_skills, w.language AS worker_language "
         "FROM assignments a JOIN workers w ON w.id = a.worker_id "
         "WHERE a.faena_id = ? ORDER BY a.created_at, a.id",
         (faena_id,),
     ).fetchall()
-    confirmed = sum(1 for row in assignments if row["state"] in {"CONFIRMADA", "ASISTIO"})
-    waitlist = _waitlist(conn, faena_id) if include_children else []
+    confirmed = sum(1 for row in all_assignments if row["state"] in {"CONFIRMADA", "ASISTIO"})
+    waitlist_all = _waitlist(conn, faena_id) if include_children else []
     vacancies = _vacancies(conn, faena_id) if include_children else []
     active_offers = conn.execute(
         "SELECT COUNT(*) FROM offers o JOIN assignments a ON a.id = o.assignment_id "
         "WHERE a.faena_id = ? AND o.state IN ('PREPARED', 'SENT')",
         (faena_id,),
     ).fetchone()[0]
+    visible_assignments = (
+        all_assignments
+        if worker_view is None
+        else [row for row in all_assignments if str(row["worker_id"]) == worker_view]
+    )
+    visible_waitlist = (
+        waitlist_all
+        if worker_view is None
+        else [item for item in waitlist_all if str(item["worker_id"]) == worker_view]
+    )
     assignment_items = []
     if include_children:
-        for row in assignments:
+        for row in visible_assignments:
             worker = conn.execute("SELECT * FROM workers WHERE id = ?", (row["worker_id"],)).fetchone()
             if worker is not None:
                 assignment_items.append(
@@ -334,9 +351,9 @@ def faena_detail(
         "capacity": faena["capacity"],
         "confirmed_count": confirmed,
         "available_count": max(0, int(faena["capacity"]) - confirmed),
-        "waitlist_count": sum(1 for row in waitlist if row["state"] == "WAITING"),
+        "waitlist_count": sum(1 for row in waitlist_all if row["state"] == "WAITING"),
         "active_offers_count": int(active_offers),
-        "cancellations_count": sum(1 for row in assignments if row["state"] == "CANCELADA"),
+        "cancellations_count": sum(1 for row in all_assignments if row["state"] == "CANCELADA"),
         "recovered_vacancies_count": sum(1 for row in vacancies if row["state"] == "FILLED"),
         "declared_pay_minor": faena["declared_pay_minor"],
         "currency": faena["currency"],
@@ -348,7 +365,7 @@ def faena_detail(
         "status": faena["status"],
         "transport_options": transports,
         "assignments": assignment_items,
-        "waitlist": waitlist,
+        "waitlist": visible_waitlist,
         "vacancies": vacancies,
     }
 
@@ -581,9 +598,13 @@ def worker_assignments(
 
 
 def faenas(
-    conn: sqlite3.Connection, tenant_id: str, *, channel_mode: str = "simulated"
+    conn: sqlite3.Connection,
+    tenant_id: str,
+    *,
+    channel_mode: str = "simulated",
+    worker_view: str | None = None,
 ) -> list[dict]:
     return [
-        faena_detail(conn, row, channel_mode=channel_mode)
+        faena_detail(conn, row, channel_mode=channel_mode, worker_view=worker_view)
         for row in _faena_rows(conn, tenant_id)
     ]

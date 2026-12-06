@@ -70,6 +70,10 @@ def get_session(
     if bearer:
         candidates.append((bearer, False))
     if access:
+        # El código derivado de DEMO_ACCESS_CODE es un fallback de tests/CLI: solo existe en modo demo
+        # (ADR 0006, D5). Fuera de demo, el encabezado no autentica.
+        if not getattr(settings, "demo_mode", False):
+            raise YuntaError(ErrorCode.FORBIDDEN, "El código de acceso demo no está disponible")
         candidates.append((access, True))
     if not candidates:
         raise YuntaError(ErrorCode.UNAUTHORIZED, "Falta la sesión o el código de acceso de demo")

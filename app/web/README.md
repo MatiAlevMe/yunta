@@ -54,6 +54,10 @@ BASE_URL=http://127.0.0.1:8791 npm run e2e:demo
 
 ## Vistas incluidas
 
+El Pasaporte Laboral estÃ¡ integrado en la sesiÃ³n del trabajador (`WorkerPassportView`) y se consulta desde
+`ContractorView` mediante el endpoint autorizado. Incluye perfil, competencias, disponibilidad, historial,
+confianza, Proof y enlaces compartidos; la vista de contratista omite datos confidenciales.
+
 1. **Contratista:** panel operacional de faenas A/B, convocatoria de trabajadores sintéticos con oferta explícita, cupos publicados/confirmados/disponibles, lista de espera FIFO, ofertas con estado de entrega separado de confirmación, cancelación con motivo obligatorio, recuperación de vacantes e historial de eventos.
 2. **Trabajador:** selector de trabajador sintético (`W01`–`W09`), condiciones declaradas, aceptar/rechazar/cancelar en 2 pasos, comprobante operacional y aviso inequívoco `NO VIAJES` sin cupo confirmado.
 3. **Terreno (Offline):** captura local de llegadas en IndexedDB en modo avión simulado/real con sincronización explícita idempotente y resolución visible de conflictos (`CONFLICT`).

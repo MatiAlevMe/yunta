@@ -108,5 +108,5 @@ existente no sube el puntaje.
 - [`investigacion-chile.md`](investigacion-chile.md): evidencia pública y límites.
 - [`competencia.md`](competencia.md): competidores y sustitutos reales.
 - [`../guides/demo.md`](../guides/demo.md): evidencia observable para la demo.
-- [`../work/seleccion-proyecto/PLAN.md`](../work/seleccion-proyecto/PLAN.md): proceso de validación y
+- [`../archive/seleccion-proyecto/PLAN.md`](../archive/seleccion-proyecto/PLAN.md): proceso de validación y
   selección.

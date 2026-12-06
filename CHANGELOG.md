@@ -3,6 +3,46 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
 
+## Pendiente de publicación — 2026-12-06 · cierre de selección
+
+### Added
+
+- `docs/decisions/0005-cierre-seleccion-sin-evidencia.md`: cierre administrativo de la selección sin
+  evidencia consolidada y deuda de validación abierta.
+
+### Changed
+
+- `docs/work/seleccion-proyecto/` → `docs/archive/seleccion-proyecto/`: mover el slug cerrado con aviso de
+  archivo; no se declara validación.
+- `docs/README.md`, `docs/decisions/README.md`, `docs/decisions/0002-seleccion-coordinacion-cuadrillas.md`,
+  `docs/knowledge/track-4.md`, `docs/knowledge/estrategia-comercial.md` y
+  `docs/work/mvp-cuadrillas/{PLAN,HANDOFF,ROLES}.md`: retirar el slug del índice activo y actualizar rutas
+  y estado.
+- `BACKLOG.md`: B-002 y B-010 siguen abiertos y registran el cierre sin evidencia.
+
+### Verificación
+
+- Enlaces relativos: 0 destinos rotos fuera de `docs/archive/`.
+- `git diff --check`: OK.
+- No aplica build ni pruebas de software: cambio documental.
+
+## Pendiente de publicación — 2026-12-06 · archivo de antecedentes
+
+### Changed
+
+- `docs/archive/hackathon-2026-12/`: mover los blueprints v5–v8, el plan táctico de puntaje y la ficha
+  «Cuadrilla AI» desde `docs/work/`. Se conservan congelados como antecedentes del hackathon y dejan de
+  estar en el nivel de trabajos activos.
+- `docs/work/README.md`: retirar la excepción para documentos sueltos; `docs/work/` queda solo con slugs.
+- `docs/work/mvp-cuadrillas/features/00_LEEME.md`: apuntar a las rutas archivadas de los antecedentes.
+
+### Verificación
+
+- Referencias a las rutas movidas revisadas en documentos Markdown; sin destinos rotos fuera del
+  material congelado.
+- `git diff --check`: OK.
+- No aplica build ni pruebas de software: cambio documental.
+
 ## Publicado — 2026-12-05 · selección de coordinación de cuadrillas
 
 ### Added

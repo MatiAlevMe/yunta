@@ -42,16 +42,10 @@ persona responsable.
 
 ## Stack y arquitectura
 
-Todavía no hay stack aprobado. La base es documental.
-
-Cuando comience la implementación, un ADR deberá definir:
-
-- cliente instalable o PWA y estrategia de almacenamiento local;
-- backend y modelo de autenticación;
-- cola de sincronización y resolución de conflictos;
-- canal de voz y telefonía;
-- fuentes de datos, caché y evaluación;
-- pruebas end-to-end y despliegue.
+El stack del MVP está fijado en el
+[`ADR 0003`](decisions/0003-arquitectura-mvp-cuadrillas.md): Python 3.14 + FastAPI, React + Vite, SQLite,
+WhatsApp Cloud API, PWA y Railway con respaldo Fly.io. La base sigue siendo documental salvo el backend
+mínimo (`GET /api/salud`) ya desplegado; la implementación del dominio está en curso.
 
 ## Módulos documentales
 
@@ -79,6 +73,9 @@ Cuando comience la implementación, un ADR deberá definir:
    contratista y su base existente; validación de usuarios y canal pendiente.
 8. **Otras propuestas del equipo.** AgroReserve, HarvestGuard, AgroRecovery, la capa de ejecución rural y
    NFC se conservan como investigación. AgroRecovery es el fallback de la dirección elegida.
+9. **Alcance ampliado por etapas.** La visión funcional amplia se documenta como hoja de ruta en el slug
+   `mvp-cuadrillas`, no como alcance comprometido. El P0 sigue congelado y cada etapa requiere autorización
+   ([`ADR 0004`](decisions/0004-alcance-ampliado-por-etapas.md)).
 
 ## Dónde vive el estado
 

@@ -52,6 +52,7 @@ retirar los que se archiven.
 |---|---|---|---|
 | [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Coordinación documental provisional: Matías; roles nominales en vacío explícito | Activo; T0 cerrada; ADR 0007 aceptado con banderas `false`; P0 implementado, E2E local/deploy y 8 migraciones; falta demo ensayada, evidencia live de canal (delegada), reset limpio y persistencia entre despliegues (B-135) |
 | [`work/release-passport-llm/`](work/release-passport-llm/) | Pasaporte Laboral completo y agentes LLM (Smart Profile, Filter, Enrichment, evaluación) con Mistral configurable y fallo cerrado | Responsable de rol del carril Pasaporte y LLM; nominal en vacío explícito | Activo; integrado en `develop` (05ddfba); falta smoke real con Mistral (B-138) y adaptar la web |
+| [`work/release-ui-qa/`](work/release-ui-qa/) | Integración funcional web, dashboard operacional, cliente offline aislado (B-134), auditoría de despliegue (B-135/B-136) y gate QA independiente | Responsable de rol Agente 4 (Frontend, UX/UI, Offline, Release/QA) | Activo en rama local `feat/release-ui-qa` (pendiente autorización para integrar en `develop`) |
 
 En este cierre se archivaron `acceso-demo`, `competitive-release-90`, `verificacion-core` y
 `worker-intelligence-passport` porque su código ya está en `develop`. Su detalle histórico vive en

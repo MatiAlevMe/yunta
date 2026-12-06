@@ -33,6 +33,33 @@ def solve(problem: Problem, *, timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS)
     return _solve(problem, timeout_seconds=timeout_seconds)
 
 
+def _initial_selection(groups, fixed, residual, resources, conflicts, deadline):
+    """Build a feasible incumbent with the existing branch order and time budget."""
+    selected = list(fixed)
+    free = residual.copy()
+    remaining = resources.copy()
+    blocked = set()
+
+    def take(row):
+        free[row.shift_id] -= 1
+        for resource, units in row.resources:
+            remaining[resource] -= units
+        blocked.update(conflicts.get(row.id, ()))
+
+    for row in fixed:
+        take(row)
+    for group in groups:
+        if monotonic() >= deadline:
+            break
+        for row in group:
+            if (row.id not in blocked and free[row.shift_id] > 0
+                    and all(remaining[resource] >= units for resource, units in row.resources)):
+                take(row)
+                selected.append(row)
+                break
+    return tuple(selected)
+
+
 def _solve(problem: Problem, *, timeout_seconds: float, forced: str | None = None) -> Plan:
     if (type(timeout_seconds) not in (int, float)
             or not math.isfinite(timeout_seconds) or timeout_seconds < 0):
@@ -82,6 +109,11 @@ def _solve(problem: Problem, *, timeout_seconds: float, forced: str | None = Non
         best_key[3] + sum(max(contributions[row.id][1] for row in group) for group in groups),
         best_key[4], 0, len(groups) + best_key[6],
     )
+    if groups and timeout_seconds > 0:
+        initial = _initial_selection(groups, fixed, residual, resources, conflicts, deadline)
+        best_ids = tuple(sorted(row.id for row in initial))
+        best_values = stage_values(initial, residual, wait, problem.previous, problem.compare_travel)
+        best_key = comparison_key(best_values)
     pending = [(fixed, groups, root_upper)] if groups else []
     while pending and monotonic() < deadline:
         selected, remaining, inherited = pending.pop()

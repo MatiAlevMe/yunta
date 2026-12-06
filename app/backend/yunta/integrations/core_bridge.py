@@ -198,44 +198,52 @@ class CoreChannelBridge:
                 return CoreCommandExecutionResult(handled_by_core=False)
 
             tenant_id, worker_id = identity
+            resolved_faena_id = parsed.faena_code
+            if parsed.faena_code:
+                frow = conn.execute(
+                    "SELECT id FROM faenas WHERE tenant_id = ? AND LOWER(id) = LOWER(?) LIMIT 1",
+                    (tenant_id, parsed.faena_code),
+                ).fetchone()
+                if frow is not None:
+                    resolved_faena_id = str(frow["id"])
 
-            if parsed.kind == CommandKind.ACCEPT and parsed.faena_code:
+            if parsed.kind == CommandKind.ACCEPT and resolved_faena_id:
                 return self._handle_accept(
                     conn,
                     clock,
                     tenant_id=tenant_id,
                     worker_id=worker_id,
-                    faena_id=parsed.faena_code,
+                    faena_id=resolved_faena_id,
                     provider_event_id=provider_event_id,
                     lang=lang,
                 )
 
-            if parsed.kind == CommandKind.DECLINE and parsed.faena_code:
+            if parsed.kind == CommandKind.DECLINE and resolved_faena_id:
                 return self._handle_decline(
                     conn,
                     clock,
                     tenant_id=tenant_id,
                     worker_id=worker_id,
-                    faena_id=parsed.faena_code,
+                    faena_id=resolved_faena_id,
                     lang=lang,
                 )
 
-            if parsed.kind == CommandKind.CANCEL_REQUEST and parsed.faena_code:
+            if parsed.kind == CommandKind.CANCEL_REQUEST and resolved_faena_id:
                 return self._handle_cancel_request(
                     conn,
                     tenant_id=tenant_id,
                     worker_id=worker_id,
-                    faena_id=parsed.faena_code,
+                    faena_id=resolved_faena_id,
                     lang=lang,
                 )
 
-            if parsed.kind == CommandKind.CANCEL_CONFIRM and parsed.faena_code:
+            if parsed.kind == CommandKind.CANCEL_CONFIRM and resolved_faena_id:
                 return self._handle_cancel_confirm(
                     conn,
                     clock,
                     tenant_id=tenant_id,
                     worker_id=worker_id,
-                    faena_id=parsed.faena_code,
+                    faena_id=resolved_faena_id,
                     lang=lang,
                 )
 
@@ -244,7 +252,7 @@ class CoreChannelBridge:
                     conn,
                     tenant_id=tenant_id,
                     worker_id=worker_id,
-                    faena_id=parsed.faena_code,
+                    faena_id=resolved_faena_id,
                     lang=lang,
                 )
 

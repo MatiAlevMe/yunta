@@ -330,3 +330,14 @@ export interface ArrivalSyncResponse {
   demo_run_id: string;
   results: ArrivalSyncItemResult[];
 }
+
+export interface DispatchJobsResponse {
+  expired: number;
+  recovered_count: number;
+  outbox: {
+    sent: number;
+    failed: number;
+    unknown: number;
+    audio_sent: number;
+  };
+}

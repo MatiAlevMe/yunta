@@ -26,6 +26,7 @@ from yunta.services.common import load_list, load_worker, new_id
 
 MAX_INTERVIEW_TURNS = 12
 MISSING_FIELD_VOCABULARY = ("competencies", "availability", "transport", "zone", "preferences")
+SHIFT_TYPES = frozenset({"JORNADA_COMPLETA", "MEDIA_JORNADA", "POR_HORA", "TRATO", "NOCTURNA", "INDIFERENTE"})
 _MODE = re.compile(r"^[A-Z][A-Z_]{1,19}$")
 
 
@@ -64,6 +65,7 @@ class ExtractedTransport(LLMStrictModel):
 
 class ExtractedPreferences(LLMStrictModel):
     preferred_zones: list[str] = Field(default_factory=list)
+    preferred_shift_types: list[str] = Field(default_factory=list)
     max_travel_minutes: int | None = Field(default=None, ge=5, le=240)
     min_pay_minor: int | None = Field(default=None, ge=0)
     min_pay_unit: Literal["JORNADA", "HORA", "TRATO"] | None = None
@@ -170,6 +172,14 @@ def build_patch(conn: sqlite3.Connection, extraction: SmartProfileExtraction) ->
     prefs = extraction.preferences
     if prefs.preferred_zones:
         patch["preferred_zones"] = [z.strip() for z in prefs.preferred_zones if z.strip()][:20]
+    shift_types = [
+        s.strip().upper().replace(" ", "_") for s in prefs.preferred_shift_types if s.strip()
+    ]
+    valid_shifts = [s for s in dict.fromkeys(shift_types) if s in SHIFT_TYPES][:6]
+    if valid_shifts:
+        patch["preferred_shift_types"] = valid_shifts
+    elif shift_types:
+        warnings.append("Se descartaron preferencias de jornada con un valor no reconocido.")
     if prefs.max_travel_minutes is not None:
         if 5 <= prefs.max_travel_minutes <= 240:
             patch["max_travel_minutes"] = prefs.max_travel_minutes
@@ -186,7 +196,9 @@ def build_patch(conn: sqlite3.Connection, extraction: SmartProfileExtraction) ->
     return patch, warnings
 
 
-_LIST_KEYS = ("skills_add", "transport_preferences_add", "preferred_zones", "preferred_pickup_zones")
+_LIST_KEYS = (
+    "skills_add", "transport_preferences_add", "preferred_zones", "preferred_pickup_zones", "preferred_shift_types",
+)
 _SCALAR_KEYS = (
     "zone_label", "availability_status", "max_travel_minutes", "min_pay_minor", "min_pay_unit", "continuity_opt_in",
 )
@@ -349,7 +361,8 @@ def run_interview_turn(
     transcript.append({"role": "worker", "text": cleaned, "at": now_iso})
     transcript.append({"role": "assistant", "text": assistant_msg, "at": now_iso})
     contradictions = list(dict.fromkeys([*extracted.contradictions]))
-    status = "AWAITING_CONFIRMATION" if merged and not contradictions else "DRAFT"
+    pending_questions = bool(extracted.clarifying_questions) and not extracted.ready_for_confirmation
+    status = "AWAITING_CONFIRMATION" if merged and not contradictions and not pending_questions else "DRAFT"
     traces = [*prior_traces, *([llm_res.trace_id] if llm_res.trace_id else [])]
     sid = session_id or new_id("INTV-")
     with write_tx(conn):
@@ -387,8 +400,10 @@ def run_interview_turn(
         "transcript": transcript,
         "llm_trace_id": llm_res.trace_id,
         "llm_trace_ids": traces,
+        "llm_metrics": llm_res.metrics(),
         "prompt_version": llm_res.prompt_version,
         "base_profile_version": context["profile_version"],
+        "ready_for_confirmation": bool(extracted.ready_for_confirmation),
         "requires_confirmation": status == "AWAITING_CONFIRMATION",
         "mutates_worker_profile": False,
     }
@@ -447,8 +462,8 @@ def _passport_patch(conn: sqlite3.Connection, tenant_id: str, worker_id: str, pa
     additions = patch.get("transport_preferences_add") or []
     if additions:
         profile["transport_preferences"] = list(dict.fromkeys([*load_list(wrow["transport_preferences"]), *additions]))
-    for key in ("zone_label", "preferred_zones", "preferred_pickup_zones", "max_travel_minutes", "min_pay_minor",
-                "min_pay_unit", "continuity_opt_in"):
+    for key in ("zone_label", "preferred_zones", "preferred_shift_types", "preferred_pickup_zones",
+                "max_travel_minutes", "min_pay_minor", "min_pay_unit", "continuity_opt_in"):
         if key in patch:
             profile[key] = patch[key]
     rules = list(patch.get("availability_rules") or [])

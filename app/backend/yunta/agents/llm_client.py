@@ -81,6 +81,9 @@ PROMPT_TEMPLATES: dict[str, dict[str, str]] = {
             "R5. activity_code debe pertenecer al catálogo entregado; si no, usa needs_catalog_review=true.\n"
             "R6. availability_status es informativo; la disponibilidad real solo cuenta si das reglas con horario.\n"
             "R7. Marca ready_for_confirmation=true solo cuando ya no haya aclaraciones pendientes.\n"
+            "R8. Para preferencias de jornada usa preferred_shift_types con valores del conjunto "
+            "{JORNADA_COMPLETA, MEDIA_JORNADA, POR_HORA, TRATO, NOCTURNA, INDIFERENTE}; no lo deduzcas de un "
+            "horario si la persona no lo dijo.\n"
             + _SECURITY_RULES
         ),
     },
@@ -202,6 +205,20 @@ class LLMCallResult:
     cost_usd: str
     trace_id: str | None = None
     prompt_sha256: str = ""
+    provider_model: str = ""
+
+    def metrics(self) -> dict[str, Any]:
+        """Resumen observable de la llamada: sin contenido, sin credenciales y sin datos personales."""
+        return {
+            "provider": self.provider,
+            "model": self.provider_model or self.model,
+            "input_tokens": self.input_tokens,
+            "output_tokens": self.output_tokens,
+            "latency_ms": self.latency_ms,
+            "cost_usd": self.cost_usd,
+            "trace_id": self.trace_id,
+            "prompt_version": self.prompt_version,
+        }
 
 
 def record_llm_trace(
@@ -330,12 +347,12 @@ class MistralLLMClient:
             "Accept": "application/json",
         }
 
-        def trace(status: str, error_code: str | None = None, **extra: Any) -> str | None:
+        def trace(status: str, error_code: str | None = None, *, model: str | None = None, **extra: Any) -> str | None:
             if conn is None or clock is None:
                 return None
             return record_llm_trace(
                 conn, clock, tenant_id=tenant_id, agent_name=agent_name, prompt_version=prompt_version,
-                provider=self.settings.llm_provider, model=self.settings.llm_model, status=status,
+                provider=self.settings.llm_provider, model=model or self.settings.llm_model, status=status,
                 error_code=error_code, prompt_sha256=prompt_hash, actor_id=actor_id, subject_id=subject_id, **extra,
             )
 
@@ -375,12 +392,15 @@ class MistralLLMClient:
         choice = choice if isinstance(choice, dict) else {}
         message = choice.get("message") if isinstance(choice.get("message"), dict) else {}
         raw_content = str(message.get("content") or "").strip()
+        provider_model = str(response_data.get("model") or self.settings.llm_model)
         usage = response_data.get("usage") or {}
         in_tok = int(usage.get("prompt_tokens") or 0)
         out_tok = int(usage.get("completion_tokens") or 0)
-        cost = (Decimal(in_tok) * Decimal("0.0000002") + Decimal(out_tok) * Decimal("0.0000006")).quantize(
-            Decimal("0.000001")
-        )
+        cost = (
+            (Decimal(in_tok) * Decimal(str(self.settings.llm_cost_input_per_mtok)))
+            + (Decimal(out_tok) * Decimal(str(self.settings.llm_cost_output_per_mtok)))
+        ) / Decimal(1_000_000)
+        cost = cost.quantize(Decimal("0.000001"))
         if raw_content.startswith("```"):
             raw_content = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_content, flags=re.DOTALL).strip()
         response_hash = _sha256(raw_content)
@@ -391,7 +411,7 @@ class MistralLLMClient:
             parsed = response_model.model_validate(json.loads(raw_content))
         except (ValueError, ValidationError) as exc:
             trace(
-                "INVALID_OUTPUT", "LLM_INVALID_OUTPUT", input_tokens=in_tok, output_tokens=out_tok,
+                "INVALID_OUTPUT", "LLM_INVALID_OUTPUT", model=provider_model, input_tokens=in_tok, output_tokens=out_tok,
                 latency_ms=latency_ms, cost_usd=str(cost), response_sha256=response_hash,
             )
             raise _unavailable(
@@ -399,8 +419,8 @@ class MistralLLMClient:
             ) from exc
 
         trace_id = trace(
-            "OK", input_tokens=in_tok, output_tokens=out_tok, latency_ms=latency_ms, cost_usd=str(cost),
-            response_sha256=response_hash,
+            "OK", model=provider_model, input_tokens=in_tok, output_tokens=out_tok, latency_ms=latency_ms,
+            cost_usd=str(cost), response_sha256=response_hash,
         )
         return LLMCallResult(
             parsed=parsed,
@@ -415,4 +435,5 @@ class MistralLLMClient:
             cost_usd=str(cost),
             trace_id=trace_id,
             prompt_sha256=prompt_hash,
+            provider_model=provider_model,
         )

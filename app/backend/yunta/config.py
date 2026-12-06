@@ -62,6 +62,17 @@ def _int_env(name: str, default: int, *, minimum: int = 1) -> int:
         return default
 
 
+def _float_env(name: str, default: float, *, minimum: float = 0.0) -> float:
+    value = os.getenv(name)
+    if value is None or not value.strip():
+        return default
+    try:
+        parsed = float(value.strip())
+        return parsed if parsed >= minimum else default
+    except ValueError:
+        return default
+
+
 def _csv_tuple(name: str) -> tuple[str, ...]:
     raw = os.getenv(name, "")
     return tuple(item.strip() for item in raw.split(",") if item.strip())
@@ -159,6 +170,10 @@ class Settings:
     llm_timeout_seconds: float = 20.0
     llm_max_retries: int = 2
     llm_max_tokens: int = 1024
+    # Tarifas verificadas de Mistral Small 4 (mistral-small-latest): USD por millón de tokens.
+    # Se pueden sobreescribir si el proveedor cambia de modelo o de precio.
+    llm_cost_input_per_mtok: float = 0.15
+    llm_cost_output_per_mtok: float = 0.6
     evaluation_min_sample: int = 5
     background_jobs_enabled: bool = False
     jobs_poll_seconds: int = 30
@@ -268,6 +283,8 @@ def get_settings() -> Settings:
         llm_timeout_seconds=float(os.getenv("LLM_TIMEOUT_SECONDS", "20")),
         llm_max_retries=_int_env("LLM_MAX_RETRIES", 2, minimum=0),
         llm_max_tokens=_int_env("LLM_MAX_TOKENS", 1024, minimum=128),
+        llm_cost_input_per_mtok=_float_env("LLM_COST_INPUT_PER_MTOK", 0.15, minimum=0),
+        llm_cost_output_per_mtok=_float_env("LLM_COST_OUTPUT_PER_MTOK", 0.6, minimum=0),
         evaluation_min_sample=_int_env("EVALUATION_MIN_SAMPLE", 5, minimum=1),
         background_jobs_enabled=_flag("BACKGROUND_JOBS_ENABLED", False),
         jobs_poll_seconds=_int_env("JOBS_POLL_SECONDS", 30, minimum=5),

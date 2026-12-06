@@ -95,8 +95,11 @@ existe. Los hallazgos corregidos tienen prueba que falla con el código anterior
 - **Documento:** ADR 0003 («luego los compatibles sin respuesta»).
 - **Código:** `recovery()` solo considera filas de `waitlist` en `EN_ESPERA`; un compatible sin
   respuesta nunca recibe la vacante y el resultado es `NO_ELIGIBLE_CANDIDATE`.
-- **Por qué no se corrigió aquí:** cambia la política de selección y exige decidir el orden respecto de
-  la espera. Es una decisión de producto, no un defecto de implementación obvio.
+- **Por qué no se corrigió aquí:** el `Snapshot` del motor no transporta habilidades ni disponibilidad.
+  Pasar todos los candidatos haría ofertas a personas incompatibles. La corrección exige construir primero
+  el conjunto elegible con `yunta.domain.compatibility.evaluate` y el filtro de disponibilidad, y recién
+  entonces ordenar espera → sin respuesta. Es una decisión de producto y de contrato del snapshot, no un
+  cambio de una línea.
 - **Registro:** `BACKLOG.md` B-130.
 
 ### P-02 · La voz está activa en el despliegue contra el ADR 0003 D23

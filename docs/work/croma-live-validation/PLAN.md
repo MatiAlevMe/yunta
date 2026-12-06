@@ -82,21 +82,25 @@ evidencia, aislamiento por tenant y degradación segura cuando el proveedor fall
   `reported_at`, `Idempotency-Key`, reintentos acotados, 402/429/5xx y fuentes DT/SUSESO/PJud.
 - **Verificación:** `app/backend/tests/test_croma_contract.py` (15 pruebas) y suite backend completa.
 
-### T3 · Arnés de consultas live — listo para ejecutar
+### T3 · Arnés de consultas live — hecha
 - **Qué:** 26 casos públicos sobre jornada, temporada, descansos, remuneraciones, obligaciones,
   transporte, seguridad, habilitaciones y fuentes.
-- **Verificación:** `scripts/validate_croma_live.py`; salida sanitizada en `evidence/`.
+- **Verificación:** `scripts/validate_croma_live.py`; **26/26 OK**, 108 referencias, 26/26 citas
+  verificadas y salida sanitizada en `evidence/croma_live_results.json`.
 
-### T4 · Persistencia y motor de confianza — listo para ejecutar
+### T4 · Persistencia y motor de confianza — hecha
 - **Qué:** consulta autorizada → adaptador → API real → `EvidenceRecord` → trust card → aislamiento.
-- **Verificación:** `scripts/validate_croma_integration.py`.
+- **Verificación:** `scripts/validate_croma_integration.py`; **9/9 pasos OK**, trust card `SUPPORTED`
+  y 0 registros cross-tenant; salida en `evidence/croma_integration_results.json`.
 
 ### T5 · Conectividad desde Railway — pendiente de configuración
 - **Qué:** confirmar `CROMA_ENABLED` y `CROMA_API_KEY` sin revelar la clave; ejecutar una consulta real
   desde el backend desplegado; distinguir `configured` de `live_tested`.
 - **Verificación:** `/api/salud`, `/api/capabilities` y `POST /api/evidence/normative-query`.
+- **Estado:** el backend público reporta `croma: deshabilitado`; la consulta live se ejecutó desde el
+  backend local con la clave real.
 
-### T6 · Informe y cierre — pendiente
+### T6 · Informe y cierre — hecha
 - **Qué:** consolidar métricas, fuentes, errores, correcciones, SHA auditado y limitaciones.
 - **Verificación:** `VALIDACION_CROMA_LIVE.md` y handoff actualizado.
 

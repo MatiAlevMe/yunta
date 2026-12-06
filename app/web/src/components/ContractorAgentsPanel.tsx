@@ -31,12 +31,13 @@ export function ContractorAgentsPanel({
   const [workers, setWorkers] = useState<WorkerDirectoryItem[] | null>(null);
   const [showCreate, setShowCreate] = useState(false);
 
-  const [newTitle, setNewTitle] = useState('Faena C — Cosecha Rápida');
+  const [newTitle, setNewTitle] = useState('Faena C — Poda en Vivo');
   const [newZone, setNewZone] = useState('Curicó Sur');
-  const [newSkill, setNewSkill] = useState('cosecha');
+  const [newSkill, setNewSkill] = useState('PODA');
   const [newCapacity, setNewCapacity] = useState(3);
   const [newWage, setNewWage] = useState(25000);
   const [newPayUnit, setNewPayUnit] = useState<'JORNADA' | 'HORA' | 'TRATO'>('JORNADA');
+  const [autoOfferOnCreate, setAutoOfferOnCreate] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
 
   const runSafe = async (key: string, fn: () => Promise<void>) => {
@@ -96,9 +97,26 @@ export function ContractorAgentsPanel({
           .map((s) => s.trim())
           .filter(Boolean),
       });
+      let dispatchedCount = 0;
+      if (autoOfferOnCreate) {
+        try {
+          const batchRes = await api.offerBatchFifo(
+            created.id,
+            undefined,
+            Math.max(created.capacity, 5),
+          );
+          dispatchedCount = batchRes.dispatched.length;
+        } catch {
+          // Si ningún trabajador cumple filtros duros, la faena sigue publicada y abierta.
+        }
+      }
       await onRefresh();
       setShowCreate(false);
-      onNotify(`Faena ${created.id} creada y publicada con ${created.capacity} cupos.`);
+      onNotify(
+        autoOfferOnCreate
+          ? `Faena ${created.id} publicada (${created.capacity} cupos) · ${dispatchedCount} oferta(s) enviadas en vivo.`
+          : `Faena ${created.id} creada y publicada con ${created.capacity} cupos.`,
+      );
     });
   };
 
@@ -241,6 +259,16 @@ export function ContractorAgentsPanel({
                 Publicar
               </button>
             </div>
+          </label>
+          <label className="sm:col-span-3 flex items-center gap-2 rounded border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-xs font-semibold text-emerald-950">
+            <input
+              type="checkbox"
+              checked={autoOfferOnCreate}
+              onChange={(e) => setAutoOfferOnCreate(e.target.checked)}
+            />
+            <span>
+              Convocar automáticamente a trabajadores compatibles (lote FIFO) al publicar para que aparezca en vivo en su perfil y chat.
+            </span>
           </label>
         </form>
       )}

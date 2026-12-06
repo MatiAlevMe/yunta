@@ -276,3 +276,82 @@ def test_web_chat_audio_requires_written_echo_before_core_mutation_and_contracto
         w1_thread = next(t for t in threads if t["worker_id"] == "W01")
         assert w1_thread["last_message_text"] == "Perfecto, voy en camino."
         assert w1_thread["last_sender_role"] == "WORKER"
+
+
+def test_worker_apply_to_published_faena_creates_offer_and_syncs_chat(tmp_path: Path) -> None:
+    app, settings, clock = _build_chat_app(tmp_path)
+    codes = access_codes(SECRET)
+    with TestClient(app) as client:
+        conn = connect(settings.database_path)
+        seed_demo(conn, clock, access_code=SECRET)
+        conn.close()
+
+        c_headers = {"X-Demo-Access": codes["C01"]}
+        w1_headers = {"X-Demo-Access": codes["W01"]}
+
+        created = client.post(
+            "/api/faenas",
+            headers=c_headers,
+            json={
+                "title": "Faena Nueva En Vivo",
+                "location_label": "Curicó Norte",
+                "start_at": "2026-12-11T11:00:00+00:00",
+                "end_at": "2026-12-11T19:00:00+00:00",
+                "timezone": "America/Santiago",
+                "capacity": 2,
+                "currency": "CLP",
+                "declared_pay_minor": 28000,
+                "pay_unit": "JORNADA",
+                "required_skills": ["PODA"],
+            },
+        )
+        assert created.status_code == 201
+        faena_id = created.json()["id"]
+        version = created.json()["version"]
+
+        pub = client.post(
+            f"/api/faenas/{faena_id}/publish",
+            headers=c_headers,
+            json={"expected_version": version},
+        )
+        assert pub.status_code == 200
+
+        # Vista del trabajador ve la nueva faena publicada antes de que tenga asignación.
+        w_view = client.get("/api/demo/workers/W01/assignments", headers=w1_headers)
+        assert w_view.status_code == 200
+        open_item = next(f for f in w_view.json()["faenas"] if f["id"] == faena_id)
+        assert open_item["status"] == "PUBLISHED"
+        assert open_item["available_count"] == 2
+
+        # Contratista no puede postular como trabajador (403).
+        assert client.post(f"/api/faenas/{faena_id}/apply", headers=c_headers).status_code == 403
+
+        # Trabajador postula -> recibe OFERTA_ENVIADA D1 (no confirma automáticamente) + idempotencia.
+        apply1 = client.post(f"/api/faenas/{faena_id}/apply", headers=w1_headers)
+        assert apply1.status_code == 201
+        assert apply1.json()["state"] == "OFERTA_ENVIADA"
+        apply2 = client.post(f"/api/faenas/{faena_id}/apply", headers=w1_headers)
+        assert apply2.status_code == 201
+        assert apply2.json()["id"] == apply1.json()["id"]
+
+        # Aparece en asignaciones del trabajador y se espeja en Chat en vivo con botones.
+        w_view_after = client.get("/api/demo/workers/W01/assignments", headers=w1_headers).json()
+        assert any(a["faena_id"] == faena_id and a["state"] == "OFERTA_ENVIADA" for a in w_view_after["assignments"])
+        w_msgs = client.get("/api/channel/chat/messages", headers=w1_headers).json()["messages"]
+        assert any(
+            m["kind"] == "OFFER"
+            and faena_id.upper() in m["text"].upper()
+            and any(b["id"] == f"SI {faena_id.upper()}" for b in m["buttons"])
+            for m in w_msgs
+        )
+
+        # El trabajador puede aceptar la faena nueva (F-<hex>) directamente por botón en Chat en vivo.
+        accept_chat = client.post(
+            "/api/channel/chat/messages",
+            headers=w1_headers,
+            json={"text": f"SI {faena_id.upper()}"},
+        )
+        assert accept_chat.status_code == 200
+        assert accept_chat.json()["mutated_core"] is True
+        assignment_id = apply1.json()["id"]
+        assert client.get(f"/api/assignments/{assignment_id}", headers=c_headers).json()["state"] == "CONFIRMADA"

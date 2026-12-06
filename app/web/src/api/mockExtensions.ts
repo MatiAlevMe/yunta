@@ -99,6 +99,9 @@ export class MockExtensionsBase {
   public async createAndPublishFaena(_payload: FaenaCreatePayload): Promise<FaenaDetail> {
     return mockDisabled();
   }
+  public async applyToFaena(): Promise<Record<string, unknown>> {
+    return mockDisabled();
+  }
   public async offerBatchFifo(): Promise<DispatchProposalResult> {
     return mockDisabled();
   }

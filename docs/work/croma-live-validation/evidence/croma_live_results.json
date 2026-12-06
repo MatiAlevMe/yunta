@@ -1,0 +1,2579 @@
+{
+  "provider": "CROMA",
+  "base_url": "https://api.croma.run",
+  "started_at": "2026-12-06T13:31:13.172166+00:00",
+  "finished_at": "2026-12-06T13:31:37.816672+00:00",
+  "adapter_endpoint_catalog": {
+    "leychile_articles": "/cl/leychile/articles-search/v1",
+    "leychile_norms": "/cl/leychile/norms-search/v1",
+    "dt_pronouncements": "/cl/dt-cl/pronouncements-search/v1",
+    "suseso_dictamenes": "/cl/suseso/dictamenes-search/v1",
+    "pjud_labor": "/cl/pjud/labor-court-rulings-search/v1"
+  },
+  "metrics": {
+    "consultas_totales": 26,
+    "consultas_ok": 26,
+    "tasa_consultas_ok": 1.0,
+    "respuestas_conformes_al_contrato": 26,
+    "tasa_respuestas_validas": 1.0,
+    "estados": {
+      "UNAVAILABLE": 0,
+      "SCHEMA_ERROR": 0,
+      "RATE_LIMITED": 0,
+      "NO_RESULTS": 0,
+      "NO_VERIFIABLE": 0,
+      "OK": 26
+    },
+    "cobertura_fuentes": {
+      "probadas": [
+        "dt_pronouncements",
+        "leychile_articles",
+        "leychile_norms",
+        "pjud_labor",
+        "suseso_dictamenes"
+      ],
+      "con_resultados_ok": [
+        "dt_pronouncements",
+        "leychile_articles",
+        "leychile_norms",
+        "pjud_labor",
+        "suseso_dictamenes"
+      ],
+      "tasa": 1.0
+    },
+    "referencias_totales": 108,
+    "tasa_referencias_con_procedencia": 1.0,
+    "tasa_referencias_con_url_documento": 0.5926,
+    "citas_verificadas": 26,
+    "citas_verificables": 26,
+    "tasa_citas_verificadas": 1.0,
+    "tasa_keywords_normativos": 0.9231,
+    "tasa_keywords_en_texto_completo": 1.0,
+    "afirmaciones_sin_respaldo": 0,
+    "citas_inventadas": 0,
+    "fugas_pii_detectadas": 0,
+    "latencia_ms": {
+      "p50": 513.3,
+      "p95": 719.7,
+      "max": 2026.1
+    },
+    "creditos_estimados": 52,
+    "nota_costo": "Cada endpoint de dataset documenta 1 crédito por solicitud; la verificación de citas usa un lookup adicional por caso. No se consultó facturación real.",
+    "errores": []
+  },
+  "citation_checks": [
+    {
+      "case": "LC-01",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "parts_checked": 15,
+      "parts_truncated": false,
+      "norm_name": "Ley 21561",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "LC-02",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "parts_checked": 15,
+      "parts_truncated": false,
+      "norm_name": "Ley 21561",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "LC-03",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "parts_checked": 11,
+      "parts_truncated": false,
+      "norm_name": "Ley 21643",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "LC-04",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "parts_checked": 6,
+      "parts_truncated": false,
+      "norm_name": "Ley 21054",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "LC-05",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "parts_checked": 5,
+      "parts_truncated": false,
+      "norm_name": "Ley 21122",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "LC-06",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "parts_checked": 23,
+      "parts_truncated": false,
+      "norm_name": "Ley 21776",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "LC-07",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "parts_checked": 35,
+      "parts_truncated": false,
+      "norm_name": "Ley 21327",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "LC-08",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "parts_checked": 11,
+      "parts_truncated": false,
+      "norm_name": "Ley 21643",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "LN-01",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "provider_title": "MODIFICA EL CÓDIGO DEL TRABAJO CON EL OBJETO DE REDUCIR LA JORNADA LABORAL",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "LN-02",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "provider_title": "MODIFICA EL CÓDIGO DEL TRABAJO CON EL OBJETO DE REDUCIR LA JORNADA LABORAL",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "LN-03",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "provider_title": "MODIFICA EL CÓDIGO DEL TRABAJO Y OTROS CUERPOS LEGALES, EN MATERIA DE PREVENCIÓN, INVESTIGACIÓN Y SANCIÓN DEL ACOSO LABORAL, SEXUAL O DE VIOLENCIA EN EL TRABAJO",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "LN-04",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "provider_title": "MODIFICA LA LEY N° 16.744, QUE ESTABLECE NORMAS SOBRE ACCIDENTES DEL TRABAJO Y ENFERMEDADES PROFESIONALES, CON EL OBJETO DE ELIMINAR LA DISTINCIÓN ENTRE EMPLEADOS Y OBREROS",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "LN-05",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "provider_title": "MODIFICA EL CÓDIGO DEL TRABAJO EN MATERIA DE CONTRATO DE TRABAJO POR OBRA O FAENA",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "DT-01",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "provider_title": "ORD.N°134/05",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "DT-02",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "provider_title": "ORD.N°134/05",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "DT-03",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "provider_title": "ORD.N°594/37",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "DT-04",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "provider_title": "ORD.N°594/37",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "DT-05",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "provider_title": "ORD.N°594/37",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "DT-06",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "provider_title": "ORD. N°4802/113",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "DT-07",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "provider_title": "ORD.N°593/36",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "SS-01",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "provider_title": "Dictamen O-02-S-03506-2026",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "SS-02",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "provider_title": "Dictamen 163308-2026",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "SS-03",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "provider_title": "Dictamen O-01-S-05029-2026",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "SS-04",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "provider_title": "Dictamen O-02-S-03506-2026",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "PJ-01",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "provider_title": "[carátula omitida: puede contener nombres de las partes]",
+      "keyword_in_detail": true
+    },
+    {
+      "case": "PJ-02",
+      "verified": true,
+      "http_status": 200,
+      "found": true,
+      "provider_title": "[carátula omitida: puede contener nombres de las partes]",
+      "keyword_in_detail": true
+    }
+  ],
+  "cases": [
+    {
+      "id": "LC-01",
+      "source": "leychile_articles",
+      "category": "jornada",
+      "query": "jornada",
+      "norm_id": "1191554",
+      "filters": {},
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 594.8,
+      "provider_request_id": "req_b317cabc-fac5-4491-be81-80036344f396",
+      "query_id": "yunta-8fb4cf4bb437481493499017c1255a28",
+      "as_of": "2026-11-04T11:01:50.650000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19794",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "parts_checked": 15,
+        "parts_truncated": false,
+        "norm_name": "Ley 21561",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-1191554-10426155",
+          "provider_id": "1191554:10426155",
+          "title": "Ley 21561",
+          "reference": "Ley 21561, Artículo 1",
+          "source_reference": "LeyChile:1191554:10426155",
+          "scope": "Ley Chile; norm_id=1191554; part_id=10426155",
+          "data_as_of": "2023-04-26T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "2980806a29683ece62da02514fbe8ed766d958dbbf25acf58559f42e0ebaaa43",
+          "excerpt": "\"Artículo 1.- Introdúcense las siguientes modificaciones en el Código del Trabajo: 1. En el artículo 22: a) Sustitúyense los incisos primero y segundo por los siguientes: \"Artículo 22.- La duración de la jornada ordinaria de trabajo no excederá de cuarenta horas semanales y su di"
+        },
+        {
+          "id": "CROMA-1191554-10426159",
+          "provider_id": "1191554:10426159",
+          "title": "Ley 21561",
+          "reference": "Ley 21561, Artículo primero",
+          "source_reference": "LeyChile:1191554:10426159",
+          "scope": "Ley Chile; norm_id=1191554; part_id=10426159",
+          "data_as_of": "2023-04-26T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "235274efaecbf4114cb7f6fa140be42687cdbfe2f508352f608b6277b0026d49",
+          "excerpt": "Artículo primero.- Esta ley entrará en vigencia en forma gradual, según las modalidades y plazos siguientes: Las modificaciones efectuadas en el Código del Trabajo contenidas en el artículo 1, referidas al inciso segundo del artículo 22; al inciso primero del artículo 25 bis y al"
+        },
+        {
+          "id": "CROMA-1191554-10426161",
+          "provider_id": "1191554:10426161",
+          "title": "Ley 21561",
+          "reference": "Ley 21561, Artículo tercero",
+          "source_reference": "LeyChile:1191554:10426161",
+          "scope": "Ley Chile; norm_id=1191554; part_id=10426161",
+          "data_as_of": "2025-07-11T00:00:00+00:00",
+          "summary_chars": 599,
+          "summary_sha256": "6ef5a31736f91f67c2f5e860578a7c7a87635975e0aeb621d3a9198d91d98926",
+          "excerpt": "Artículo tercero.- La adecuación de la jornada laboral diaria, a fin de cumplir con los nuevos límites de horas semanales establecidos en el Código del Trabajo y en el artículo primero transitorio de la presente ley, deberá efectuarse de común acuerdo entre las partes o a través "
+        },
+        {
+          "id": "CROMA-1191554-10426164",
+          "provider_id": "1191554:10426164",
+          "title": "Ley 21561",
+          "reference": "Ley 21561, Artículo sexto",
+          "source_reference": "LeyChile:1191554:10426164",
+          "scope": "Ley Chile; norm_id=1191554; part_id=10426164",
+          "data_as_of": "2023-04-26T00:00:00+00:00",
+          "summary_chars": 450,
+          "summary_sha256": "d34c648339bc0adc985b008804e1c949872f658db2142e44d9ff99ea1b6ce067",
+          "excerpt": "Artículo sexto.- En las empresas que a la fecha de entrada en vigencia de la rebaja de jornada contemplada en esta ley, el descanso dentro de la jornada sea imputable a ésta, las partes deberán, de común acuerdo, llevar a cabo el ajuste a la nueva jornada. En caso de desacuerdo, "
+        },
+        {
+          "id": "CROMA-1191554-10426162",
+          "provider_id": "1191554:10426162",
+          "title": "Ley 21561",
+          "reference": "Ley 21561, Artículo cuarto",
+          "source_reference": "LeyChile:1191554:10426162",
+          "scope": "Ley Chile; norm_id=1191554; part_id=10426162",
+          "data_as_of": "2023-04-26T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "92b391355267a5ecd24d48e9e5d3c62169d37c8ee577b39b2bbd6a14df679195",
+          "excerpt": "Artículo cuarto.- Las resoluciones que autoricen el establecimiento de sistemas excepcionales de distribución de jornada de trabajo y descansos en conformidad al artículo 38 del Código del Trabajo, dictadas con anterioridad a la fecha de entrada en vigencia de las modificaciones "
+        }
+      ],
+      "reference_count": 5
+    },
+    {
+      "id": "LC-02",
+      "source": "leychile_articles",
+      "category": "jornada",
+      "query": "horas semanales",
+      "norm_id": "1191554",
+      "filters": {},
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 541.5,
+      "provider_request_id": "req_404ed42b-79ac-4840-9e0b-17a8f6ed71bc",
+      "query_id": "yunta-8c0a6a18e57c467c9e33518a191f213e",
+      "as_of": "2026-11-04T11:01:50.650000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19792",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "parts_checked": 15,
+        "parts_truncated": false,
+        "norm_name": "Ley 21561",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-1191554-10426155",
+          "provider_id": "1191554:10426155",
+          "title": "Ley 21561",
+          "reference": "Ley 21561, Artículo 1",
+          "source_reference": "LeyChile:1191554:10426155",
+          "scope": "Ley Chile; norm_id=1191554; part_id=10426155",
+          "data_as_of": "2023-04-26T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "2980806a29683ece62da02514fbe8ed766d958dbbf25acf58559f42e0ebaaa43",
+          "excerpt": "\"Artículo 1.- Introdúcense las siguientes modificaciones en el Código del Trabajo: 1. En el artículo 22: a) Sustitúyense los incisos primero y segundo por los siguientes: \"Artículo 22.- La duración de la jornada ordinaria de trabajo no excederá de cuarenta horas semanales y su di"
+        },
+        {
+          "id": "CROMA-1191554-10426161",
+          "provider_id": "1191554:10426161",
+          "title": "Ley 21561",
+          "reference": "Ley 21561, Artículo tercero",
+          "source_reference": "LeyChile:1191554:10426161",
+          "scope": "Ley Chile; norm_id=1191554; part_id=10426161",
+          "data_as_of": "2025-07-11T00:00:00+00:00",
+          "summary_chars": 599,
+          "summary_sha256": "6ef5a31736f91f67c2f5e860578a7c7a87635975e0aeb621d3a9198d91d98926",
+          "excerpt": "Artículo tercero.- La adecuación de la jornada laboral diaria, a fin de cumplir con los nuevos límites de horas semanales establecidos en el Código del Trabajo y en el artículo primero transitorio de la presente ley, deberá efectuarse de común acuerdo entre las partes o a través "
+        },
+        {
+          "id": "CROMA-1191554-10426166",
+          "provider_id": "1191554:10426166",
+          "title": "Ley 21561",
+          "reference": "Ley 21561, Artículo octavo",
+          "source_reference": "LeyChile:1191554:10426166",
+          "scope": "Ley Chile; norm_id=1191554; part_id=10426166",
+          "data_as_of": "2023-04-26T00:00:00+00:00",
+          "summary_chars": 658,
+          "summary_sha256": "5106c96a03a5e928b31d652a399a563cca96268ab44d40581416a9e520f145b0",
+          "excerpt": "Artículo octavo.- Las empresas que a la fecha de publicación en el Diario Oficial de la presente ley tuvieren una jornada de 40 horas o menos, o que con anticipación a lo dispuesto en el artículo primero transitorio, reduzcan a 40 horas la jornada ordinaria de trabajo establecida"
+        }
+      ],
+      "reference_count": 3
+    },
+    {
+      "id": "LC-03",
+      "source": "leychile_articles",
+      "category": "acoso",
+      "query": "acoso laboral",
+      "norm_id": "1200096",
+      "filters": {},
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 403.6,
+      "provider_request_id": "req_02245eed-6823-4695-9f95-d460a77e5873",
+      "query_id": "yunta-a179598a31d146338012bb2fe0fb273f",
+      "as_of": "2026-11-04T11:01:50.650000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19791",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "parts_checked": 11,
+        "parts_truncated": false,
+        "norm_name": "Ley 21643",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-1200096-10485704",
+          "provider_id": "1200096:10485704",
+          "title": "Ley 21643",
+          "reference": "Ley 21643, Artículo 1",
+          "source_reference": "LeyChile:1200096:10485704",
+          "scope": "Ley Chile; norm_id=1200096; part_id=10485704",
+          "data_as_of": "2024-01-15T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "83f202626a1c827df001d1815a66e5ff10b12473cb7ba65c38b07fa4cf0abcdb",
+          "excerpt": "\"Artículo 1.- Modifícase el Código del Trabajo de la siguiente forma: 1. En el artículo 2°: a) Reemplázase el inciso segundo por el siguiente: \"Las relaciones laborales deberán siempre fundarse en un trato libre de violencia, compatible con la dignidad de la persona y con perspec"
+        },
+        {
+          "id": "CROMA-1200096-10485705",
+          "provider_id": "1200096:10485705",
+          "title": "Ley 21643",
+          "reference": "Ley 21643, Artículo 2",
+          "source_reference": "LeyChile:1200096:10485705",
+          "scope": "Ley Chile; norm_id=1200096; part_id=10485705",
+          "data_as_of": "2024-01-15T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "68d066ff4c6cca6f64f1d371fd09ac1647dec5c31235748cd9cafecd68be3bc9",
+          "excerpt": "Artículo 2.- Introdúcense las siguientes modificaciones en la ley N° 18.575, orgánica constitucional de Bases Generales de la Administración del Estado, cuyo texto refundido, coordinado y sistematizado fue fijado por el decreto con fuerza de ley N°1-19.653, de 2000, del Ministeri"
+        },
+        {
+          "id": "CROMA-1200096-10531015",
+          "provider_id": "1200096:10531015",
+          "title": "Ley 21643",
+          "reference": "Ley 21643, Artículo 6",
+          "source_reference": "LeyChile:1200096:10531015",
+          "scope": "Ley Chile; norm_id=1200096; part_id=10531015",
+          "data_as_of": "2025-01-03T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "e899059d753b28b64ee776420da88e798c8e47343826705d9c27043be7cccd91",
+          "excerpt": "Artículo 6.- En el marco de las actividades de vigilancia destinadas a la prevención de riesgos laborales, los organismos administradores del seguro de la ley N° 16.744 deberán remitir semestralmente a la Superintendencia de Seguridad Social, la cantidad de denuncias que han sido"
+        },
+        {
+          "id": "CROMA-1200096-ENCABEZADO",
+          "provider_id": "1200096:encabezado",
+          "title": "Ley 21643",
+          "reference": "Ley 21643, Encabezado",
+          "source_reference": "LeyChile:1200096:encabezado",
+          "scope": "Ley Chile; norm_id=1200096; part_id=encabezado",
+          "data_as_of": "2024-01-15T00:00:00+00:00",
+          "summary_chars": 534,
+          "summary_sha256": "511a0b6b850655e6902f6da510c4bd50b3b5ff5bf1a2c235fbea364eff387a5c",
+          "excerpt": "LEY NÚM. 21.643 MODIFICA EL CÓDIGO DEL TRABAJO Y OTROS CUERPOS LEGALES, EN MATERIA DE PREVENCIÓN, INVESTIGACIÓN Y SANCIÓN DEL ACOSO LABORAL, SEXUAL O DE VIOLENCIA EN EL TRABAJO Teniendo presente que el H. Congreso Nacional ha dado su aprobación al siguiente proyecto de ley que tu"
+        },
+        {
+          "id": "CROMA-1200096-10485711",
+          "provider_id": "1200096:10485711",
+          "title": "Ley 21643",
+          "reference": "Ley 21643, Artículo segundo",
+          "source_reference": "LeyChile:1200096:10485711",
+          "scope": "Ley Chile; norm_id=1200096; part_id=10485711",
+          "data_as_of": "2024-01-15T00:00:00+00:00",
+          "summary_chars": 252,
+          "summary_sha256": "35e550fd5161635b4101a0f14199f138c286dce301100a4da71bb05b0d4eb772",
+          "excerpt": "Artículo segundo.- Los procesos o investigaciones sobre acoso sexual, laboral o de violencia en el trabajo, iniciados antes de la vigencia de la presente ley, se regirán por las normas vigentes a la fecha de la presentación de la respectiva denuncia.\"."
+        }
+      ],
+      "reference_count": 5
+    },
+    {
+      "id": "LC-04",
+      "source": "leychile_articles",
+      "category": "accidente",
+      "query": "accidente",
+      "norm_id": "1112814",
+      "filters": {},
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 532.4,
+      "provider_request_id": "req_5e388044-d939-458b-b700-37e5bff3010c",
+      "query_id": "yunta-4fa46c4ea9814cfb9c77ae1c8dc399c0",
+      "as_of": "2026-11-04T11:01:50.650000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19789",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "parts_checked": 6,
+        "parts_truncated": false,
+        "norm_name": "Ley 21054",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-1112814-9868356",
+          "provider_id": "1112814:9868356",
+          "title": "Ley 21054",
+          "reference": "Ley 21054, Artículo ÚNICO",
+          "source_reference": "LeyChile:1112814:9868356",
+          "scope": "Ley Chile; norm_id=1112814; part_id=9868356",
+          "data_as_of": "2017-12-23T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "f828e6163c165f89c04a495f31b098c2d6698e756b111f34f3adea9965c1785b",
+          "excerpt": "\"Artículo único.- Modifícase la ley N° 16.744, que establece normas sobre accidentes del trabajo y enfermedades profesionales, en la forma que a continuación se indica: 1. Sustitúyese el artículo 4 por el siguiente: \"Artículo 4.- Para los efectos de este seguro, todos los emplead"
+        },
+        {
+          "id": "CROMA-1112814-ENCABEZADO",
+          "provider_id": "1112814:encabezado",
+          "title": "Ley 21054",
+          "reference": "Ley 21054, Encabezado",
+          "source_reference": "LeyChile:1112814:encabezado",
+          "scope": "Ley Chile; norm_id=1112814; part_id=encabezado",
+          "data_as_of": "2017-12-23T00:00:00+00:00",
+          "summary_chars": 754,
+          "summary_sha256": "64d6a81bef882889c440a258ad22b893342981b896130550480679be2b10af74",
+          "excerpt": "LEY NÚM. 21.054 MODIFICA LA LEY N° 16.744, QUE ESTABLECE NORMAS SOBRE ACCIDENTES DEL TRABAJO Y ENFERMEDADES PROFESIONALES, CON EL OBJETO DE ELIMINAR LA DISTINCIÓN ENTRE EMPLEADOS Y OBREROS Teniendo presente que el H. Congreso Nacional ha dado su aprobación al siguiente proyecto d"
+        }
+      ],
+      "reference_count": 2
+    },
+    {
+      "id": "LC-05",
+      "source": "leychile_articles",
+      "category": "temporada",
+      "query": "faena",
+      "norm_id": "1125900",
+      "filters": {},
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 560.9,
+      "provider_request_id": "req_fcc5196f-3119-41f2-ac6b-c5d91f643922",
+      "query_id": "yunta-b78489d10d054b71962f001be23c414c",
+      "as_of": "2026-11-04T11:01:50.650000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19787",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "parts_checked": 5,
+        "parts_truncated": false,
+        "norm_name": "Ley 21122",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-1125900-9971034",
+          "provider_id": "1125900:9971034",
+          "title": "Ley 21122",
+          "reference": "Ley 21122, Artículo 1",
+          "source_reference": "LeyChile:1125900:9971034",
+          "scope": "Ley Chile; norm_id=1125900; part_id=9971034",
+          "data_as_of": "2018-11-28T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "bb9807ded8d577ae3f240c53040f5d00847913d59af6da2b737879c12d61dcbf",
+          "excerpt": "\"Artículo 1.- Modifícase el Código del Trabajo de la siguiente manera: 1.- Incorpórase, a continuación del artículo 10, el siguiente artículo 10 bis: \"Artículo 10 bis.- Sin perjuicio de lo dispuesto en el número 6 del artículo 10, las partes podrán celebrar un contrato por una ob"
+        },
+        {
+          "id": "CROMA-1125900-9971035",
+          "provider_id": "1125900:9971035",
+          "title": "Ley 21122",
+          "reference": "Ley 21122, Artículo 2",
+          "source_reference": "LeyChile:1125900:9971035",
+          "scope": "Ley Chile; norm_id=1125900; part_id=9971035",
+          "data_as_of": "2018-11-28T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "8c069bae1bba0c61e9a38d14e67453f20cc8df645ec001027afd4872ec405d2e",
+          "excerpt": "Artículo 2.- Tratándose de personas que hayan efectuado cotizaciones de salud al Fondo Nacional de Salud, al menos durante cuatro meses en los últimos doce meses calendario en virtud de contratos por obra o faena determinada, mantendrán la calidad de afiliados por un período de d"
+        },
+        {
+          "id": "CROMA-1125900-ENCABEZADO",
+          "provider_id": "1125900:encabezado",
+          "title": "Ley 21122",
+          "reference": "Ley 21122, Encabezado",
+          "source_reference": "LeyChile:1125900:encabezado",
+          "scope": "Ley Chile; norm_id=1125900; part_id=encabezado",
+          "data_as_of": "2018-11-28T00:00:00+00:00",
+          "summary_chars": 195,
+          "summary_sha256": "4aa7d5de07eec157eca4cfc8067e20446cadcea3a0fef070130d7a07b7ee95ec",
+          "excerpt": "LEY NÚM. 21.122 MODIFICA EL CÓDIGO DEL TRABAJO EN MATERIA DE CONTRATO DE TRABAJO POR OBRA O FAENA Teniendo presente que el H. Congreso Nacional ha dado su aprobación al siguiente Proyecto de ley:"
+        },
+        {
+          "id": "CROMA-1125900-9971036",
+          "provider_id": "1125900:9971036",
+          "title": "Ley 21122",
+          "reference": "Ley 21122, Artículo",
+          "source_reference": "LeyChile:1125900:9971036",
+          "scope": "Ley Chile; norm_id=1125900; part_id=9971036",
+          "data_as_of": "2018-11-28T00:00:00+00:00",
+          "summary_chars": 154,
+          "summary_sha256": "104b2cac42db2b49e720506e7334c0cb5dc9421db6a5379a63b1c818772b1111",
+          "excerpt": "Artículo transitorio.- La presente ley se aplicará a los nuevos contratos por obra o faena determinada, que se celebren a contar del 1 de enero de 2019.\"."
+        }
+      ],
+      "reference_count": 4
+    },
+    {
+      "id": "LC-06",
+      "source": "leychile_articles",
+      "category": "seguridad",
+      "query": "seguridad",
+      "norm_id": "1218017",
+      "filters": {},
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 419.3,
+      "provider_request_id": "req_6afb6a79-c2cb-4ad3-9d2c-2c986b6b71ed",
+      "query_id": "yunta-670485c667d94477a1c7689d1321bef1",
+      "as_of": "2026-11-04T11:01:50.650000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19785",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "parts_checked": 23,
+        "parts_truncated": false,
+        "norm_name": "Ley 21776",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-1218017-10567905",
+          "provider_id": "1218017:10567905",
+          "title": "Ley 21776",
+          "reference": "Ley 21776, Artículo 8",
+          "source_reference": "LeyChile:1218017:10567905",
+          "scope": "Ley Chile; norm_id=1218017; part_id=10567905",
+          "data_as_of": "2025-10-30T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "bd3626da9d5337dda84c3245ba66e9a75dda1817a5e8910e355710f62a2e8ec8",
+          "excerpt": "Artículo 8.- De la provisión de asistencia oportuna frente a contingencias. Las recolectoras y los recolectores de residuos domiciliarios tendrán derecho a que su empleador, sea éste una entidad contratante, un municipio o un gobierno regional, cuente con un plan de respuesta ant"
+        },
+        {
+          "id": "CROMA-1218017-10567897",
+          "provider_id": "1218017:10567897",
+          "title": "Ley 21776",
+          "reference": "Ley 21776, Artículo 1",
+          "source_reference": "LeyChile:1218017:10567897",
+          "scope": "Ley Chile; norm_id=1218017; part_id=10567897",
+          "data_as_of": "2025-10-30T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "6655432ab0624c999035b2aa9775a51c426f419ceede2f7c1dd540035c8d200a",
+          "excerpt": "Artículo 1.- Objeto . La presente ley establece las condiciones sanitarias y ambientales en las que se deben desarrollar las labores de recolección de residuos sólidos domiciliarios, con el objeto de gestionar, de manera preventiva, los riesgos laborales asociados a ellas y, en c"
+        },
+        {
+          "id": "CROMA-1218017-10567906",
+          "provider_id": "1218017:10567906",
+          "title": "Ley 21776",
+          "reference": "Ley 21776, Título",
+          "source_reference": "LeyChile:1218017:10567906",
+          "scope": "Ley Chile; norm_id=1218017; part_id=10567906",
+          "data_as_of": "2025-10-30T00:00:00+00:00",
+          "summary_chars": 142,
+          "summary_sha256": "5a167c5c7a11808f8cd44196644ee0ed79179bf26907f7bd9919efec37de8742",
+          "excerpt": "TÍTULO III DE LA GESTIÓN PREVENTIVA DE SEGURIDAD Y SALUD EN EL TRABAJO. TÍTULO III DE LA GESTIÓN PREVENTIVA DE SEGURIDAD Y SALUD EN EL TRABAJO"
+        },
+        {
+          "id": "CROMA-1218017-10567908",
+          "provider_id": "1218017:10567908",
+          "title": "Ley 21776",
+          "reference": "Ley 21776, Artículo 10",
+          "source_reference": "LeyChile:1218017:10567908",
+          "scope": "Ley Chile; norm_id=1218017; part_id=10567908",
+          "data_as_of": "2025-10-30T00:00:00+00:00",
+          "summary_chars": 688,
+          "summary_sha256": "ec6d7753e71849cb194cc5e00a5da2245bcdf1d7b9e149225b1435fd6a44fb36",
+          "excerpt": "Artículo 10.- Capacitación en materia de seguridad y salud en el trabajo. Será obligación del empleador capacitar a las personas trabajadoras en materia de seguridad y salud en el trabajo, en consideración a la naturaleza de las funciones que implica la labor de recolección de re"
+        },
+        {
+          "id": "CROMA-1218017-ENCABEZADO",
+          "provider_id": "1218017:encabezado",
+          "title": "Ley 21776",
+          "reference": "Ley 21776, Encabezado",
+          "source_reference": "LeyChile:1218017:encabezado",
+          "scope": "Ley Chile; norm_id=1218017; part_id=encabezado",
+          "data_as_of": "2025-10-30T00:00:00+00:00",
+          "summary_chars": 267,
+          "summary_sha256": "37d6b469dcad06004d8d231504963a0377de964cea5e116f60e5de146ac2c65c",
+          "excerpt": "LEY NÚM. 21.776 RECONOCE LA FUNCIÓN DE LAS Y LOS RECOLECTORES DE RESIDUOS DOMICILIARIOS Y ESTABLECE OBLIGACIONES PARA LA PROTECCIÓN DE SU SALUD Y SEGURIDAD EN EL TRABAJO Teniendo presente que el H. Congreso Nacional ha dado su aprobación al siguiente Proyecto de ley:"
+        }
+      ],
+      "reference_count": 5
+    },
+    {
+      "id": "LC-07",
+      "source": "leychile_articles",
+      "category": "fiscalizacion",
+      "query": "fiscalización",
+      "norm_id": "1158983",
+      "filters": {},
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 2026.1,
+      "provider_request_id": "req_f436e4db-b876-4a03-9f32-30d8f14a9468",
+      "query_id": "yunta-0e8cbc75adda4c0693aab64a10d5631a",
+      "as_of": "2026-11-04T11:01:50.650000+00:00",
+      "cache": "HIT",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19784",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "parts_checked": 35,
+        "parts_truncated": false,
+        "norm_name": "Ley 21327",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-1158983-10223443",
+          "provider_id": "1158983:10223443",
+          "title": "Ley 21327",
+          "reference": "Ley 21327, Artículo cuarto",
+          "source_reference": "LeyChile:1158983:10223443",
+          "scope": "Ley Chile; norm_id=1158983; part_id=10223443",
+          "data_as_of": "2021-04-30T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "5934b0fca8e7ed7f599ba4cea30201079476e4dea626a913836cd58afa132538",
+          "excerpt": "Artículo cuarto.- El encasillamiento del personal de la Dirección del Trabajo quedará sujeto a las condiciones que se establezcan en el o los decretos con fuerza de ley de las nuevas plantas a que se refiere el artículo anterior y en esta ley, debiéndose considerar a lo menos lo "
+        },
+        {
+          "id": "CROMA-1158983-10223424",
+          "provider_id": "1158983:10223424",
+          "title": "Ley 21327",
+          "reference": "Ley 21327, Artículo 1",
+          "source_reference": "LeyChile:1158983:10223424",
+          "scope": "Ley Chile; norm_id=1158983; part_id=10223424",
+          "data_as_of": "2021-04-30T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "5857b5b5f1ed8d5a8245a1d874b3a57fe0bc684d86eae1074c707f28869b06b5",
+          "excerpt": "\"Artículo 1.- Introdúcense las siguientes modificaciones en el Código del Trabajo, cuyo texto refundido, coordinado y sistematizado fue fijado en el decreto con fuerza de ley Nº 1, de 2002, del Ministerio del Trabajo y Previsión Social: 1. Agrégase, a continuación del artículo 9,"
+        },
+        {
+          "id": "CROMA-1158983-10223425",
+          "provider_id": "1158983:10223425",
+          "title": "Ley 21327",
+          "reference": "Ley 21327, Artículo 2",
+          "source_reference": "LeyChile:1158983:10223425",
+          "scope": "Ley Chile; norm_id=1158983; part_id=10223425",
+          "data_as_of": "2021-04-30T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "70a4970916ced27b6f11fa49d7928ed25cf6ff5b4631ea2f705d7c68aee69b86",
+          "excerpt": "Artículo 2.- Establécense las siguientes normas relativas al ingreso a la Dirección del Trabajo. El ingreso a los cargos de las plantas de Profesionales, Fiscalizadores, de Técnicos, de Administrativos y de Auxiliares de la Dirección del Trabajo se efectuará mediante concursos in"
+        },
+        {
+          "id": "CROMA-1158983-10223428",
+          "provider_id": "1158983:10223428",
+          "title": "Ley 21327",
+          "reference": "Ley 21327, Artículo 5",
+          "source_reference": "LeyChile:1158983:10223428",
+          "scope": "Ley Chile; norm_id=1158983; part_id=10223428",
+          "data_as_of": "2025-01-03T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "bc183c6e707551ca0947f1ffef82960078d22395ac3729a834f3ce298ff82b73",
+          "excerpt": "Artículo 5.- Regula concursos para desempeñar temporalmente funciones directivas que indica y establece una Asignación de Responsabilidad en la Dirección del Trabajo. Hasta 187 funcionarios titulares de planta o a contrata de la Dirección del Trabajo podrán desempeñar temporalmen"
+        },
+        {
+          "id": "CROMA-1158983-10223426",
+          "provider_id": "1158983:10223426",
+          "title": "Ley 21327",
+          "reference": "Ley 21327, Artículo 3",
+          "source_reference": "LeyChile:1158983:10223426",
+          "scope": "Ley Chile; norm_id=1158983; part_id=10223426",
+          "data_as_of": "2021-04-30T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "493d3add062ffb2f20fbc11bf559aee435e2ad29a1a16188fb2421b7356d205a",
+          "excerpt": "Artículo 3.- Los procesos de selección para proveer cargos a contrata de la Dirección del Trabajo, que se realicen mediante concurso público, se convocarán a través de los sitios web institucionales o de otros medios de difusión, donde se dará información suficiente relativa a la"
+        }
+      ],
+      "reference_count": 5
+    },
+    {
+      "id": "LC-08",
+      "source": "leychile_articles",
+      "category": "violencia",
+      "query": "violencia en el trabajo",
+      "norm_id": "1200096",
+      "filters": {},
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 513.3,
+      "provider_request_id": "req_ae32bfcb-3896-40ed-8cc4-aea0363b3aaf",
+      "query_id": "yunta-a9634cf0e5c04548b335dade76ebcef2",
+      "as_of": "2026-11-04T11:01:50.650000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19782",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "parts_checked": 11,
+        "parts_truncated": false,
+        "norm_name": "Ley 21643",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-1200096-10485704",
+          "provider_id": "1200096:10485704",
+          "title": "Ley 21643",
+          "reference": "Ley 21643, Artículo 1",
+          "source_reference": "LeyChile:1200096:10485704",
+          "scope": "Ley Chile; norm_id=1200096; part_id=10485704",
+          "data_as_of": "2024-01-15T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "83f202626a1c827df001d1815a66e5ff10b12473cb7ba65c38b07fa4cf0abcdb",
+          "excerpt": "\"Artículo 1.- Modifícase el Código del Trabajo de la siguiente forma: 1. En el artículo 2°: a) Reemplázase el inciso segundo por el siguiente: \"Las relaciones laborales deberán siempre fundarse en un trato libre de violencia, compatible con la dignidad de la persona y con perspec"
+        },
+        {
+          "id": "CROMA-1200096-10485705",
+          "provider_id": "1200096:10485705",
+          "title": "Ley 21643",
+          "reference": "Ley 21643, Artículo 2",
+          "source_reference": "LeyChile:1200096:10485705",
+          "scope": "Ley Chile; norm_id=1200096; part_id=10485705",
+          "data_as_of": "2024-01-15T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "68d066ff4c6cca6f64f1d371fd09ac1647dec5c31235748cd9cafecd68be3bc9",
+          "excerpt": "Artículo 2.- Introdúcense las siguientes modificaciones en la ley N° 18.575, orgánica constitucional de Bases Generales de la Administración del Estado, cuyo texto refundido, coordinado y sistematizado fue fijado por el decreto con fuerza de ley N°1-19.653, de 2000, del Ministeri"
+        },
+        {
+          "id": "CROMA-1200096-10531015",
+          "provider_id": "1200096:10531015",
+          "title": "Ley 21643",
+          "reference": "Ley 21643, Artículo 6",
+          "source_reference": "LeyChile:1200096:10531015",
+          "scope": "Ley Chile; norm_id=1200096; part_id=10531015",
+          "data_as_of": "2025-01-03T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "e899059d753b28b64ee776420da88e798c8e47343826705d9c27043be7cccd91",
+          "excerpt": "Artículo 6.- En el marco de las actividades de vigilancia destinadas a la prevención de riesgos laborales, los organismos administradores del seguro de la ley N° 16.744 deberán remitir semestralmente a la Superintendencia de Seguridad Social, la cantidad de denuncias que han sido"
+        },
+        {
+          "id": "CROMA-1200096-ENCABEZADO",
+          "provider_id": "1200096:encabezado",
+          "title": "Ley 21643",
+          "reference": "Ley 21643, Encabezado",
+          "source_reference": "LeyChile:1200096:encabezado",
+          "scope": "Ley Chile; norm_id=1200096; part_id=encabezado",
+          "data_as_of": "2024-01-15T00:00:00+00:00",
+          "summary_chars": 534,
+          "summary_sha256": "511a0b6b850655e6902f6da510c4bd50b3b5ff5bf1a2c235fbea364eff387a5c",
+          "excerpt": "LEY NÚM. 21.643 MODIFICA EL CÓDIGO DEL TRABAJO Y OTROS CUERPOS LEGALES, EN MATERIA DE PREVENCIÓN, INVESTIGACIÓN Y SANCIÓN DEL ACOSO LABORAL, SEXUAL O DE VIOLENCIA EN EL TRABAJO Teniendo presente que el H. Congreso Nacional ha dado su aprobación al siguiente proyecto de ley que tu"
+        },
+        {
+          "id": "CROMA-1200096-10485711",
+          "provider_id": "1200096:10485711",
+          "title": "Ley 21643",
+          "reference": "Ley 21643, Artículo segundo",
+          "source_reference": "LeyChile:1200096:10485711",
+          "scope": "Ley Chile; norm_id=1200096; part_id=10485711",
+          "data_as_of": "2024-01-15T00:00:00+00:00",
+          "summary_chars": 252,
+          "summary_sha256": "35e550fd5161635b4101a0f14199f138c286dce301100a4da71bb05b0d4eb772",
+          "excerpt": "Artículo segundo.- Los procesos o investigaciones sobre acoso sexual, laboral o de violencia en el trabajo, iniciados antes de la vigencia de la presente ley, se regirán por las normas vigentes a la fecha de la presentación de la respectiva denuncia.\"."
+        }
+      ],
+      "reference_count": 5
+    },
+    {
+      "id": "LN-01",
+      "source": "leychile_norms",
+      "category": "jornada",
+      "query": "jornada laboral",
+      "norm_id": null,
+      "filters": {
+        "type": "ley"
+      },
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 514.9,
+      "provider_request_id": "req_2f94a70b-fb05-46fb-86e8-6a998f98de20",
+      "query_id": "yunta-278ef4dc750347868cd629b77c56d5eb",
+      "as_of": "2026-11-04T11:01:50.650000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19780",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "provider_title": "MODIFICA EL CÓDIGO DEL TRABAJO CON EL OBJETO DE REDUCIR LA JORNADA LABORAL",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-1191554",
+          "provider_id": "1191554",
+          "title": "Ley 21561 — MODIFICA EL CÓDIGO DEL TRABAJO CON EL OBJETO DE REDUCIR LA JORNADA LABORAL",
+          "reference": "https://www.bcn.cl/leychile/navegar?idNorma=1191554",
+          "source_reference": "https://www.bcn.cl/leychile/navegar?idNorma=1191554",
+          "scope": "Ley Chile; norm_id=1191554; tipo=Ley; estado=vigente",
+          "data_as_of": "2025-07-11T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "d89ac8337f95b1aa790a302385331419c27e0b9eb39d29c213ab36ca3788d1ff",
+          "excerpt": "La presente ley modifica el Código del Trabajo, en el sentido de reducir gradualmente la extensión de la jornada laboral establecida el el artículo 22, de 45 a 40 horas semanales en un plazo de 5 años, lo que será aplicado del siguiente modo: 44 horas semanales al cabo del primer"
+        },
+        {
+          "id": "CROMA-1154076",
+          "provider_id": "1154076",
+          "title": "Ley 21306 — OTORGA REAJUSTE DE REMUNERACIONES A LOS TRABAJADORES DEL SECTOR PÚBLICO, CONCEDE AGUINALDOS QUE SEÑALA, CONCEDE OTROS BENEFICIOS QUE INDICA, Y MODIFICA DIVERSOS CUERPOS LEGALES",
+          "reference": "https://www.bcn.cl/leychile/navegar?idNorma=1154076",
+          "source_reference": "https://www.bcn.cl/leychile/navegar?idNorma=1154076",
+          "scope": "Ley Chile; norm_id=1154076; tipo=Ley; estado=vigente",
+          "data_as_of": "2025-01-03T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "7bf9a485ffc2540dc877d27cbc3f2a6fcca44fbbfbc47ef7d76deabd16e172f7",
+          "excerpt": "La presente ley establece una serie de reajustes a las remuneraciones, asignaciones, beneficios y demás retribuciones en dinero, imponibles para salud y pensiones, o no imponibles, de los trabajadores del sector público, a contar del 1° de diciembre de 2020, las que van desde 0.8"
+        },
+        {
+          "id": "CROMA-1143741",
+          "provider_id": "1143741",
+          "title": "Ley 21220 — MODIFICA EL CÓDIGO DEL TRABAJO EN MATERIA DE TRABAJO A DISTANCIA",
+          "reference": "https://www.bcn.cl/leychile/navegar?idNorma=1143741",
+          "source_reference": "https://www.bcn.cl/leychile/navegar?idNorma=1143741",
+          "scope": "Ley Chile; norm_id=1143741; tipo=Ley; estado=vigente",
+          "data_as_of": "2020-04-01T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "56a1af5c2b42164854e1d8491fe1329625fc6fa7220bd524ed5bb00ead7d6474",
+          "excerpt": "La presente ley modifica el Código del Trabajo con el objeto de regular el trabajo a distancia y el teletrabajo, disponiendo su entrada en vigencia para el 1 de abril de 2020. Se incorpora un nuevo Capítulo IX al Título II del Libro I del Código del Trabajo, denominado “Del Traba"
+        },
+        {
+          "id": "CROMA-1150357",
+          "provider_id": "1150357",
+          "title": "Ley 21271 — ADECUA EL CÓDIGO DEL TRABAJO EN MATERIA DE PROTECCIÓN DE LOS NIÑOS, NIÑAS Y ADOLESCENTES EN EL MUNDO DEL TRABAJO",
+          "reference": "https://www.bcn.cl/leychile/navegar?idNorma=1150357",
+          "source_reference": "https://www.bcn.cl/leychile/navegar?idNorma=1150357",
+          "scope": "Ley Chile; norm_id=1150357; tipo=Ley; estado=vigente",
+          "data_as_of": "2021-06-01T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "7445c18cfe1ceb634f92aa038a8bd3945bf8179583fe768faa8e7c4ccd77fd81",
+          "excerpt": "La presente ley modifica el Código del Trabajo en lo relativo a la protección de los niños, niñas y adolescentes. Con este fin, la ley clasifica los siguientes rangos de edad: a).- Mayor de edad: toda persona que ha cumplido 18 años, respecto de quienes se podrá contratar libreme"
+        },
+        {
+          "id": "CROMA-1200221",
+          "provider_id": "1200221",
+          "title": "Ley 21652 — PRORROGA, PARA EL AÑO 2024, LA FACULTAD ESTABLECIDA EN EL ARTÍCULO 66 DE LA LEY Nº 21.526, Y REGULA OTRA MATERIA QUE INDICA",
+          "reference": "https://www.bcn.cl/leychile/navegar?idNorma=1200221",
+          "source_reference": "https://www.bcn.cl/leychile/navegar?idNorma=1200221",
+          "scope": "Ley Chile; norm_id=1200221; tipo=Ley; estado=vigente",
+          "data_as_of": "2024-01-16T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "b31dacc6cc1323783176c7077fa0a1ee88de76ef15fc126d509e70058649359e",
+          "excerpt": "La presente ley tiene por objeto prorrogar para el año 2024 la facultad establecida en el artículo 66 de la ley N° 21.526, que Otorga reajuste de remuneraciones a las y los trabajadores del sector público y, además, modificar el artículo 12 transitorio del Código de Aguas, de acu"
+        }
+      ],
+      "reference_count": 5
+    },
+    {
+      "id": "LN-02",
+      "source": "leychile_norms",
+      "category": "jornada",
+      "query": "Ley 21561",
+      "norm_id": null,
+      "filters": {
+        "type": "ley"
+      },
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 513.1,
+      "provider_request_id": "req_1f4becde-91b5-46da-954e-d47276250e3a",
+      "query_id": "yunta-29e73cb2036b4b54bd4c6ed185bbb0b6",
+      "as_of": "2026-11-04T11:01:50.650000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19778",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "provider_title": "MODIFICA EL CÓDIGO DEL TRABAJO CON EL OBJETO DE REDUCIR LA JORNADA LABORAL",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-1191554",
+          "provider_id": "1191554",
+          "title": "Ley 21561 — MODIFICA EL CÓDIGO DEL TRABAJO CON EL OBJETO DE REDUCIR LA JORNADA LABORAL",
+          "reference": "https://www.bcn.cl/leychile/navegar?idNorma=1191554",
+          "source_reference": "https://www.bcn.cl/leychile/navegar?idNorma=1191554",
+          "scope": "Ley Chile; norm_id=1191554; tipo=Ley; estado=vigente",
+          "data_as_of": "2025-07-11T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "d89ac8337f95b1aa790a302385331419c27e0b9eb39d29c213ab36ca3788d1ff",
+          "excerpt": "La presente ley modifica el Código del Trabajo, en el sentido de reducir gradualmente la extensión de la jornada laboral establecida el el artículo 22, de 45 a 40 horas semanales en un plazo de 5 años, lo que será aplicado del siguiente modo: 44 horas semanales al cabo del primer"
+        }
+      ],
+      "reference_count": 1
+    },
+    {
+      "id": "LN-03",
+      "source": "leychile_norms",
+      "category": "acoso",
+      "query": "Ley 21643",
+      "norm_id": null,
+      "filters": {
+        "type": "ley"
+      },
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 510.7,
+      "provider_request_id": "req_11b998a4-29cd-4ad8-8361-237b0da119ee",
+      "query_id": "yunta-1daf5ce04b574d2c9358c1b5c43303f8",
+      "as_of": "2026-11-04T11:01:50.650000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19777",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "provider_title": "MODIFICA EL CÓDIGO DEL TRABAJO Y OTROS CUERPOS LEGALES, EN MATERIA DE PREVENCIÓN, INVESTIGACIÓN Y SANCIÓN DEL ACOSO LABORAL, SEXUAL O DE VIOLENCIA EN EL TRABAJO",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-1200096",
+          "provider_id": "1200096",
+          "title": "Ley 21643 — MODIFICA EL CÓDIGO DEL TRABAJO Y OTROS CUERPOS LEGALES, EN MATERIA DE PREVENCIÓN, INVESTIGACIÓN Y SANCIÓN DEL ACOSO LABORAL, SEXUAL O DE VIOLENCIA EN EL TRABAJO",
+          "reference": "https://www.bcn.cl/leychile/navegar?idNorma=1200096",
+          "source_reference": "https://www.bcn.cl/leychile/navegar?idNorma=1200096",
+          "scope": "Ley Chile; norm_id=1200096; tipo=Ley; estado=vigente",
+          "data_as_of": "2025-01-03T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "e0921208e9041c5d9c37994ba594d6ba222394efe1750a36a87a763ff06987ee",
+          "excerpt": "La presente ley introduce una serie de modificaciones a diversos textos legales, entre estos, el Código del Trabajo, con el objeto de fortalecer la regulación en materia de prevención, investigación y sanción del acoso laboral, sexual o de violencia en el trabajo. Para tal efecto"
+        }
+      ],
+      "reference_count": 1
+    },
+    {
+      "id": "LN-04",
+      "source": "leychile_norms",
+      "category": "accidente",
+      "query": "Ley 21054",
+      "norm_id": null,
+      "filters": {
+        "type": "ley"
+      },
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 407.0,
+      "provider_request_id": "req_3a9c4a23-9016-49a0-856f-eff4b31e47f7",
+      "query_id": "yunta-c86852a320aa4cb084e34b3b79701fec",
+      "as_of": "2026-11-04T11:01:50.650000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19775",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "provider_title": "MODIFICA LA LEY N° 16.744, QUE ESTABLECE NORMAS SOBRE ACCIDENTES DEL TRABAJO Y ENFERMEDADES PROFESIONALES, CON EL OBJETO DE ELIMINAR LA DISTINCIÓN ENTRE EMPLEADOS Y OBREROS",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-1112814",
+          "provider_id": "1112814",
+          "title": "Ley 21054 — MODIFICA LA LEY N° 16.744, QUE ESTABLECE NORMAS SOBRE ACCIDENTES DEL TRABAJO Y ENFERMEDADES PROFESIONALES, CON EL OBJETO DE ELIMINAR LA DISTINCIÓN ENTRE EMPLEADOS Y OBREROS",
+          "reference": "https://www.bcn.cl/leychile/navegar?idNorma=1112814",
+          "source_reference": "https://www.bcn.cl/leychile/navegar?idNorma=1112814",
+          "scope": "Ley Chile; norm_id=1112814; tipo=Ley; estado=vigente",
+          "data_as_of": "2019-01-01T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "aec3f354043d8dd81b99167635fd36705295c4b2bdbbfc65590047054d60197b",
+          "excerpt": "Esta ley, que tiene su origen en una Moción Parlamentaria, tiene por objeto modificar la ley N° 16.744, que establece normas sobre accidentes del trabajo y enfermedades profesionales, con el objeto de eliminar la distinción que contienen sus disposiciones sobre empleados y obrero"
+        }
+      ],
+      "reference_count": 1
+    },
+    {
+      "id": "LN-05",
+      "source": "leychile_norms",
+      "category": "temporada",
+      "query": "Ley 21122",
+      "norm_id": null,
+      "filters": {
+        "type": "ley"
+      },
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 613.5,
+      "provider_request_id": "req_52a5fdb0-43a8-4bf1-aa69-a984783e5bd9",
+      "query_id": "yunta-a13a3d4e9c384343b458f3b18c634560",
+      "as_of": "2026-11-04T11:01:50.650000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19774",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "provider_title": "MODIFICA EL CÓDIGO DEL TRABAJO EN MATERIA DE CONTRATO DE TRABAJO POR OBRA O FAENA",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-1125900",
+          "provider_id": "1125900",
+          "title": "Ley 21122 — MODIFICA EL CÓDIGO DEL TRABAJO EN MATERIA DE CONTRATO DE TRABAJO POR OBRA O FAENA",
+          "reference": "https://www.bcn.cl/leychile/navegar?idNorma=1125900",
+          "source_reference": "https://www.bcn.cl/leychile/navegar?idNorma=1125900",
+          "scope": "Ley Chile; norm_id=1125900; tipo=Ley; estado=vigente",
+          "data_as_of": "2018-11-28T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "dcded8aa9f68c536132963429ce8c9a0b949cd4c136fc83e1e80f2fadaa2b21b",
+          "excerpt": "La presente ley tiene por propósito modificar el Código del Trabajo en lo referido al pago de feriado proporcional e indemnizaciones por término de contrato o despido justificado para trabajadores que ejercen labores en la modalidad de trabajo por obra o faena, y que celebren con"
+        }
+      ],
+      "reference_count": 1
+    },
+    {
+      "id": "DT-01",
+      "source": "dt_pronouncements",
+      "category": "agricola",
+      "query": "trabajador agrícola",
+      "norm_id": null,
+      "filters": {
+        "type": "dictamen"
+      },
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 442.1,
+      "provider_request_id": "req_e07edc38-4714-4cc6-9dee-802c86ac09ea",
+      "query_id": "yunta-8f4e02dac05044cda2a3694dad561dcf",
+      "as_of": "2026-12-06T09:45:54.920000+00:00",
+      "cache": "HIT",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19774",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "provider_title": "ORD.N°134/05",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-DT-128992",
+          "provider_id": "128992",
+          "title": "ORD.N°134/05",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/128992/articles-128992_recurso_pdf.pdf?sig=ejzFpt6g09nURZ5I-cUuES-jn-H5f8uq",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/128992/articles-128992_recurso_pdf.pdf?sig=ejzFpt6g09nURZ5I-cUuES-jn-H5f8uq",
+          "scope": "Dirección del Trabajo; id=128992; tipo=dictamen; número=134/5",
+          "data_as_of": "2026-02-17T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "6e27b296d9f2e977fc50c0906054958ef1c3a1aae35c51e28ce5cac7a91c870f",
+          "excerpt": "1. Las disposiciones legales que regulan el contrato especial de los trabajadores agrícolas no son aplicables a trabajadores que pertenezcan a empresas comerciales o industriales derivadas de la agricultura, y por lo tanto, estos últimos se encuentran sujetos a las normas general"
+        },
+        {
+          "id": "CROMA-DT-127713",
+          "provider_id": "127713",
+          "title": "ORD.N°272/8",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/127713/articles-127713_recurso_doc.pdf?sig=OKqVu5WS35l4MuBs19FMo_8AOH5Ai15J",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/127713/articles-127713_recurso_doc.pdf?sig=OKqVu5WS35l4MuBs19FMo_8AOH5Ai15J",
+          "scope": "Dirección del Trabajo; id=127713; tipo=dictamen; número=272/8",
+          "data_as_of": "2025-04-25T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "b6d2c0768f7ef6064f8be8c1504b8717f8b8ea1c2b6d9f31ecf04b0a10d5dd7d",
+          "excerpt": "1) En el marco de la prestación de servicios bajo la modalidad de trabajo a distancia o teletrabajo resulta exigible que el empleador cumpla con su obligación de proveer el derecho a sala cuna establecido en el artículo 203 del Código del Trabajo. 2) La madre trabajadora que pres"
+        },
+        {
+          "id": "CROMA-DT-125559",
+          "provider_id": "125559",
+          "title": "ORD. N° 81/2",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/125559/articles-125559_recurso_1.pdf?sig=A_MiBUF9hjlMDUO73oH8qtKm5CA1YCpt",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/125559/articles-125559_recurso_1.pdf?sig=A_MiBUF9hjlMDUO73oH8qtKm5CA1YCpt",
+          "scope": "Dirección del Trabajo; id=125559; tipo=dictamen; número=81/2",
+          "data_as_of": "2024-02-01T00:00:00+00:00",
+          "summary_chars": 204,
+          "summary_sha256": "075dc09e2f52e29e209317d9b325e3aecfa79f57ee7aa761483e31890ed6556e",
+          "excerpt": "Informa respecto al contenido y entrada en vigencia de la Ley N°21.561, que modifica el Código del Trabajo con el objeto de reducir la jornada laboral, publicada en el Diario Oficial con fecha 26.04.2023."
+        },
+        {
+          "id": "CROMA-DT-120403",
+          "provider_id": "120403",
+          "title": "ORD. N°1702/21",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/120403/articles-120403_recurso_pdf.pdf?sig=LIyVoEEaqPOfjxeY7MdFqCEvJbU0l879",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/120403/articles-120403_recurso_pdf.pdf?sig=LIyVoEEaqPOfjxeY7MdFqCEvJbU0l879",
+          "scope": "Dirección del Trabajo; id=120403; tipo=dictamen; número=1702/21",
+          "data_as_of": "2021-06-23T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "4264158c202d1d85df9837eb88381fcfe969692182448075a2f40fe2f98963ed",
+          "excerpt": "1. La vigencia de la Ley N°21.342 se prolongará en el tiempo mientras se mantenga vigente la alerta sanitaria a que hace referencia el Decreto N°4 de 08.02.2020 del Ministerio de Salud, situación que es de exclusiva y privativa facultad de dicha repartición definir. 2. El emplead"
+        },
+        {
+          "id": "CROMA-DT-119872",
+          "provider_id": "119872",
+          "title": "ORD. Nº999/8",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/119872/articles-119872_recurso_1.pdf?sig=rrLQPS9AnUVglAus5VborotUB_emcrC1",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/119872/articles-119872_recurso_1.pdf?sig=rrLQPS9AnUVglAus5VborotUB_emcrC1",
+          "scope": "Dirección del Trabajo; id=119872; tipo=dictamen; número=999/8",
+          "data_as_of": "2021-03-19T00:00:00+00:00",
+          "summary_chars": 263,
+          "summary_sha256": "2b43cf229d428efe7ab825e8a7f1fa8065cf8a9ff8d1b451ce2ef348c4724b33",
+          "excerpt": "Resulta procedente el bono compensatorio del beneficio de sala cuna respecto de un dependiente no funcionario contratado según la Ley Nº19.378 por una Corporación Municipal como reemplazante, si concurren en cada caso los requisitos señalados para su procedencia."
+        }
+      ],
+      "reference_count": 5
+    },
+    {
+      "id": "DT-02",
+      "source": "dt_pronouncements",
+      "category": "jornada",
+      "query": "jornada agrícola",
+      "norm_id": null,
+      "filters": {
+        "type": "dictamen"
+      },
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 455.8,
+      "provider_request_id": "req_c4a4ed46-5ad1-430d-807f-79407149703e",
+      "query_id": "yunta-e494927857754c0fac522c5f48e8affd",
+      "as_of": "2026-12-06T09:45:54.920000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19772",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "provider_title": "ORD.N°134/05",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-DT-128992",
+          "provider_id": "128992",
+          "title": "ORD.N°134/05",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/128992/articles-128992_recurso_pdf.pdf?sig=ejzFpt6g09nURZ5I-cUuES-jn-H5f8uq",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/128992/articles-128992_recurso_pdf.pdf?sig=ejzFpt6g09nURZ5I-cUuES-jn-H5f8uq",
+          "scope": "Dirección del Trabajo; id=128992; tipo=dictamen; número=134/5",
+          "data_as_of": "2026-02-17T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "6e27b296d9f2e977fc50c0906054958ef1c3a1aae35c51e28ce5cac7a91c870f",
+          "excerpt": "1. Las disposiciones legales que regulan el contrato especial de los trabajadores agrícolas no son aplicables a trabajadores que pertenezcan a empresas comerciales o industriales derivadas de la agricultura, y por lo tanto, estos últimos se encuentran sujetos a las normas general"
+        },
+        {
+          "id": "CROMA-DT-127713",
+          "provider_id": "127713",
+          "title": "ORD.N°272/8",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/127713/articles-127713_recurso_doc.pdf?sig=OKqVu5WS35l4MuBs19FMo_8AOH5Ai15J",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/127713/articles-127713_recurso_doc.pdf?sig=OKqVu5WS35l4MuBs19FMo_8AOH5Ai15J",
+          "scope": "Dirección del Trabajo; id=127713; tipo=dictamen; número=272/8",
+          "data_as_of": "2025-04-25T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "b6d2c0768f7ef6064f8be8c1504b8717f8b8ea1c2b6d9f31ecf04b0a10d5dd7d",
+          "excerpt": "1) En el marco de la prestación de servicios bajo la modalidad de trabajo a distancia o teletrabajo resulta exigible que el empleador cumpla con su obligación de proveer el derecho a sala cuna establecido en el artículo 203 del Código del Trabajo. 2) La madre trabajadora que pres"
+        },
+        {
+          "id": "CROMA-DT-125559",
+          "provider_id": "125559",
+          "title": "ORD. N° 81/2",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/125559/articles-125559_recurso_1.pdf?sig=A_MiBUF9hjlMDUO73oH8qtKm5CA1YCpt",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/125559/articles-125559_recurso_1.pdf?sig=A_MiBUF9hjlMDUO73oH8qtKm5CA1YCpt",
+          "scope": "Dirección del Trabajo; id=125559; tipo=dictamen; número=81/2",
+          "data_as_of": "2024-02-01T00:00:00+00:00",
+          "summary_chars": 204,
+          "summary_sha256": "075dc09e2f52e29e209317d9b325e3aecfa79f57ee7aa761483e31890ed6556e",
+          "excerpt": "Informa respecto al contenido y entrada en vigencia de la Ley N°21.561, que modifica el Código del Trabajo con el objeto de reducir la jornada laboral, publicada en el Diario Oficial con fecha 26.04.2023."
+        },
+        {
+          "id": "CROMA-DT-114025",
+          "provider_id": "114025",
+          "title": "ORD. N°5939/137",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/114025/articles-114025_recurso_1.pdf?sig=BW7GO77AaitAXv4NVkZOG6ojSyVzY0Hg",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/114025/articles-114025_recurso_1.pdf?sig=BW7GO77AaitAXv4NVkZOG6ojSyVzY0Hg",
+          "scope": "Dirección del Trabajo; id=114025; tipo=dictamen; número=5939/137",
+          "data_as_of": "2017-12-08T00:00:00+00:00",
+          "summary_chars": 434,
+          "summary_sha256": "6af7637eab2dd6f85bd9cf1b19f6fe4a672ac5b3bf2694e14d433e550853905a",
+          "excerpt": "La segunda renovación de un contrato a plazo de trabajadores de artes y espectáculos transformará la relación laboral en una de duración indefinida la cual, por expresa disposición del legislador, estará regida por las normas comunes del Código del Trabajo. Lo anterior es sin per"
+        },
+        {
+          "id": "CROMA-DT-112127",
+          "provider_id": "112127",
+          "title": "ORD. N°2496/68",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/112127/articles-112127_recurso_1.pdf?sig=LNbsGqGvjznJTG0z8fwLpUSgu0xSapQI",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/112127/articles-112127_recurso_1.pdf?sig=LNbsGqGvjznJTG0z8fwLpUSgu0xSapQI",
+          "scope": "Dirección del Trabajo; id=112127; tipo=dictamen; número=2496/68",
+          "data_as_of": "2017-06-07T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "97d3d102449cf755e4f7b87d9c03efb382818ce70df41d9830d8e48e3baa3300",
+          "excerpt": "Resulta ajustado a derecho pactar en un contrato de trabajo una cláusula de confidencialidad, incluso para regir más allá del tiempo de su duración, en la medida que respete la necesaria idoneidad, necesidad y proporcionalidad de la obligación impuesta, los que supone, a lo menos"
+        }
+      ],
+      "reference_count": 5
+    },
+    {
+      "id": "DT-03",
+      "source": "dt_pronouncements",
+      "category": "descanso",
+      "query": "descanso semanal",
+      "norm_id": null,
+      "filters": {
+        "type": "dictamen"
+      },
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 513.2,
+      "provider_request_id": "req_0972faea-bb99-4149-aec8-429d22040ac9",
+      "query_id": "yunta-1fe0502f9d3242df87c8235f462aa0a1",
+      "as_of": "2026-12-06T09:45:54.920000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19771",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "provider_title": "ORD.N°594/37",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-DT-129983",
+          "provider_id": "129983",
+          "title": "ORD.N°594/37",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/129983/articles-129983_recurso_pdf.pdf?sig=Sggzl8VJ_yI4ofCI33wOfp_seZe5VYxD",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/129983/articles-129983_recurso_pdf.pdf?sig=Sggzl8VJ_yI4ofCI33wOfp_seZe5VYxD",
+          "scope": "Dirección del Trabajo; id=129983; tipo=dictamen; número=594/37",
+          "data_as_of": "2026-12-01T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "7f766b742e1d6d818faa246b0482cecc2bfe6c0d7e3c21ecf2848fb58ea58343",
+          "excerpt": "La ley permite trabajar en plataformas digitales de servicios de dos maneras: como trabajador dependiente o como trabajador independiente. Las dos son válidas y cada una tiene sus propios derechos. Para saber cuál corresponde se aplica el artículo 7° del Código del Trabajo, igual"
+        },
+        {
+          "id": "CROMA-DT-129982",
+          "provider_id": "129982",
+          "title": "ORD.N°593/36",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/129982/articles-129982_recurso_pdf.pdf?sig=tXN5elMis8IwtPUuO4LSnaLckprFL7KS",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/129982/articles-129982_recurso_pdf.pdf?sig=tXN5elMis8IwtPUuO4LSnaLckprFL7KS",
+          "scope": "Dirección del Trabajo; id=129982; tipo=dictamen; número=593/36",
+          "data_as_of": "2026-11-30T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "d13ab887f45df18aea5733f9eb8fa8d574c9ffebcbc8fe38a3b5676cbff57601",
+          "excerpt": "Los trabajadores portuarios permanentes pueden laborar turnos de operación en forma alternada sin autorización de sistema excepcional, siempre que la distribución de su jornada se ajuste a las normas generales del Código del Trabajo. Cada turno de operación que labora un trabajad"
+        },
+        {
+          "id": "CROMA-DT-128753",
+          "provider_id": "128753",
+          "title": "ORD.N°05/01",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/128753/articles-128753_recurso_pdf.pdf?sig=JtMTXzBoRPWTTM8fU03mcU6sKtOhw2Z6",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/128753/articles-128753_recurso_pdf.pdf?sig=JtMTXzBoRPWTTM8fU03mcU6sKtOhw2Z6",
+          "scope": "Dirección del Trabajo; id=128753; tipo=dictamen; número=5/1",
+          "data_as_of": "2026-01-05T00:00:00+00:00",
+          "summary_chars": 412,
+          "summary_sha256": "e0b90a9f1a1da34447ac7232d7a4cc07d8cedcf1357b697f7e6d435542d2fc83",
+          "excerpt": "1. La reducción de la jornada máxima semanal prevista por la ley N°21.561 es aplicable a los trabajadores sujetos a un régimen de jornada bisemanal de trabajo. 2. A partir del 26.04.2024 la jornada máxima ordinario que se puede laborar en un régimen de jornada bisemanal es de 88 "
+        },
+        {
+          "id": "CROMA-DT-128731",
+          "provider_id": "128731",
+          "title": "ORD.N°828/49",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/128731/articles-128731_recurso_pdf.pdf?sig=WlRuaEhISnOROyVymc2ckYEpfugcSMGz",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/128731/articles-128731_recurso_pdf.pdf?sig=WlRuaEhISnOROyVymc2ckYEpfugcSMGz",
+          "scope": "Dirección del Trabajo; id=128731; tipo=dictamen; número=828/49",
+          "data_as_of": "2025-12-30T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "9b6a55ad5d7c1ba8b11eedd70978b179834f8392cc67c740bc3cefc73ba00ed9",
+          "excerpt": "1. El ajuste de la jornada de las personas trabajadoras que se desempeñan bajo un sistema de turnos, debe realizarse mediante un acuerdo entre las partes. A falta de este, se aplicará lo dispuesto en el artículo 24 de la Ley N°21.755. 2. La Dirección del Trabajo se ha pronunciado"
+        },
+        {
+          "id": "CROMA-DT-128724",
+          "provider_id": "128724",
+          "title": "ORD.N°826/47",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/128724/articles-128724_recurso_pdf.pdf?sig=Khysv6cafH1t6PjJrA-HjFepUgk_88yM",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/128724/articles-128724_recurso_pdf.pdf?sig=Khysv6cafH1t6PjJrA-HjFepUgk_88yM",
+          "scope": "Dirección del Trabajo; id=128724; tipo=dictamen; número=826/47",
+          "data_as_of": "2025-12-23T00:00:00+00:00",
+          "summary_chars": 110,
+          "summary_sha256": "54037f5eb5554cb4d673cffbc3c02992fe3a457cf78546ddaee237d6d0c761e5",
+          "excerpt": "Jornada de Trabajo, Locomoción Colectiva urbana, Locomoción Colectiva Interurbana, Transporte colectivo rural."
+        }
+      ],
+      "reference_count": 5
+    },
+    {
+      "id": "DT-04",
+      "source": "dt_pronouncements",
+      "category": "remuneracion",
+      "query": "pago de remuneraciones",
+      "norm_id": null,
+      "filters": {
+        "type": "dictamen"
+      },
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 509.0,
+      "provider_request_id": "req_a5226547-745a-4c79-88dc-2f7f92d2b35f",
+      "query_id": "yunta-aad8a74a85d948c08ab1a645f9ce95b7",
+      "as_of": "2026-12-06T09:45:54.920000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19769",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "provider_title": "ORD.N°594/37",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-DT-129983",
+          "provider_id": "129983",
+          "title": "ORD.N°594/37",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/129983/articles-129983_recurso_pdf.pdf?sig=Sggzl8VJ_yI4ofCI33wOfp_seZe5VYxD",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/129983/articles-129983_recurso_pdf.pdf?sig=Sggzl8VJ_yI4ofCI33wOfp_seZe5VYxD",
+          "scope": "Dirección del Trabajo; id=129983; tipo=dictamen; número=594/37",
+          "data_as_of": "2026-12-01T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "7f766b742e1d6d818faa246b0482cecc2bfe6c0d7e3c21ecf2848fb58ea58343",
+          "excerpt": "La ley permite trabajar en plataformas digitales de servicios de dos maneras: como trabajador dependiente o como trabajador independiente. Las dos son válidas y cada una tiene sus propios derechos. Para saber cuál corresponde se aplica el artículo 7° del Código del Trabajo, igual"
+        },
+        {
+          "id": "CROMA-DT-129969",
+          "provider_id": "129969",
+          "title": "ORD.N°561/35",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/129969/articles-129969_recurso_pdf.pdf?sig=4SxnFPhbLZHeEYCjHIHvuGC0HONYSEsA",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/129969/articles-129969_recurso_pdf.pdf?sig=4SxnFPhbLZHeEYCjHIHvuGC0HONYSEsA",
+          "scope": "Dirección del Trabajo; id=129969; tipo=dictamen; número=561/35",
+          "data_as_of": "2026-11-23T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "302ef05025b652f19634d7f704971ae6d4c67b7635e579f85a2e963be59419ca",
+          "excerpt": "El artículo octavo transitorio de la ley N°20.378 protege la remuneración de los conductores. Garantiza que, cuando la entrega del subsidio produce una disminución de tarifas, se mantenga íntegro el monto total de la remuneración y de cualquier otro ingreso asociado a la labor qu"
+        },
+        {
+          "id": "CROMA-DT-129709",
+          "provider_id": "129709",
+          "title": "ORD.N°415/33",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/129709/articles-129709_recurso_pdf.pdf?sig=tkDn3VJOKFP3Z1g9hqQRUYEUGUII7HNG",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/129709/articles-129709_recurso_pdf.pdf?sig=tkDn3VJOKFP3Z1g9hqQRUYEUGUII7HNG",
+          "scope": "Dirección del Trabajo; id=129709; tipo=dictamen; número=415/33",
+          "data_as_of": "2026-09-11T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "94b2e9764c85a841c49c667db0057c738be20fb1d3b88f882923b58033218550",
+          "excerpt": "1)El inciso quinto del artículo 55 N de la Ley General de Pesca y Acuicultura contempla, según el régimen jurídico que rija la relación entre el armador y el patrón o los tripulantes, el pago de la parte acordada en el respectivo contrato o de la remuneración correspondiente por "
+        },
+        {
+          "id": "CROMA-DT-129527",
+          "provider_id": "129527",
+          "title": "ORD.N°354/31",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/129527/articles-129527_recurso_pdf.pdf?sig=1c74AmDCCG3S8HO52Qi8uDWMKAJ8-ayU",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/129527/articles-129527_recurso_pdf.pdf?sig=1c74AmDCCG3S8HO52Qi8uDWMKAJ8-ayU",
+          "scope": "Dirección del Trabajo; id=129527; tipo=dictamen; número=354/31",
+          "data_as_of": "2026-08-07T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "322217d35a2246f982839febee34cf3e52993c393be2312e6d9cdae37a2a2705",
+          "excerpt": "La prohibición de negociar colectivamente prevista en el artículo 304 inciso 3º del Código del Trabajo se configura por la circunstancia de que el presupuesto de una empresa o institución, pública o privada, haya sido financiado en más del 50% por el Estado, en cualquiera de los "
+        },
+        {
+          "id": "CROMA-DT-129410",
+          "provider_id": "129410",
+          "title": "ORD. N°307/28",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/129410/articles-129410_recurso_pdf.pdf?sig=o6Iq9XRQY_bACbPqIadfAbXyfqACC538",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/129410/articles-129410_recurso_pdf.pdf?sig=o6Iq9XRQY_bACbPqIadfAbXyfqACC538",
+          "scope": "Dirección del Trabajo; id=129410; tipo=dictamen; número=307/28",
+          "data_as_of": "2026-06-22T00:00:00+00:00",
+          "summary_chars": 124,
+          "summary_sha256": "8f2b239c1754f3a2abb903de2a47cfb9aa4897e98b028ff76967e381ed1ad933",
+          "excerpt": "Los montos del ingreso mínimo mensual y sus efectos en materia laboral son los contenidos en el cuerpo del presente informe."
+        }
+      ],
+      "reference_count": 5
+    },
+    {
+      "id": "DT-05",
+      "source": "dt_pronouncements",
+      "category": "transporte",
+      "query": "transporte trabajadores",
+      "norm_id": null,
+      "filters": {
+        "type": "dictamen"
+      },
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 438.4,
+      "provider_request_id": "req_b2735bd2-d848-4ecb-8edb-edb57d1a6cd6",
+      "query_id": "yunta-4a180aff2be54161897237f558b3f958",
+      "as_of": "2026-12-06T09:45:54.920000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19768",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "provider_title": "ORD.N°594/37",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-DT-129983",
+          "provider_id": "129983",
+          "title": "ORD.N°594/37",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/129983/articles-129983_recurso_pdf.pdf?sig=Sggzl8VJ_yI4ofCI33wOfp_seZe5VYxD",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/129983/articles-129983_recurso_pdf.pdf?sig=Sggzl8VJ_yI4ofCI33wOfp_seZe5VYxD",
+          "scope": "Dirección del Trabajo; id=129983; tipo=dictamen; número=594/37",
+          "data_as_of": "2026-12-01T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "7f766b742e1d6d818faa246b0482cecc2bfe6c0d7e3c21ecf2848fb58ea58343",
+          "excerpt": "La ley permite trabajar en plataformas digitales de servicios de dos maneras: como trabajador dependiente o como trabajador independiente. Las dos son válidas y cada una tiene sus propios derechos. Para saber cuál corresponde se aplica el artículo 7° del Código del Trabajo, igual"
+        },
+        {
+          "id": "CROMA-DT-129969",
+          "provider_id": "129969",
+          "title": "ORD.N°561/35",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/129969/articles-129969_recurso_pdf.pdf?sig=4SxnFPhbLZHeEYCjHIHvuGC0HONYSEsA",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/129969/articles-129969_recurso_pdf.pdf?sig=4SxnFPhbLZHeEYCjHIHvuGC0HONYSEsA",
+          "scope": "Dirección del Trabajo; id=129969; tipo=dictamen; número=561/35",
+          "data_as_of": "2026-11-23T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "302ef05025b652f19634d7f704971ae6d4c67b7635e579f85a2e963be59419ca",
+          "excerpt": "El artículo octavo transitorio de la ley N°20.378 protege la remuneración de los conductores. Garantiza que, cuando la entrega del subsidio produce una disminución de tarifas, se mantenga íntegro el monto total de la remuneración y de cualquier otro ingreso asociado a la labor qu"
+        },
+        {
+          "id": "CROMA-DT-128724",
+          "provider_id": "128724",
+          "title": "ORD.N°826/47",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/128724/articles-128724_recurso_pdf.pdf?sig=Khysv6cafH1t6PjJrA-HjFepUgk_88yM",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/128724/articles-128724_recurso_pdf.pdf?sig=Khysv6cafH1t6PjJrA-HjFepUgk_88yM",
+          "scope": "Dirección del Trabajo; id=128724; tipo=dictamen; número=826/47",
+          "data_as_of": "2025-12-23T00:00:00+00:00",
+          "summary_chars": 110,
+          "summary_sha256": "54037f5eb5554cb4d673cffbc3c02992fe3a457cf78546ddaee237d6d0c761e5",
+          "excerpt": "Jornada de Trabajo, Locomoción Colectiva urbana, Locomoción Colectiva Interurbana, Transporte colectivo rural."
+        },
+        {
+          "id": "CROMA-DT-127413",
+          "provider_id": "127413",
+          "title": "ORD. N°36/2",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/127413/articles-127413_recurso_1.pdf?sig=nAuTC3_Cdi4W3fi2RsW3CSRHFJ5VMq1L",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/127413/articles-127413_recurso_1.pdf?sig=nAuTC3_Cdi4W3fi2RsW3CSRHFJ5VMq1L",
+          "scope": "Dirección del Trabajo; id=127413; tipo=dictamen; número=36/2",
+          "data_as_of": "2025-02-05T00:00:00+00:00",
+          "summary_chars": 332,
+          "summary_sha256": "6e4ac4cc4871dee0899885d87ed9bc758b2844ded596a5c966b9062f8e451a33",
+          "excerpt": "No existiría inconveniente jurídico para combinar en el mismo Periodo de Servicio de Vuelo, tanto vuelos con traslados en vuelo por conveniencia del operador, siempre y cuando se cumplan los límites máximos establecidos para las jornadas laborales como el límite máximo de 8 horas"
+        },
+        {
+          "id": "CROMA-DT-127290",
+          "provider_id": "127290",
+          "title": "ORD. N°887/35",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/127290/articles-127290_recurso_pdf.pdf?sig=F7grZClDlz9-Z3NT9VioXPDk-eQVmdOD",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/127290/articles-127290_recurso_pdf.pdf?sig=F7grZClDlz9-Z3NT9VioXPDk-eQVmdOD",
+          "scope": "Dirección del Trabajo; id=127290; tipo=dictamen; número=887/35",
+          "data_as_of": "2024-12-26T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "1852f30898377e9a63772f586630b18b049f149ce8c2054ff084f21eca5f2666",
+          "excerpt": "1) Se incorpora el régimen de distribución de jornada diaria aplicable a los trabajadores de restaurantes que atienden directamente al público, a los trabajadores de hoteles y clubes que realicen estas funciones y a los trabajadores de dichos establecimientos que realizan una fun"
+        }
+      ],
+      "reference_count": 5
+    },
+    {
+      "id": "DT-06",
+      "source": "dt_pronouncements",
+      "category": "temporada",
+      "query": "faena de temporada",
+      "norm_id": null,
+      "filters": {
+        "type": "dictamen"
+      },
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 413.3,
+      "provider_request_id": "req_2eef102f-14ab-49d2-9480-8361fb413e10",
+      "query_id": "yunta-317c730e2a5d49fe8010736d19dda38e",
+      "as_of": "2026-12-06T09:45:54.920000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19766",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "provider_title": "ORD. N°4802/113",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-DT-113678",
+          "provider_id": "113678",
+          "title": "ORD. N°4802/113",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/113678/articles-113678_recurso_1.pdf?sig=PPdsGITA_3U6hECFFy5utI5ApmqXgwOh",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/113678/articles-113678_recurso_1.pdf?sig=PPdsGITA_3U6hECFFy5utI5ApmqXgwOh",
+          "scope": "Dirección del Trabajo; id=113678; tipo=dictamen; número=4802/113",
+          "data_as_of": "2017-10-11T00:00:00+00:00",
+          "summary_chars": 242,
+          "summary_sha256": "f5e878ca44d0bd8ab6d3d13ba606f0d6abad40df2924b65f293446cf43977fda",
+          "excerpt": "La negociación colectiva de los trabajadores por obra o faena transitoria deberá sujetarse a las normas de procedimiento previstas en los artículos 365 y siguientes, con prescindencia de la organización sindical a la que estuvieren afiliados."
+        },
+        {
+          "id": "CROMA-DT-112685",
+          "provider_id": "112685",
+          "title": "ORD. N°4139/103",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/112685/articles-112685_recurso_1.pdf?sig=Ysfj1RkNyWU3Jle3tmbTlc0_FyHytvbT",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/112685/articles-112685_recurso_1.pdf?sig=Ysfj1RkNyWU3Jle3tmbTlc0_FyHytvbT",
+          "scope": "Dirección del Trabajo; id=112685; tipo=dictamen; número=4139/103",
+          "data_as_of": "2017-09-05T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "81163fc31349f5b465ece5141024b66c62ac2f2be687e774754b381db7514dee",
+          "excerpt": "1. El legislador ha considerado a los sindicatos de empresa y de establecimiento como organizaciones de la misma naturaleza, en tanto ambas deben afiliar sólo a trabajadores de una misma empresa; los primeros, a trabajadores que laboren en cualquiera de sus dependencias, constitu"
+        },
+        {
+          "id": "CROMA-DT-112499",
+          "provider_id": "112499",
+          "title": "ORD. N°3591/92",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/112499/articles-112499_recurso_1.pdf?sig=HcYxDveKxCICxac4TLpOWmoqIYtMSj9z",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/112499/articles-112499_recurso_1.pdf?sig=HcYxDveKxCICxac4TLpOWmoqIYtMSj9z",
+          "scope": "Dirección del Trabajo; id=112499; tipo=dictamen; número=3591/92",
+          "data_as_of": "2017-08-07T00:00:00+00:00",
+          "summary_chars": 206,
+          "summary_sha256": "7364fbe41eb9df57df569dfaf0d8614c253b2be170ebf86d91235d28dc13581a",
+          "excerpt": "La duración del convenio colectivo, fruto de una negociación de trabajadores por obra o faena transitoria, no puede quedar sujeto a la duración de ésta, toda vez que, en tal caso, el plazo es indeterminado."
+        },
+        {
+          "id": "CROMA-DT-111525",
+          "provider_id": "111525",
+          "title": "ORD. N°1414/33",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/111525/articles-111525_recurso_pdf.pdf?sig=5CdAgrJb-BiiHh4yhkBlOuQIqlJUB5wV",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/111525/articles-111525_recurso_pdf.pdf?sig=5CdAgrJb-BiiHh4yhkBlOuQIqlJUB5wV",
+          "scope": "Dirección del Trabajo; id=111525; tipo=dictamen; número=1414/33",
+          "data_as_of": "2017-03-31T00:00:00+00:00",
+          "summary_chars": 158,
+          "summary_sha256": "37c910d5d5696eec1d74bb20a551f89288cf467a50b8a623b8172f64ac9c2ace",
+          "excerpt": "Informa respecto al sentido y alcance de la Ley N°20.940 publicada en el Diario Oficial del 08.09.2016, en particular, en lo referido a Mediación y Arbitraje."
+        },
+        {
+          "id": "CROMA-DT-111278",
+          "provider_id": "111278",
+          "title": "ORD. N°1078/28",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/111278/articles-111278_recurso_1.pdf?sig=-ga2xkF_UTcCzC3K6HRGK46mgpjtJy_9",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/111278/articles-111278_recurso_1.pdf?sig=-ga2xkF_UTcCzC3K6HRGK46mgpjtJy_9",
+          "scope": "Dirección del Trabajo; id=111278; tipo=dictamen; número=1078/28",
+          "data_as_of": "2017-03-08T00:00:00+00:00",
+          "summary_chars": 436,
+          "summary_sha256": "848140f1a62e5746b87c1afbfcb4099c318ba23aad2b61ee799ff6574f974ea6",
+          "excerpt": "Informa respecto al sentido y alcance de la ley N°20.940, publicada en el Diario Oficial de 08.09.2016, en lo referido a la negociación colectiva de los trabajadores afiliados a sindicatos interempresa, y de la negociación colectiva de los trabajadores eventuales, de temporada y "
+        }
+      ],
+      "reference_count": 5
+    },
+    {
+      "id": "DT-07",
+      "source": "dt_pronouncements",
+      "category": "habilitacion",
+      "query": "autorización trabajo menores",
+      "norm_id": null,
+      "filters": {
+        "type": "dictamen"
+      },
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 518.3,
+      "provider_request_id": "req_913eeaef-4b2d-434c-aca1-a601ba311b1c",
+      "query_id": "yunta-f3ae1240b09440af8c89915df04ed785",
+      "as_of": "2026-12-06T09:45:54.920000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19764",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "provider_title": "ORD.N°593/36",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-DT-129982",
+          "provider_id": "129982",
+          "title": "ORD.N°593/36",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/129982/articles-129982_recurso_pdf.pdf?sig=tXN5elMis8IwtPUuO4LSnaLckprFL7KS",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/129982/articles-129982_recurso_pdf.pdf?sig=tXN5elMis8IwtPUuO4LSnaLckprFL7KS",
+          "scope": "Dirección del Trabajo; id=129982; tipo=dictamen; número=593/36",
+          "data_as_of": "2026-11-30T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "d13ab887f45df18aea5733f9eb8fa8d574c9ffebcbc8fe38a3b5676cbff57601",
+          "excerpt": "Los trabajadores portuarios permanentes pueden laborar turnos de operación en forma alternada sin autorización de sistema excepcional, siempre que la distribución de su jornada se ajuste a las normas generales del Código del Trabajo. Cada turno de operación que labora un trabajad"
+        },
+        {
+          "id": "CROMA-DT-129189",
+          "provider_id": "129189",
+          "title": "ORD.N°253/21",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/129189/articles-129189_recurso_pdf.pdf?sig=x84iyEo3ID_mPF3R_29p_g5H8N39xpPJ",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/129189/articles-129189_recurso_pdf.pdf?sig=x84iyEo3ID_mPF3R_29p_g5H8N39xpPJ",
+          "scope": "Dirección del Trabajo; id=129189; tipo=dictamen; número=253/21",
+          "data_as_of": "2026-04-16T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "d063fe452e84d36f8c53fc5621f6de8a55a351e1f13e26828af4eaef08a05d58",
+          "excerpt": "Se reconsidera, en lo pertinente, la doctrina administrativa previa sobre la implementación de la reducción de jornada contemplada en la Ley Nº21.561, en todo lo contrario e incompatible con este pronunciamiento. La Ley Nº21.755, en su artículo 24, vino a precisar el sentido y al"
+        },
+        {
+          "id": "CROMA-DT-129028",
+          "provider_id": "129028",
+          "title": "ORD.N°169/16",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/129028/articles-129028_recurso_pdf.pdf?sig=LFSxNo6kuALbIfzltwuGGhqmeti176Au",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/129028/articles-129028_recurso_pdf.pdf?sig=LFSxNo6kuALbIfzltwuGGhqmeti176Au",
+          "scope": "Dirección del Trabajo; id=129028; tipo=dictamen; número=169/16",
+          "data_as_of": "2026-02-27T00:00:00+00:00",
+          "summary_chars": 410,
+          "summary_sha256": "e525bba021dd3df15e5c1f91a771f0df8ad6fd116f95be04de6d7af7932b9b15",
+          "excerpt": "Para efectos de que este Servicio proceda al registro de los instrumentos colectivos, deberá estarse a lo dispuesto en el artículo 324 del Código del Trabajo, debiendo tenerse por reconsideradas las instrucciones que al respecto se contienen en el Manual de Procedimientos Adminis"
+        },
+        {
+          "id": "CROMA-DT-128549",
+          "provider_id": "128549",
+          "title": "ORD.N°747/39",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/128549/articles-128549_recurso_1.pdf?sig=lsDFVDnamWBxzY1OGQw5s3fDyTF_Ult1",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/128549/articles-128549_recurso_1.pdf?sig=lsDFVDnamWBxzY1OGQw5s3fDyTF_Ult1",
+          "scope": "Dirección del Trabajo; id=128549; tipo=dictamen; número=747/39",
+          "data_as_of": "2025-11-17T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "1204d17c49eed4c83511a9806486430101b93f900c1b6816bbf1c48754cf7754",
+          "excerpt": "1) El acuerdo marco celebrado con fecha 23.11.2022 entre la Confederación de Trabajadores del Cobre de Chile (CTC) y la Asociación Gremial de Empresarios para la Minería y Rubros Asociados (AGEMA) con la participación de CODELCO CHILE, es un acuerdo colectivo atípico, cuyo origen"
+        },
+        {
+          "id": "CROMA-DT-127713",
+          "provider_id": "127713",
+          "title": "ORD.N°272/8",
+          "reference": "https://files.croma.run/dt-cl/pronouncements/127713/articles-127713_recurso_doc.pdf?sig=OKqVu5WS35l4MuBs19FMo_8AOH5Ai15J",
+          "source_reference": "https://files.croma.run/dt-cl/pronouncements/127713/articles-127713_recurso_doc.pdf?sig=OKqVu5WS35l4MuBs19FMo_8AOH5Ai15J",
+          "scope": "Dirección del Trabajo; id=127713; tipo=dictamen; número=272/8",
+          "data_as_of": "2025-04-25T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "b6d2c0768f7ef6064f8be8c1504b8717f8b8ea1c2b6d9f31ecf04b0a10d5dd7d",
+          "excerpt": "1) En el marco de la prestación de servicios bajo la modalidad de trabajo a distancia o teletrabajo resulta exigible que el empleador cumpla con su obligación de proveer el derecho a sala cuna establecido en el artículo 203 del Código del Trabajo. 2) La madre trabajadora que pres"
+        }
+      ],
+      "reference_count": 5
+    },
+    {
+      "id": "SS-01",
+      "source": "suseso_dictamenes",
+      "category": "accidente",
+      "query": "accidente del trabajo",
+      "norm_id": null,
+      "filters": {
+        "topic": "Seguro laboral (Ley 16.744)"
+      },
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 513.9,
+      "provider_request_id": "req_ddc453df-b448-4ee7-852b-4878bf35d949",
+      "query_id": "yunta-315561d6214546eaba07954d6e90264b",
+      "as_of": "2026-12-06T12:04:43.585000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19762",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "provider_title": "Dictamen O-02-S-03506-2026",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-SUSESO-794644",
+          "provider_id": "794644",
+          "title": "Dictamen O-02-S-03506-2026",
+          "reference": "https://www.suseso.gob.cl/612/w3-article-794644.html",
+          "source_reference": "https://www.suseso.gob.cl/612/w3-article-794644.html",
+          "scope": "SUSESO; id=794644; número=O-02-S-03506-2026",
+          "data_as_of": "2026-11-13T00:00:00+00:00",
+          "summary_chars": 304,
+          "summary_sha256": "b63d8b0610583f74c186b6f689f3404a3e049d67cf5efed306cf9ac075bda5c4",
+          "excerpt": "Ley N° 16.744. Prestaciones económicas. El otorgamiento de una pensión de incapacidad permanente no invalida el derecho a percibir un subsidio por incapacidad temporal bajo la Ley N° 16.744, siempre que el reposo corresponda a una contingencia o enfermedad profesional distinta y "
+        },
+        {
+          "id": "CROMA-SUSESO-794643",
+          "provider_id": "794643",
+          "title": "Dictamen O-02-S-03505-2026",
+          "reference": "https://www.suseso.gob.cl/612/w3-article-794643.html",
+          "source_reference": "https://www.suseso.gob.cl/612/w3-article-794643.html",
+          "scope": "SUSESO; id=794643; número=O-02-S-03505-2026",
+          "data_as_of": "2026-11-13T00:00:00+00:00",
+          "summary_chars": 341,
+          "summary_sha256": "a948157a8237fd0bedf7aee243f08a82d6097fb340a198e5e5f0c9cdc58c823a",
+          "excerpt": "Ley N° 16.744. Se informan las competencias de este Servicio en el ámbito de la fiscalización de seguridad laboral. Asimismo, se da a conocer la regulación sobre el uso de cámaras hiperbáricas para buceo y el que los organismos administradores de la Ley N° 16.744 deben garantizar"
+        },
+        {
+          "id": "CROMA-SUSESO-794576",
+          "provider_id": "794576",
+          "title": "Dictamen 163308-2026",
+          "reference": "https://www.suseso.gob.cl/612/w3-article-794576.html",
+          "source_reference": "https://www.suseso.gob.cl/612/w3-article-794576.html",
+          "scope": "SUSESO; id=794576; número=163308-2026",
+          "data_as_of": "2026-11-13T00:00:00+00:00",
+          "summary_chars": 511,
+          "summary_sha256": "c9dd544baeebe0da682041f543220ff285b2ecdc8355be06f6659d9e266ee867",
+          "excerpt": "Ley N° 16.744. Cotización Adicional diferenciada. Las rebajas y exenciones de cotización adicional no operan de forma automática, sino que exigen un estricto cumplimiento normativo, acreditación oportuna y solicitud formal ante el organismo administrador competente. Como criterio"
+        },
+        {
+          "id": "CROMA-SUSESO-795319",
+          "provider_id": "795319",
+          "title": "Dictamen O-02-ISESAT-03430-2026",
+          "reference": "https://www.suseso.gob.cl/612/w3-article-795319.html",
+          "source_reference": "https://www.suseso.gob.cl/612/w3-article-795319.html",
+          "scope": "SUSESO; id=795319; número=O-02-ISESAT-03430-2026",
+          "data_as_of": "2026-11-03T00:00:00+00:00",
+          "summary_chars": 572,
+          "summary_sha256": "0961366d08b8aadd74f7611dc9d28ad317c60a6ffea35a375b03a83ed4342bfe",
+          "excerpt": "Ley N° 16.744. Prestaciones Preventivas. Se actualizan los instrumentos preventivos para asegurar su concordancia legal y garantizar una correcta asistencia técnica. En ese tenor, se actualizó la pregunta TEA12 del cuestionario CEAL-SM/SUSESO para adaptarla a la reducción de jorn"
+        },
+        {
+          "id": "CROMA-SUSESO-793844",
+          "provider_id": "793844",
+          "title": "Dictamen O-02-ISESAT-03428-2026",
+          "reference": "https://www.suseso.gob.cl/612/w3-article-793844.html",
+          "source_reference": "https://www.suseso.gob.cl/612/w3-article-793844.html",
+          "scope": "SUSESO; id=793844; número=O-02-ISESAT-03428-2026",
+          "data_as_of": "2026-11-03T00:00:00+00:00",
+          "summary_chars": 241,
+          "summary_sha256": "8bac7217f4c13cb8c2a399d025103ee9a1fa549a646842601b22414ebb5ca194",
+          "excerpt": "Ley N° 16.744. Imparte instrucciones a los organismos administradores y administradores delegados sobre el desarrollo de un \"Plan preventivo frente a la emergencia por amenaza de incendios forestales y Alertas Rojas declaradas por SENAPRED\"."
+        }
+      ],
+      "reference_count": 5
+    },
+    {
+      "id": "SS-02",
+      "source": "suseso_dictamenes",
+      "category": "cotizacion",
+      "query": "cotización adicional",
+      "norm_id": null,
+      "filters": {
+        "topic": "Seguro laboral (Ley 16.744)"
+      },
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 719.7,
+      "provider_request_id": "req_846567bf-fe07-441c-a5fa-09e02b674535",
+      "query_id": "yunta-c929630966d941a582404ed6d0951d39",
+      "as_of": "2026-12-06T12:04:43.585000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19760",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "provider_title": "Dictamen 163308-2026",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-SUSESO-794576",
+          "provider_id": "794576",
+          "title": "Dictamen 163308-2026",
+          "reference": "https://www.suseso.gob.cl/612/w3-article-794576.html",
+          "source_reference": "https://www.suseso.gob.cl/612/w3-article-794576.html",
+          "scope": "SUSESO; id=794576; número=163308-2026",
+          "data_as_of": "2026-11-13T00:00:00+00:00",
+          "summary_chars": 511,
+          "summary_sha256": "c9dd544baeebe0da682041f543220ff285b2ecdc8355be06f6659d9e266ee867",
+          "excerpt": "Ley N° 16.744. Cotización Adicional diferenciada. Las rebajas y exenciones de cotización adicional no operan de forma automática, sino que exigen un estricto cumplimiento normativo, acreditación oportuna y solicitud formal ante el organismo administrador competente. Como criterio"
+        },
+        {
+          "id": "CROMA-SUSESO-789359",
+          "provider_id": "789359",
+          "title": "Dictamen O-01-S-03715-2026",
+          "reference": "https://www.suseso.gob.cl/612/w3-article-789359.html",
+          "source_reference": "https://www.suseso.gob.cl/612/w3-article-789359.html",
+          "scope": "SUSESO; id=789359; número=O-01-S-03715-2026",
+          "data_as_of": "2026-08-31T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "8de5d02f5fb9461791e40233bcd4f2afac4356bc6c0e7a284405c92c940bb11c",
+          "excerpt": "Ley N° 16.744. Decreto 44. Servicios Públicos. Independientemente de si una entidad pública está formalmente obligada a implementar un Sistema de Gestión de Seguridad y Salud en el Trabajo (SGSST) por motivos de subcontratación, todas las instituciones empleadoras del sector públ"
+        },
+        {
+          "id": "CROMA-SUSESO-789354",
+          "provider_id": "789354",
+          "title": "Dictamen O-01-S-03697-2026",
+          "reference": "https://www.suseso.gob.cl/612/w3-article-789354.html",
+          "source_reference": "https://www.suseso.gob.cl/612/w3-article-789354.html",
+          "scope": "SUSESO; id=789354; número=O-01-S-03697-2026",
+          "data_as_of": "2026-08-28T00:00:00+00:00",
+          "summary_chars": 558,
+          "summary_sha256": "f874e8058fc4b5b10f4776faf1508d2e412edefa8abb4532f4a2b80c6706f85f",
+          "excerpt": "Trabajador independiente. Ley N° 16.744. Para acceder a la cobertura del seguro social contra accidentes del trabajo y enfermedades profesionales (Ley N° 16.744), la persona trabajadora independiente tiene la obligación legal de encontrarse al día en el pago de sus cotizaciones. "
+        },
+        {
+          "id": "CROMA-SUSESO-787623",
+          "provider_id": "787623",
+          "title": "Dictamen 113641-2026",
+          "reference": "https://www.suseso.gob.cl/612/w3-article-787623.html",
+          "source_reference": "https://www.suseso.gob.cl/612/w3-article-787623.html",
+          "scope": "SUSESO; id=787623; número=113641-2026",
+          "data_as_of": "2026-08-13T00:00:00+00:00",
+          "summary_chars": 328,
+          "summary_sha256": "d18c88455f1d943c31ab87ae67985344fc481efb889166166c327eaafb7b01f4",
+          "excerpt": "Ley N° 16.744. Corresponde el reembolso de las cotizaciones pagadas en exceso por una entidad empleadora a la Mutualidad, debido a un error al contar los días perdidos. La Superintendencia aclara que es posible revisar la situación aunque haya finalizado el período de evaluación,"
+        },
+        {
+          "id": "CROMA-SUSESO-766415",
+          "provider_id": "766415",
+          "title": "Dictamen O-01-S-03447-2025",
+          "reference": "https://www.suseso.gob.cl/612/w3-article-766415.html",
+          "source_reference": "https://www.suseso.gob.cl/612/w3-article-766415.html",
+          "scope": "SUSESO; id=766415; número=O-01-S-03447-2025",
+          "data_as_of": "2025-10-16T00:00:00+00:00",
+          "summary_chars": 800,
+          "summary_sha256": "301c326ad7ca6e349e6eba9dafb956269490ce077315dd09c0e86fa910c62fab",
+          "excerpt": "Ley N° 16.744. Decreto 44. Servicios Públicos. a) Los servicios públicos no están obligados a constituir un Departamentos de Prevención de Riesgos, pues no son de las entidaes obligadas, (entidades empleadoras mineras, industriales o comerciales con más de 100 trabajadores). Sin "
+        }
+      ],
+      "reference_count": 5
+    },
+    {
+      "id": "SS-03",
+      "source": "suseso_dictamenes",
+      "category": "licencia",
+      "query": "licencia médica",
+      "norm_id": null,
+      "filters": {
+        "topic": "Licencias médicas"
+      },
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 564.0,
+      "provider_request_id": "req_9c6b8d00-a5d4-4aaf-89b2-518a08cb074a",
+      "query_id": "yunta-da3f4bde02084e4fb13b421de053d1b3",
+      "as_of": "2026-12-06T12:04:43.585000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19758",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "provider_title": "Dictamen O-01-S-05029-2026",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-SUSESO-795204",
+          "provider_id": "795204",
+          "title": "Dictamen O-01-S-05029-2026",
+          "reference": "https://www.suseso.gob.cl/612/w3-article-795204.html",
+          "source_reference": "https://www.suseso.gob.cl/612/w3-article-795204.html",
+          "scope": "SUSESO; id=795204; número=O-01-S-05029-2026",
+          "data_as_of": "2026-11-18T00:00:00+00:00",
+          "summary_chars": 292,
+          "summary_sha256": "0fcc67ee867eacf021e106eec0a2db68409172f6f344d1256e0a1675769b799c",
+          "excerpt": "Licencias Médicas. Licencia de papel. La emisión de licencias médicas en papel es una alternativa excepcional y no una opción libre para el emisor. Esto regula las condiciones de uso y no constituye una inhabilitación ni sanción para el ejercicio profesional de quienes emiten los"
+        },
+        {
+          "id": "CROMA-SUSESO-795205",
+          "provider_id": "795205",
+          "title": "Dictamen O-01-S-04988-2026",
+          "reference": "https://www.suseso.gob.cl/612/w3-article-795205.html",
+          "source_reference": "https://www.suseso.gob.cl/612/w3-article-795205.html",
+          "scope": "SUSESO; id=795205; número=O-01-S-04988-2026",
+          "data_as_of": "2026-11-13T00:00:00+00:00",
+          "summary_chars": 650,
+          "summary_sha256": "1041dbc8a640c4ed75fbb93db3ac6278188c26ede89ec7785c9bccdb68d4640a",
+          "excerpt": "Licencias Médicas. Licencia de papel. El procedimiento para la baja, inutilización y eliminación de talonarios y formularios de licencias médicas exige autorización previa de la Superintendencia, conforme al D.L. N° 2.412. Requiere la confección detallada de inventarios, prioriza"
+        },
+        {
+          "id": "CROMA-SUSESO-794491",
+          "provider_id": "794491",
+          "title": "Dictamen O-01-S-04899-2026",
+          "reference": "https://www.suseso.gob.cl/612/w3-article-794491.html",
+          "source_reference": "https://www.suseso.gob.cl/612/w3-article-794491.html",
+          "scope": "SUSESO; id=794491; número=O-01-S-04899-2026",
+          "data_as_of": "2026-11-11T00:00:00+00:00",
+          "summary_chars": 158,
+          "summary_sha256": "57e05ed6c45ac3d3c5747234af4686204a64ab0ef5f786bb5ef23afca406825a",
+          "excerpt": "Licencia Médica. Informa lo que indica sobre la notificación al empleador de la interposición del reclamo general ante la Superintendencia de Seguridad Social"
+        },
+        {
+          "id": "CROMA-SUSESO-794763",
+          "provider_id": "794763",
+          "title": "Dictamen O-01-S-04829-2026",
+          "reference": "https://www.suseso.gob.cl/612/w3-article-794763.html",
+          "source_reference": "https://www.suseso.gob.cl/612/w3-article-794763.html",
+          "scope": "SUSESO; id=794763; número=O-01-S-04829-2026",
+          "data_as_of": "2026-11-06T00:00:00+00:00",
+          "summary_chars": 360,
+          "summary_sha256": "d391aac365da4140b55e6b6da60b54da9aab6e4f934d466257f4bf427abec18e",
+          "excerpt": "Licencias Médicas. Goce del derecho a permiso postnatal y permiso postnatal parental. Para que la persona interesada pueda hacer uso del descanso postnatal por 84 días a contar de la fecha de nacimiento del menor, se le debe emitir una licencia médica en Chile, debiendo acompañar"
+        },
+        {
+          "id": "CROMA-SUSESO-793838",
+          "provider_id": "793838",
+          "title": "Dictamen O-02-S-03454-2026",
+          "reference": "https://www.suseso.gob.cl/612/w3-article-793838.html",
+          "source_reference": "https://www.suseso.gob.cl/612/w3-article-793838.html",
+          "scope": "SUSESO; id=793838; número=O-02-S-03454-2026",
+          "data_as_of": "2026-11-05T00:00:00+00:00",
+          "summary_chars": 170,
+          "summary_sha256": "7a5a25f0dba77117f31e1bb1e0d4167ff1ec766e90ec1942e9858da3bf744773",
+          "excerpt": "Licencia Médica. Imparte instrucciones complementarias para la tramitación de Licencias Médicas Electrónicas de Reemplazo contenidas en el Ordinario N° O-02-S-03153-2026."
+        }
+      ],
+      "reference_count": 5
+    },
+    {
+      "id": "SS-04",
+      "source": "suseso_dictamenes",
+      "category": "enfermedad",
+      "query": "enfermedad profesional",
+      "norm_id": null,
+      "filters": {
+        "topic": "Seguro laboral (Ley 16.744)"
+      },
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 479.5,
+      "provider_request_id": "req_854fe07a-ede7-4587-b22e-9a1c8d79fff5",
+      "query_id": "yunta-48617dce843544498eddceec7db0c69a",
+      "as_of": "2026-12-06T12:04:43.585000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19756",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ],
+      "keyword_hit": true,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "provider_title": "Dictamen O-02-S-03506-2026",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-SUSESO-794644",
+          "provider_id": "794644",
+          "title": "Dictamen O-02-S-03506-2026",
+          "reference": "https://www.suseso.gob.cl/612/w3-article-794644.html",
+          "source_reference": "https://www.suseso.gob.cl/612/w3-article-794644.html",
+          "scope": "SUSESO; id=794644; número=O-02-S-03506-2026",
+          "data_as_of": "2026-11-13T00:00:00+00:00",
+          "summary_chars": 304,
+          "summary_sha256": "b63d8b0610583f74c186b6f689f3404a3e049d67cf5efed306cf9ac075bda5c4",
+          "excerpt": "Ley N° 16.744. Prestaciones económicas. El otorgamiento de una pensión de incapacidad permanente no invalida el derecho a percibir un subsidio por incapacidad temporal bajo la Ley N° 16.744, siempre que el reposo corresponda a una contingencia o enfermedad profesional distinta y "
+        },
+        {
+          "id": "CROMA-SUSESO-794643",
+          "provider_id": "794643",
+          "title": "Dictamen O-02-S-03505-2026",
+          "reference": "https://www.suseso.gob.cl/612/w3-article-794643.html",
+          "source_reference": "https://www.suseso.gob.cl/612/w3-article-794643.html",
+          "scope": "SUSESO; id=794643; número=O-02-S-03505-2026",
+          "data_as_of": "2026-11-13T00:00:00+00:00",
+          "summary_chars": 341,
+          "summary_sha256": "a948157a8237fd0bedf7aee243f08a82d6097fb340a198e5e5f0c9cdc58c823a",
+          "excerpt": "Ley N° 16.744. Se informan las competencias de este Servicio en el ámbito de la fiscalización de seguridad laboral. Asimismo, se da a conocer la regulación sobre el uso de cámaras hiperbáricas para buceo y el que los organismos administradores de la Ley N° 16.744 deben garantizar"
+        },
+        {
+          "id": "CROMA-SUSESO-791713",
+          "provider_id": "791713",
+          "title": "Dictamen D-01-UNAAD-01829- 2026",
+          "reference": "https://www.suseso.gob.cl/612/w3-article-791713.html",
+          "source_reference": "https://www.suseso.gob.cl/612/w3-article-791713.html",
+          "scope": "SUSESO; id=791713; número=D-01-UNAAD-01829- 2026",
+          "data_as_of": "2026-09-29T00:00:00+00:00",
+          "summary_chars": 507,
+          "summary_sha256": "e87503bba7eb1f368f37e89672ec06b847b7774294ccc9bb38531379ce5186e3",
+          "excerpt": "Ley N° 16.744. Prestaciones preventivas. Exámenes pre-ocupacionales. Se informa que la Superintendencia de Seguridad Social carece de competencia para resolver reclamos relacionados con exámenes preocupacionales efectuados por mutualidades de empleadores. Se aclara que dichas eva"
+        },
+        {
+          "id": "CROMA-SUSESO-789354",
+          "provider_id": "789354",
+          "title": "Dictamen O-01-S-03697-2026",
+          "reference": "https://www.suseso.gob.cl/612/w3-article-789354.html",
+          "source_reference": "https://www.suseso.gob.cl/612/w3-article-789354.html",
+          "scope": "SUSESO; id=789354; número=O-01-S-03697-2026",
+          "data_as_of": "2026-08-28T00:00:00+00:00",
+          "summary_chars": 558,
+          "summary_sha256": "f874e8058fc4b5b10f4776faf1508d2e412edefa8abb4532f4a2b80c6706f85f",
+          "excerpt": "Trabajador independiente. Ley N° 16.744. Para acceder a la cobertura del seguro social contra accidentes del trabajo y enfermedades profesionales (Ley N° 16.744), la persona trabajadora independiente tiene la obligación legal de encontrarse al día en el pago de sus cotizaciones. "
+        },
+        {
+          "id": "CROMA-SUSESO-788766",
+          "provider_id": "788766",
+          "title": "Dictamen O-01-S-03614-2026",
+          "reference": "https://www.suseso.gob.cl/612/w3-article-788766.html",
+          "source_reference": "https://www.suseso.gob.cl/612/w3-article-788766.html",
+          "scope": "SUSESO; id=788766; número=O-01-S-03614-2026",
+          "data_as_of": "2026-08-25T00:00:00+00:00",
+          "summary_chars": 562,
+          "summary_sha256": "fd59877f9db8d9b33ad222a913478b58af65b02ca97e7faf11ba12575631a7da",
+          "excerpt": "Ley N° 16.744. Esta Superintendencia ratificó los criterios de calificación de patologías musculoesqueléticas por exposición ocupacional a vibraciones. Ante la solicitud de revisión por exposición bajo límites normativos (D.S. N°594), se aclaró que no existe un umbral de segurida"
+        }
+      ],
+      "reference_count": 5
+    },
+    {
+      "id": "PJ-01",
+      "source": "pjud_labor",
+      "category": "jornada",
+      "query": "jornada",
+      "norm_id": null,
+      "filters": {},
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 563.5,
+      "provider_request_id": "req_c0589bed-2981-4231-9658-ca88dafbcc05",
+      "query_id": "yunta-6203dee8123846c9b0c36868ff8726fa",
+      "as_of": "2026-12-05T21:40:18.442000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19754",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification",
+        "public_court_record_may_contain_party_names"
+      ],
+      "keyword_hit": false,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "provider_title": "[carátula omitida: puede contener nombres de las partes]",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-PJUD-22728713",
+          "provider_id": "22728713",
+          "title": "[carátula omitida: puede contener nombres de las partes]",
+          "reference": "O-15-2025",
+          "source_reference": "O-15-2025",
+          "scope": "Poder Judicial; id=22728713; rol=O-15-2025; tribunal=Juzgado de Letras de Loncoche",
+          "data_as_of": "2026-12-04T00:00:00+00:00",
+          "summary_chars": 728,
+          "summary_sha256": "bdeb83564ca95c0ba4cc013a97e734390566953c0abd98e3e9a929364405ab65",
+          "excerpt": "[texto público omitido: puede contener nombres de las partes]"
+        },
+        {
+          "id": "CROMA-PJUD-22719081",
+          "provider_id": "22719081",
+          "title": "[carátula omitida: puede contener nombres de las partes]",
+          "reference": "O-65-2026",
+          "source_reference": "O-65-2026",
+          "scope": "Poder Judicial; id=22719081; rol=O-65-2026; tribunal=Juzgado de Letras del Trabajo de Punta Arenas",
+          "data_as_of": "2026-12-04T00:00:00+00:00",
+          "summary_chars": 703,
+          "summary_sha256": "ac373681169fa5247be2f85d2af8071a70f7d0b589ed28c9c28ae0044e3cba79",
+          "excerpt": "[texto público omitido: puede contener nombres de las partes]"
+        },
+        {
+          "id": "CROMA-PJUD-22713758",
+          "provider_id": "22713758",
+          "title": "[carátula omitida: puede contener nombres de las partes]",
+          "reference": "O-1243-2025",
+          "source_reference": "O-1243-2025",
+          "scope": "Poder Judicial; id=22713758; rol=O-1243-2025; tribunal=Juzgado de Letras del Trabajo de Valparaíso",
+          "data_as_of": "2026-12-04T00:00:00+00:00",
+          "summary_chars": 729,
+          "summary_sha256": "8ad05f66f41dc01d8ea95992be923ce6b45f52370b5785ffb656989017e1bd6c",
+          "excerpt": "[texto público omitido: puede contener nombres de las partes]"
+        },
+        {
+          "id": "CROMA-PJUD-22708795",
+          "provider_id": "22708795",
+          "title": "[carátula omitida: puede contener nombres de las partes]",
+          "reference": "O-494-2025",
+          "source_reference": "O-494-2025",
+          "scope": "Poder Judicial; id=22708795; rol=O-494-2025; tribunal=Juzgado de Letras del Trabajo de Iquique",
+          "data_as_of": "2026-12-03T00:00:00+00:00",
+          "summary_chars": 721,
+          "summary_sha256": "6485054320bcce3fd2e79e7fa0cd17a81cfabb96ea57255dd437a49f8750adb9",
+          "excerpt": "[texto público omitido: puede contener nombres de las partes]"
+        },
+        {
+          "id": "CROMA-PJUD-22708104",
+          "provider_id": "22708104",
+          "title": "[carátula omitida: puede contener nombres de las partes]",
+          "reference": "I-57-2025",
+          "source_reference": "I-57-2025",
+          "scope": "Poder Judicial; id=22708104; rol=I-57-2025; tribunal=2º Juzgado de Letras de Quilpue",
+          "data_as_of": "2026-12-03T00:00:00+00:00",
+          "summary_chars": 702,
+          "summary_sha256": "88ffbcc7950650f98dccc4946d9005172fc917e244998579c1e47acd29dfdb6e",
+          "excerpt": "[texto público omitido: puede contener nombres de las partes]"
+        }
+      ],
+      "reference_count": 5
+    },
+    {
+      "id": "PJ-02",
+      "source": "pjud_labor",
+      "category": "accidente",
+      "query": "accidente laboral",
+      "norm_id": null,
+      "filters": {},
+      "status": "OK",
+      "http_status": 200,
+      "attempts": 1,
+      "latency_ms": 611.8,
+      "provider_request_id": "req_04822c38-5e9c-4779-9802-d4130e07114f",
+      "query_id": "yunta-b7f3754e451043ef9e31c5a0638149a5",
+      "as_of": "2026-12-05T21:40:18.442000+00:00",
+      "cache": "MISS",
+      "rate_limit": {
+        "limit": "20000",
+        "remaining": "19752",
+        "reset": "2027-01-05T04:54:27.212Z",
+        "policy": "\"credits\";q=20000;w=2592000"
+      },
+      "limitations": [
+        "normative_context_only_not_identity_verification",
+        "public_court_record_may_contain_party_names"
+      ],
+      "keyword_hit": false,
+      "citation_check": {
+        "verified": true,
+        "http_status": 200,
+        "found": true,
+        "provider_title": "[carátula omitida: puede contener nombres de las partes]",
+        "keyword_in_detail": true
+      },
+      "references": [
+        {
+          "id": "CROMA-PJUD-22728732",
+          "provider_id": "22728732",
+          "title": "[carátula omitida: puede contener nombres de las partes]",
+          "reference": "I-4-2026",
+          "source_reference": "I-4-2026",
+          "scope": "Poder Judicial; id=22728732; rol=I-4-2026; tribunal=2º Juzgado de Letras de Ovalle",
+          "data_as_of": "2026-12-04T00:00:00+00:00",
+          "summary_chars": 696,
+          "summary_sha256": "607ffaa1568c191f2473605ec80a16576f4470c3db20fcb4e1ed3832dde47459",
+          "excerpt": "[texto público omitido: puede contener nombres de las partes]"
+        },
+        {
+          "id": "CROMA-PJUD-22708795",
+          "provider_id": "22708795",
+          "title": "[carátula omitida: puede contener nombres de las partes]",
+          "reference": "O-494-2025",
+          "source_reference": "O-494-2025",
+          "scope": "Poder Judicial; id=22708795; rol=O-494-2025; tribunal=Juzgado de Letras del Trabajo de Iquique",
+          "data_as_of": "2026-12-03T00:00:00+00:00",
+          "summary_chars": 721,
+          "summary_sha256": "6485054320bcce3fd2e79e7fa0cd17a81cfabb96ea57255dd437a49f8750adb9",
+          "excerpt": "[texto público omitido: puede contener nombres de las partes]"
+        },
+        {
+          "id": "CROMA-PJUD-22708104",
+          "provider_id": "22708104",
+          "title": "[carátula omitida: puede contener nombres de las partes]",
+          "reference": "I-57-2025",
+          "source_reference": "I-57-2025",
+          "scope": "Poder Judicial; id=22708104; rol=I-57-2025; tribunal=2º Juzgado de Letras de Quilpue",
+          "data_as_of": "2026-12-03T00:00:00+00:00",
+          "summary_chars": 702,
+          "summary_sha256": "88ffbcc7950650f98dccc4946d9005172fc917e244998579c1e47acd29dfdb6e",
+          "excerpt": "[texto público omitido: puede contener nombres de las partes]"
+        },
+        {
+          "id": "CROMA-PJUD-22697845",
+          "provider_id": "22697845",
+          "title": "[carátula omitida: puede contener nombres de las partes]",
+          "reference": "T-23-2026",
+          "source_reference": "T-23-2026",
+          "scope": "Poder Judicial; id=22697845; rol=T-23-2026; tribunal=Juzgado de Letras del Trabajo de Puerto Montt",
+          "data_as_of": "2026-12-02T00:00:00+00:00",
+          "summary_chars": 713,
+          "summary_sha256": "d89a26e09cc26939667489149d4ec19a98a5e6bd3f1df0f5674bda3b180479bf",
+          "excerpt": "[texto público omitido: puede contener nombres de las partes]"
+        },
+        {
+          "id": "CROMA-PJUD-22696841",
+          "provider_id": "22696841",
+          "title": "[carátula omitida: puede contener nombres de las partes]",
+          "reference": "O-1654-2025",
+          "source_reference": "O-1654-2025",
+          "scope": "Poder Judicial; id=22696841; rol=O-1654-2025; tribunal=Juzgado de Letras del Trabajo de Concepción",
+          "data_as_of": "2026-12-02T00:00:00+00:00",
+          "summary_chars": 723,
+          "summary_sha256": "ccadf8c5ed6f8b4183e36a89ce7e8f62b28ed451a47470de1a5811540e0b8169",
+          "excerpt": "[texto público omitido: puede contener nombres de las partes]"
+        }
+      ],
+      "reference_count": 5
+    }
+  ],
+  "sanitization": {
+    "api_key_printed": false,
+    "pii_fields_removed": true,
+    "pjud_excerpts_omitted": true
+  }
+}

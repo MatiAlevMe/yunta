@@ -1,0 +1,108 @@
+{
+  "provider": "CROMA",
+  "started_at": "2026-12-06T13:42:50.151048+00:00",
+  "finished_at": "2026-12-06T13:42:51.895160+00:00",
+  "tenant_id": "T01",
+  "steps": [
+    {
+      "step": "session_contractor",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "step": "croma_normative_query",
+      "ok": true,
+      "status": 200,
+      "provider_status": "OK",
+      "provider_request_id": "req_0a1994a3-c193-4973-bc49-6eb2dbd6562e",
+      "references": 5
+    },
+    {
+      "step": "persist_evidence",
+      "ok": true,
+      "status": 201,
+      "evidence_id": "EV-9EFE4F4DEE70",
+      "version": 1,
+      "source_reference": "LeyChile:1191554:10426155"
+    },
+    {
+      "step": "read_evidence",
+      "ok": true,
+      "status": 200,
+      "records": 1
+    },
+    {
+      "step": "trust_card",
+      "ok": true,
+      "status": 200,
+      "claim_status": "SUPPORTED",
+      "evidence_ids": [
+        "EV-9EFE4F4DEE70"
+      ]
+    },
+    {
+      "step": "repeated_query",
+      "ok": true,
+      "status": 200,
+      "provider_status": "OK",
+      "same_request_id": false
+    },
+    {
+      "step": "croma_invalid_key_degrades",
+      "ok": true,
+      "provider_status": "UNAVAILABLE",
+      "http_status": 401
+    },
+    {
+      "step": "core_ready_with_croma_down",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "step": "tenant_isolation",
+      "ok": true,
+      "records_other_tenant": 0,
+      "tenant_id": "T01"
+    }
+  ],
+  "evidence_created": {
+    "id": "EV-9EFE4F4DEE70",
+    "tenant_id": "T01",
+    "subject_type": "WORKER",
+    "subject_id": "W01",
+    "kind": "NORMATIVE_REFERENCE",
+    "status": "EVIDENCIA_REVISADA",
+    "effective_status": "EVIDENCIA_REVISADA",
+    "source": {
+      "id": "SRC-192DC88662DF",
+      "provider": "CROMA",
+      "title": "Ley 21561",
+      "reference": "LeyChile:1191554:10426155",
+      "provenance": "LIVE",
+      "retrieved_at": "2026-12-06T13:42:50.850487+00:00",
+      "data_as_of": "2023-04-26T00:00:00+00:00",
+      "expires_at": null,
+      "scope": "Ley Chile; norm_id=1191554; part_id=10426155",
+      "version": "2023-04-26",
+      "limitations": [
+        "normative_context_only_not_identity_verification"
+      ]
+    },
+    "purpose": "contexto_normativo_faena",
+    "summary": "\"Artículo 1.- Introdúcense las siguientes modificaciones en el Código del Trabajo: 1. En el artículo 22: a) Sustitúyense los incisos primero y segundo por los siguientes: \"Artículo 22.- La duración de la jornada ordinaria de trabajo no excederá de cuarenta horas semanales y su distribución se podrá efectuar en cada semana calendario o sobre la base de promedios semanales en lapsos de hasta cuatro semanas, con los límites y requisitos señalados en este capítulo. Quedarán excluidos de la limitación de jornada de trabajo los trabajadores que presten servicios como gerentes, administradores, apoderados con facultades de administración y todos aquellos que trabajen sin fiscalización superior inmediata en razón de la naturaleza de las labores desempeñadas. En caso de controversia y a petición de",
+    "reviewed_at": "2026-12-06T13:42:50.850487+00:00",
+    "valid_from": "2026-12-06T13:42:50.841011+00:00",
+    "valid_until": "2027-03-06T13:42:50.841011+00:00",
+    "reviewer_ref": "C01",
+    "limitations": [
+      "normative_context_only_not_identity_verification"
+    ],
+    "version": 1,
+    "supersedes_id": null
+  },
+  "all_ok": true,
+  "sanitization": {
+    "api_key_printed": false,
+    "pii_fields_removed": true
+  }
+}

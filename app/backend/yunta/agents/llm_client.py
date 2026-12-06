@@ -95,7 +95,8 @@ PROMPT_TEMPLATES: dict[str, dict[str, str]] = {
             "R12. 'Pega', 'trabajo de temporada', 'el campo' o 'trabajador agrícola' sin actividad concreta no "
             "son una competencia: pide aclaración y no inventes 'cosecha'.\n"
             "R13. Criollo haitiano: taye/tay=poda; rekòlt/rekòlt rezen=cosecha (crop uva); traktè/machin=maquinaria; "
-            "pakin/anbalaj=packing; wozaj/irigasyon=riego; rale/klèsi=raleo. 'Mikwo/bis'=BUS; 'vin chèche m'=PICKUP.\n"
+            "pakin/anbalaj=packing; wozaj/irigasyon=riego; rale/klèsi=raleo. 'Mikwo/bis'=BUS; 'vin chèche m'=PICKUP; "
+            "'transpò soti X'=PICKUP con pickup_zones=[X].\n"
             "R14. 'Micro', 'bus' o 'público' son modo BUS; 'que me pasen a buscar', 'me llevan' o 'transporte' "
             "sin vehículo propio son PICKUP. Pueden coexistir BUS y PICKUP.\n"
             "R15. Si solo hay una negación de un día de la semana y no hay horas exactas, NO inventes una ventana "
@@ -107,6 +108,12 @@ PROMPT_TEMPLATES: dict[str, dict[str, str]] = {
             "copias el cultivo ni los años a cada actividad.\n"
             "R18. weekday usa 0=lunes, 1=martes, 2=miércoles, 3=jueves, 4=viernes, 5=sábado, 6=domingo. "
             "No uses 1 para lunes.\n"
+            "R19. Si el turno anterior afirmó una actividad, un día o un vehículo y el turno actual lo niega "
+            "SIN una señal de corrección ('en realidad', 'me equivoqué', 'corrijo', 'perdón'), es una "
+            "contradicción: llena contradictions y no la presentes como dato nuevo.\n"
+            "R20. Chileno: 'no soy nulo/nula pa'l X' o 'soy seco/seca pa'l X' significa que SÍ sabe X; no lo "
+            "marques como negación. 'Micro' o 'liebre' es BUS.\n"
+            "R21. Nombres en criollo: Kouriso/Curicó, Molina, Talca, Los Andes; normalízalos al español.\n"
             + _SECURITY_RULES
         ),
     },

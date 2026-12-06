@@ -326,6 +326,38 @@ def test_invented_weekly_hours_are_dropped_when_the_worker_did_not_give_them(tmp
         assert body["clarifying_questions"]
 
 
+def test_own_vehicle_never_adds_pickup_and_chilean_positive_is_not_negation(tmp_path, monkeypatch):
+    llm = ScriptedLLM((SmartProfileExtraction, _extraction(
+        competencies=[],
+        transport={"modes": ["AUTO"], "owns_vehicle": True, "needs_pickup": True, "pickup_zones": ["Kouriso"]},
+        negated_activities=["riego"], ready_for_confirmation=True,
+    )))
+    app, _, _ = _app(tmp_path, monkeypatch, llm)
+    with TestClient(app) as client:
+        body = client.post("/api/agents/profile/interview", headers=W1,
+                           json={"message": "No soy nulo pa'l riego; tengo auto propio."}).json()
+        assert "PICKUP" not in body["proposed_patch"]["transport_preferences_add"]
+        assert body["negated_activities"] == []
+        assert body["proposed_patch"]["preferred_pickup_zones"] == ["Curicó"]
+
+
+def test_negating_a_previously_declared_activity_is_a_contradiction(tmp_path, monkeypatch):
+    llm = ScriptedLLM(
+        (SmartProfileExtraction, _extraction(competencies=[{"activity_code": "poda"}], transport={"modes": []})),
+        (SmartProfileExtraction, _extraction(competencies=[], transport={"modes": []},
+                                             negated_activities=["poda"])),
+    )
+    app, _, _ = _app(tmp_path, monkeypatch, llm)
+    with TestClient(app) as client:
+        sid = client.post("/api/agents/profile/interview", headers=W1,
+                          json={"message": "sé podar"}).json()["session_id"]
+        body = client.post("/api/agents/profile/interview", headers=W1,
+                           json={"message": "nunca he podado", "session_id": sid}).json()
+        assert body["contradictions"] and body["status"] == "DRAFT"
+        assert client.post(f"/api/agents/profile/interview/{sid}/confirm", headers=W1,
+                           json={"confirm": True}).status_code == 409
+
+
 def test_only_workers_can_interview_and_whatsapp_requires_opt_in(tmp_path, monkeypatch):
     llm = ScriptedLLM((SmartProfileExtraction, _extraction()))
     app, _, _ = _app(tmp_path, monkeypatch, llm)

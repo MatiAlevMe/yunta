@@ -47,6 +47,21 @@ CROP_ALIASES = {
     "parron": "parron",
     "parrón": "parron",
 }
+PLACE_ALIASES = {
+    "kouriso": "Curicó",
+    "curico": "Curicó",
+    "curicó": "Curicó",
+    "molina": "Molina",
+    "talca": "Talca",
+    "maule": "Maule",
+    "los andes": "Los Andes",
+    "santiago": "Santiago",
+}
+
+
+def _place(value: str) -> str:
+    text = " ".join((value or "").strip().split())
+    return PLACE_ALIASES.get(text.lower(), text)
 _MODE = re.compile(r"^[A-Z][A-Z_]{1,19}$")
 _UNSAFE_PATTERNS = tuple(
     re.compile(pattern, re.IGNORECASE)
@@ -79,6 +94,23 @@ _CORRECTION_CUES = re.compile(
 def looks_like_correction(text: str) -> bool:
     """Señal explícita de corrección; evita tratarla como contradicción y permite reemplazar lo corregido."""
     return bool(_CORRECTION_CUES.search(text or ""))
+
+
+_CHILEAN_POSITIVE = re.compile(
+    r"\bno soy (?:nulo|nula|malo|mala)\s+(?:pa'?l?|para el?|en)\s+([a-záéíóúñ]+)",
+    re.IGNORECASE,
+)
+
+
+def normalize_chilean_positive(text: str, extracted: "SmartProfileExtraction") -> None:
+    """'No soy nulo pa'l riego' es una afirmación positiva; evita que el LLM la trate como negación."""
+    match = _CHILEAN_POSITIVE.search(text or "")
+    if not match:
+        return
+    word = match.group(1).strip().lower()
+    extracted.negated_activities = [
+        code for code in extracted.negated_activities if code.strip().lower() != word
+    ]
 
 
 _TIME_IN_TEXT = re.compile(
@@ -247,21 +279,23 @@ def build_patch(conn: sqlite3.Connection, extraction: SmartProfileExtraction) ->
     ]
     if extraction.transport.needs_pickup and "PICKUP" not in modes:
         modes.append("PICKUP")
+    if extraction.transport.owns_vehicle is True:
+        modes = [m for m in modes if m != "PICKUP"]
     valid_modes = [m for m in dict.fromkeys(modes) if _MODE.match(m)]
     if len(valid_modes) != len(set(modes)):
         warnings.append("Se descartaron modos de transporte con formato inválido.")
     if valid_modes:
         patch["transport_preferences_add"] = valid_modes
     if extraction.transport.pickup_zones:
-        patch["preferred_pickup_zones"] = [z.strip() for z in extraction.transport.pickup_zones if z.strip()][:20]
+        patch["preferred_pickup_zones"] = [_place(z) for z in extraction.transport.pickup_zones if z.strip()][:20]
     if extraction.zone_label and extraction.zone_label.strip():
-        patch["zone_label"] = extraction.zone_label.strip()
+        patch["zone_label"] = _place(extraction.zone_label)
     if extraction.availability_status != "UNKNOWN":
         patch["availability_status"] = extraction.availability_status  # informativo: el estado real se deriva
 
     prefs = extraction.preferences
     if prefs.preferred_zones:
-        patch["preferred_zones"] = [z.strip() for z in prefs.preferred_zones if z.strip()][:20]
+        patch["preferred_zones"] = [_place(z) for z in prefs.preferred_zones if z.strip()][:20]
     shift_types = [
         s.strip().upper().replace(" ", "_") for s in prefs.preferred_shift_types if s.strip()
     ]
@@ -451,6 +485,7 @@ def run_interview_turn(
         )
 
     guards: list[str] = []
+    normalize_chilean_positive(cleaned, extracted)
     if extracted.availability_rules and not _TIME_IN_TEXT.search(cleaned):
         dropped = [r for r in extracted.availability_rules if r.rule_kind == "WEEKLY"]
         if dropped:
@@ -466,6 +501,52 @@ def run_interview_turn(
         )
     turn_patch, warnings = build_patch(conn, extracted)
     warnings = [*guards, *warnings]
+    corrective = bool(extracted.is_correction or looks_like_correction(cleaned))
+    server_contradictions: list[str] = []
+    if not corrective:
+        prior_codes = {
+            str(c.get("activity_code")).strip().lower()
+            for c in prior_patch.get("competencies", [])
+            if c.get("activity_code")
+        }
+        negated_codes = {str(c).strip().lower() for c in extracted.negated_activities if str(c).strip()}
+        overlap = sorted(prior_codes & negated_codes)
+        if overlap:
+            server_contradictions.append(
+                "Contradicción: el trabajador había declarado " + ", ".join(overlap) + " y ahora lo niega sin corrección explícita."
+            )
+        prior_weekdays = {
+            int(r["weekday"]) for r in prior_patch.get("availability_rules", [])
+            if str(r.get("rule_kind")) == "WEEKLY" and r.get("weekday") is not None
+        }
+        if prior_weekdays and set(int(d) for d in extracted.negated_weekdays) & prior_weekdays:
+            server_contradictions.append(
+                "Contradicción: la disponibilidad semanal previa entra en conflicto con la indisponibilidad declarada."
+            )
+        prior_modes = {str(m).upper() for m in prior_patch.get("transport_preferences_add", [])}
+        if prior_modes & {"AUTO", "CAR", "VEHICULO"} and (extracted.transport.needs_pickup or "PICKUP" in turn_patch.get("transport_preferences_add", [])):
+            server_contradictions.append(
+                "Contradicción: había declarado vehículo propio y ahora declara que no tiene o necesita que lo lleven."
+            )
+        prior_worker_text = " ".join(t.get("text", "") for t in transcript if t.get("role") == "worker")
+        if re.search(r"ning[uú]n d[ií]a|no puedo trabajar", cleaned, re.IGNORECASE) and re.search(
+            r"lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|semana", prior_worker_text, re.IGNORECASE
+        ):
+            server_contradictions.append(
+                "Contradicción: antes declaró días de disponibilidad y ahora dice que no puede trabajar ningún día."
+            )
+        prior_terms: set[str] = set()
+        for item in prior_patch.get("competencies", []):
+            if item.get("activity_code"):
+                prior_terms.add(str(item["activity_code"]).lower())
+            if item.get("crop_code"):
+                prior_terms.add(str(item["crop_code"]).lower())
+        if prior_terms and re.search(r"\b(?:nunca|jam[aá]s|no he|no tengo|no s[eé])\b", cleaned, re.IGNORECASE):
+            mentioned = sorted(term for term in prior_terms if term and term in cleaned.lower())
+            if mentioned:
+                server_contradictions.append(
+                    "Contradicción: el trabajador niega experiencia previamente declarada en " + ", ".join(mentioned) + "."
+                )
     if extracted.negated_weekdays and not extracted.clarifying_questions:
         days = ", ".join(str(d) for d in extracted.negated_weekdays)
         extracted.clarifying_questions.append(
@@ -473,7 +554,6 @@ def run_interview_turn(
             if effective_lang == "es"
             else f"Ki lè ou pa ka travay? Ou endike ou pa disponib jou {days}."
         )
-    corrective = bool(extracted.is_correction or looks_like_correction(cleaned))
     merged = merge_patches(prior_patch, turn_patch, is_correction=corrective)
     llm_unknown = [f for f in extracted.unknown_fields if f in MISSING_FIELD_VOCABULARY]
     missing = [f for f in MISSING_FIELD_VOCABULARY if f in llm_unknown or f in _gaps(context, merged)]
@@ -482,7 +562,7 @@ def run_interview_turn(
     assistant_msg = _assistant_text(extracted, effective_lang)
     transcript.append({"role": "worker", "text": cleaned, "at": now_iso})
     transcript.append({"role": "assistant", "text": assistant_msg, "at": now_iso})
-    contradictions = [] if corrective else list(dict.fromkeys([*extracted.contradictions]))
+    contradictions = [] if corrective else list(dict.fromkeys([*extracted.contradictions, *server_contradictions]))
     # Las preguntas aclaratorias son opcionales: el trabajador puede responderlas o confirmar solo lo
     # que ya declaró. Una contradicción sí bloquea la confirmación hasta que se aclare.
     status = "AWAITING_CONFIRMATION" if merged and not contradictions else "DRAFT"

@@ -8,14 +8,12 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from yunta.config import Settings
 from yunta.contracts.clock import Clock, iso
 from yunta.contracts.errors import ErrorCode, YuntaError
-from yunta.contracts.extensions import CONTRACT_VERSION, ExtensionManifest
-from yunta.contracts.ports import Capability
 from yunta.db import write_tx
 from yunta.domain import policy
 from yunta.engines import ensure_optimization_on_path
+from yunta.engines.croma_adapter import CROMA_MANIFEST, CromaSourceAdapter
 from yunta.services.common import load_assignment
 
 ensure_optimization_on_path()
@@ -32,20 +30,11 @@ from yunta_confianza import (  # noqa: E402
     apply_proof_event,
     build_trust_card,
     correct_evidence,
+    correct_proof,
     evaluation_aggregates,
     evidence_state,
     expiry_alerts,
     initial_proof,
-    normalize_croma_response,
-)
-
-CROMA_MANIFEST = ExtensionManifest(
-    extension_id="yunta.croma_normative",
-    version="1.0.0",
-    capability=Capability.SOURCE,
-    contract_version=CONTRACT_VERSION,
-    description="Adaptador contextual normativo Croma (solo lectura pública, sin PII).",
-    enabled=False,
 )
 
 
@@ -513,6 +502,93 @@ def record_proof_event(
     return _proof_to_dict(updated)
 
 
+def correct_proof_record(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    *,
+    tenant_id: str,
+    assignment_id: str,
+    actor: str,
+    reason: str,
+) -> dict[str, Any]:
+    """Registra una corrección versionada de Proof (incrementa summary_version y limpia ACKs previos)."""
+    summary = _load_or_hydrate_proof(conn, clock, tenant_id, assignment_id)
+    now = clock.now().astimezone(timezone.utc)
+    try:
+        corrected = correct_proof(summary, reason=reason)
+    except ValueError as exc:
+        raise YuntaError(ErrorCode.VALIDATION_ERROR, "Corrección de Proof inválida", {"detalle": str(exc)}) from exc
+
+    evt_id = _tech_id("PE-")
+    with write_tx(conn):
+        conn.execute(
+            "INSERT INTO proof_events (id, tenant_id, assignment_id, actor, kind, occurred_at, recorded_at, "
+            "summary_version, client_event_id, reason, provenance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                evt_id,
+                tenant_id,
+                assignment_id,
+                actor,
+                "DISPUTE",
+                now.isoformat(),
+                now.isoformat(),
+                corrected.summary_version,
+                None,
+                f"[CORRECCION] {reason.strip()}",
+                corrected.provenance,
+            ),
+        )
+        conn.execute(
+            "UPDATE proof_summaries SET status = ?, version = ?, summary_version = ?, "
+            "worker_ack = 0, contractor_ack = 0, dispute_reason = ?, updated_at = ? "
+            "WHERE assignment_id = ? AND tenant_id = ?",
+            (
+                corrected.status,
+                corrected.version,
+                corrected.summary_version,
+                corrected.dispute_reason,
+                iso(now),
+                assignment_id,
+                tenant_id,
+            ),
+        )
+    return _proof_to_dict(corrected)
+
+
+def list_proof_events(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    *,
+    tenant_id: str,
+    assignment_id: str,
+) -> dict[str, Any]:
+    summary = get_proof_summary(conn, clock, tenant_id, assignment_id)
+    rows = conn.execute(
+        "SELECT id, actor, kind, occurred_at, recorded_at, summary_version, client_event_id, reason, provenance "
+        "FROM proof_events WHERE tenant_id = ? AND assignment_id = ? ORDER BY recorded_at, id",
+        (tenant_id, assignment_id),
+    ).fetchall()
+    return {
+        "tenant_id": tenant_id,
+        "assignment_id": assignment_id,
+        "summary": summary,
+        "events": [
+            {
+                "id": str(r["id"]),
+                "actor": str(r["actor"]),
+                "kind": str(r["kind"]),
+                "occurred_at": str(r["occurred_at"]),
+                "recorded_at": str(r["recorded_at"]),
+                "summary_version": r["summary_version"],
+                "client_event_id": r["client_event_id"],
+                "reason": r["reason"],
+                "provenance": str(r["provenance"]),
+            }
+            for r in rows
+        ],
+    }
+
+
 def submit_evaluation(
     conn: sqlite3.Connection,
     clock: Clock,
@@ -701,34 +777,4 @@ def get_trust_card(
     }
 
 
-class CromaSourceAdapter:
-    """Adaptador ``SourcePort`` para Croma (fail-closed cuando falta ``CROMA_ENABLED``/``CROMA_API_KEY``)."""
-
-    capability = Capability.SOURCE
-
-    def __init__(self, settings: Settings) -> None:
-        self._enabled = bool(settings.croma_enabled and settings.croma_api_key)
-        self._api_key = settings.croma_api_key
-        self._base_url = settings.croma_base_url.rstrip("/")
-
-    def available(self) -> bool:
-        return self._enabled
-
-    def fetch(self, reference: str) -> dict[str, Any]:
-        if not self._enabled:
-            raise YuntaError(
-                ErrorCode.PROVIDER_UNAVAILABLE,
-                "Fuente normativa Croma deshabilitada (CROMA_ENABLED=false o sin clave)",
-                {"capability": Capability.SOURCE.value},
-            )
-        query = NormativeQuery(jurisdiction="cl", query=reference, as_of=datetime.now(timezone.utc))
-        normalized = normalize_croma_response(
-            {"status": "UNAVAILABLE", "limitations": ["live_fetch_not_executed_in_sync_port"]},
-            query=query,
-            retrieved_at=datetime.now(timezone.utc),
-        )
-        return {
-            "status": normalized.status,
-            "references": [],
-            "limitations": list(normalized.limitations),
-        }
+__all__ = ["CROMA_MANIFEST", "CromaSourceAdapter"]

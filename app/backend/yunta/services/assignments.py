@@ -496,6 +496,7 @@ def decline(
     tenant_id: str,
     reason: str | None = None,
     expected_version: int | None = None,
+    auto_recover: bool = False,
 ) -> dict:
     assignment = load_assignment(conn, assignment_id)
     if assignment["tenant_id"] != tenant_id or assignment["worker_id"] != worker_id:
@@ -536,7 +537,12 @@ def decline(
             actor_id=worker_id,
             data={"reason": reason or "DECLINED"},
         )
-    return get_assignment(conn, assignment_id)
+    result = get_assignment(conn, assignment_id)
+    if auto_recover and offer is not None and offer["vacancy_id"] is not None:
+        from yunta.services.recovery import recover
+
+        result["recovery"] = recover(conn, clock, tenant_id=tenant_id, faena_id=assignment["faena_id"])
+    return result
 
 
 def cancel(
@@ -550,6 +556,7 @@ def cancel(
     actor_role: str = "WORKER",
     actor_id: str | None = None,
     expected_version: int | None = None,
+    auto_recover: bool = False,
 ) -> dict:
     assignment = load_assignment(conn, assignment_id)
     if assignment["tenant_id"] != tenant_id:
@@ -624,6 +631,10 @@ def cancel(
             )
     result = get_assignment(conn, assignment_id)
     result["vacancy_id"] = vacancy_id
+    if auto_recover and vacancy_id is not None:
+        from yunta.services.recovery import recover
+
+        result["recovery"] = recover(conn, clock, tenant_id=tenant_id, faena_id=faena["id"])
     return result
 
 

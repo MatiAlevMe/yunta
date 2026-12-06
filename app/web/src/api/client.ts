@@ -6,11 +6,36 @@ import {
   type AuthMeResponse,
   type AuthSessionResponse,
   type CapabilitiesResponse,
+  type ContinuityResponse,
+  type CoreCapabilitiesDetail,
   type DashboardSnapshot,
+  type DispatchProposalResult,
+  type EconomicsResult,
+  type EnrichmentAnswerResponse,
+  type EnrichmentPlanResponse,
+  type EvaluationAggregateResponse,
+  type EvidenceRecordItem,
+  type FaenaCreatePayload,
   type FaenaDetail,
+  type FilterParseResponse,
   type HealthResponse,
+  type JobsCycleResponse,
   type LocalArrivalEvent,
+  type NormativeQueryResponse,
+  type OpportunityCostResult,
+  type OptimizationProposal,
+  type ProfileConfirmResponse,
+  type ProfileInterviewResponse,
+  type ProofEventsResponse,
+  type ProofSummaryItem,
+  type RecoveryPlanResponse,
+  type ScenarioApplyResponse,
+  type ScenarioCompareResponse,
+  type ScenarioResultItem,
+  type SimulationResponse,
+  type TrustCardResponse,
   type WorkerAssignmentsResponse,
+  type WorkerDirectoryItem,
 } from '../contracts/types';
 
 export interface AcceptAssignmentPayload {
@@ -66,6 +91,99 @@ export interface YuntaApiClient {
   syncArrivals(events: LocalArrivalEvent[], idempotencyKey: string): Promise<ArrivalSyncResponse>;
   /** Solo disponible en modo mock local para restaurar los fixtures del navegador. Nunca llama a HTTP /reset (D13). */
   resetLocalMockFixtures?: () => Promise<DashboardSnapshot>;
+  getCoreCapabilities(): Promise<CoreCapabilitiesDetail>;
+  listWorkers(): Promise<{ workers: WorkerDirectoryItem[] }>;
+  createAndPublishFaena(payload: FaenaCreatePayload): Promise<FaenaDetail>;
+  offerBatchFifo(faenaId: string, workerIds?: string[], maxOffers?: number): Promise<DispatchProposalResult>;
+  downloadRosterCsv(faenaId: string): Promise<void>;
+  proposeOptimization(): Promise<OptimizationProposal>;
+  getOpportunityCost(optionId: string): Promise<OpportunityCostResult>;
+  dispatchOptimizationProposal(payload: {
+    expected_snapshot_hash: string;
+    approve: boolean;
+    fallback_to_fifo?: boolean;
+    option_ids?: string[];
+  }): Promise<DispatchProposalResult>;
+  getRecoveryPlan(faenaId: string): Promise<RecoveryPlanResponse>;
+  getWorkerContinuity(workerId: string): Promise<ContinuityResponse>;
+  diagnoseWhatIf(): Promise<ScenarioResultItem>;
+  simulateScenario(payload: {
+    scenario_id?: string;
+    interventions: Array<Record<string, unknown>>;
+    expected_snapshot_hash?: string;
+  }): Promise<ScenarioResultItem>;
+  compareScenarios(alternatives: Array<Record<string, unknown>>): Promise<ScenarioCompareResponse>;
+  evaluateEconomics(
+    scenarioId: string,
+    payload: {
+      currency: string;
+      contribution_per_journey_minor: number;
+      incremental_action_cost_minor: number;
+      realization_rate_bps: number;
+      assumptions_source: string;
+      note: string;
+    },
+  ): Promise<EconomicsResult>;
+  applyScenario(
+    scenarioId: string,
+    payload: {
+      approve: boolean;
+      expected_version: number;
+      expected_snapshot_hash: string;
+      idempotency_key: string;
+      dispatch_offers?: boolean;
+    },
+  ): Promise<ScenarioApplyResponse>;
+  listEvidence(subjectType: string, subjectId: string): Promise<{ records: EvidenceRecordItem[] }>;
+  createEvidence(payload: {
+    subject_type: string;
+    subject_id: string;
+    kind: string;
+    status: string;
+    purpose: string;
+    summary: string;
+    source_provider: string;
+    source_title: string;
+    source_reference: string;
+  }): Promise<EvidenceRecordItem>;
+  appealEvidence(evidenceId: string, reason: string): Promise<EvidenceRecordItem>;
+  queryNormative(query: string): Promise<NormativeQueryResponse>;
+  getProof(assignmentId: string): Promise<ProofSummaryItem>;
+  getProofEvents(assignmentId: string): Promise<ProofEventsResponse>;
+  recordProofEvent(
+    assignmentId: string,
+    payload: { kind: string; summary_version?: number; reason?: string; actorMode?: 'contractor' | 'worker' },
+  ): Promise<ProofSummaryItem>;
+  correctProof(assignmentId: string, reason: string): Promise<ProofSummaryItem>;
+  submitEvaluation(payload: {
+    assignment_id: string;
+    direction: 'WORKER_TO_CONTRACTOR' | 'CONTRACTOR_TO_WORKER';
+    answers: Array<{ question: string; answer: string }>;
+  }): Promise<Record<string, unknown>>;
+  getEvaluationAggregates(subjectId: string, minSample?: number): Promise<EvaluationAggregateResponse>;
+  getTrustCard(subjectType: string, subjectId: string): Promise<TrustCardResponse>;
+  interviewProfile(payload: {
+    worker_id: string;
+    message: string;
+    language?: string;
+    session_id?: string;
+  }): Promise<ProfileInterviewResponse>;
+  confirmProfile(sessionId: string, workerId: string): Promise<ProfileConfirmResponse>;
+  parseFilterQuery(query: string, language?: string): Promise<FilterParseResponse>;
+  createEnrichmentPlan(faenaId?: string): Promise<EnrichmentPlanResponse>;
+  answerEnrichmentPlan(
+    planId: string,
+    payload: {
+      worker_id: string;
+      approve: boolean;
+      skills_add?: string[];
+      transport_add?: string[];
+      available_next_days?: number;
+    },
+  ): Promise<EnrichmentAnswerResponse>;
+  getLatestSimulation(): Promise<SimulationResponse>;
+  runSimulation(replicates?: number): Promise<SimulationResponse>;
+  runJobsCycle(): Promise<JobsCycleResponse>;
 }
 
 export class HttpYuntaApiClient implements YuntaApiClient {
@@ -112,7 +230,7 @@ export class HttpYuntaApiClient implements YuntaApiClient {
     return (await response.json()) as T;
   }
 
-  public async login(username: string, password: string): Promise<AuthSessionResponse> {
+  public login(username: string, password: string): Promise<AuthSessionResponse> {
     return this.request<AuthSessionResponse>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ username, password }),
@@ -246,6 +364,319 @@ export class HttpYuntaApiClient implements YuntaApiClient {
       method: 'POST',
       body: JSON.stringify({ events: payload }),
       idempotencyKey,
+    });
+  }
+
+  public getCoreCapabilities(): Promise<CoreCapabilitiesDetail> {
+    return this.request<CoreCapabilitiesDetail>('/api/capabilities');
+  }
+
+  public listWorkers(): Promise<{ workers: WorkerDirectoryItem[] }> {
+    return this.request<{ workers: WorkerDirectoryItem[] }>('/api/workers');
+  }
+
+  public async createAndPublishFaena(payload: FaenaCreatePayload): Promise<FaenaDetail> {
+    const created = await this.request<{ id: string; version: number }>('/api/faenas', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    await this.request<unknown>(`/api/faenas/${encodeURIComponent(created.id)}/publish`, {
+      method: 'POST',
+      body: JSON.stringify({ expected_version: created.version }),
+    });
+    return this.getFaena(created.id);
+  }
+
+  public offerBatchFifo(
+    faenaId: string,
+    workerIds?: string[],
+    maxOffers?: number,
+  ): Promise<DispatchProposalResult> {
+    return this.request<DispatchProposalResult>('/api/assignments/offer-batch', {
+      method: 'POST',
+      body: JSON.stringify({
+        faena_id: faenaId,
+        worker_ids: workerIds,
+        max_offers: maxOffers,
+        idempotency_key: crypto.randomUUID(),
+      }),
+    });
+  }
+
+  public async downloadRosterCsv(faenaId: string): Promise<void> {
+    const resp = await fetch(`${this.baseUrl}/api/faenas/${encodeURIComponent(faenaId)}/roster.csv`, {
+      credentials: 'same-origin',
+    });
+    if (!resp.ok) {
+      throw new YuntaApiError(resp.status, {
+        code: `HTTP_${resp.status}`,
+        message: `No se pudo descargar CSV (${resp.status})`,
+        retryable: false,
+      });
+    }
+    const blob = await resp.blob();
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `roster-${faenaId}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  public proposeOptimization(): Promise<OptimizationProposal> {
+    return this.request<OptimizationProposal>('/api/optimization/propose', {
+      method: 'POST',
+      body: JSON.stringify({ timeout_seconds: 2.0 }),
+    });
+  }
+
+  public getOpportunityCost(optionId: string): Promise<OpportunityCostResult> {
+    return this.request<OpportunityCostResult>('/api/optimization/opportunity-cost', {
+      method: 'POST',
+      body: JSON.stringify({ option_id: optionId, timeout_seconds: 2.0 }),
+    });
+  }
+
+  public dispatchOptimizationProposal(payload: {
+    expected_snapshot_hash: string;
+    approve: boolean;
+    fallback_to_fifo?: boolean;
+    option_ids?: string[];
+  }): Promise<DispatchProposalResult> {
+    return this.request<DispatchProposalResult>('/api/optimization/proposals/dispatch', {
+      method: 'POST',
+      body: JSON.stringify({ ...payload, idempotency_key: crypto.randomUUID() }),
+    });
+  }
+
+  public getRecoveryPlan(faenaId: string): Promise<RecoveryPlanResponse> {
+    return this.request<RecoveryPlanResponse>(`/api/faenas/${encodeURIComponent(faenaId)}/recovery-plan`);
+  }
+
+  public getWorkerContinuity(workerId: string): Promise<ContinuityResponse> {
+    return this.request<ContinuityResponse>(
+      `/api/workers/me/continuity?worker_id=${encodeURIComponent(workerId)}`,
+    );
+  }
+
+  public diagnoseWhatIf(): Promise<ScenarioResultItem> {
+    return this.request<ScenarioResultItem>('/api/scenarios/diagnose', {
+      method: 'POST',
+    });
+  }
+
+  public simulateScenario(payload: {
+    scenario_id?: string;
+    interventions: Array<Record<string, unknown>>;
+    expected_snapshot_hash?: string;
+  }): Promise<ScenarioResultItem> {
+    return this.request<ScenarioResultItem>('/api/scenarios', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public compareScenarios(alternatives: Array<Record<string, unknown>>): Promise<ScenarioCompareResponse> {
+    return this.request<ScenarioCompareResponse>('/api/scenarios/compare', {
+      method: 'POST',
+      body: JSON.stringify({ alternatives, timeout_seconds: 2.0 }),
+    });
+  }
+
+  public evaluateEconomics(
+    scenarioId: string,
+    payload: {
+      currency: string;
+      contribution_per_journey_minor: number;
+      incremental_action_cost_minor: number;
+      realization_rate_bps: number;
+      assumptions_source: string;
+      note: string;
+    },
+  ): Promise<EconomicsResult> {
+    return this.request<EconomicsResult>(`/api/scenarios/${encodeURIComponent(scenarioId)}/economics`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public applyScenario(
+    scenarioId: string,
+    payload: {
+      approve: boolean;
+      expected_version: number;
+      expected_snapshot_hash: string;
+      idempotency_key: string;
+      dispatch_offers?: boolean;
+    },
+  ): Promise<ScenarioApplyResponse> {
+    return this.request<ScenarioApplyResponse>(`/api/scenarios/${encodeURIComponent(scenarioId)}/apply`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public listEvidence(subjectType: string, subjectId: string): Promise<{ records: EvidenceRecordItem[] }> {
+    return this.request<{ records: EvidenceRecordItem[] }>(
+      `/api/evidence/${encodeURIComponent(subjectType)}/${encodeURIComponent(subjectId)}`,
+    );
+  }
+
+  public createEvidence(payload: {
+    subject_type: string;
+    subject_id: string;
+    kind: string;
+    status: string;
+    purpose: string;
+    summary: string;
+    source_provider: string;
+    source_title: string;
+    source_reference: string;
+  }): Promise<EvidenceRecordItem> {
+    return this.request<EvidenceRecordItem>('/api/evidence', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public appealEvidence(evidenceId: string, reason: string): Promise<EvidenceRecordItem> {
+    return this.request<EvidenceRecordItem>(`/api/evidence/${encodeURIComponent(evidenceId)}/appeal`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+  }
+
+  public queryNormative(query: string): Promise<NormativeQueryResponse> {
+    return this.request<NormativeQueryResponse>('/api/evidence/normative-query', {
+      method: 'POST',
+      body: JSON.stringify({ query, jurisdiction: 'cl', per_page: 5 }),
+    });
+  }
+
+  public getProof(assignmentId: string): Promise<ProofSummaryItem> {
+    return this.request<ProofSummaryItem>(`/api/proof/${encodeURIComponent(assignmentId)}`);
+  }
+
+  public getProofEvents(assignmentId: string): Promise<ProofEventsResponse> {
+    return this.request<ProofEventsResponse>(`/api/proof/${encodeURIComponent(assignmentId)}/events`);
+  }
+
+  public recordProofEvent(
+    assignmentId: string,
+    payload: { kind: string; summary_version?: number; reason?: string; actorMode?: 'contractor' | 'worker' },
+  ): Promise<ProofSummaryItem> {
+    return this.request<ProofSummaryItem>(`/api/proof/${encodeURIComponent(assignmentId)}/event`, {
+      method: 'POST',
+      body: JSON.stringify({
+        kind: payload.kind,
+        summary_version: payload.summary_version,
+        reason: payload.reason,
+        client_event_id: crypto.randomUUID(),
+      }),
+    });
+  }
+
+  public correctProof(assignmentId: string, reason: string): Promise<ProofSummaryItem> {
+    return this.request<ProofSummaryItem>(`/api/proof/${encodeURIComponent(assignmentId)}/correct`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+  }
+
+  public submitEvaluation(payload: {
+    assignment_id: string;
+    direction: 'WORKER_TO_CONTRACTOR' | 'CONTRACTOR_TO_WORKER';
+    answers: Array<{ question: string; answer: string }>;
+  }): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>('/api/evaluations', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public getEvaluationAggregates(subjectId: string, minSample = 1): Promise<EvaluationAggregateResponse> {
+    return this.request<EvaluationAggregateResponse>(
+      `/api/evaluations/aggregates/${encodeURIComponent(subjectId)}?min_sample=${minSample}`,
+    );
+  }
+
+  public getTrustCard(subjectType: string, subjectId: string): Promise<TrustCardResponse> {
+    return this.request<TrustCardResponse>(
+      `/api/trust-card/${encodeURIComponent(subjectType)}/${encodeURIComponent(subjectId)}?min_sample=1`,
+    );
+  }
+
+  public interviewProfile(payload: {
+    worker_id: string;
+    message: string;
+    language?: string;
+    session_id?: string;
+  }): Promise<ProfileInterviewResponse> {
+    return this.request<ProfileInterviewResponse>('/api/agents/profile/interview', {
+      method: 'POST',
+      body: JSON.stringify({ ...payload, channel: 'web' }),
+    });
+  }
+
+  public confirmProfile(sessionId: string, workerId: string): Promise<ProfileConfirmResponse> {
+    return this.request<ProfileConfirmResponse>(
+      `/api/agents/profile/interview/${encodeURIComponent(sessionId)}/confirm`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ worker_id: workerId, confirm: true }),
+      },
+    );
+  }
+
+  public parseFilterQuery(query: string, language = 'es'): Promise<FilterParseResponse> {
+    return this.request<FilterParseResponse>('/api/agents/filter/parse', {
+      method: 'POST',
+      body: JSON.stringify({ query, language }),
+    });
+  }
+
+  public createEnrichmentPlan(faenaId?: string): Promise<EnrichmentPlanResponse> {
+    return this.request<EnrichmentPlanResponse>('/api/agents/enrichment/plan', {
+      method: 'POST',
+      body: JSON.stringify({ faena_id: faenaId ?? null }),
+    });
+  }
+
+  public answerEnrichmentPlan(
+    planId: string,
+    payload: {
+      worker_id: string;
+      approve: boolean;
+      skills_add?: string[];
+      transport_add?: string[];
+      available_next_days?: number;
+    },
+  ): Promise<EnrichmentAnswerResponse> {
+    return this.request<EnrichmentAnswerResponse>(
+      `/api/agents/enrichment/${encodeURIComponent(planId)}/answer`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+    );
+  }
+
+  public getLatestSimulation(): Promise<SimulationResponse> {
+    return this.request<SimulationResponse>('/api/simulation/latest');
+  }
+
+  public runSimulation(replicates = 10): Promise<SimulationResponse> {
+    return this.request<SimulationResponse>('/api/simulation/run', {
+      method: 'POST',
+      body: JSON.stringify({ replicates, seed: 20261206 }),
+    });
+  }
+
+  public runJobsCycle(): Promise<JobsCycleResponse> {
+    return this.request<JobsCycleResponse>('/api/jobs/run-cycle', {
+      method: 'POST',
     });
   }
 }

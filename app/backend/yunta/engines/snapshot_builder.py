@@ -51,6 +51,27 @@ class BuiltSnapshot:
     candidate_meta: dict[str, dict[str, str]]
 
 
+def _latest_db_timestamp(conn: sqlite3.Connection, tenant_id: str, fallback: datetime) -> datetime:
+    queries = (
+        ("SELECT MAX(updated_at) FROM faenas WHERE tenant_id = ?", (tenant_id,)),
+        ("SELECT MAX(updated_at) FROM workers WHERE tenant_id = ?", (tenant_id,)),
+        ("SELECT MAX(updated_at) FROM assignments WHERE tenant_id = ?", (tenant_id,)),
+        ("SELECT MAX(prepared_at) FROM offers WHERE tenant_id = ?", (tenant_id,)),
+        ("SELECT MAX(opened_at) FROM vacancies WHERE tenant_id = ?", (tenant_id,)),
+        ("SELECT MAX(first_yes_received_at) FROM waitlist WHERE tenant_id = ?", (tenant_id,)),
+    )
+    latest: datetime | None = None
+    for sql, params in queries:
+        val = conn.execute(sql, params).fetchone()[0]
+        if val:
+            dt = _utc_dt(str(val))
+            if latest is None or dt > latest:
+                latest = dt
+    if latest is not None:
+        return latest
+    return fallback.replace(second=0, microsecond=0)
+
+
 def build_snapshot(
     conn: sqlite3.Connection,
     clock: Clock,
@@ -58,9 +79,11 @@ def build_snapshot(
     *,
     horizon_hours: int = 168,
     faena_ids_filter: set[str] | None = None,
+    realtime_clock: bool = False,
 ) -> BuiltSnapshot:
     """Lee estado consistente de SQLite y construye el ``Snapshot`` inmutable de YOE."""
-    now = clock.now().astimezone(timezone.utc)
+    wall_now = clock.now().astimezone(timezone.utc)
+    now = wall_now if realtime_clock else _latest_db_timestamp(conn, tenant_id, wall_now)
     faena_rows = conn.execute(
         "SELECT * FROM faenas WHERE tenant_id = ? AND status = 'PUBLISHED' ORDER BY start_at, id",
         (tenant_id,),

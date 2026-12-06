@@ -19,6 +19,7 @@ from yunta.api.schemas import (
     DeclineRequest,
     FaenaCreate,
     FaenaUpdate,
+    OfferBatchRequest,
     OfferRequest,
     PublishRequest,
     RecoverRequest,
@@ -31,6 +32,8 @@ from yunta.contracts.enums import ActorType
 from yunta.contracts.errors import ErrorCode, YuntaError
 from yunta.contracts.events import EventType
 from yunta.db import write_tx
+from yunta.engines import confidence_adapter, optimizer_adapter
+from yunta.jobs.worker import run_maintenance_cycle_async
 from yunta.services import arrivals as arrivals_svc
 from yunta.services import assignments as cupos
 from yunta.services import faenas as faenas_svc
@@ -288,6 +291,13 @@ def recover_faena(
     return {"faena": faena, "recovery_results": results}
 
 
+def _csv_safe(value: object) -> str:
+    text = "" if value is None else str(value)
+    if text and text[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return f"'{text}"
+    return text
+
+
 @router.get("/faenas/{faena_id}/roster.csv", operation_id="export_faena_roster_csv")
 def export_faena_roster_csv(
     faena_id: str,
@@ -326,22 +336,41 @@ def export_faena_roster_csv(
     for row in rows:
         writer.writerow(
             [
-                faena["id"],
-                faena["title"],
+                _csv_safe(faena["id"]),
+                _csv_safe(faena["title"]),
                 faena["terms_version"],
-                row["assignment_id"],
-                row["worker_id"],
-                row["worker_alias"],
-                row["state"],
-                row["confirmed_at"] or "",
-                row["acceptance_receipt_id"] or "",
-                row["arrival_at"] or "",
+                _csv_safe(row["assignment_id"]),
+                _csv_safe(row["worker_id"]),
+                _csv_safe(row["worker_alias"]),
+                _csv_safe(row["state"]),
+                _csv_safe(row["confirmed_at"] or ""),
+                _csv_safe(row["acceptance_receipt_id"] or ""),
+                _csv_safe(row["arrival_at"] or ""),
             ]
         )
     return Response(
         content=buf.getvalue(),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="roster-{faena_id}.csv"'},
+    )
+
+
+@router.post("/assignments/offer-batch", status_code=201, operation_id="offer_assignments_batch")
+def offer_batch(
+    body: OfferBatchRequest,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return optimizer_adapter.offer_batch_fifo(
+        conn,
+        clock,
+        tenant_id=session.tenant_id,
+        faena_id=body.faena_id,
+        actor_id=session.actor_id,
+        worker_ids=body.worker_ids,
+        max_offers=body.max_offers,
+        idempotency_key=body.idempotency_key,
     )
 
 
@@ -581,20 +610,38 @@ async def capabilities(
     """Capacidades reales de esta instancia; distingue motores activos y proveedores externos."""
     registry = getattr(request.app.state, "ports", None)
     settings = request.app.state.settings
+    croma_adapter = getattr(request.app.state, "croma_adapter", None) or confidence_adapter.CromaSourceAdapter(settings)
+    croma_report = croma_adapter.capability_report(verify_provider=False)
     payload: dict = {
         "capabilities": registry.capabilities() if registry is not None else {},
         "future_functions": list(FUTURE_FUNCTIONS),
+        "feature_flags": {
+            "optimized_waves_enabled": settings.optimized_waves_enabled,
+            "what_if_apply_enabled": settings.what_if_apply_enabled,
+            "llm_enabled": bool(settings.llm_enabled and settings.llm_api_key),
+            "background_jobs_enabled": settings.background_jobs_enabled,
+            "croma_enabled": bool(settings.croma_enabled and settings.croma_api_key),
+        },
         "engines": {
-            "optimizer_f05": {"available": True, "mode": "read_only", "policy": "yoe-v1.0-demo"},
-            "smart_recovery_f07": {"available": True, "mode": "fifo_compatible"},
-            "what_if_f08_f14": {"available": True, "mode": "read_only_simulation"},
+            "optimizer_f05": {
+                "available": True,
+                "mode": "governed_dispatch" if settings.optimized_waves_enabled else "read_only",
+                "policy": "yoe-v1.0-demo",
+            },
+            "smart_recovery_f07": {"available": True, "mode": "fifo_compatible_unified"},
+            "what_if_f08_f14": {
+                "available": True,
+                "mode": "governed_apply" if settings.what_if_apply_enabled else "read_only_simulation",
+            },
             "confidence_f09_f10_f13_f03": {"available": True, "mode": "explicit_evidence"},
+            "agents_f02_f03_f04_f08": {
+                "available": True,
+                "mode": "llm_assisted" if (settings.llm_enabled and settings.llm_api_key) else "deterministic_local",
+            },
             "arrivals_f16": {"available": True, "mode": "offline_explicit_sync"},
             "roster_export_f12": {"available": True, "mode": "operational_csv"},
-            "croma_source": {
-                "available": bool(settings.croma_enabled and settings.croma_api_key),
-                "mode": "live" if (settings.croma_enabled and settings.croma_api_key) else "disabled",
-            },
+            "simulation_f15": {"available": True, "mode": "discrete_event_crn"},
+            "croma_source": croma_report,
         },
     }
     voice_adapter = getattr(request.app.state, "voice_adapter", None)
@@ -609,3 +656,16 @@ async def capabilities(
             "translation": translator.capability_report().model_dump(mode="json"),
         }
     return payload
+
+
+@router.post("/jobs/run-cycle", operation_id="run_jobs_cycle")
+async def run_jobs_cycle(
+    request: Request,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM")),
+    clock: Clock = Depends(get_clock),
+):
+    return await run_maintenance_cycle_async(
+        request.app.state,
+        clock=clock,
+        tenant_id=session.tenant_id,
+    )

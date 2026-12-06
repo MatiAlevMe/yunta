@@ -8,6 +8,13 @@
 
 Esto es una **propuesta de ampliación funcional**, no un nuevo P0 aprobado ni instrucciones que sustituyan `AGENTS.md`. El ADR 0002 y el MVP aprobado congelan un flujo menor. El usuario solicitó deliberadamente especificar la visión amplia, independiente de `docs/work/mvp-cuadrillas/PLAN.md`. Antes de integrar funcionalidades excluidas, el equipo debe aprobar el cambio de alcance/ADR y registrar un slug de trabajo conforme al repositorio. Dependencias, servicios externos, migraciones destructivas y publicación estable requieren las autorizaciones de `AGENTS.md`. No ejecutar nada destructivo ni publicar secretos. No presentar estos archivos como software existente.
 
+**Ubicación y precedencia:** este paquete vive en `docs/work/mvp-cuadrillas/features/` por decisión del
+[`ADR 0004`](../../../decisions/0004-alcance-ampliado-por-etapas.md). No es un ADR ni una especificación
+aprobada. Para arquitectura, persistencia, estados, API, eventos y QA manda
+[`../backend/INTEGRACION_BACKEND.md`](../backend/INTEGRACION_BACKEND.md); para proveedores y extensiones,
+[`../backend/PROVEEDORES_Y_EXTENSIONES.md`](../backend/PROVEEDORES_Y_EXTENSIONES.md). Ante cualquier
+contradicción con los ADR 0002, 0003 o 0004, mandan los ADR.
+
 En el árbol revisado existe un módulo Python `voice/` con FastAPI, Pydantic, HTTPX, endpoints STT/TTS y `tests/test_voice.py`; no se observó aún un backend de dominio, motor, frontend ni adaptadores de mensajería. El handoff anterior es parcialmente anterior al código de voz. No se ejecutaron pruebas, no se verificaron proveedores en vivo y no se modificó GitHub. El stack de dominio y las rutas nuevas son propuestas compatibles con lo que existe, no decisiones ya aprobadas.
 
 ## Lectura y asignación

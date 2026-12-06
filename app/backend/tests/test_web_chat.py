@@ -355,3 +355,128 @@ def test_worker_apply_to_published_faena_creates_offer_and_syncs_chat(tmp_path: 
         assert accept_chat.json()["mutated_core"] is True
         assignment_id = apply1.json()["id"]
         assert client.get(f"/api/assignments/{assignment_id}", headers=c_headers).json()["state"] == "CONFIRMADA"
+
+
+def test_contractor_chat_audio_transcribes_to_worker_thread_and_enforces_scoping(tmp_path: Path) -> None:
+    async def el_handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/speech-to-text":
+            return httpx.Response(
+                200,
+                json={
+                    "text": "Lleguen a las seis al portón norte",
+                    "language_code": "spa",
+                    "language_probability": 0.99,
+                    "words": [],
+                },
+                request=request,
+            )
+        return httpx.Response(404, request=request)
+
+    app, settings, clock = _build_chat_app(tmp_path, el_handler=el_handler)
+    codes = access_codes(SECRET)
+    with TestClient(app) as client:
+        conn = connect(settings.database_path)
+        seed_demo(conn, clock, access_code=SECRET)
+        conn.close()
+
+        c_headers = {"X-Demo-Access": codes["C01"]}
+        w1_headers = {"X-Demo-Access": codes["W01"]}
+        w2_headers = {"X-Demo-Access": codes["W02"]}
+
+        # Contratista sin worker_id -> 422.
+        missing_worker = client.post(
+            "/api/channel/chat/audio",
+            headers={**c_headers, "Content-Type": "audio/mpeg"},
+            content=b"MP3-BYTES",
+        )
+        assert missing_worker.status_code == 422
+
+        # Trabajador no puede subir audio al hilo de otro trabajador -> 403.
+        forbidden_worker = client.post(
+            "/api/channel/chat/audio?worker_id=W02",
+            headers={**w1_headers, "Content-Type": "audio/mpeg"},
+            content=b"MP3-BYTES",
+        )
+        assert forbidden_worker.status_code == 403
+
+        # Revisor es solo lectura -> 403.
+        with TestClient(app) as rev_client:
+            rev_login = rev_client.post(
+                "/api/auth/login",
+                json={"username": "revisor", "password": "Demo-Revisor-2026!"},
+            )
+            assert rev_login.status_code == 200
+            rev_audio = rev_client.post(
+                "/api/channel/chat/audio?worker_id=W01",
+                headers={"Content-Type": "audio/mpeg"},
+                content=b"MP3-BYTES",
+            )
+            assert rev_audio.status_code == 403
+
+        # Contratista sube archivo de audio hacia W01 -> texto legible sin eco pendiente.
+        c_audio = client.post(
+            "/api/channel/chat/audio?worker_id=W01",
+            headers={**c_headers, "Content-Type": "audio/mpeg"},
+            content=b"MP3-CONTRACTOR-BYTES",
+        )
+        assert c_audio.status_code == 200
+        body = c_audio.json()
+        assert body["worker_id"] == "W01"
+        assert body["transcript"] == "Lleguen a las seis al portón norte"
+        assert body["has_pending_echo"] is False
+        msg = body["messages"][-1]
+        assert msg["sender_role"] == "CONTRACTOR"
+        assert msg["direction"] == "OUTBOUND"
+        assert msg["kind"] == "AUDIO_TRANSCRIPT"
+        assert msg["text"] == "[Voz] Lleguen a las seis al portón norte"
+
+        w1_msgs = client.get("/api/channel/chat/messages", headers=w1_headers).json()["messages"]
+        assert any(
+            m["sender_role"] == "CONTRACTOR"
+            and m["kind"] == "AUDIO_TRANSCRIPT"
+            and m["text"] == "[Voz] Lleguen a las seis al portón norte"
+            for m in w1_msgs
+        )
+
+        threads = client.get("/api/channel/chat/threads", headers=c_headers).json()["threads"]
+        w1_thread = next(t for t in threads if t["worker_id"] == "W01")
+        assert w1_thread["last_message_text"] == "[Voz] Lleguen a las seis al portón norte"
+        assert w1_thread["last_sender_role"] == "CONTRACTOR"
+
+        # Audio del contratista hacia W02 (idioma ht) traduce sin sobrescribir la preferencia de W02.
+        lang_w2 = client.post(
+            "/api/channel/chat/messages",
+            headers=w2_headers,
+            json={"text": "IDIOMA HT", "language": "ht"},
+        )
+        assert lang_w2.status_code == 200 and lang_w2.json()["language"] == "ht"
+
+        class _FakeTranslator:
+            is_configured = True
+
+            async def translate(self, text: str, *, source_lang: str, target_lang: str):
+                from types import SimpleNamespace
+
+                assert source_lang == "es" and target_lang == "ht"
+                return SimpleNamespace(
+                    status="OK",
+                    translated_text="Rive a sizè nan pòtay nò a",
+                )
+
+        app.state.translator = _FakeTranslator()
+        c_audio_w2 = client.post(
+            "/api/channel/chat/audio?worker_id=W02",
+            headers={**c_headers, "Content-Type": "audio/ogg"},
+            content=b"OGG-CONTRACTOR-BYTES",
+        )
+        assert c_audio_w2.status_code == 200
+        assert c_audio_w2.json()["language"] == "ht"
+        w2_audio_msg = c_audio_w2.json()["messages"][-1]
+        assert w2_audio_msg["sender_role"] == "CONTRACTOR"
+        assert w2_audio_msg["kind"] == "AUDIO_TRANSCRIPT"
+        assert (
+            w2_audio_msg["text"]
+            == "[Voz] Lleguen a las seis al portón norte\n[criollo haitiano: Rive a sizè nan pòtay nò a]"
+        )
+        assert client.get("/api/channel/chat/messages", headers=w2_headers).json()["language"] == "ht"
+

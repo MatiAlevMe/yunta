@@ -221,7 +221,7 @@ export interface YuntaApiClient {
     worker_id?: string;
     language?: 'es' | 'ht';
   }): Promise<WebChatThreadResponse>;
-  sendChatAudio(audioBlob: Blob): Promise<WebChatThreadResponse>;
+  sendChatAudio(audioBlob: Blob, workerId?: string): Promise<WebChatThreadResponse>;
 }
 
 export class HttpYuntaApiClient implements YuntaApiClient {
@@ -821,8 +821,9 @@ export class HttpYuntaApiClient implements YuntaApiClient {
     });
   }
 
-  public async sendChatAudio(audioBlob: Blob): Promise<WebChatThreadResponse> {
-    const response = await fetch(`${this.baseUrl}/api/channel/chat/audio`, {
+  public async sendChatAudio(audioBlob: Blob, workerId?: string): Promise<WebChatThreadResponse> {
+    const query = workerId ? `?worker_id=${encodeURIComponent(workerId)}` : '';
+    const response = await fetch(`${this.baseUrl}/api/channel/chat/audio${query}`, {
       method: 'POST',
       credentials: 'same-origin',
       headers: {

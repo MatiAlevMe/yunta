@@ -21,8 +21,10 @@
 ## 2. Conectar el frontend
 
 1. Levantar el backend: `cd app/backend && python -m uvicorn yunta.main:app --port 8000`.
-2. Crear la base demo: `python -m yunta.demo --db data/demo.sqlite reset --yes`.
-3. Usar los códigos de demo generados: `DEMO-C` (contratista), `DEMO-W01`…`DEMO-W09` (trabajadores).
+2. Definir `DEMO_ACCESS_CODE` en el entorno (secreto propio de 16 o más caracteres, nunca en Git) y crear
+   la base demo: `python -m yunta.demo --db data/demo.sqlite reset --yes`. Sin secreto no se crean sesiones.
+3. Usar los códigos derivados del secreto: `<secreto>-C` (contratista) y `<secreto>-W01`…`<secreto>-W09`
+   (trabajadores). En Railway, `DEMO_SEED_IF_EMPTY=true` siembra la base vacía al arrancar.
 4. Enviar el encabezado `X-Demo-Access` en cada llamada.
 5. Consumir `/openapi.json` como contrato; no calcular la verdad operacional en el cliente.
 

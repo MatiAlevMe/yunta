@@ -25,3 +25,4 @@ Investigación, evidencia y requisitos reutilizables.
 | [`procesamiento-documental.md`](procesamiento-documental.md) | Ingesta, procedencia por campo y revisión humana |
 | [`agentes-confiables.md`](agentes-confiables.md) | Alcance, costo, fuentes, degradación y evaluación de agentes |
 | [`validacion-contratos-api.md`](validacion-contratos-api.md) | Apidog, Schemathesis, Scalar y Redocly para ver y validar el contrato HTTP sin costo |
+| [`orquestacion-agentes.md`](orquestacion-agentes.md) | OpenCode, Gentle AI y frameworks open source para un orquestador con workers débiles |

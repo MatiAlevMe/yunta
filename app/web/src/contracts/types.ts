@@ -979,3 +979,9 @@ export interface ContractorWorkerPassport {
 }
 
 export * from './releaseTypes';
+export type {
+  WebChatButton,
+  WebChatMessage,
+  WebChatThreadResponse,
+  WebChatThreadSummary,
+} from './chatTypes';

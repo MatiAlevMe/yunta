@@ -89,7 +89,8 @@ def test_dashboard_y_trabajador_leen_el_core(tmp_path: Path) -> None:
             ]
             if item["id"] == assignment_id
         )
-        assert assignment["offer"]["delivery_state"] == "SENT"
+        # La oferta quedó obsoleta al aceptarse antes del despacho y debe suprimirse.
+        assert assignment["offer"]["delivery_state"] == "PREPARED"
 
         # Un segundo trabajador confirma; su asignación no debe filtrarse a la vista de W01.
         w03_offer = client.post(

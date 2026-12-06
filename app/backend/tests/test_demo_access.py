@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from yunta import main
 from yunta.config import get_settings
 from yunta.db import connect
-from yunta.demo.fixtures import access_codes
+from yunta.demo.fixtures import access_codes, ensure_demo_sessions
 from yunta.demo.reset import reset_demo
 
 SECRET = "sintetico" * 3  # valor de prueba evidente (27 caracteres), no es un secreto
@@ -58,6 +58,32 @@ def test_d16_codigos_derivados_del_secreto(tmp_path, clock, monkeypatch):
             "/api/workers", headers={"X-Demo-Access": codes["W01"]}, json={"alias": "Intruso"}
         )
         assert forbidden.status_code == 403
+
+
+def test_b131_revocacion_legacy_persiste_despues_de_reinicializar_sesiones(tmp_path, clock, monkeypatch):
+    path = tmp_path / "demo.sqlite"
+    reset_demo(path, clock, demo_mode=True, force=True, access_code=SECRET)
+    code = access_codes(SECRET)["C01"]
+
+    conn = connect(path)
+    try:
+        row = conn.execute("SELECT revoked_at FROM sessions WHERE id = ?", (code,)).fetchone()
+        assert row is not None and row["revoked_at"] is None
+        conn.execute(
+            "UPDATE sessions SET revoked_at = ? WHERE id = ?",
+            (clock.now().isoformat(), code),
+        )
+        conn.commit()
+        # Esta función corre durante el arranque cuando el fallback D16 está configurado.
+        ensure_demo_sessions(conn, clock, tenant_id="T01", access_code=SECRET)
+        row = conn.execute("SELECT revoked_at FROM sessions WHERE id = ?", (code,)).fetchone()
+        assert row is not None and row["revoked_at"] is not None
+    finally:
+        conn.close()
+
+    _env(monkeypatch, path, DEMO_ACCESS_CODE=SECRET)
+    with TestClient(main.app) as client:
+        assert client.get("/api/faenas", headers={"X-Demo-Access": code}).status_code == 401
 
 
 def test_d16_secreto_corto_equivale_a_no_tener_acceso(monkeypatch):

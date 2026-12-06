@@ -51,10 +51,16 @@ class PublishRequest(StrictRequest):
     expected_version: int = Field(ge=1)
 
 
+class FaenaTerminalRequest(StrictRequest):
+    expected_version: int = Field(ge=1)
+    reason: str = Field(min_length=1, max_length=500)
+
+
 class OfferRequest(StrictRequest):
     faena_id: str = Field(min_length=1)
     worker_id: str = Field(min_length=1)
     idempotency_key: str | None = None
+    transport_option_id: str | None = None
 
 
 class AcceptRequest(StrictRequest):

@@ -15,6 +15,7 @@ from yunta.engines import ensure_optimization_on_path
 from yunta.engines.optimizer_adapter import dispatch_approved_proposal, propose_for_tenant
 from yunta.engines.snapshot_builder import build_snapshot
 from yunta.services.common import new_id
+from yunta.services.idempotency import IdempotencyScope, lookup, store
 
 ensure_optimization_on_path()
 
@@ -399,70 +400,86 @@ def apply_scenario(
             "Se requiere `idempotency_key` para aplicar un escenario.",
         )
 
-    existing_app = conn.execute(
-        "SELECT * FROM scenario_applications WHERE tenant_id = ? AND scenario_id = ? AND idempotency_key = ?",
-        (tenant_id, scenario_id, idempotency_key),
-    ).fetchone()
-    if existing_app is not None:
-        return {
-            "application_id": str(existing_app["id"]),
-            "tenant_id": tenant_id,
-            "scenario_id": scenario_id,
-            "idempotency_key": idempotency_key,
-            "base_snapshot_hash": str(existing_app["base_snapshot_hash"]),
-            "post_snapshot_hash": str(existing_app["post_snapshot_hash"]),
-            "expected_version": int(existing_app["expected_version"]),
-            "applied_changes": json.loads(existing_app["applied_changes_json"]),
-            "reoptimized": json.loads(existing_app["reoptimized_proposals_json"]),
-            "dispatched_offer_ids": json.loads(existing_app["dispatched_offer_ids_json"]),
-            "idempotent_replay": True,
-            "mutates_state": False,
-        }
-
-    row = conn.execute(
-        "SELECT * FROM scenarios WHERE id = ? AND tenant_id = ?",
-        (scenario_id, tenant_id),
-    ).fetchone()
-    if row is None:
-        raise YuntaError(ErrorCode.NOT_FOUND, "Escenario no encontrado", {"scenario_id": scenario_id})
-
-    built = build_snapshot(conn, clock, tenant_id)
-    live_hash = snapshot_hash(built.snapshot)
-    if expected_version != built.snapshot.version:
-        raise YuntaError(
-            ErrorCode.CONFLICT,
-            "La versión del snapshot cambió antes de aplicar el escenario.",
-            {
-                "reason_code": "STALE_SNAPSHOT",
-                "expected_version": expected_version,
-                "actual_version": built.snapshot.version,
-            },
-        )
-    if expected_snapshot_hash != live_hash or str(row["base_snapshot_hash"]) != live_hash:
-        raise YuntaError(
-            ErrorCode.CONFLICT,
-            "El snapshot operativo cambió desde la simulación: recalcula antes de aplicar.",
-            {
-                "reason_code": "STALE_SNAPSHOT",
-                "expected_snapshot_hash": expected_snapshot_hash,
-                "scenario_base_snapshot_hash": str(row["base_snapshot_hash"]),
-                "live_snapshot_hash": live_hash,
-            },
-        )
-
-    interventions_data = json.loads(row["request_json"])
-    if not interventions_data:
-        raise YuntaError(
-            ErrorCode.VALIDATION_ERROR,
-            "El escenario no contiene intervenciones aplicables.",
-            {"scenario_id": scenario_id},
-        )
-
-    now_iso = iso(clock.now())
-    applied_changes: list[dict[str, Any]] = []
-    touched_faenas: set[str] = set()
-
+    scope = IdempotencyScope(tenant_id, actor_id, f"scenario.apply:{scenario_id}", idempotency_key)
+    payload = {
+        "expected_version": expected_version,
+        "expected_snapshot_hash": expected_snapshot_hash,
+        "dispatch_offers": dispatch_offers,
+        "fallback_to_fifo": fallback_to_fifo,
+    }
     with write_tx(conn):
+        replay = lookup(conn, scope, payload)
+        if replay is not None:
+            return {**replay, "idempotent_replay": True, "mutates_state": False}
+
+        existing_app = conn.execute(
+            "SELECT * FROM scenario_applications WHERE tenant_id = ? AND scenario_id = ? AND idempotency_key = ?",
+            (tenant_id, scenario_id, idempotency_key),
+        ).fetchone()
+        if existing_app is not None:
+            if existing_app["applied_by"] != actor_id:
+                raise YuntaError(ErrorCode.FORBIDDEN, "La aplicación pertenece a otro actor")
+            if (existing_app["base_snapshot_hash"] != expected_snapshot_hash
+                    or existing_app["expected_version"] != expected_version):
+                raise YuntaError(ErrorCode.IDEMPOTENCY_KEY_CONFLICT, "La clave ya se usó con otro snapshot")
+            return {
+                "application_id": str(existing_app["id"]),
+                "tenant_id": tenant_id,
+                "scenario_id": scenario_id,
+                "idempotency_key": idempotency_key,
+                "base_snapshot_hash": str(existing_app["base_snapshot_hash"]),
+                "post_snapshot_hash": str(existing_app["post_snapshot_hash"]),
+                "expected_version": int(existing_app["expected_version"]),
+                "applied_changes": json.loads(existing_app["applied_changes_json"]),
+                "reoptimized": json.loads(existing_app["reoptimized_proposals_json"]),
+                "dispatched_offer_ids": json.loads(existing_app["dispatched_offer_ids_json"]),
+                "idempotent_replay": True,
+                "mutates_state": False,
+            }
+
+        row = conn.execute(
+            "SELECT * FROM scenarios WHERE id = ? AND tenant_id = ?",
+            (scenario_id, tenant_id),
+        ).fetchone()
+        if row is None:
+            raise YuntaError(ErrorCode.NOT_FOUND, "Escenario no encontrado", {"scenario_id": scenario_id})
+
+        built = build_snapshot(conn, clock, tenant_id)
+        live_hash = snapshot_hash(built.snapshot)
+        if expected_version != built.snapshot.version:
+            raise YuntaError(
+                ErrorCode.CONFLICT,
+                "La versión del snapshot cambió antes de aplicar el escenario.",
+                {
+                    "reason_code": "STALE_SNAPSHOT",
+                    "expected_version": expected_version,
+                    "actual_version": built.snapshot.version,
+                },
+            )
+        if expected_snapshot_hash != live_hash or str(row["base_snapshot_hash"]) != live_hash:
+            raise YuntaError(
+                ErrorCode.CONFLICT,
+                "El snapshot operativo cambió desde la simulación: recalcula antes de aplicar.",
+                {
+                    "reason_code": "STALE_SNAPSHOT",
+                    "expected_snapshot_hash": expected_snapshot_hash,
+                    "scenario_base_snapshot_hash": str(row["base_snapshot_hash"]),
+                    "live_snapshot_hash": live_hash,
+                },
+            )
+
+        interventions_data = json.loads(row["request_json"])
+        if not interventions_data:
+            raise YuntaError(
+                ErrorCode.VALIDATION_ERROR,
+                "El escenario no contiene intervenciones aplicables.",
+                {"scenario_id": scenario_id},
+            )
+
+        now_iso = iso(clock.now())
+        applied_changes: list[dict[str, Any]] = []
+        touched_faenas: set[str] = set()
+
         for item in interventions_data:
             if str(item.get("kind") or "ADD_PICKUP") != "ADD_PICKUP":
                 raise YuntaError(ErrorCode.VALIDATION_ERROR, "Tipo de intervención no soportado")
@@ -534,26 +551,25 @@ def apply_scenario(
                 (now_iso, fid, tenant_id),
             )
 
-    reoptimized = propose_for_tenant(conn, clock, tenant_id)
-    dispatched_offer_ids: list[str] = []
-    if dispatch_offers:
-        dispatch_res = dispatch_approved_proposal(
-            conn,
-            clock,
-            tenant_id=tenant_id,
-            settings=settings,
-            actor_id=actor_id,
-            expected_snapshot_hash=reoptimized["snapshot_hash"],
-            approve=True,
-            fallback_to_fifo=fallback_to_fifo,
-            idempotency_key=f"whatif:{idempotency_key}",
-        )
-        dispatched_offer_ids = [
-            str(item["assignment_id"]) for item in dispatch_res.get("dispatched", ())
-        ]
+        reoptimized = propose_for_tenant(conn, clock, tenant_id)
+        dispatched_offer_ids: list[str] = []
+        if dispatch_offers:
+            dispatch_res = dispatch_approved_proposal(
+                conn,
+                clock,
+                tenant_id=tenant_id,
+                settings=settings,
+                actor_id=actor_id,
+                expected_snapshot_hash=reoptimized["snapshot_hash"],
+                approve=True,
+                fallback_to_fifo=fallback_to_fifo,
+                idempotency_key=f"whatif:{scenario_id}:{idempotency_key}",
+            )
+            dispatched_offer_ids = [
+                str(item["assignment_id"]) for item in dispatch_res.get("dispatched", ())
+            ]
 
-    app_id = new_id("SCNAPP-")
-    with write_tx(conn):
+        app_id = new_id("SCNAPP-")
         conn.execute(
             "INSERT INTO scenario_applications (id, tenant_id, scenario_id, idempotency_key, "
             "base_snapshot_hash, post_snapshot_hash, expected_version, applied_changes_json, "
@@ -575,18 +591,20 @@ def apply_scenario(
             ),
         )
 
-    return {
-        "application_id": app_id,
-        "tenant_id": tenant_id,
-        "scenario_id": scenario_id,
-        "idempotency_key": idempotency_key,
-        "base_snapshot_hash": live_hash,
-        "post_snapshot_hash": reoptimized["snapshot_hash"],
-        "expected_version": expected_version,
-        "applied_changes": applied_changes,
-        "reoptimized": reoptimized,
-        "dispatched_offer_ids": dispatched_offer_ids,
-        "idempotent_replay": False,
-        "mutates_state": True,
-        "note": "Intervención aplicada sin modificar cupos confirmados ni ejecutar cobros automáticos.",
-    }
+        result = {
+            "application_id": app_id,
+            "tenant_id": tenant_id,
+            "scenario_id": scenario_id,
+            "idempotency_key": idempotency_key,
+            "base_snapshot_hash": live_hash,
+            "post_snapshot_hash": reoptimized["snapshot_hash"],
+            "expected_version": expected_version,
+            "applied_changes": applied_changes,
+            "reoptimized": reoptimized,
+            "dispatched_offer_ids": dispatched_offer_ids,
+            "idempotent_replay": False,
+            "mutates_state": True,
+            "note": "Intervención aplicada sin modificar cupos confirmados ni ejecutar cobros automáticos.",
+        }
+        store(conn, scope, payload, result)
+        return result

@@ -35,6 +35,8 @@ import {
   type SharedPassportViewDTO,
   type SimulationResponse,
   type TrustCardResponse,
+  type WebChatThreadResponse,
+  type WebChatThreadSummary,
   type WorkerDirectoryItem,
 } from '../contracts/types';
 
@@ -253,6 +255,18 @@ export class MockExtensionsBase {
     return mockDisabled();
   }
   public async appealEvaluation(): Promise<Record<string, unknown>> {
+    return mockDisabled();
+  }
+  public async listChatThreads(): Promise<{ threads: WebChatThreadSummary[]; voice_enabled: boolean }> {
+    return { threads: [], voice_enabled: false };
+  }
+  public async getChatMessages(): Promise<WebChatThreadResponse> {
+    return mockDisabled();
+  }
+  public async sendChatMessage(): Promise<WebChatThreadResponse> {
+    return mockDisabled();
+  }
+  public async sendChatAudio(): Promise<WebChatThreadResponse> {
     return mockDisabled();
   }
 }

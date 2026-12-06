@@ -50,8 +50,10 @@ retirar los que se archiven.
 
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
+| [release-core-or](work/release-core-or/) | Core transaccional, F05/F07/F08/F14/F15 y contratos comunes | Backend e investigación de operaciones | Integración de backend en `develop` validada en Docker y Playwright. Límites en el HANDOFF. |
 | [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Coordinación documental provisional: Matías; roles nominales en vacío explícito | Activo; T0 cerrada; ADR 0007 aceptado con banderas `false`; P0 implementado, E2E local/deploy y 8 migraciones; falta demo ensayada, evidencia live de canal (delegada), reset limpio y persistencia entre despliegues (B-135) |
 | [`work/release-passport-llm/`](work/release-passport-llm/) | Pasaporte Laboral completo y agentes LLM (Smart Profile, Filter, Enrichment, evaluación) con Mistral configurable y fallo cerrado | Responsable de rol del carril Pasaporte y LLM; nominal en vacío explícito | Activo; integrado en `develop` (05ddfba); falta smoke real con Mistral (B-138) y adaptar la web |
+| [`work/agentes-dev/`](work/agentes-dev/) | Configurar orquestador y workers de proyecto en OpenCode, con guía y verificación | Coordinación documental provisional: Matías | Activo; configuración, guía y delegación real verificadas; integrado en `develop` el 2026-12-06; falta medir costo y calidad de delegación |
 | [`work/release-ui-qa/`](work/release-ui-qa/) | Integración funcional web, dashboard operacional, cliente offline aislado (B-134), auditoría de despliegue (B-135/B-136) y gate QA independiente | Responsable de rol Agente 4 (Frontend, UX/UI, Offline, Release/QA) | Activo en rama local `feat/release-ui-qa` (pendiente autorización para integrar en `develop`) |
 
 En este cierre se archivaron `acceso-demo`, `competitive-release-90`, `verificacion-core` y
@@ -100,6 +102,9 @@ inercia.
 | Usar NFC en una demo | `knowledge/nfc-campo.md` |
 | Procesar documentos con revisión humana | `knowledge/procesamiento-documental.md` |
 | Diseñar un agente con alcance y costo explícitos | `knowledge/agentes-confiables.md` |
+| Comparar orquestadores de agentes y delegación | `knowledge/orquestacion-agentes.md` |
+| Revisar el orquestador de agentes elegido | `decisions/0009-orquestacion-agentes-opencode.md` |
+| Usar el orquestador con subagentes en OpenCode | `guides/orquestacion-agentes.md` |
 | Preparar entrevistas | `guides/validacion-usuarios.md` |
 | Preparar una demo honesta | `guides/demo.md` |
 | Conectar una función o el frontend al Core | `guides/integracion-backend.md` |

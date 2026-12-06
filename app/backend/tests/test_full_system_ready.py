@@ -308,6 +308,20 @@ def test_what_if_compare_sensitivity_and_governed_apply(tmp_path, monkeypatch):
         )
         assert stale.status_code == 409
 
+        failed_dispatch = client.post(
+            "/api/scenarios/SCN-READY/apply",
+            headers=C_HEAD,
+            json={
+                "approve": True,
+                "expected_version": 2,
+                "expected_snapshot_hash": base_hash,
+                "idempotency_key": "apply-1",
+                "dispatch_offers": True,
+                "fallback_to_fifo": False,
+            },
+        )
+        assert failed_dispatch.status_code == 403, failed_dispatch.text
+        # Si el despacho rechazado dejó cambios parciales, este mismo snapshot ya no sirve.
         applied = client.post(
             "/api/scenarios/SCN-READY/apply",
             headers=C_HEAD,
@@ -334,6 +348,19 @@ def test_what_if_compare_sensitivity_and_governed_apply(tmp_path, monkeypatch):
         )
         assert replay.status_code == 200
         assert replay.json()["idempotent_replay"] is True
+        assert replay.json()["reoptimized"] == applied.json()["reoptimized"]
+        conflict = client.post(
+            "/api/scenarios/SCN-READY/apply",
+            headers=C_HEAD,
+            json={
+                "approve": True,
+                "expected_version": 2,
+                "expected_snapshot_hash": base_hash,
+                "idempotency_key": "apply-1",
+                "dispatch_offers": True,
+            },
+        )
+        assert conflict.status_code == 409, conflict.text
 
         # Confirmación de W01 permanece intacta
         conn = connect(db_path)

@@ -9,6 +9,7 @@ import {
   type ContinuityResponse,
   type CoreCapabilitiesDetail,
   type DashboardSnapshot,
+  type DispatchJobsResponse,
   type DispatchProposalResult,
   type EconomicsResult,
   type EnrichmentAnswerResponse,
@@ -89,6 +90,7 @@ export interface YuntaApiClient {
   joinWaitlist(assignmentId: string, payload: WaitlistOptInPayload): Promise<AssignmentRecord>;
   recoverFaena(faenaId: string, payload: RecoverFaenaPayload): Promise<FaenaDetail>;
   syncArrivals(events: LocalArrivalEvent[], idempotencyKey: string): Promise<ArrivalSyncResponse>;
+  dispatchWhatsApp?(): Promise<DispatchJobsResponse>;
   /** Solo disponible en modo mock local para restaurar los fixtures del navegador. Nunca llama a HTTP /reset (D13). */
   resetLocalMockFixtures?: () => Promise<DashboardSnapshot>;
   getCoreCapabilities(): Promise<CoreCapabilitiesDetail>;
@@ -676,6 +678,12 @@ export class HttpYuntaApiClient implements YuntaApiClient {
 
   public runJobsCycle(): Promise<JobsCycleResponse> {
     return this.request<JobsCycleResponse>('/api/jobs/run-cycle', {
+      method: 'POST',
+    });
+  }
+
+  public dispatchWhatsApp(): Promise<DispatchJobsResponse> {
+    return this.request<DispatchJobsResponse>('/api/jobs/dispatch', {
       method: 'POST',
     });
   }

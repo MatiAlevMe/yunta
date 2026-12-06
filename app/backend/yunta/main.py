@@ -48,6 +48,7 @@ from yunta.integrations.translation import (
 )
 from yunta.integrations.voice import build_voice_adapter
 from yunta.integrations.webhook_router import build_channels_router
+from yunta.integrations.twilio_whatsapp import TwilioWhatsAppAdapter
 from yunta.integrations.whatsapp import (
     ChannelInboxStore,
     WhatsAppCloudAdapter,
@@ -174,7 +175,7 @@ def create_app(
                 Capability.VOICE,
                 CoreVoicePortBridge(enabled=True),
             )
-        if isinstance(active_channel, WhatsAppCloudAdapter) and active_channel.is_configured:
+        if isinstance(active_channel, (WhatsAppCloudAdapter, TwilioWhatsAppAdapter)) and active_channel.is_configured:
             app_instance.state.ports.register(
                 Capability.CHANNEL,
                 CoreChannelPortBridge(configured=True),

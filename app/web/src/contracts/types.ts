@@ -770,3 +770,14 @@ export interface JobsCycleResponse {
   recovered_vacancies: Array<Record<string, unknown>>;
   outbox: Record<string, number>;
 }
+
+export interface DispatchJobsResponse {
+  expired: number;
+  recovered_count: number;
+  outbox: {
+    sent: number;
+    failed: number;
+    unknown: number;
+    audio_sent: number;
+  };
+}

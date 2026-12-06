@@ -78,6 +78,13 @@ class Settings:
     whatsapp_worker_map: tuple[tuple[str, str], ...] = ()
     whatsapp_contractor_number: str = ""
     whatsapp_worker_default_language: str = "es"
+    whatsapp_interactive_buttons: bool = False
+    whatsapp_auto_dispatch: bool = False
+    # Canal Twilio Sandbox para WhatsApp (alternativa sin verificación de empresa).
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_whatsapp_from: str = "whatsapp:+14155238886"
+    twilio_webhook_url: str = ""
     # UI compilada de `app/web`. Vacío en local/tests; `/srv/web` en la imagen Docker.
     web_dist: Path | None = None
     # Acceso demo (D16): los códigos se derivan de este secreto; sin él, la siembra no crea sesiones.
@@ -118,7 +125,13 @@ class Settings:
 
 def get_settings() -> Settings:
     raw_channel_mode = os.getenv("CHANNEL_MODE", "simulated").strip().lower()
-    channel_mode = raw_channel_mode if raw_channel_mode in {"simulated", "whatsapp"} else "simulated"
+    if raw_channel_mode == "twilio":
+        raw_channel_mode = "twilio_whatsapp"
+    channel_mode = (
+        raw_channel_mode
+        if raw_channel_mode in {"simulated", "whatsapp", "twilio_whatsapp"}
+        else "simulated"
+    )
     translation_api_key = (
         os.getenv("TRANSLATION_API_KEY", "").strip()
         or os.getenv("INKLING_API_KEY", "").strip()
@@ -161,6 +174,18 @@ def get_settings() -> Settings:
         whatsapp_worker_map=worker_map,
         whatsapp_contractor_number=os.getenv("WHATSAPP_CONTRACTOR_NUMBER", "").strip(),
         whatsapp_worker_default_language=os.getenv("WHATSAPP_WORKER_DEFAULT_LANGUAGE", "es").strip() or "es",
+        whatsapp_interactive_buttons=_flag("WHATSAPP_INTERACTIVE_BUTTONS", channel_mode == "whatsapp"),
+        whatsapp_auto_dispatch=_flag(
+            "WHATSAPP_AUTO_DISPATCH",
+            channel_mode in {"whatsapp", "twilio_whatsapp"},
+        ),
+        twilio_account_sid=os.getenv("TWILIO_ACCOUNT_SID", "").strip(),
+        twilio_auth_token=os.getenv("TWILIO_AUTH_TOKEN", "").strip(),
+        twilio_whatsapp_from=(
+            os.getenv("TWILIO_WHATSAPP_FROM", "whatsapp:+14155238886").strip()
+            or "whatsapp:+14155238886"
+        ),
+        twilio_webhook_url=os.getenv("TWILIO_WEBHOOK_URL", "").strip(),
         web_dist=_path_env("WEB_DIST"),
         demo_access_code=_access_code(os.getenv("DEMO_ACCESS_CODE", "")),
         demo_password_contratista=os.getenv("DEMO_PASSWORD_CONTRATISTA", "").strip(),

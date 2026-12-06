@@ -5,6 +5,7 @@ import {
   Clock,
   History,
   MapPin,
+  MessageSquare,
   RefreshCw,
   RotateCcw,
   Send,
@@ -46,6 +47,7 @@ interface ContractorViewProps {
 
 function channelLabel(mode: string): string {
   if (mode === 'whatsapp') return 'WhatsApp Cloud API';
+  if (mode === 'twilio_whatsapp') return 'WhatsApp (Twilio Sandbox)';
   if (mode === 'simulated') return 'canal simulado';
   return mode;
 }
@@ -173,6 +175,32 @@ export function ContractorView({
     }
   };
 
+  const handleDispatchWhatsApp = async () => {
+    if (!api.dispatchWhatsApp) return;
+    if (isOffline) {
+      setError('Sin conexión: no se puede despachar el outbox en modo offline.');
+      return;
+    }
+    setBusyAction('dispatch-whatsapp');
+    setError(null);
+    setActionNotice(null);
+    try {
+      const res = await api.dispatchWhatsApp();
+      await onRefresh();
+      setActionNotice(
+        `Outbox despachado: ${res.outbox.sent} enviado(s), ${res.outbox.audio_sent} audio(s), ${res.outbox.failed} fallido(s).`,
+      );
+    } catch (err) {
+      if (err instanceof YuntaApiError) {
+        setError(err.detail);
+      } else {
+        setError('No se pudo despachar el outbox de WhatsApp.');
+      }
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
   const handleResetLocalMock = async () => {
     if (!api.resetLocalMockFixtures) return;
     setBusyAction('reset-mock');
@@ -237,6 +265,20 @@ export function ContractorView({
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               Actualizar lectura
             </button>
+
+            {api.dispatchWhatsApp &&
+              capabilities.capabilities.whatsapp_channel.status !== 'DISABLED' &&
+              capabilities.capabilities.whatsapp_channel.status !== 'NOT_IMPLEMENTED' && (
+                <button
+                  type="button"
+                  disabled={busyAction !== null || isOffline}
+                  onClick={() => void handleDispatchWhatsApp()}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-emerald-700 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-950 hover:bg-emerald-100 disabled:opacity-50"
+                >
+                  <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                  Despachar WhatsApp
+                </button>
+              )}
 
             {api.resetLocalMockFixtures && (
               <button

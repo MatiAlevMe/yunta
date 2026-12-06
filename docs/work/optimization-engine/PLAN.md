@@ -29,14 +29,15 @@ enumeración independiente. What-If debe recomputar cobertura sobre una copia co
 
 - `AGENTS.md`, `docs/README.md`, `docs/PROJECT_CONTEXT.md`, `docs/ROADMAP.md`.
 - ADR 0002/0003, ADR 0004 si aparece y especificación aprobada `docs/plans/2026-12-05-mvp-cuadrillas.md`.
-- Propuestas 00, 01, F05–F08, F15, 17 y YOE v1.0 en `docs/yunta_features/`.
-- Propuestas 18 y 19 en `docs/decisions/`.
+- Propuestas 00, 01, F05–F08, F15, 17 y YOE v1.0 en `docs/work/mvp-cuadrillas/features/`.
+- Propuestas 18 y 19 en la base inicial `9d9696f`, fusionadas en
+  `docs/work/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md`.
 
 ## Contexto técnico
 
 | Hecho | Evidencia |
 |---|---|
-| Paquete de propuestas en su ruta original | Árbol de `develop`; ADR 0004 y ruta alternativa ausentes al abrir el slug |
+| Propuestas reubicadas al slug coordinador | ADR 0004 D3 y árbol de `develop`; la ruta anterior existía en la base inicial |
 | Backend mínimo | `app/backend/yunta/main.py` expone salud; `db.py` registra arranques en SQLite; no hay contrato importable del optimizador |
 | Voz separada | `voice/` tiene router, esquemas y proveedor propios |
 | Python y herramientas | `requirements.txt` lista pytest; el Python predeterminado 3.10.11 carece del módulo |
@@ -45,32 +46,34 @@ enumeración independiente. What-If debe recomputar cobertura sobre una copia co
 
 | Tema | YOE v1.0 | F05 y adyacentes | Propuestas 18/19 | ADR 0003 / 0004 | Aplicación en este slug |
 |---|---|---|---|---|---|
-| Autoridad | Compromisos fijados; propone commit transaccional afuera | F06/F07 prevén reserva con cupo y reemplazo | D1–D4; núcleo escritor único, oferta sin reserva | 0003 aceptado; 0004 ausente | Compromisos fijos de lectura; una reserva vigente solo como prueba matemática sintética de YOE T05 |
+| Autoridad | Compromisos fijados; propone commit transaccional afuera | F06/F07 prevén reserva con cupo y reemplazo | D1–D4; núcleo escritor único, oferta sin reserva | 0003 regula cupos; 0004 preserva el P0 | Compromisos fijos de lectura; una reserva vigente solo como prueba matemática sintética de YOE T05 |
 | Algoritmo | CP-SAT, restricciones globales, solución exacta | Admite backtracking pequeño | 18 admite exacto pequeño, OR-Tools sujeto a aprobación | 0003 no aprueba OR-Tools | Búsqueda exacta estándar con poda y límite explícito |
-| Objetivos | Cobertura, déficit residual relativo, preferencia, espera, traslado, estabilidad, continuidad, IDs | Cobertura, preferencias/oportunidad, continuidad/traslado; espera al desempatar | 18 orden alternativo; 19 describe el puerto | 0003 fija FIFO operativo; 0004 ausente | Orden matemático YOE como política experimental; continuidad voluntaria declarada |
+| Objetivos | Cobertura, déficit residual relativo, preferencia, espera, traslado, estabilidad, continuidad, IDs | Cobertura, preferencias/oportunidad, continuidad/traslado; espera al desempatar | 18 orden alternativo; 19 describe el puerto | 0003 y 0004 fijan FIFO operativo | Orden matemático YOE como política experimental; continuidad voluntaria declarada |
 | Contrato | Campos matemáticos y rutas candidatas | `solve(input)` puro y `validate_solution` | 18 define precedencia de API; 19 bosqueja DTO y puerto | 0003 usa OpenAPI del backend | Modelos mínimos internos; futuro adaptador mapea al contrato acordado en 18 |
 | Convocatoria | Horizonte rodante y diagnóstico | F06/F07 controlan ofertas y recuperación | 18 requiere ADR para `OPTIMIZED_WAVES`; 19 conserva FIFO | D1 difusión; D2 FIFO | Diagnóstico prescriptivo y benchmark |
-| What-If | Copia, recursos explícitos, resolver nuevamente | F08 contempla aplicar con autorización | 18 simula y condiciona apply a revisión y versión | P0 aprobado excluye What-If; 0004 ausente | Contrafactual local sin apply |
+| What-If | Copia, recursos explícitos, resolver nuevamente | F08 contempla aplicar con autorización | 18 simula y condiciona apply a revisión y versión | 0004 D2/D7 mantiene P0 y permite presentarlo como capacidad prescriptiva | Contrafactual local sin apply |
 | Evidencia | Óptimo estático, luego comparación B0/B1/B2 | F15 exige mundos y recursos equivalentes | 18/19 sitúan simulación fuera de operación | Plan MVP excluye B0/B1/B2 | Fixture sintético y oráculo exhaustivo; sin inferencia de impacto |
-| Ubicación | `optimization/` | Misma raíz | 18/19 proponen puerto bajo `app/backend/yunta/` | No se encontró 0004 | Paquete aislado en la raíz solicitado para la demo |
+| Ubicación | `optimization/` | Misma raíz | 18/19 proponen puerto bajo `app/backend/yunta/` | 0004 D3 reubica los documentos; D2 exige aprobación por etapa para ampliar el producto | Paquete experimental aislado en la raíz |
 
 ## Decisiones cerradas
 
-1. ADR 0002/0003 y plan MVP son vinculantes para operación. 18 prevalece para el futuro contrato API;
-   YOE prevalece para la matemática. El motor usa modelos internos en memoria.
+1. ADR 0002/0003/0004 y plan MVP son vinculantes para operación. La integración fusionada prevalece
+   para el futuro contrato API; YOE prevalece para la matemática. El motor usa modelos internos en memoria.
 2. Versionar la política experimental y canonizar hash y empates. Ante límite o timeout, reportar
    estado, cobertura del incumbente y cota disponible. `forced` pertenece al diagnóstico.
-3. Trabajar con IDs opacos y datos sintéticos. La cobertura es potencial.
+3. Trabajar con IDs opacos y datos sintéticos. La cobertura es potencial. Para la demo, la preferencia
+   ausente usa el punto medio 50, la espera se acota a 7 días y el traslado usa un valor neutral común
+   cuando falta algún dato en el lote. La continuidad refleja una preferencia voluntaria declarada.
 
 ## Decisiones abiertas
 
 | Decisión | Aprobación requerida | Estado durante BUILD aislado |
 |---|---|---|
 | OR-Tools | Equipo y autorización explícita de instalación; versión exacta, lockfile, prueba real | Biblioteca estándar |
-| Ruta del paquete documental y ADR 0004 | Dueño del paquete e integrador | Leer ruta observada |
+| Futuras reubicaciones del paquete documental | Dueño del paquete e integrador | Ruta actual resuelta por ADR 0004 D3; ratificación del equipo pendiente en T0 |
 | Orden de objetivos operacional | Equipo e integrador, con alcance y versión de política | Orden recomendado de YOE para experimento |
 | `OPTIMIZED_WAVES` | ADR complementario que cambie D1; D2 requiere decisión propia | Baseline FIFO vigente |
-| Conexión con backend | Dueño del Core e integrador, reconciliar contrato 18/19 y probar stale | Paquete puro en raíz |
+| Conexión con backend | Autorización de etapa según ADR 0004; dueño del Core e integrador, reconciliar contrato fusionado y probar obsolescencia | Paquete puro en raíz |
 
 ## Tareas
 

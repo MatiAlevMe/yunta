@@ -1,7 +1,7 @@
 # HANDOFF — worker-intelligence-passport
 
 **Slug:** `worker-intelligence-passport` · **Actualizado:** 2026-12-06  
-**Rama / base:** `feat/pasaporte-yunta` / `develop` · **Repositorio:** Yunta
+**Rama / base:** `develop` · **Repositorio:** Yunta
 
 ## Objetivo
 
@@ -10,10 +10,10 @@ automáticas ni secretos.
 
 ## Estado actual
 
-- **Git:** cambios verificados y guardados en commits `06dbcaa` y `a4e0f14`; no se hizo push.
+- **Git:** integración publicada en `develop`; este delta queda pendiente de commit.
 - **Documentación:** este plan/handoff creado.
 - **Decisiones:** Mistral configurable, fail-closed sin key, confirmación humana obligatoria.
-- **Pendiente inmediato:** revisión humana y eventual push autorizado.
+- **Pendiente inmediato:** revisión humana del delta y push a `develop` tras verificación final.
 - **Pendiente de autorización:** API key/proveedor productivo y despliegue.
 
 ### Estado por fase
@@ -34,6 +34,11 @@ automáticas ni secretos.
 - Fixture LLM cubre explicación de Smart Enrichment.
 - Confirmación de entrevista restringida al trabajador propietario.
 - Apelación y evaluaciones validan dirección y participación.
+- `WorkerPassportView` queda accesible desde la sesión WORKER; ContractorView consulta el endpoint
+  autorizado de Pasaporte.
+- Proof exige tenant y participación efectiva en lectura/escritura; evaluaciones requieren Proof cerrado.
+- Las reglas `WEEKLY` se renuevan al construir cada snapshot y las excepciones se restan.
+- Shares filtran por tenant y respetan expiración/revocación.
 
 **No se tocó:** `main`, datos reales, credenciales, despliegues ni conectores externos.
 
@@ -41,17 +46,33 @@ automáticas ni secretos.
 
 | Verificación | Resultado |
 |---|---|
-| `python -m compileall -q app/backend app/web` | OK |
+| `npm run typecheck` | OK |
+| `npm run build` | OK |
+| Suite backend `uv run ... pytest app/backend/tests -q` | **148 passed, 13 warnings** |
+| Suite optimización (`PYTHONPATH=optimization;app/backend ... pytest optimization/tests -q`) | **65 passed, 29 subtests** |
+| Migraciones sobre base de tests existente | OK dentro de suite backend |
 | `git diff --check` | OK |
-| Suite backend con `uv run ... pytest app/backend/tests -q` | **128 passed, 13 warnings** |
 | API Mistral real | No ejecutada; requiere key autorizada |
-| Build frontend | No ejecutado en esta sesión |
+| Playwright independiente | No ejecutado: requiere servidor y contraseñas demo |
+| Docker build | No ejecutado: Docker no está disponible en el entorno |
 
 ## Problemas conocidos y bloqueos
 
 1. La integración real Mistral/Croma/mensajería no puede declararse verificada sin credenciales y
    contrato aprobados.
-2. El árbol contiene cambios previos amplios; antes de integrar conviene revisar el diff por commit.
+2. Playwright y Docker requieren herramientas/servicio externo no disponibles en esta sesión.
+
+## Checklist de cierre
+
+- [x] Pasaporte accesible desde sesión WORKER.
+- [x] Consulta de Pasaporte desde CONTRACTOR con permiso de backend.
+- [x] Proof aislado por tenant y participación.
+- [x] Evaluación bloqueada hasta Proof cerrado.
+- [x] Disponibilidad semanal, excepciones y consumo del snapshot.
+- [x] Share con expiración, revocación y tenant.
+- [x] Typecheck, build web, backend y optimización ejecutados.
+- [ ] Smoke Mistral/WhatsApp live con credenciales autorizadas.
+- [ ] Playwright y Docker en entorno con las herramientas disponibles.
 
 ## Siguiente acción
 

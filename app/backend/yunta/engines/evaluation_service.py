@@ -66,7 +66,8 @@ def _verify_eval_actor_and_closure(
         (tenant_id, assignment_id),
     ).fetchone()
     proof_status = str(proof["status"]) if proof else None
-    shift_closed = str(asg["state"]) == "ASISTIO" or proof_status in {
+    proof_row = proof
+    shift_closed = proof_row is not None and proof_status in {
         "AWAITING_ACK",
         "VERIFIED_BILATERAL",
         "CLOSED_UNVERIFIED",

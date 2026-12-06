@@ -276,6 +276,8 @@ def record_proof_event_endpoint(
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
 ):
+    confidence_adapter.assert_proof_access(conn, tenant_id=session.tenant_id, assignment_id=assignment_id,
+                                           actor_role=session.role, actor_id=session.actor_id)
     actor = "WORKER" if session.role == "WORKER" else "CONTRACTOR"
     return confidence_adapter.record_proof_event(
         conn,
@@ -299,6 +301,8 @@ def get_proof_summary_endpoint(
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
 ):
+    confidence_adapter.assert_proof_access(conn, tenant_id=session.tenant_id, assignment_id=assignment_id,
+                                           actor_role=session.role, actor_id=session.actor_id)
     return confidence_adapter.get_proof_summary(conn, clock, session.tenant_id, assignment_id)
 
 
@@ -424,7 +428,7 @@ def get_trust_card_endpoint(
 @router.post("/scenarios/compare", operation_id="compare_what_if_scenarios")
 def compare_what_if_scenarios(
     body: ScenarioCompareRequest,
-    session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER")),
+    session=Depends(require_role("WORKER", "CONTRACTOR", "SYSTEM", "REVIEWER")),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
 ):
@@ -484,6 +488,8 @@ def correct_proof_endpoint(
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
 ):
+    confidence_adapter.assert_proof_access(conn, tenant_id=session.tenant_id, assignment_id=assignment_id,
+                                           actor_role=session.role, actor_id=session.actor_id)
     actor = "WORKER" if session.role == "WORKER" else "CONTRACTOR"
     return confidence_adapter.correct_proof_record(
         conn,
@@ -502,6 +508,8 @@ def list_proof_events_endpoint(
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
 ):
+    confidence_adapter.assert_proof_access(conn, tenant_id=session.tenant_id, assignment_id=assignment_id,
+                                           actor_role=session.role, actor_id=session.actor_id)
     return confidence_adapter.list_proof_events(
         conn, clock, tenant_id=session.tenant_id, assignment_id=assignment_id
     )

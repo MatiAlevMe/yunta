@@ -897,9 +897,13 @@ def get_shared_passport_by_token(
     clock: Clock,
     token: str,
     *,
+    tenant_id: str | None = None,
     evaluation_min_sample: int = 5,
 ) -> dict[str, Any]:
-    row = conn.execute("SELECT * FROM passport_shares WHERE token = ?", (token,)).fetchone()
+    if tenant_id:
+        row = conn.execute("SELECT * FROM passport_shares WHERE token = ? AND tenant_id = ?", (token, tenant_id)).fetchone()
+    else:
+        row = conn.execute("SELECT * FROM passport_shares WHERE token = ?", (token,)).fetchone()
     if row is None or row["revoked_at"] is not None:
         raise YuntaError(ErrorCode.NOT_FOUND, "Enlace de pasaporte inválido o revocado")
     if policy.parse(str(row["expires_at"])) <= clock.now().astimezone(timezone.utc):

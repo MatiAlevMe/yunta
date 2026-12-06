@@ -421,6 +421,27 @@ def get_proof_summary(conn: sqlite3.Connection, clock: Clock, tenant_id: str, as
     return _proof_to_dict(summary)
 
 
+def assert_proof_access(
+    conn: sqlite3.Connection,
+    *,
+    tenant_id: str,
+    assignment_id: str,
+    actor_role: str,
+    actor_id: str | None,
+) -> None:
+    """Enforce tenant isolation and effective assignment participation for Proof reads/writes."""
+    row = load_assignment(conn, assignment_id)
+    if str(row["tenant_id"]) != tenant_id:
+        raise YuntaError(ErrorCode.NOT_FOUND, "Asignación no encontrada")
+    if actor_role in {"SYSTEM", "REVIEWER"}:
+        return
+    if actor_role == "WORKER" and actor_id != str(row["worker_id"]):
+        raise YuntaError(ErrorCode.FORBIDDEN, "Solo el trabajador participante puede consultar esta jornada")
+    owner = conn.execute("SELECT contractor_id FROM faenas WHERE id = ?", (row["faena_id"],)).fetchone()
+    if actor_role == "CONTRACTOR" and (owner is None or actor_id != str(owner["contractor_id"])):
+        raise YuntaError(ErrorCode.FORBIDDEN, "Solo el contratista participante puede consultar esta jornada")
+
+
 def record_proof_event(
     conn: sqlite3.Connection,
     clock: Clock,

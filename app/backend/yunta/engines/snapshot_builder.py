@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 import sqlite3
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, time
+from zoneinfo import ZoneInfo
 
 from yunta.contracts.clock import Clock
 from yunta.domain import policy
@@ -208,6 +209,33 @@ def build_snapshot(
     if horizon_end <= horizon_start:
         horizon_end = horizon_start + timedelta(hours=24)
     horizon = Window(horizon_start, horizon_end)
+
+    # Las reglas WEEKLY son declarativas: se renuevan al construir cada snapshot
+    # y no dependen de ventanas materializadas antiguas.
+    weekly_rows = conn.execute(
+        "SELECT worker_id, weekday, start_time, end_time FROM worker_availability_rules "
+        "WHERE tenant_id = ? AND rule_kind = 'WEEKLY' AND active = 1 AND weekday IS NOT NULL "
+        "AND start_time IS NOT NULL AND end_time IS NOT NULL",
+        (tenant_id,),
+    ).fetchall()
+    tz = ZoneInfo("America/Santiago")
+    for rule in weekly_rows:
+        try:
+            sh, sm = (int(part) for part in str(rule["start_time"]).split(":", 1))
+            eh, em = (int(part) for part in str(rule["end_time"]).split(":", 1))
+            weekday = int(rule["weekday"])
+        except (TypeError, ValueError):
+            continue
+        day = horizon_start.astimezone(tz).date()
+        last_day = horizon_end.astimezone(tz).date()
+        while day <= last_day:
+            if day.weekday() == weekday:
+                start = datetime.combine(day, time(sh, sm), tzinfo=tz).astimezone(timezone.utc)
+                end = datetime.combine(day, time(eh, em), tzinfo=tz).astimezone(timezone.utc)
+                if end > start and end > horizon_start and start < horizon_end:
+                    wid = str(rule["worker_id"])
+                    avail_by_worker.setdefault(wid, []).append(Window(max(start, horizon_start), min(end, horizon_end)))
+            day += timedelta(days=1)
 
     shifts: list[Shift] = []
     shift_windows: dict[str, Window] = {}

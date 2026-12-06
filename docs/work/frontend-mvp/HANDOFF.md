@@ -2,7 +2,7 @@
 
 > Máximo ~175 líneas. No es bitácora.
 
-**Slug:** `frontend-mvp` · **Actualizado:** `2026-12-06` · **Sesión:** apertura del slug y planificación
+**Slug:** `frontend-mvp` · **Actualizado:** `2026-12-06` · **Sesión:** scaffold, prototipo P0 y build verificados
 **Rama / base:** `feat/frontend-mvp` desde `develop` (`d02b4b5`) · **Repositorio:** Yunta
 
 ## Objetivo
@@ -11,61 +11,70 @@ Construir el prototipo/frontend P0 en `app/web/` (React + Vite + TypeScript + Ta
 
 ## Estado actual
 
-- **Git:** `develop` sincronizado con `origin/develop` (`d02b4b5`); creada rama `feat/frontend-mvp`.
-- **Documentación:** `PLAN.md` y `HANDOFF.md` iniciales redactados; pendiente indexación en `docs/README.md`.
-- **Implementación:** `app/web/` aún no creado; listo para scaffold autorizado.
-- **Pendiente inmediato:** crear scaffold `app/web/`, instalar dependencias, implementar vistas y verificar build.
-- **Pendiente de autorización:** push a `develop` o `main`, despliegue público o cambios fuera de `app/web/` y `docs/work/frontend-mvp/`.
+- **Git:** rama `feat/frontend-mvp` creada desde `develop` (`d02b4b5`), commits atómicos sin tocar `app/backend/`, `voice/`, `Dockerfile`, `docs/plans/`, `docs/decisions/` ni `docs/work/mvp-cuadrillas/`.
+- **Implementación:** `app/web/` operativo en modo **mock local con datos sintéticos** (`MockYuntaApiClient`). **NO está conectado al backend real.**
+- **Vistas implementadas:** Contratista (`ContractorView`), Trabajador (`WorkerView`), Terreno Offline con IndexedDB (`FieldOfflineView`) y Zona Futura separada (`FutureZoneView` rotulada `Futuro / no implementado / sin validez`).
+- **Pendiente inmediato:** recorrido manual en navegador y futura conexión con `HttpYuntaApiClient` cuando el backend exponga los endpoints de dominio.
+- **Pendiente de autorización:** push o merge a `develop`/`main`, despliegue público o cambios fuera de `app/web/` y `docs/work/frontend-mvp/`.
 
 ### Estado por fase
 
 | Fase | Estado | Nota |
 |---|---|---|
-| Apertura y plan | En curso | `PLAN.md` y `HANDOFF.md` creados |
-| Scaffold e implementación | Pendiente | Autorización concedida por Gabriel |
-| Verificación y push rama | Pendiente | `npm run typecheck`, `npm run build` y `git push -u origin feat/frontend-mvp` |
+| Apertura y plan | Hecho | `PLAN.md` y `HANDOFF.md` creados y acotados |
+| Scaffold e implementación | Hecho | `React 19 + Vite 6 + TS 5.8 + Tailwind 4 + lucide-react` |
+| Verificación de build y humo HTTP | Hecho | `npm run typecheck`, `npm run build` y `vite preview` HTTP 200 |
+| Integración con backend real | Pendiente | Bloqueada hasta que `app/backend/` implemente rutas de dominio |
 
 ## Completado en esta sesión
 
-- Sincronizado `develop` con `origin/develop` (`d02b4b5`) y creada rama `feat/frontend-mvp`.
-- Leídos `AGENTS.md`, ADR 0002/0003/0004, `2026-12-05-mvp-cuadrillas.md`, `mvp-cuadrillas/{PLAN,ROLES,HANDOFF}.md`, `INTEGRACION_BACKEND.md`, `features/{01,06,11,16}` y `app/backend/yunta/main.py`.
-- Redactados `docs/work/frontend-mvp/PLAN.md` y `HANDOFF.md` iniciales.
+- Sincronizada rama local `develop` con `origin/develop` (`d02b4b5`) y abierta `feat/frontend-mvp`.
+- Creados `docs/work/frontend-mvp/PLAN.md` y `HANDOFF.md`.
+- Creado scaffold `app/web/` con `npm install` autorizado por Gabriel (85 paquetes, 0 vulnerabilidades).
+- Definidos contratos tipados (`src/contracts/types.ts`, `formatters.ts` con packs `cl` y `lab` D21), fixtures deterministas `W01`–`W09` y Faenas A/B, adaptador `MockYuntaApiClient` con latencia simulada y sin estado optimista, cliente `HttpYuntaApiClient` listo para `/api/*` y cola persistente IndexedDB (`src/offline/arrivalQueue.ts`).
+- Implementados componentes accesibles y las 4 vistas sin `RESERVADA` ni `POST /api/demo/reset`.
 
-**No se tocó:** `app/backend/`, `voice/`, `Dockerfile`, `docs/plans/`, `docs/decisions/`, `docs/work/mvp-cuadrillas/` ni `main`.
+**No se tocó:** `app/backend/`, `voice/`, `Dockerfile`, `docs/plans/`, `docs/decisions/`, `docs/work/mvp-cuadrillas/`, `docs/work/seleccion-proyecto/` ni `main`.
 
 ## Verificación real
 
 | Verificación | Resultado |
 |---|---|
 | `node -v` / `npm -v` | `v24.19.0` / `11.17.0` |
-| `git merge --ff-only origin/develop` | Actualizado `552faf4..d02b4b5` |
+| `npm install` (en `app/web/`, autorizado) | Exit 0; 85 paquetes instalados, 0 vulnerabilidades |
+| `npm run typecheck` (`tsc -b --noEmit`) | Exit 0; sin errores tras último cambio |
+| `npm run build` (`tsc -b && vite build`) | Exit 0; `dist/index.html` (0.49 kB), CSS (24.20 kB), JS (328.78 kB) en 3.73 s |
+| Smoke test `vite preview --host 127.0.0.1 --port 4174` | Exit 0; `HTTP_STATUS=200`, `HAS_TITLE=True` |
+| Búsqueda `RESERVADA` y `/api/demo/reset` en `app/web/src/` | 0 coincidencias |
+| `git status --short` tras build | Árbol limpio (`dist/` y `node_modules/` ignorados) |
 
-**No verificado:** build de `app/web/`, pruebas de UI ni integración con backend real.
+**No verificado:** recorrido manual interactivo de las 4 vistas en navegador real, persistencia real de IndexedDB tras recarga en dispositivo móvil (`/terreno`), integración HTTP contra `app/backend/` (actualmente solo expone `GET /api/salud`), ni compilación dentro de `Dockerfile`.
 
 ## Problemas conocidos y bloqueos
 
-1. `app/backend/yunta/main.py` solo expone `GET /api/salud`; los endpoints de dominio aún no existen, por lo que `app/web/` operará inicialmente con `MockYuntaApiClient`.
+1. `app/backend/yunta/main.py` solo expone `GET /api/salud`; el frontend opera con `MockYuntaApiClient` y no debe declararse conectado al backend todavía.
+2. El recorrido manual visual y de teclado en navegador queda pendiente para verificación humana con `npm run dev`.
 
 ## Siguiente acción
 
-`[manual: usuario]` — Ninguna por ahora (autorización de scaffold y `npm install` ya concedida).
+`[manual: usuario]` — Ejecutar `cd app/web; npm run dev` en local y recorrer en navegador las 4 vistas (Contratista, Trabajador `W01`–`W09`, Terreno Offline con modo avión y recarga, y Zona Futura) para validar flujo y accesibilidad.
 
-`[agente]` — Implementar scaffold en `app/web/`, ejecutar `npm install`, `npm run typecheck`, `npm run build`, actualizar este handoff y publicar `feat/frontend-mvp`.
+`[agente]` — Cuando `app/backend/` publique OpenAPI y los endpoints `/api/dashboard`, `/api/faenas`, `/api/workers/me/assignments`, `/api/assignments/*` y `/api/arrivals/sync`, conectar `HttpYuntaApiClient` (`VITE_API_MODE=http`) y probar el flujo E2E real.
 
 ## Criterios de aceptación pendientes
 
-- [ ] `app/web/` creado con React + Vite + TS + Tailwind + `lucide-react` y compilando sin errores.
-- [ ] Vistas Contratista, Trabajador, Terreno Offline y Zona Futura implementadas sin estado optimista.
-- [ ] `npm run typecheck` y `npm run build` exitosos y registrados aquí.
-- [ ] Fila de `frontend-mvp` agregada a `docs/README.md` en commit separado.
-- [ ] Rama `feat/frontend-mvp` publicada en `origin`.
+- [x] `app/web/` creado con React + Vite + TS + Tailwind + `lucide-react` y compilando sin errores.
+- [x] Vistas Contratista, Trabajador, Terreno Offline y Zona Futura implementadas sin estado optimista.
+- [x] `npm run typecheck`, `npm run build` y smoke test HTTP 200 registrados en este handoff.
+- [ ] Recorrido manual en navegador validado por humano (`npm run dev`).
+- [ ] Integración real con `app/backend/` verificada cuando existan los endpoints de dominio.
 
 ## Prompt de continuación
 
 ```text
 Lee AGENTS.md, docs/README.md y el handoff del slug correspondiente (`frontend-mvp`).
-Acción manual: ninguna.
-Acción de agente: completar scaffold en app/web/, verificar build, actualizar HANDOFF.md y publicar feat/frontend-mvp.
+Acción manual: recorrer en navegador local (`cd app/web && npm run dev`) las vistas Contratista, Trabajador, Terreno Offline y Zona Futura.
+Acción de agente: cuando el backend exponga los endpoints de dominio y OpenAPI, probar `VITE_API_MODE=http` con `HttpYuntaApiClient` y verificar E2E real.
 Si el prompt y el handoff discrepan, manda el handoff. Confirma la acción manual antes de ejecutar.
 ```
 

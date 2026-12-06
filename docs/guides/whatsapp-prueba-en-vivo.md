@@ -1,7 +1,8 @@
 # Guía paso a paso — Prueba en vivo de WhatsApp y Voz (`es` ↔ `ht`)
 
-Procedimiento reproducible para probar el canal **WhatsApp Cloud API** (texto, botones interactivos
-en español / criollo haitiano y notas de voz con ElevenLabs) conectado al Backend Core de Yunta.
+Procedimiento reproducible para probar el canal WhatsApp (texto y notas de voz con ElevenLabs)
+conectado al Backend Core de Yunta. Incluye **Twilio Sandbox (recomendado para demos sin verificar
+empresa)** y **Meta WhatsApp Cloud API**.
 
 > [!IMPORTANT]
 > Nunca escribas secretos, tokens ni números telefónicos reales en Git, issues ni capturas públicas.
@@ -10,7 +11,75 @@ en español / criollo haitiano y notas de voz con ElevenLabs) conectado al Backe
 
 ---
 
-## 1. Requisitos previos
+## Opción rápida sin verificar empresa: Twilio Sandbox para WhatsApp
+
+Si Meta bloquea tu porfolio por verificación de empresa (código `131031`), **Twilio Sandbox**
+funciona de inmediato con celulares reales sin subir documentos legales ni tarjetas de empresa.
+
+### 1. Configurar Twilio (3 minutos)
+
+1. Crea una cuenta gratuita en [https://www.twilio.com/try-twilio](https://www.twilio.com/try-twilio)
+   y verifica tu correo y teléfono.
+2. En el panel inicial (**Account Info**), copia:
+   - **Account SID** → `TWILIO_ACCOUNT_SID`
+   - **Auth Token** → `TWILIO_AUTH_TOKEN`
+3. En el menú izquierdo entra a:
+   **Messaging → Try it out → Send a WhatsApp message**.
+4. En pantalla verás:
+   - El número de Sandbox (normalmente **`+1 415 523 8886`**).
+   - Un código único tipo **`join palabra-clave`** (ej. `join warm-tiger`).
+5. **Desde cada celular de prueba**, envía ese mensaje exacto (`join palabra-clave`) por WhatsApp
+   al `+1 415 523 8886`. Twilio responderá que quedaron conectados al Sandbox.
+6. Entra a la pestaña **Sandbox settings** (junto a *Sandbox participants*) y pega:
+   - **When a message comes in:** `https://yunta-production.up.railway.app/api/webhooks/twilio`
+     (método **`POST`**)
+   - Guarda con **Save**.
+
+### 2. Cargar variables en Railway para Twilio
+
+```env
+# --- Base demo ---
+DEMO_MODE=true
+DEMO_ACCESS_CODE=<secreto-demo-de-al-menos-16-caracteres>
+DEMO_SEED_IF_EMPTY=true
+
+# --- Canal Twilio Sandbox ---
+CHANNEL_MODE=twilio_whatsapp
+TWILIO_ACCOUNT_SID=<tu-Account-SID>
+TWILIO_AUTH_TOKEN=<tu-Auth-Token>
+TWILIO_WHATSAPP_FROM=whatsapp:+14155238886
+TWILIO_WEBHOOK_URL=https://yunta-production.up.railway.app/api/webhooks/twilio
+WHATSAPP_ALLOWED_NUMBERS=<tel1>,<tel2>
+WHATSAPP_WORKER_MAP=W01:<tel1>,W02:<tel2>
+WHATSAPP_WORKER_DEFAULT_LANGUAGE=es
+WHATSAPP_AUTO_DISPATCH=true
+
+# --- Voz bilingüe (notas de voz es/ht con ElevenLabs, regla D23) ---
+VOICE_ENABLED=true
+VOICE_ECHO_TTL_SECONDS=180
+ELEVENLABS_API_KEY=<tu-api-key-elevenlabs>
+```
+
+*(Los teléfonos en `WHATSAPP_ALLOWED_NUMBERS` y `WHATSAPP_WORKER_MAP` van solo dígitos con código de
+país, sin `+` ni espacios, ej. `56911111111`).*
+
+### 3. Probar en vivo en tus teléfonos (Twilio)
+
+1. Abre `GET /api/salud` y verifica `capacidades.canal.modo: "twilio_whatsapp"` y `estado: "LIVE_UNVERIFIED"`.
+2. Desde Celular 1 (`W01`), envía `ESTADO`; desde Celular 2 (`W02`), envía `LANG HT`.
+3. En la web (`/`), entra como contratista, selecciona **Faena A** y convoca a `W01` y `W02`.
+4. Ambos reciben la oferta en su idioma (`es` y `ht`). Responde `SI A` desde `W01`, o manda una
+   **nota de voz diciendo `"Wi A"`** desde `W02` y confirma respondiendo **`1`**.
+
+> **Nota de diseño en Twilio Sandbox:** las notas de voz entrantes (`es`/`ht`) funcionan al 100%, y
+> las respuestas salen en texto claro en el idioma de cada trabajador (sin audios TTS salientes ni
+> botones Meta, para respetar la regla D23 de no exponer audios en URLs públicas).
+
+---
+
+## Opción B · Meta WhatsApp Cloud API (con porfolio habilitado)
+
+### 1. Requisitos previos
 
 1. Servidor desplegado con HTTPS público (por ejemplo Railway: `https://yunta-production.up.railway.app`).
 2. Una cuenta en **Meta for Developers** con una app de tipo *Business* y el producto **WhatsApp**

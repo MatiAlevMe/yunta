@@ -9,15 +9,15 @@
 | Capacidad | Estado | Dónde |
 |---|---|---|
 | Contratos, DTO y errores | Implementado | `app/backend/yunta/contracts/` |
-| Migraciones con checksum e invariantes I1–I8 + tablas de extensión | Implementado (`001`–`006`) | `app/backend/yunta/persistence/` |
+| Migraciones con checksum e invariantes I1–I8 + tablas de extensión | Implementado (`001`–`007`) | `app/backend/yunta/persistence/` |
 | Cupos, FIFO, recuperación, llegadas, panel y export CSV (F12/F16) | Implementado | `app/backend/yunta/services/`, `api/routes.py` |
-| Login demo con usuarios, contraseña, roles y sesión en cookie (ADR 0006) | Implementado | `yunta/auth/`, `yunta/api/auth_routes.py` |
+| Login demo con usuarios, contraseña, roles, CSRF y rate limit 429 (ADR 0006) | Implementado | `yunta/auth/`, `yunta/api/auth_routes.py` |
 | API demo con roles, tenant, `/ready`, `/session`, `/workers`, `/demo/*`, `/arrivals/sync` | Implementado | `app/backend/yunta/api/` |
 | Idempotencia, outbox, callbacks y jobs | Implementado | `yunta/services/idempotency.py`, `yunta/jobs/` |
 | Fixtures, reset, smoke y CLI | Implementado | `yunta/demo/` |
 | OpenAPI y contrato de extensiones | Implementado | `/openapi.json`, `yunta/contracts/extensions.py` |
 | Canal WhatsApp y Voz D23 (`es` ↔ `ht`) | Implementado (pruebas live Meta/ElevenLabs pendientes) | `yunta/integrations/` (`whatsapp.py`, `voice.py`, `core_bridge.py`, `webhook_router.py`) |
-| Motores integrados: YOE (F05), Smart Recovery (F07), What-If (F08/F14), Confianza (F09/F13/F10/F03) | Implementado (read-only sobre cupos; Croma fail-closed) | `app/backend/yunta/engines/`, `yunta/api/engines_routes.py` |
+| Motores integrados: YOE (F05), Smart Recovery (F07), What-If (F08/F14), Confianza (F09/F13/F10/F03), Agentes (`F02`–`F04`) y Simulación (`F15`) | Implementado (banderas ADR 0007 apagadas por defecto; Croma fail-closed) | `app/backend/yunta/engines/`, `yunta/agents/`, `api/engines_routes.py`, `api/agents_routes.py`, `optimization/simulation/` |
 
 ## 2. Conectar el frontend
 

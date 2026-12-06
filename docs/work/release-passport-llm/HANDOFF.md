@@ -13,8 +13,8 @@ smoke Chromium/Playwright del despliegue. Evidencia en `VALIDACION_MISTRAL_LIVE.
 
 ## Estado actual
 
-- **Git:** `fix/mistral-passport-live` nace de `develop` (`cdaddba`) y está al día; cambios de esta sesión
-  aún sin commit. No se hizo push ni merge de esta rama.
+- **Git:** `fix/mistral-passport-live` nace de `develop` (`cdaddba`), con tres commits locales
+  (`da71c70`, `1744fbb`, `c841d6b`); sin push ni merge de esta rama.
 - **Documentación:** `PLAN.md`, este handoff, `CONTRATOS.md` y el esqueleto del informe live.
 - **Decisiones:** ver `PLAN.md` (D1–D8). 009 queda reservada para otro slug; el migrador tolera el hueco.
 - **Pendiente inmediato:** cargar las variables LLM en Railway, redesplegar y ejecutar el arnés live.

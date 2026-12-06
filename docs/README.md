@@ -51,6 +51,7 @@ retirar los que se archiven.
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
 | [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Coordinación documental provisional: Matías; roles nominales en vacío explícito | Activo; T0 cerrada; ADR 0007 aceptado con banderas `false`; P0 implementado, E2E local/deploy y 8 migraciones; falta demo ensayada, evidencia live de canal (delegada), reset limpio y persistencia entre despliegues (B-135) |
+| [`work/agentes-dev/`](work/agentes-dev/) | Configurar orquestador y workers de proyecto en OpenCode, con guía y verificación | Coordinación documental provisional: Matías | Activo; configuración, guía y delegación real verificadas; merge a `develop` pendiente de autorización |
 
 En este cierre se archivaron `acceso-demo`, `competitive-release-90`, `verificacion-core` y
 `worker-intelligence-passport` porque su código ya está en `develop`. Su detalle histórico vive en
@@ -100,6 +101,7 @@ inercia.
 | Diseñar un agente con alcance y costo explícitos | `knowledge/agentes-confiables.md` |
 | Comparar orquestadores de agentes y delegación | `knowledge/orquestacion-agentes.md` |
 | Revisar el orquestador de agentes elegido | `decisions/0009-orquestacion-agentes-opencode.md` |
+| Usar el orquestador con subagentes en OpenCode | `guides/orquestacion-agentes.md` |
 | Preparar entrevistas | `guides/validacion-usuarios.md` |
 | Preparar una demo honesta | `guides/demo.md` |
 | Conectar una función o el frontend al Core | `guides/integracion-backend.md` |

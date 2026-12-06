@@ -11,6 +11,7 @@ Procedimientos repetibles para validar, demostrar y operar Yunta.
 | [`whatsapp-prueba-en-vivo.md`](whatsapp-prueba-en-vivo.md) | Configurar Meta/Railway y probar WhatsApp + Voz `es` ↔ `ht` en vivo |
 | [`verificacion-api.md`](verificacion-api.md) | Validar el OpenAPI y el comportamiento del Core con datos sintéticos |
 | [`canal-whatsapp-live.md`](canal-whatsapp-live.md) | Probar WhatsApp real entre dos teléfonos (B-010/B-124) |
+| [`orquestacion-agentes.md`](orquestacion-agentes.md) | Dividir tareas entre un orquestador y subagentes en OpenCode |
 
 Una guía no guarda estado ni resultados. Las conclusiones van al plan o al handoff, y las lecciones
 durables a `../knowledge/`.

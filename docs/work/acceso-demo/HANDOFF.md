@@ -12,7 +12,7 @@ convertirlo en autenticación de producción ni ampliar el P0 de cupos.
 
 ## Estado actual
 
-- **Git:** rama local `feat/acceso-demo` creada desde `develop`; sin push.
+- **Git:** `feat/acceso-demo` integrada en `develop` y publicada en `origin/develop` (`b488073`); la rama de trabajo no se publicó.
 - **Decisión:** ADR 0006 aceptado para la demo; no habilita autenticación productiva.
 - **Backend:** migración `006`, tabla `users`, sesiones con token opaco, `scrypt`, cookie `HttpOnly`,
   login/logout/me, seed idempotente y validación de `Origin`; suite backend en verde.
@@ -41,8 +41,8 @@ convertirlo en autenticación de producción ni ampliar el P0 de cupos.
 
 | Verificación | Resultado |
 |---|---|
-| `pytest -q` desde `app/backend` (Python 3.14.5, venv local) | **117 passed** |
-| `pytest -q --ignore=tests/test_voice.py` desde la raíz | **169 passed**, 29 subtests passed |
+| `pytest -q` desde `app/backend` (Python 3.14.5, venv local) | **120 passed** |
+| `pytest -q --ignore=tests/test_voice.py` desde la raíz | **172 passed**, 29 subtests passed |
 | `pytest -q` completo desde la raíz | Bloqueado: el venv local no tiene `python-multipart` para `tests/test_voice.py`; no se instaló |
 | `npm run typecheck` | Exit 0 |
 | `VITE_API_MODE=http npm run build` | Exit 0 |

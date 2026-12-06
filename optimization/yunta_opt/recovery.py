@@ -23,6 +23,8 @@ class RecoveryDecision:
     exclusions: tuple[tuple[str, tuple[str, ...]], ...] = ()
     attempt_no: int | None = None
     candidate_order: tuple[str, ...] = ()
+    vacancy_id: str | None = None
+    tenant_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -32,9 +34,17 @@ class RecoveryAttempt:
     worker_id: str
     attempt_no: int
     outcome: str = "OFFERED"
+    expires_at: datetime | None = None
+    offered_at: datetime | None = None
 
     def __post_init__(self):
         integer(self.attempt_no, "attempt number", 1)
+        if self.expires_at is not None:
+            object.__setattr__(self, "expires_at", utc(self.expires_at))
+        if self.offered_at is not None:
+            object.__setattr__(self, "offered_at", utc(self.offered_at))
+            if self.expires_at is None or self.offered_at >= self.expires_at:
+                raise ValueError("offer opening must precede expiry")
         if self.outcome != "OFFERED" and self.outcome not in TERMINAL_OUTCOMES:
             raise ValueError("unknown recovery attempt outcome")
 
@@ -85,6 +95,7 @@ def assess_recovery(
     expected_snapshot_hash: str | None = None,
     timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
     include_diagnostic: bool = True,
+    tie_break_ids: Mapping[str, str] | None = None,
 ) -> RecoveryDecision:
     """Evaluate one open vacancy using state already read by the Core.
 
@@ -98,6 +109,9 @@ def assess_recovery(
         raise ValueError("attempt count is smaller than attempted workers")
     if type(has_active_offer) is not bool:
         raise ValueError("active offer flag must be boolean")
+    tie_break_ids = {} if tie_break_ids is None else tie_break_ids
+    if any(not isinstance(key, str) or not key for key in tie_break_ids.values()):
+        raise ValueError("FIFO tie-break identifiers must be nonempty strings")
     cutoff = utc(cutoff_at)
     problem = prepare(snapshot)
     shifts = {shift.id: shift for shift in snapshot.shifts}
@@ -145,7 +159,8 @@ def assess_recovery(
     def fifo(item):
         row, _ = item
         timestamp = received.get(row.worker_id)
-        return timestamp is None, timestamp or snapshot.as_of, row.worker_id, row.id
+        return (timestamp is None, timestamp or snapshot.as_of,
+                tie_break_ids.get(row.worker_id, row.worker_id), row.worker_id, row.id)
 
     eligible.sort(key=fifo)
     option, valid_until = eligible[0]
@@ -166,6 +181,7 @@ def plan_recovery(
     expected_snapshot_hash: str | None = None,
     timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
     include_diagnostic: bool = True,
+    tie_break_ids: Mapping[str, str] | None = None,
 ) -> RecoveryDecision:
     """Plan the next offer from a vacancy read model, without side effects.
 
@@ -177,7 +193,10 @@ def plan_recovery(
         reason = vacancy.status
         if expected_snapshot_hash is not None and expected_snapshot_hash != problem.snapshot_hash:
             reason = "STALE_SNAPSHOT"
-        return RecoveryDecision(problem.snapshot_hash, reason)
+        if not any(shift.id == vacancy.shift_id for shift in snapshot.shifts):
+            raise ValueError("unknown shift")
+        return RecoveryDecision(problem.snapshot_hash, reason, vacancy_id=vacancy.id,
+                                tenant_id=snapshot.tenant_id)
     attempted = {attempt.worker_id for attempt in vacancy.attempts}
     decision = assess_recovery(
         snapshot,
@@ -191,11 +210,43 @@ def plan_recovery(
         expected_snapshot_hash=expected_snapshot_hash,
         timeout_seconds=timeout_seconds,
         include_diagnostic=include_diagnostic,
+        tie_break_ids=tie_break_ids,
     )
     if decision.option is None:
-        return decision
+        return replace(decision, vacancy_id=vacancy.id, tenant_id=snapshot.tenant_id)
     next_no = max((attempt.attempt_no for attempt in vacancy.attempts), default=0) + 1
-    return replace(decision, attempt_no=next_no)
+    return replace(decision, attempt_no=next_no, vacancy_id=vacancy.id, tenant_id=snapshot.tenant_id)
+
+
+def start_recovery_attempt(
+    snapshot: Snapshot,
+    vacancy: Vacancy,
+    proposal: RecoveryDecision,
+    *,
+    first_yes: Mapping[str, datetime],
+    expires_at: datetime,
+    tie_break_ids: Mapping[str, str] | None = None,
+) -> Vacancy:
+    """Recheck a proposal against current facts and return prospective offer state.
+
+    The caller must supply a current snapshot and persist the returned state
+    atomically with the offer. A rejected proposal raises ValueError.
+    """
+    if (proposal.tenant_id != snapshot.tenant_id or proposal.vacancy_id != vacancy.id
+            or proposal.option is None):
+        raise ValueError("proposal does not belong to this vacancy")
+    current = plan_recovery(snapshot, vacancy, first_yes=first_yes,
+                            tie_break_ids=tie_break_ids, include_diagnostic=False)
+    if (current.option != proposal.option or current.attempt_no != proposal.attempt_no
+            or current.valid_until != proposal.valid_until):
+        raise ValueError("recovery proposal is stale")
+    expiry = utc(expires_at)
+    if not snapshot.as_of < expiry <= current.valid_until:
+        raise ValueError("offer must expire within the proposal's validity window")
+    worker_id = current.option.worker_id
+    attempt = RecoveryAttempt(worker_id, current.attempt_no, expires_at=expiry, offered_at=snapshot.as_of)
+    return replace(vacancy, status="OFFERING", active_offer_worker_id=worker_id,
+                   attempts=vacancy.attempts + (attempt,))
 
 
 def advance_recovery(
@@ -213,8 +264,14 @@ def advance_recovery(
     current = next((attempt for attempt in vacancy.attempts if attempt.attempt_no == attempt_no), None)
     if vacancy.status != "OFFERING" or current is None or current.outcome != "OFFERED":
         return vacancy
+    if current.offered_at is not None and observed_at < current.offered_at:
+        return vacancy
+    if current.expires_at is not None:
+        expired = observed_at >= current.expires_at
+        if (outcome == "EXPIRED" and not expired) or (outcome == "ACCEPTED" and expired):
+            return vacancy
     updated = tuple(
-        RecoveryAttempt(attempt.worker_id, attempt.attempt_no, outcome)
+        replace(attempt, outcome=outcome)
         if attempt.attempt_no == current.attempt_no else attempt
         for attempt in vacancy.attempts
     )
@@ -235,6 +292,7 @@ def rank_recovery_candidates(
     *,
     first_yes: Mapping[str, datetime],
     attempted: Collection[str] = (),
+    tie_break_ids: Mapping[str, str] | None = None,
 ) -> tuple[Candidate, ...]:
     """Expose deterministic FIFO-compatible ordering for diagnostics and UI."""
     shift = next((row for row in snapshot.shifts if row.id == shift_id), None)
@@ -245,6 +303,7 @@ def rank_recovery_candidates(
         first_yes=first_yes, attempted=attempted, attempt_count=len(set(attempted)),
         max_attempts=len(set(attempted)) + 1, has_active_offer=False,
         include_diagnostic=False,
+        tie_break_ids=tie_break_ids,
     )
     if decision.option is None:
         return ()

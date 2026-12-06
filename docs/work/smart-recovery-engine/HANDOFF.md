@@ -5,9 +5,9 @@
 
 ## Estado
 
-El motor puro F07 está verificado. El Core H2 ya tiene su propio flujo FIFO en
-`app/backend/yunta/services/recovery.py` (`22e65a6`). H2 aún no consume este motor.
-El slug sigue activo para registrar la integración y la evidencia cuantitativa F15.
+El motor F07 está listo para el adaptador, con selección, apertura y desenlace de intentos
+verificados en memoria. El Core mantiene su flujo FIFO independiente en
+`app/backend/yunta/services/recovery.py`. El slug registra el contrato para la futura conexión.
 
 ## Entregado
 
@@ -15,8 +15,13 @@ El slug sigue activo para registrar la integración y la evidencia cuantitativa 
   capacidad residual, recursos compartidos, oferta activa, limite de intentos y hash stale.
 - `Vacancy` y `RecoveryAttempt`: read models inmutables con estados y validacion de invariantes.
 - `plan_recovery`: adaptador de vacante que devuelve la siguiente propuesta sin efectos laterales.
+- `start_recovery_attempt`: comprueba organización y vacante, vuelve a calcular la siguiente opción
+  con los datos actuales y devuelve el estado prospectivo. La oferta vence como máximo en
+  `valid_until`. Una propuesta que ya no corresponde a la decisión actual se rechaza.
 - `advance_recovery` requiere `attempt_no` y `observed_at`. Solo aplica un desenlace al intento
   activo correspondiente. Los eventos repetidos, anteriores y desconocidos conservan el estado.
+  Los intentos creados por el motor rechazan aceptaciones anteriores a la apertura, aceptaciones
+  a partir del vencimiento y expiraciones prematuras.
   El fallo, rechazo o vencimiento cierra en `UNFILLED` al alcanzar el límite de intentos o el cutoff.
 - `rank_recovery_candidates` mantiene el orden FIFO sin ejecutar el solver. `plan_recovery`
   permite omitir el diagnóstico con `include_diagnostic=False` cuando solo se necesita la decisión.
@@ -27,8 +32,8 @@ El slug sigue activo para registrar la integración y la evidencia cuantitativa 
 
 | Comando | Resultado |
 |---|---|
-| `python -m unittest discover -s optimization/tests -q` con `PYTHONPATH=optimization` | 39 pruebas pasaron, Python 3.10.11 |
-| `& (uv python find 3.14) -m pytest optimization/tests -q` con `optimization` y pytest en `PYTHONPATH` desde la caché local de uv | 39 pruebas y 29 subpruebas pasaron, Python 3.14.5 |
+| `python -m unittest discover -s optimization/tests -q` con `PYTHONPATH=optimization` | 41 pruebas pasaron, Python 3.10.11 |
+| `& (uv python find 3.14) -m pytest optimization/tests -q` con `optimization` y pytest en `PYTHONPATH` desde la caché local de uv | 41 pruebas y 29 subpruebas pasaron, Python 3.14.5 |
 | `git diff --check` | Sin errores |
 
 Los casos sintéticos incluyen rechazo, vencimiento y aceptación en tres intentos, y una secuencia
@@ -36,12 +41,18 @@ que queda sin cubrir al alcanzar dos intentos. El fixture adversarial F05 conser
 potencial de 4 con selección libre y 3 al forzar la primera opción FIFO. Quedan pendientes
 la comparación dinámica F15 y las pruebas de integración, concurrencia y outbox con este motor.
 
-## Bloqueos y limites
+## Contrato para conectar el motor
 
-- El adaptador debe mapear `OFFERED`/intento `PENDING` de H2 a `OFFERING`/intento `OFFERED`
-  del motor y preservar `tie_break_id` de la cola de H2. El empate del motor aislado usa
-  `worker_id`. El Core debe correlacionar desenlaces por vacante y oferta y revalidar estado,
-  versiones, vigencia y capacidad dentro de su transacción.
+- Mapear `OFFERED`/intento `PENDING` de H2 a `OFFERING`/intento `OFFERED`
+  del motor. Pasar `tie_break_ids` por trabajador y los tiempos de recepción persistidos.
+  El empate por defecto usa `worker_id`.
+- Llamar a `plan_recovery` con un snapshot consistente. Para abrir una oferta, tomar una lectura
+  fresca dentro de la transacción y llamar a `start_recovery_attempt` con la propuesta y el TTL
+  calculado por el Core. Persistir oferta, intento y evento de forma atómica y con unicidad por
+  vacante. Si la propuesta se rechaza, consultar de nuevo el estado antes de replanificar.
+- Correlacionar desenlaces con organización, vacante y oferta persistida. Llamar a
+  `advance_recovery` con el número de intento y la hora acreditada del evento. La aceptación
+  requiere la validación transaccional de capacidad y consentimiento del Core.
 - TTL, margen de viaje, `max_attempts`, unicidad y dead-letter son decisiones del backend.
 - OR-Tools, `OPTIMIZED_WAVES` y orden objetivo alternativo requieren aprobacion explicita.
 

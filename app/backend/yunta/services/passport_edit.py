@@ -100,6 +100,31 @@ def parse_utc(raw: str, field: str) -> datetime:
 # --------------------------------------------------------------------------------------------
 
 
+def _normalize_time(value: Any) -> str | None:
+    """Normaliza horas declaradas por una persona o el LLM a ``HH:MM``.
+
+    Acepta ``8:00``, ``08:00``, ``08:00:00`` y ``8:00 AM/PM``. No inventa una hora ausente.
+    """
+    raw = str(value or "").strip().upper().replace(".", "")
+    if not raw:
+        return None
+    match = re.match(r"^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$", raw)
+    if not match:
+        return None
+    hour, minute = int(match.group(1)), int(match.group(2))
+    suffix = match.group(4)
+    if suffix:
+        if hour < 1 or hour > 12:
+            return None
+        if suffix == "AM":
+            hour = 0 if hour == 12 else hour
+        else:
+            hour = 12 if hour == 12 else hour + 12
+    if not (0 <= hour <= 23 and 0 <= minute <= 59):
+        return None
+    return f"{hour:02d}:{minute:02d}"
+
+
 def validate_availability_rule(rule: dict[str, Any]) -> dict[str, Any]:
     """Valida y normaliza una regla de disponibilidad; lanza ``VALIDATION_ERROR`` si es inconsistente."""
     kind = str(rule.get("rule_kind") or "")
@@ -118,16 +143,15 @@ def validate_availability_rule(rule: dict[str, Any]) -> dict[str, Any]:
     weekday, start_time, end_time = rule.get("weekday"), rule.get("start_time"), rule.get("end_time")
     start_at, end_at = rule.get("start_at"), rule.get("end_at")
     if kind == "WEEKLY":
-        if weekday is None or not (0 <= int(weekday) <= 6) or not start_time or not end_time:
+        start_norm, end_norm = _normalize_time(start_time), _normalize_time(end_time)
+        if weekday is None or not (0 <= int(weekday) <= 6) or not start_norm or not end_norm:
             raise YuntaError(
                 ErrorCode.VALIDATION_ERROR,
-                "Regla semanal requiere `weekday` (0-6), `start_time` y `end_time`",
+                "Regla semanal requiere `weekday` (0-6), `start_time` y `end_time` en formato HH:MM",
             )
-        if not TIME_FORMAT.match(str(start_time)) or not TIME_FORMAT.match(str(end_time)):
-            raise YuntaError(ErrorCode.VALIDATION_ERROR, "Las horas deben tener formato HH:MM")
-        if str(end_time) <= str(start_time):
+        if end_norm <= start_norm:
             raise YuntaError(ErrorCode.VALIDATION_ERROR, "`end_time` debe ser mayor que `start_time`")
-        out.update(weekday=int(weekday), start_time=str(start_time), end_time=str(end_time))
+        out.update(weekday=int(weekday), start_time=start_norm, end_time=end_norm)
     elif kind in {"EXACT", "EXCEPTION_UNAVAILABLE"}:
         if not start_at or not end_at:
             raise YuntaError(ErrorCode.VALIDATION_ERROR, "Se requieren `start_at` y `end_at` ISO con zona horaria")
@@ -141,9 +165,10 @@ def validate_availability_rule(rule: dict[str, Any]) -> dict[str, Any]:
         if not (has_time or has_range or out["reason"]):
             raise YuntaError(ErrorCode.VALIDATION_ERROR, "La preferencia necesita horario, rango o descripción")
         if has_time:
-            if not (0 <= int(weekday) <= 6) or not TIME_FORMAT.match(str(start_time)) or not TIME_FORMAT.match(str(end_time)):
+            start_norm, end_norm = _normalize_time(start_time), _normalize_time(end_time)
+            if not (0 <= int(weekday) <= 6) or not start_norm or not end_norm:
                 raise YuntaError(ErrorCode.VALIDATION_ERROR, "Preferencia horaria inválida")
-            out.update(weekday=int(weekday), start_time=str(start_time), end_time=str(end_time))
+            out.update(weekday=int(weekday), start_time=start_norm, end_time=end_norm)
         if has_range:
             sdt, edt = parse_utc(str(start_at), "start_at"), parse_utc(str(end_at), "end_at")
             if edt <= sdt:

@@ -51,20 +51,29 @@ class ConfidenceTest(unittest.TestCase):
 
     def test_evaluation_aggregation_excludes_unknown_small_disputed_and_withdrawn(self):
         items = tuple(Evaluation(f"EV{i:02d}", "T01", f"AS{i:02d}", "WORKER_TO_CONTRACTOR",
-                                 (("schedule", "SI" if i < 5 else "NO"), ("pay", "NO_SE")), BASE)
+                                 (("schedule", "SI" if i < 5 else "NO"), ("pay", "NO_SE")), BASE,
+                                 subject_id="C01")
                       for i in range(1, 7))
-        current = items + (Evaluation("EV99", "T01", "AS99", "WORKER_TO_CONTRACTOR", (("schedule", "SI"),), BASE, disputed=True),)
+        current = items + (Evaluation("EV99", "T01", "AS99", "WORKER_TO_CONTRACTOR", (("schedule", "SI"),), BASE, disputed=True, subject_id="C01"),)
         aggregate = evaluation_aggregates(current, min_sample=5)
         self.assertEqual(aggregate, (("schedule", 6, 4, 4 / 6),))
 
     def test_card_is_source_linked_and_does_not_create_global_score(self):
         item = evidence()
         card = build_trust_card(tenant_id="T01", subject_type="CONTRACTOR", subject_id="C01", as_of=BASE,
-                                evidence=(item,), min_sample=5)
+                                evidence=(item,), evaluations=(Evaluation("EV01", "T01", "AS01", "WORKER_TO_CONTRACTOR", (("schedule", "SI"),), BASE, subject_id="C01"),), min_sample=1)
         claim = next(claim for claim in card.claims if claim.code == "EVIDENCE_DOCUMENT_REVIEW")
         self.assertEqual(claim.status, "SUPPORTED")
         self.assertEqual(claim.source_ids, ("SRC01",))
         self.assertNotIn("score", " ".join(claim.code for claim in card.claims).lower())
+
+    def test_card_does_not_cross_tenant_or_subject(self):
+        foreign = EvidenceRecord("EV02", "T02", "CONTRACTOR", "C01", "DOCUMENT_REVIEW", "EVIDENCIA_REVISADA",
+                                 source(), "FAENA_TERMS", "foreign", BASE, BASE, BASE + timedelta(days=10), "REV02")
+        card = build_trust_card(tenant_id="T01", subject_type="CONTRACTOR", subject_id="C01", as_of=BASE,
+                                evidence=(foreign,))
+        claim = next(claim for claim in card.claims if claim.code == "EVIDENCE_DOCUMENT_REVIEW")
+        self.assertEqual((claim.status, claim.evidence_ids), ("UNKNOWN", ()))
 
     def test_croma_normalization_requires_citation_and_handles_no_results(self):
         query = NormativeQuery("CL", "jornada agricola", BASE)

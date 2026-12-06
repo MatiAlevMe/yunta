@@ -157,10 +157,16 @@ class ProofSummary:
     contractor_ack: bool = False
     dispute_reason: str | None = None
     provenance: Provenance = "SYNTHETIC"
+    worker_id: str | None = None
+    contractor_id: str | None = None
+    faena_id: str | None = None
 
     def __post_init__(self) -> None:
         technical_id(self.assignment_id, "assignment id")
         technical_id(self.tenant_id, "tenant id")
+        for value, name in ((self.worker_id, "worker id"), (self.contractor_id, "contractor id"), (self.faena_id, "faena id")):
+            if value is not None:
+                technical_id(value, name)
         if self.status not in {"PENDING_CHECKIN", "CHECKIN_PENDING_SYNC", "ARRIVED", "AWAITING_ACK", "VERIFIED_BILATERAL", "DISPUTED", "CLOSED_UNVERIFIED"}:
             raise ValueError("invalid proof status")
         if type(self.version) is not int or self.version < 1 or type(self.summary_version) is not int or self.summary_version < 1:
@@ -185,10 +191,13 @@ class Evaluation:
     version: int = 1
     provenance: Provenance = "SYNTHETIC"
     disputed: bool = False
+    subject_id: str | None = None
 
     def __post_init__(self) -> None:
         for value, name in ((self.id, "evaluation id"), (self.tenant_id, "tenant id"), (self.assignment_id, "assignment id")):
             technical_id(value, name)
+        if self.subject_id is not None:
+            technical_id(self.subject_id, "evaluation subject id")
         if self.direction not in {"WORKER_TO_CONTRACTOR", "CONTRACTOR_TO_WORKER"}:
             raise ValueError("invalid evaluation direction")
         if self.status not in {"SUBMITTED", "UNDER_REVIEW", "CORRECTED", "WITHDRAWN"}:

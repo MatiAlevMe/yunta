@@ -166,7 +166,13 @@ def build_trust_card(
             source_ids=tuple(row.source.id for row in valid or expired), as_of=now,
             limitations=tuple(sorted({limitation for row in selected for limitation in row.limitations})),
         ))
-    proof_rows = [row for row in proofs if row.tenant_id == tenant_id]
+    proof_rows = [
+        row for row in proofs
+        if row.tenant_id == tenant_id
+        and ((subject_type == "WORKER" and row.worker_id == subject_id)
+             or (subject_type == "CONTRACTOR" and row.contractor_id == subject_id)
+             or (subject_type == "FAENA" and row.faena_id == subject_id))
+    ]
     verified = [row for row in proof_rows if row.status == "VERIFIED_BILATERAL"]
     disputed = [row for row in proof_rows if row.status == "DISPUTED"]
     claims.append(TrustClaim(
@@ -174,7 +180,11 @@ def build_trust_card(
         evidence_ids=tuple(row.assignment_id for row in verified), as_of=now,
         limitations=("registro operacional, no certificacion legal",),
     ))
-    aggregate = evaluation_aggregates(evaluations, min_sample=min_sample)
+    relevant_evaluations = [
+        row for row in evaluations
+        if row.tenant_id == tenant_id and row.subject_id == subject_id
+    ]
+    aggregate = evaluation_aggregates(relevant_evaluations, min_sample=min_sample)
     for question, n, _yes, rate in aggregate:
         claims.append(TrustClaim(
             code=f"EVALUATION_{question}", label=f"Evaluacion {question}",

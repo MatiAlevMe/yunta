@@ -9,8 +9,10 @@ en industrias esenciales y desatendidas. El objetivo es reducir trabajo operativ
 trabajan en terreno, sin exigirles un computador, un dashboard o un teclado.
 
 La dirección elegida para el primer MVP es **coordinación de cupos y recuperación de cuadrillas
-agrícolas**, documentada en el [`ADR 0002`](decisions/0002-seleccion-coordinacion-cuadrillas.md). Todavía
-no existe una aplicación, una validación con usuarios ni un producto comercial.
+agrícolas**, documentada en el [`ADR 0002`](decisions/0002-seleccion-coordinacion-cuadrillas.md). La
+arquitectura, el stack y el despliegue del MVP están en el
+[`ADR 0003`](decisions/0003-arquitectura-mvp-cuadrillas.md). Todavía no existe una aplicación, una
+validación con usuarios ni un producto comercial.
 
 ## Problema y usuarios
 

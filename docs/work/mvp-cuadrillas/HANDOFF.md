@@ -2,8 +2,8 @@
 
 > Máximo ~175 líneas. No es bitácora.
 
-**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-05` · **Sesión:** alcance congelado, fuentes y documentación
-**Rama / base:** `develop` · **Repositorio:** `yunta`
+**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06` · **Sesión:** ADR 0003 de arquitectura aceptado
+**Rama / base:** `docs/adr-0003-arquitectura` → `develop`; código en `feat/mvp-cuadrillas` · **Repositorio:** `yunta`
 
 ## Objetivo
 
@@ -18,9 +18,11 @@ dependencia, back office legal y redes sociales quedan fuera.
 - **Producto:** P0 congelado conforme al ADR 0002 y a la especificación del MVP. No se reabre por los
   blueprints v5–v8.
 - **Selección:** `seleccion-proyecto` sigue activo hasta completar evidencia, formularios y canal.
-- **Implementación:** no hay código, stack, repositorio desplegado ni rol definitivo.
+- **Implementación:** stack decidido en el ADR 0003 (Python 3.14 + FastAPI, React + Vite, SQLite,
+  WhatsApp, PWA, Railway con respaldo Fly.io). Aún no hay código, dependencias ni despliegue.
 - **Roles:** se definen en T0. Tomás es candidato a Product Owner por acceso y contexto; no está confirmado.
-- **Exploraciones paralelas:** Miguel revisa ElevenLabs fuera del P0; no cambia el alcance ni autoriza integración.
+- **Voz:** `develop` contiene `voice/` (Python/ElevenLabs) integrado antes del ADR. Según D23 es un extra
+  opcional apagado por defecto, usado solo como biblioteca; su router sin autenticación no se monta.
 - **Fuentes:** la transcripción privada disponible se revisó completa fuera de Git; audio y DOCX quedan
   fuera. v7 y v8 están rotulados como propuestas no vigentes. Los cinco pilares se documentan como visión.
 - **Prototipo:** requerido para contratista y trabajador; aún no existe. La zona futura de boletas,
@@ -29,14 +31,11 @@ dependencia, back office legal y redes sociales quedan fuera.
 
 ## Completado en esta sesión
 
-- P0 congelado y precisado contra ADR 0002, especificación, mentoría y pilares.
-- Transcripción privada revisada sin incorporarla; atribuciones y límites corregidos.
-- v8 rotulado como propuesta no vigente; prácticas útiles incorporadas al plan.
-- Documentación, backlog, guías, `PLAN.md`, `HANDOFF.md` e índice actualizados.
-- Documentos de arranque, roles y recursos del hackathon añadidos y enlazados.
-- Integración documental en `develop` y publicación en `origin/develop` verificadas.
+- ADR 0003 redactado con D1–D23, fuentes primarias leídas el 2026-12-06 y supuestos separados.
+- Aprobado por Matías; enlazado desde `PROJECT_CONTEXT.md` y el índice de decisiones; B-004 cerrado.
+- Hosting comparado (Railway, Fly.io, Render, Google Cloud, AWS) con páginas oficiales.
 
-**No se tocó:** código, stack, dependencias, canal, despliegue, marca, precios ni validación de mercado.
+**No se tocó:** código, dependencias, cuentas de proveedores, canal, despliegue, marca ni validación.
 
 ## Próxima reunión del equipo
 
@@ -44,7 +43,7 @@ Objetivo: convertir el P0 documentado en responsabilidades y decisiones ejecutab
 
 1. Revisar el `HANDOFF.md` y el `PLAN.md`; confirmar que el P0 congelado es el alcance común.
 2. Confirmar Product Owner, roles, disponibilidad, reemplazos y propiedad de archivos/slugs.
-3. Acordar lenguaje, framework, persistencia, proveedor de canal, reinicio y hospedaje como insumos del ADR.
+3. Confirmar quién verifica los 5 teléfonos en Meta y qué teléfono usa el encargado en `/terreno`.
 4. Elegir fecha, audiencia y formato de demo y pitch.
 5. Definir evidencia mínima para cerrar `seleccion-proyecto` y quién la consigue.
 6. Confirmar el alcance acotado de Croma, su revisión y que no bloquea el P0.
@@ -56,8 +55,8 @@ Objetivo: convertir el P0 documentado en responsabilidades y decisiones ejecutab
 insumos del ADR, fecha de demo y responsables. Dejar en este archivo el acta breve con acuerdos, vacíos y
 próxima revisión.
 
-`[agente]` — Después de confirmar T0, redactar el ADR de arquitectura y stack con alternativas, pruebas,
-consecuencias y límites. No agregar dependencias ni código antes de aprobarlo.
+`[agente]` — En `feat/mvp-cuadrillas` desde `develop`: puerta de Railway de 20 min y esqueleto de `app/`
+según el ADR 0003, pidiendo autorización antes de instalar cada grupo de dependencias.
 
 ## Decisiones cerradas
 
@@ -76,11 +75,11 @@ consecuencias y límites. No agregar dependencias ni código antes de aprobarlo.
   probadas, timebox de canal y reinicio determinista seguro.
 - La transcripción cruda, el audio y los datos sensibles no se incorporan a Git.
 - Los pilares Agent/Trust/Optimizer/Recovery/Compliance son mapa de visión, no módulos aprobados.
+- Arquitectura, stack, canal, reinicio, voz opcional y hosting: ADR 0003 (D1–D23).
 
 ## Decisiones pendientes
 
 - Product Owner y roles definitivos.
-- Stack, persistencia, canal, reinicio y despliegue.
 - Fecha, audiencia y formato de demo y pitch.
 - Casos de uso legales de Croma y necesidad de revisión externa.
 - Responsable, herramienta y fidelidad del prototipo.
@@ -109,7 +108,7 @@ impacto.
 ## Problemas conocidos y bloqueos
 
 1. No hay roles ni Product Owner confirmados; T0 es la primera puerta.
-2. No hay ADR de stack; no se debe iniciar código sin él.
+2. ADR 0003 aceptado; dependencias y cuentas (Meta, Railway, `cloudflared`) requieren autorización en el momento.
 3. El canal real no está probado.
 4. La validación de selección sigue pendiente y puede ajustar mensajes.
 5. No hay código, fixtures, demo ni entorno desplegado.
@@ -119,7 +118,7 @@ impacto.
 ## Criterios de aceptación pendientes
 
 - [ ] Roles y Product Owner confirmados y registrados.
-- [ ] ADR de stack, canal, reinicio y despliegue aprobado.
+- [x] ADR de stack, canal, reinicio y despliegue aprobado (ADR 0003, 2026-12-06).
 - [ ] Canal real probado entre dos teléfonos y fallback declarado.
 - [ ] Flujo de dos faenas y recuperación implementado.
 - [ ] T-01 a T-11 ejecutadas o limitación registrada.
@@ -141,7 +140,7 @@ docs/knowledge/mentoria-joaquin-lavin-2026-12-05.md, docs/guides/demo.md y
 docs/guides/validacion-usuarios.md.
 
 Acción manual: ejecutar T0 y registrar en el handoff PO, roles, acuerdos, vacíos y próxima revisión.
-Acción de agente: tras confirmar T0, redactar el ADR de arquitectura y stack con alternativas y pruebas.
+Acción de agente: según el ADR 0003, puerta de Railway y esqueleto de app/ con autorización de dependencias.
 
 Mantén el P0 congelado. No incorpores audio, transcripción, documentos legales, Trust real, Croma,
 evaluación, ranking, What-If, swipe, redes ni alcance internacional operativo. No declares validado el canal,

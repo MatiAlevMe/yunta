@@ -7,6 +7,23 @@
 - Solución inicial factible para F05 dentro del presupuesto existente y benchmark sintético reproducible.
 - Guía de integración y estado de verificación. [Candidato de cierre del backend](docs/BACKEND_FINAL_RELEASE.md)
 
+## Publicado en `develop` — 2026-12-06 · Cierre del Pasaporte Inteligente y archivo de slugs
+
+- Validación live del Pasaporte Inteligente con Mistral real en Railway (`088a27e`): **61/61 casos**,
+  F1 de actividades **1.00**, 0 alucinaciones, 0 accesos cross-tenant, persistencia **100%** y Playwright
+  Chromium **9/9**. Costo medido de la campaña: **US$0.28** (tope US$5); 11 migraciones aplicadas.
+- Correcciones: tarifas verificadas de Mistral Small 4, preferencias de jornada, reintento ante
+  truncamiento, normalización de horas, negaciones, correcciones vs contradicciones, disponibilidad sin
+  horas inventadas, alias de cultivo/lugar y guardia de inyección.
+- Contratos y arnés reproducibles: `app/backend/tools/live_eval/` (61 casos es/ht) y
+  `app/web/scripts/e2e-passport-live.cjs`.
+- Slugs cerrados y archivados en `docs/archive/`: `release-passport-llm`, `croma-live-validation`,
+  `release-core-or`, `agentes-dev` y `release-ui-qa`. Solo queda activo `mvp-cuadrillas`.
+- Deuda trasladada a `BACKLOG.md`: B-138 cerrado; B-139..B-149 cubren web/contratos, Agente 3,
+  disponibilidad semanal negativa, delegación, DEF-01..05, créditos Croma y tiempos de traslado.
+- Verificación: **300+ pruebas backend**, **77 optimización + 29 subtests**, typecheck/build web, Docker
+  y Playwright aprobados. `main` no se tocó.
+
 ## Publicado en `develop` — 2026-12-06 · Confianza, verificación, Yunta Proof y evaluación bilateral
 
 - Evidencia tipada (identidad, habilitación laboral, documental, competencia, historial operacional,

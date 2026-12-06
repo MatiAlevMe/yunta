@@ -36,6 +36,13 @@ def _current_epoch(conn: sqlite3.Connection) -> str | None:
     return str(row["demo_run_id"]) if row is not None else None
 
 
+def _assignment_exists(conn: sqlite3.Connection, tenant_id: str, assignment_id: str) -> bool:
+    row = conn.execute(
+        "SELECT 1 FROM assignments WHERE id = ? AND tenant_id = ?", (assignment_id, tenant_id)
+    ).fetchone()
+    return row is not None
+
+
 def _record_sync_result(
     conn: sqlite3.Connection,
     *,
@@ -167,7 +174,9 @@ def sync_proof_events(
             )
         except YuntaError as exc:
             status = "FAILED" if exc.code in {ErrorCode.FORBIDDEN, ErrorCode.NOT_FOUND} else "CONFLICT"
-            _record_marked(conn, tenant_id, actor_id, actor_role, event, payload_hash, now, status, exc.message)
+            # No se persiste fila si la asignación no existe (evita romper la FK).
+            if _assignment_exists(conn, tenant_id, assignment_id):
+                _record_marked(conn, tenant_id, actor_id, actor_role, event, payload_hash, now, status, exc.message)
             finish(status, exc.message)
             continue
 

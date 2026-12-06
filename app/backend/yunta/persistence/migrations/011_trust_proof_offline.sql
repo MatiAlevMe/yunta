@@ -2,10 +2,47 @@
 -- Aditiva sobre 001–010: agrega columnas y tablas sin reescribir migraciones aplicadas ni
 -- tocar la autoridad de cupos. Todas las filas nacen sin datos personales reales.
 
--- Historial inmutable de evidencia: alcance y responsable explícitos por versión.
-ALTER TABLE evidence_records ADD COLUMN scope TEXT NOT NULL DEFAULT '';
-ALTER TABLE evidence_records ADD COLUMN responsible_ref TEXT;
-ALTER TABLE evidence_records ADD COLUMN revoked_at TEXT;
+-- Amplía la acreditación de tipo de evidencia separando identidad, habilitación, competencia,
+-- historial operacional, evaluación bilateral y referencia normativa (ADR 0009 D1/D2).
+-- SQLite no permite cambiar un CHECK in situ: se reconstruye la tabla conservando filas.
+CREATE TABLE evidence_records_new (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants (id),
+    subject_type TEXT NOT NULL CHECK (subject_type IN ('WORKER', 'CONTRACTOR', 'FAENA')),
+    subject_id TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN (
+        'IDENTITY', 'WORK_AUTHORIZATION', 'DOCUMENT_REVIEW', 'COMPETENCY',
+        'OPERATIONAL_HISTORY', 'BILATERAL_EVALUATION', 'NORMATIVE_REFERENCE', 'AUTHORIZED_REGISTRY'
+    )),
+    status TEXT NOT NULL CHECK (status IN ('PENDIENTE', 'EVIDENCIA_REVISADA', 'REQUIERE_ACLARACION', 'NO_VERIFICABLE', 'REVOKED')),
+    source_json TEXT NOT NULL CHECK (json_valid(source_json)),
+    purpose TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    reviewed_at TEXT,
+    valid_from TEXT,
+    valid_until TEXT,
+    reviewer_ref TEXT,
+    limitations_json TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(limitations_json)),
+    version INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
+    supersedes_id TEXT,
+    created_at TEXT NOT NULL,
+    scope TEXT NOT NULL DEFAULT '',
+    responsible_ref TEXT,
+    revoked_at TEXT
+);
+INSERT INTO evidence_records_new (
+    id, tenant_id, subject_type, subject_id, kind, status, source_json, purpose, summary,
+    reviewed_at, valid_from, valid_until, reviewer_ref, limitations_json, version, supersedes_id, created_at
+)
+SELECT
+    id, tenant_id, subject_type, subject_id,
+    CASE kind WHEN 'DECLARATION' THEN 'COMPETENCY' ELSE kind END,
+    status, source_json, purpose, summary,
+    reviewed_at, valid_from, valid_until, reviewer_ref, limitations_json, version, supersedes_id, created_at
+FROM evidence_records;
+DROP TABLE evidence_records;
+ALTER TABLE evidence_records_new RENAME TO evidence_records;
+CREATE INDEX ix_evidence_tenant_subject ON evidence_records (tenant_id, subject_type, subject_id, version);
 CREATE INDEX ix_evidence_subject_kind ON evidence_records (tenant_id, subject_type, subject_id, kind, version);
 
 -- Alertas de vencimiento deduplicadas por evidencia/umbral/versión.
@@ -42,7 +79,7 @@ CREATE INDEX ix_proof_codes_assignment ON proof_codes (tenant_id, assignment_id,
 -- Huella del payload por evento: reutilizar client_event_id con otro payload es conflicto.
 ALTER TABLE proof_events ADD COLUMN payload_hash TEXT;
 ALTER TABLE proof_events ADD COLUMN actor_id TEXT;
-ALTER TABLE proof_events ADD COLUMN code_id TEXT REFERENCES proof_codes (id);
+ALTER TABLE proof_events ADD COLUMN code_id TEXT;
 
 -- Sesión y dispositivo que capturaron un evento offline; el servidor conserva la autoridad.
 CREATE TABLE offline_sync_events (

@@ -345,37 +345,8 @@ def review_evidence(
         )
     except ValueError as exc:
         raise YuntaError(ErrorCode.INVALID_STATE, "Revisión inválida", {"detalle": str(exc)}) from exc
-    _insert_evidence_row(conn, clock, reviewed, scope=_scope_of(row))
-    return _evidence_to_dict(reviewed, as_of=clock.now().astimezone(timezone.utc), scope=_scope_of(row))
-
-
-def _review_in_place(
-    conn: sqlite3.Connection,
-    clock: Clock,
-    *,
-    tenant_id: str,
-    created: dict[str, Any],
-    reviewer_ref: str,
-    summary: str | None,
-    valid_from: datetime | None,
-    valid_until: datetime | None,
-    limitations: tuple[str, ...],
-) -> dict[str, Any]:
-    """Aplica la revisión autorizada sobre la solicitud recién creada (sin duplicar id)."""
-    row = _load_row(conn, tenant_id, created["id"])
-    existing = _evidence_from_row(row)
-    try:
-        reviewed = request_evidence_review(
-            existing,
-            reviewer_ref=reviewer_ref,
-            summary=summary,
-            valid_from=valid_from,
-            valid_until=valid_until,
-            limitations=limitations,
-        )
-    except ValueError as exc:
-        raise YuntaError(ErrorCode.INVALID_STATE, "Revisión inválida", {"detalle": str(exc)}) from exc
     now = clock.now().astimezone(timezone.utc)
+    # Revisar una solicitud pendiente actualiza la misma versión en sitio (no crea versión nueva).
     with write_tx(conn):
         conn.execute(
             "UPDATE evidence_records SET status = ?, summary = ?, reviewer_ref = ?, reviewed_at = ?, "
@@ -392,8 +363,34 @@ def _review_in_place(
                 _tech_id("T", tenant_id),
             ),
         )
-    updated = _evidence_from_row(_load_row(conn, tenant_id, created["id"]))
-    return _evidence_to_dict(updated, as_of=now, scope=str(created.get("scope", "")))
+    updated = _evidence_from_row(_load_row(conn, tenant_id, evidence_id))
+    return _evidence_to_dict(updated, as_of=now, scope=_scope_of(row))
+
+
+def _review_in_place(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    *,
+    tenant_id: str,
+    created: dict[str, Any],
+    reviewer_ref: str,
+    summary: str | None,
+    valid_from: datetime | None,
+    valid_until: datetime | None,
+    limitations: tuple[str, ...],
+) -> dict[str, Any]:
+    """Aplica la revisión autorizada sobre la solicitud recién creada (sin duplicar id)."""
+    return review_evidence(
+        conn,
+        clock,
+        tenant_id=tenant_id,
+        evidence_id=created["id"],
+        reviewer_ref=reviewer_ref,
+        summary=summary,
+        valid_from=valid_from,
+        valid_until=valid_until,
+        limitations=limitations,
+    )
 
 
 def correct_evidence_record(

@@ -68,9 +68,12 @@ def normalize_croma_response(payload: dict, *, query: NormativeQuery, retrieved_
         try:
             source = SourceRef(
                 id=str(item["source_id"]), provider="CROMA", title=str(item["title"]),
-                reference=str(item["reference"]), provenance="LIVE", retrieved_at=retrieved_at,
+                reference=str(item.get("source_reference") or item["reference"]),
+                provenance="LIVE", retrieved_at=retrieved_at,
                 data_as_of=utc(item["as_of"], "as_of") if isinstance(item.get("as_of"), datetime) else query.as_of,
-                scope=query.jurisdiction, limitations=tuple(payload.get("limitations", ())),
+                scope=str(item.get("scope") or query.jurisdiction),
+                version=str(item.get("version") or ""),
+                limitations=tuple(payload.get("limitations", ())),
             )
             references.append(NormativeReference(
                 id=str(item["id"]), title=str(item["title"]), reference=str(item["reference"]),

@@ -171,6 +171,10 @@ class EvidenceCreateRequest(StrictRequest):
     source_title: str = Field(min_length=1)
     source_reference: str = Field(min_length=1)
     source_provenance: str = "DECLARED"
+    source_scope: str = ""
+    source_data_as_of: AwareDatetime | None = None
+    source_version: str = ""
+    source_expires_at: AwareDatetime | None = None
     valid_from: AwareDatetime | None = None
     valid_until: AwareDatetime | None = None
     limitations: list[str] = Field(default_factory=list)
@@ -247,6 +251,11 @@ class NormativeQueryRequest(StrictRequest):
     query: str = Field(min_length=1, max_length=240)
     jurisdiction: str = Field(default="cl", min_length=2, max_length=8)
     per_page: int = Field(default=5, ge=1, le=10)
+    source: str = Field(
+        default="leychile_articles",
+        pattern="^(leychile_articles|leychile_norms|dt_pronouncements|suseso_dictamenes|pjud_labor)$",
+    )
+    norm_id: str | None = Field(default=None, max_length=64)
 
 
 class ProofCorrectRequest(StrictRequest):

@@ -36,6 +36,9 @@ def integrated_client(tmp_path, monkeypatch):
     monkeypatch.setenv("DEMO_SEED_IF_EMPTY", "false")
     monkeypatch.setenv("VERIFY_EGRESS", "false")
     monkeypatch.setenv("WEB_DIST", str(web_dist))
+    # Aísla la prueba de un `.env` local que habilite proveedores externos.
+    monkeypatch.setenv("CROMA_ENABLED", "false")
+    monkeypatch.setenv("CROMA_API_KEY", "")
 
     reset_demo(db_path, clock, demo_mode=True, force=True, access_code=SECRET)
 

@@ -172,6 +172,10 @@ def create_evidence(
     source_title: str,
     source_reference: str,
     source_provenance: str = "DECLARED",
+    source_scope: str = "",
+    source_data_as_of: datetime | None = None,
+    source_version: str = "",
+    source_expires_at: datetime | None = None,
     valid_from: datetime | None = None,
     valid_until: datetime | None = None,
     limitations: tuple[str, ...] = (),
@@ -185,8 +189,10 @@ def create_evidence(
             reference=source_reference,
             provenance=source_provenance,  # type: ignore[arg-type]
             retrieved_at=now,
-            data_as_of=now,
-            scope="",
+            data_as_of=source_data_as_of.astimezone(timezone.utc) if source_data_as_of else now,
+            expires_at=source_expires_at.astimezone(timezone.utc) if source_expires_at else None,
+            scope=source_scope,
+            version=source_version,
             limitations=limitations,
         )
         record = EvidenceRecord(

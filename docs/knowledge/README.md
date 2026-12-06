@@ -24,3 +24,4 @@ Investigación, evidencia y requisitos reutilizables.
 | [`nfc-campo.md`](nfc-campo.md) | NFC como interfaz física, seguridad y demo |
 | [`procesamiento-documental.md`](procesamiento-documental.md) | Ingesta, procedencia por campo y revisión humana |
 | [`agentes-confiables.md`](agentes-confiables.md) | Alcance, costo, fuentes, degradación y evaluación de agentes |
+| [`validacion-contratos-api.md`](validacion-contratos-api.md) | Apidog, Schemathesis, Scalar y Redocly para ver y validar el contrato HTTP sin costo |

@@ -84,6 +84,8 @@ inercia.
 | Preparar entrevistas | `guides/validacion-usuarios.md` |
 | Preparar una demo honesta | `guides/demo.md` |
 | Conectar una función o el frontend al Core | `guides/integracion-backend.md` |
+| Validar el contrato HTTP y ver todas las rutas | `guides/verificacion-api.md` |
+| Comparar herramientas gratuitas de documentación y validación de API | `knowledge/validacion-contratos-api.md` |
 | Publicar un repo o artefacto | `guides/publicacion-segura.md` |
 | Probar errores, permisos y canales de un agente | `guides/pruebas-agentes.md` |
 | Retomar un trabajo activo | `work/` |

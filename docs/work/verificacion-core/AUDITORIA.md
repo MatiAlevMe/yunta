@@ -147,12 +147,18 @@ Pendiente. Discrepancias detectadas:
   `EXPORT_ENABLED`, `FIRECRAWL_ENABLED`).
 - Tablas de referencia que no existen en ninguna migración.
 
-### `app/backend/README.md` y `.env.example`
+### `app/backend/README.md`, `.env.example` y `.gitignore` — corregido
 
-- La tabla documenta 33 variables; el código lee más de 60. Faltan, entre otras, las banderas del ADR
-  0007, `CROMA_BASE_URL`, `JOBS_POLL_SECONDS`, `SIMULATION_ARTIFACTS_DIR`, `ELEVENLABS_BASE_URL` y las
-  de audio (`VOICE_AUDIO_*`).
+- La tabla documentaba 33 variables; el código lee más de 60. **Corregido:** se agregaron las banderas
+  del ADR 0007, `CROMA_*`, `JOBS_POLL_SECONDS`, `SIMULATION_ARTIFACTS_DIR`, `EGRESS_TIMEOUT_S`,
+  `WHATSAPP_GRAPH_VERSION`, `WHATSAPP_WORKER_DEFAULT_LANGUAGE`, `ELEVENLABS_*` y `VOICE_AUDIO_*`.
 - `.env.example` omite `EGRESS_TIMEOUT_S`, los alias `INKLING_*`/`OPENAI_API_KEY` y las rutas de audio.
+  **Corregido.**
+- La sección de ejecución local usaba una ruta personal de Windows y un archivo de pruebas inexistente
+  en esa ruta. **Corregido:** un único comando desde la raíz y la advertencia de que
+  `app/backend/.venv` no sirve para la suite completa.
+- `.gitignore` no cubría audios fuera de `static/audio/`, `*.sqlite3`, artefactos de navegador ni claves.
+  **Corregido.**
 
 ### Otros
 

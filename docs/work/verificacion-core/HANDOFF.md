@@ -55,6 +55,8 @@ la suite y el entorno de pruebas reproducibles. El P0 continúa congelado.
 - Una oferta de recuperación vencida o bloqueada devuelve la vacante a `OPEN` y la espera a
   `EN_ESPERA`; declinar la retira (`RETIRADA`).
 - Suite completa reproducible desde un entorno nuevo: **217 passed, 3 deselected, 29 subtests**.
+- `app/backend/README.md`, `.env.example` y `.gitignore` reconciliados con el código; comando único de
+  pruebas documentado y guía de demo con la URL pública y sus límites (B-132 parcial).
 - Backlog con B-129 a B-134.
 
 **No se tocó:** interfaz web, integraciones de canal, dominio de compatibilidad, política FIFO, migraciones

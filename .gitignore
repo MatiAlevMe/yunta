@@ -31,6 +31,7 @@ app/web/e2e-artifacts/
 # Bases de datos locales (SQLite de demo y pruebas; ADR 0003)
 *.sqlite
 *.sqlite-*
+*.sqlite3
 *.db
 *.db-*
 
@@ -43,3 +44,17 @@ __pycache__/
 
 # Audios temporales y generados en runtime
 static/audio/
+# Audios y capturas fuera de la ruta por defecto (VOICE_AUDIO_DIR es configurable)
+*.mp3
+*.wav
+*.ogg
+*.opus
+*.m4a
+*.webm
+
+# Artefactos de navegador y credenciales locales
+test-results/
+playwright-report/
+*.pem
+*.key
+credentials.json

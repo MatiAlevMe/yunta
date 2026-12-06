@@ -12,5 +12,6 @@ COPY app/backend/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app/backend/yunta ./yunta
 
-# Railway define PORT. "::" sigue la guía de FastAPI de Railway.
-CMD ["sh", "-c", "exec uvicorn yunta.main:app --host :: --port ${PORT:-8000}"]
+# Railway define PORT. IPv4: con "::" Uvicorn llama a asyncio.create_server, que fija IPV6_V6ONLY,
+# y el dominio público de Railway respondió 502 (2026-12-06).
+CMD ["sh", "-c", "exec uvicorn yunta.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

@@ -1,5 +1,12 @@
 # Yunta / Cuadrilla AI — Blueprint Maestro Completo (v7.0)
 
+> **Documento de propuesta, no vigente.** No modifica el
+> [`ADR 0002`](../decisions/0002-seleccion-coordinacion-cuadrillas.md) ni el
+> [`MVP aprobado`](../plans/2026-12-05-mvp-cuadrillas.md). Las afirmaciones sobre competidores, precios,
+> Croma, nómina, verificación, financiamiento e impacto no están verificadas. Evaluación bidireccional,
+> audio, *What-If*, verificación real, Croma y exportaciones quedan fuera del P0. El alcance activo está en
+> [`mvp-cuadrillas`](mvp-cuadrillas/PLAN.md).
+
 ## Infraestructura inteligente de coordinación laboral agrícola territorial
 
 **Competencia:** Hack Infra Futuro 2026 · **Track 04:** Industrias Olvidadas  

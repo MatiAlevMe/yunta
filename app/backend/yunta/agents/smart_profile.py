@@ -451,6 +451,13 @@ def run_interview_turn(
     prior_traces: list[str] = json.loads(existing["llm_trace_ids_json"]) if existing else []
 
     context = passport_svc.compact_context(conn, tenant_id, worker_id)
+    passport_topics = {
+        "competencies_recorded": bool(context["competencies"]),
+        "availability_recorded": bool(context["availability_rules"]),
+        "transport_recorded": bool(context["transport_preferences"]),
+        "zone_recorded": bool(context["zone_label"]),
+        "minimum_pay_recorded": context["min_pay_declared"],
+    }
     catalog_summary = ", ".join(f"{c['code']} ({c['label_es']})" for c in passport_svc.list_competency_catalog(conn))
     history = [
         {"role": "assistant" if t["role"] == "assistant" else "user", "content": t["text"]} for t in transcript
@@ -461,13 +468,13 @@ def run_interview_turn(
         "- Zona horaria operacional: America/Santiago\n"
         f"- Idioma preferido: {effective_lang}\n"
         f"- Catálogo válido de actividades: {catalog_summary}\n"
-        f"- Pasaporte vigente y propuesta acumulada (JSON):\n"
-        f"{sanitize_untrusted_text(json.dumps({'pasaporte_vigente': context, 'propuesta_acumulada': prior_patch}, ensure_ascii=False), max_chars=9000)}\n\n"
+        f"- Temas registrados y propuesta de esta sesión (JSON):\n"
+        f"{sanitize_untrusted_text(json.dumps({'pasaporte_vigente': passport_topics, 'propuesta_acumulada': prior_patch}, ensure_ascii=False), max_chars=9000)}\n\n"
         f"Mensaje actual del trabajador:\n{sanitize_untrusted_text(cleaned)}"
     )
     llm_res = llm_client.complete_structured(
         agent_name="smart_profile",
-        template_key="smart_profile.v3",
+        template_key="smart_profile.v4",
         user_prompt=user_prompt,
         response_model=SmartProfileExtraction,
         history=history,
@@ -583,13 +590,20 @@ def run_interview_turn(
                  json.dumps(missing), now_iso, now_iso, context["profile_version"], json.dumps(traces)),
             )
         else:
-            conn.execute(
+            updated = conn.execute(
                 "UPDATE interview_sessions SET status = ?, transcript_json = ?, proposed_patch_json = ?, "
                 "missing_fields_json = ?, updated_at = ?, base_profile_version = ?, llm_trace_ids_json = ? "
-                "WHERE id = ?",
+                "WHERE id = ? AND tenant_id = ? AND worker_id = ? AND status = ? AND transcript_json = ?",
                 (status, json.dumps(transcript, ensure_ascii=False), json.dumps(merged, ensure_ascii=False),
-                 json.dumps(missing), now_iso, context["profile_version"], json.dumps(traces), sid),
+                 json.dumps(missing), now_iso, context["profile_version"], json.dumps(traces), sid, tenant_id,
+                 worker_id, existing["status"], existing["transcript_json"]),
             )
+            if updated.rowcount != 1:
+                raise YuntaError(
+                    ErrorCode.CONFLICT,
+                    "La entrevista cambió mientras se procesaba el mensaje. Revisa su estado antes de reenviar.",
+                    {"reason_code": "INTERVIEW_CHANGED", "session_id": sid},
+                )
     return {
         "session_id": sid,
         "tenant_id": tenant_id,
@@ -786,7 +800,7 @@ class ProfileAgentPortBridge:
             return {"status": "DRAFT", "proposed_patch": {}, "missing_fields": ["message"], "mutates_state": False}
         res = self._llm_client.complete_structured(
             agent_name="smart_profile_port",
-            template_key="smart_profile.v3",
+            template_key="smart_profile.v4",
             user_prompt=f"Idioma={language}\nMensaje={sanitize_untrusted_text(message)}",
             response_model=SmartProfileExtraction,
         )

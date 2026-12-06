@@ -36,13 +36,6 @@ def _current_epoch(conn: sqlite3.Connection) -> str | None:
     return str(row["demo_run_id"]) if row is not None else None
 
 
-def _assignment_exists(conn: sqlite3.Connection, tenant_id: str, assignment_id: str) -> bool:
-    row = conn.execute(
-        "SELECT 1 FROM assignments WHERE id = ? AND tenant_id = ?", (assignment_id, tenant_id)
-    ).fetchone()
-    return row is not None
-
-
 def _record_sync_result(
     conn: sqlite3.Connection,
     *,
@@ -109,6 +102,7 @@ def sync_proof_events(
     actor_id: str,
     actor_role: str,
     events: list[dict[str, Any]],
+    challenge_required: bool = False,
 ) -> dict[str, Any]:
     """Procesa un lote de eventos offline aislando cada resultado (no falla todos)."""
     now = clock.now().astimezone(timezone.utc)
@@ -124,7 +118,7 @@ def sync_proof_events(
 
         def finish(status: str, message: str, *, server_event_id: str | None = None,
                    server_version: int | None = None, current_state: str | None = None,
-                   requires_review: bool = False) -> dict[str, Any]:
+                   requires_review: bool = False, proof_status: str | None = None) -> dict[str, Any]:
             results.append(
                 {
                     "client_event_id": client_event_id,
@@ -136,14 +130,26 @@ def sync_proof_events(
                     "current_state": current_state,
                     "requires_review": requires_review,
                     "message": message,
+                    **({"proof_status": proof_status} if proof_status else {}),
                 }
             )
             return results[-1]
 
+        try:
+            confidence_adapter.assert_proof_access(
+                conn, tenant_id=tenant_id, assignment_id=assignment_id,
+                actor_role=actor_role, actor_id=actor_id,
+            )
+        except YuntaError as exc:
+            status = "FAILED" if exc.code in {ErrorCode.FORBIDDEN, ErrorCode.NOT_FOUND} else "CONFLICT"
+            finish(status, exc.message)
+            continue
+
         # 1. Replay local: mismo payload responde idéntico; distinto payload es conflicto.
         previous = _existing_sync(conn, tenant_id, client_event_id)
         if previous is not None:
-            if previous["payload_hash"] != payload_hash or str(previous["assignment_id"]) != assignment_id \
+            if previous["actor_id"] != actor_id or previous["actor_role"] != actor_role \
+                    or previous["payload_hash"] != payload_hash or str(previous["assignment_id"]) != assignment_id \
                     or str(previous["event_type"]) != event_type:
                 finish(
                     "CONFLICT",
@@ -166,18 +172,10 @@ def sync_proof_events(
             finish("CONFLICT", "Época de demo distinta; revisa antes de reenviar.")
             continue
 
-        # 3. Autorización del actor sobre la asignación.
-        try:
-            confidence_adapter.assert_proof_access(
-                conn, tenant_id=tenant_id, assignment_id=assignment_id,
-                actor_role=actor_role, actor_id=actor_id,
-            )
-        except YuntaError as exc:
-            status = "FAILED" if exc.code in {ErrorCode.FORBIDDEN, ErrorCode.NOT_FOUND} else "CONFLICT"
-            # No se persiste fila si la asignación no existe (evita romper la FK).
-            if _assignment_exists(conn, tenant_id, assignment_id):
-                _record_marked(conn, tenant_id, actor_id, actor_role, event, payload_hash, now, status, exc.message)
-            finish(status, exc.message)
+        # 3. La sincronización de una captura conserva su estado pendiente si requiere QR/OTP.
+        if challenge_required:
+            finish("CONFLICT", "Captura pendiente de validar con un desafío Proof",
+                   proof_status="PENDING_VALIDATION")
             continue
 
         # 4. Orden causal: CHECKOUT requiere CHECKIN ya sincronizado.

@@ -102,7 +102,7 @@ def suppress_outbox(
     *,
     reason: str,
 ) -> None:
-    with write_tx(conn):
+    with write_tx(conn, allow_nested=True):
         conn.execute(
             "INSERT INTO outbox_suppressions (outbox_id, tenant_id, reason, recorded_at) "
             "VALUES (?, ?, ?, ?) ON CONFLICT (outbox_id) DO NOTHING",
@@ -110,35 +110,66 @@ def suppress_outbox(
         )
 
 
-def dispatch_pending(
-    conn: sqlite3.Connection, clock: Clock, channel: ChannelPort, limit: int = 50
-) -> dict[str, int]:
-    now = clock.now()
-    rows = conn.execute(
-        "SELECT * FROM outbox WHERE (state = 'PENDING' "
-        "OR (state = 'FAILED' AND (next_retry_at IS NULL OR next_retry_at <= ?))) "
-        "AND NOT EXISTS (SELECT 1 FROM outbox_suppressions s WHERE s.outbox_id = outbox.id) "
-        "ORDER BY created_at, id LIMIT ?",
-        (iso(now), limit),
+def pending(conn, now, *, limit: int, tenant_id: str | None = None, templates=None):
+    filters = ["(state = 'PENDING' OR (state = 'FAILED' AND next_retry_at <= ?))",
+               "NOT EXISTS (SELECT 1 FROM outbox_suppressions s WHERE s.outbox_id = outbox.id)"]
+    params = [iso(now)]
+    if tenant_id is not None:
+        filters.append("tenant_id = ?")
+        params.append(tenant_id)
+    if templates:
+        filters.append("template_code IN (" + ", ".join("?" for _ in templates) + ")")
+        params.extend(sorted(templates))
+    return conn.execute(
+        "SELECT * FROM outbox WHERE " + " AND ".join(filters) + " ORDER BY created_at, id LIMIT ?",
+        (*params, limit),
     ).fetchall()
 
-    counts = {"sent": 0, "failed": 0, "unknown": 0}
-    for row in rows:
+
+def claim_send(conn, clock: Clock, outbox_id: str) -> bool:
+    """Reserva un envío antes de salir a la red. Una interrupción queda ambigua."""
+    now = clock.now()
+    with write_tx(conn):
+        row = conn.execute(
+            "SELECT * FROM outbox WHERE id = ? AND (state = 'PENDING' "
+            "OR (state = 'FAILED' AND next_retry_at <= ?)) AND NOT EXISTS "
+            "(SELECT 1 FROM outbox_suppressions s WHERE s.outbox_id = outbox.id)",
+            (outbox_id, iso(now)),
+        ).fetchone()
+        if row is None:
+            return False
         reason = offer_suppression_reason(conn, row, now=now)
         if reason is not None:
             suppress_outbox(conn, clock, row, reason=reason)
-            continue
+            return False
+        conn.execute(
+            "UPDATE outbox SET state = 'UNKNOWN', attempts = attempts + 1, next_retry_at = NULL WHERE id = ?",
+            (outbox_id,),
+        )
+        return True
+
+
+def dispatch_pending(
+    conn: sqlite3.Connection, clock: Clock, channel: ChannelPort, limit: int = 50, *, tenant_id: str | None = None
+) -> dict[str, int]:
+    now = clock.now()
+    rows = pending(conn, now, limit=limit, tenant_id=tenant_id)
+
+    counts = {"sent": 0, "failed": 0, "unknown": 0}
+    for row in rows:
         payload = json.loads(row["payload_minimal"] or "{}")
+        if not claim_send(conn, clock, row["id"]):
+            continue
         try:
             result = channel.send(row["recipient_ref"], row["template_code"], payload)
         except Exception as exc:  # el fallo del proveedor no crea confirmación
-            result = SendResult(DeliveryState.FAILED, error=type(exc).__name__)
+            result = SendResult(DeliveryState.UNKNOWN, error=type(exc).__name__)
 
         state = _outbox_state(result.state)
         next_retry = iso(now + _RETRY) if state == "FAILED" else None
         with write_tx(conn):
             conn.execute(
-                "UPDATE outbox SET state = ?, attempts = attempts + 1, provider_message_id = ?, "
+                "UPDATE outbox SET state = ?, provider_message_id = ?, "
                 "next_retry_at = ? WHERE id = ?",
                 (state, result.provider_message_id, next_retry, row["id"]),
             )

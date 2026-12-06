@@ -50,6 +50,7 @@ retirar los que se archiven.
 
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
+| [backend-final-release](work/backend-final-release/) | Transporte, Proof, dashboard, persistencia y regresión de motores y proveedores | Backend, OR y QA | Candidato local. Validación externa pendiente según el handoff. |
 | [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Coordinación documental provisional: Matías; roles nominales en vacío explícito | Activo; T0 cerrada; ADR 0007 aceptado con banderas `false`; P0 implementado, E2E local/deploy y migraciones; falta demo ensayada, evidencia live de canal (delegada), reset limpio y persistencia entre despliegues (B-135/B-136) |
 
 En este cierre se archivaron `release-passport-llm`, `croma-live-validation`, `release-core-or`,
@@ -106,6 +107,7 @@ inercia.
 | Preparar entrevistas | `guides/validacion-usuarios.md` |
 | Preparar una demo honesta | `guides/demo.md` |
 | Conectar una función o el frontend al Core | `guides/integracion-backend.md` |
+| Integrar transporte, QR/OTP y dashboard del candidato | [BACKEND_FINAL_RELEASE.md](BACKEND_FINAL_RELEASE.md) |
 | Probar WhatsApp real entre dos teléfonos | `guides/canal-whatsapp-live.md` |
 | Validar el contrato HTTP y ver todas las rutas | `guides/verificacion-api.md` |
 | Comparar herramientas gratuitas de documentación y validación de API | `knowledge/validacion-contratos-api.md` |

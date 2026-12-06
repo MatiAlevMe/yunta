@@ -92,7 +92,7 @@ def build_channels_router() -> APIRouter:
         settings = request.app.state.settings
         conn = connect(settings.database_path)
         try:
-            expired = expire_due(conn, clock)
+            expired = expire_due(conn, clock, tenant_id=session.tenant_id)
             rows = conn.execute(
                 "SELECT DISTINCT tenant_id, faena_id FROM vacancies "
                 "WHERE tenant_id = ? AND state IN ('OPEN', 'OFFERED')",
@@ -117,6 +117,7 @@ def build_channels_router() -> APIRouter:
             clock=clock,
             include_tts_audio=bool(settings.voice_enabled and settings.voice_tts_reply_enabled),
             interactive_buttons=bool(getattr(settings, "whatsapp_interactive_buttons", False)),
+            tenant_id=session.tenant_id,
         )
         return {
             "expired": expired,

@@ -520,6 +520,26 @@ def _record_alerts(
     return emitted
 
 
+def dashboard_document_alerts(conn: sqlite3.Connection, tenant_id: str, faena_ids: set[str],
+                              as_of: datetime) -> list[dict]:
+    rows = conn.execute(
+        "SELECT e.* FROM evidence_records e WHERE e.tenant_id = ? AND e.subject_type = 'FAENA' "
+        "AND e.kind = 'DOCUMENT_REVIEW' AND e.revoked_at IS NULL AND NOT EXISTS "
+        "(SELECT 1 FROM evidence_records n WHERE n.tenant_id = e.tenant_id AND n.supersedes_id = e.id) "
+        "ORDER BY e.subject_id, e.id", (tenant_id,),
+    )
+    records = [_evidence_from_row(row) for row in rows if row["subject_id"] in faena_ids]
+    thresholds: dict[str, list[int]] = {}
+    for identifier, days in expiry_alerts(records, as_of=as_of):
+        thresholds.setdefault(identifier, []).append(days)
+    return [
+        {"faena_id": record.subject_id, "evidence_id": record.id,
+         "status": evidence_state(record, as_of=as_of), "days_thresholds": thresholds.get(record.id, [])}
+        for record in records
+        if record.id in thresholds or evidence_state(record, as_of=as_of) == "EXPIRED"
+    ]
+
+
 def list_evidence_with_alerts(
     conn: sqlite3.Connection,
     clock: Clock,

@@ -1,5 +1,12 @@
 # Changelog
 
+## Candidato local pendiente de publicación
+
+- Gestión HTTP de transporte en faenas nuevas con términos versionados, revalidación y recuperación F07.
+- QR/OTP de un uso para Proof, dashboard transaccional, control de concurrencia del outbox y alcance por tenant.
+- Solución inicial factible para F05 dentro del presupuesto existente y benchmark sintético reproducible.
+- Guía de integración y estado de verificación. [Candidato de cierre del backend](docs/BACKEND_FINAL_RELEASE.md)
+
 ## Publicado en `develop` — 2026-12-06 · Cierre del Pasaporte Inteligente y archivo de slugs
 
 - Validación live del Pasaporte Inteligente con Mistral real en Railway (`088a27e`): **61/61 casos**,

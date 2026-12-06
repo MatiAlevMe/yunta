@@ -20,7 +20,9 @@ from yunta.agents.smart_enrichment import (
     SmartEnrichmentPlanLLM,
 )
 from yunta.agents.smart_filter import SmartFilterExtraction
-from yunta.agents.smart_profile import ExtractedAvailabilityRule, ExtractedPreferences, SmartProfileExtraction
+from yunta.agents.smart_profile import (
+    ExtractedAvailabilityRule, ExtractedPreferences, SmartProfileExtraction, cancel_interview_session,
+)
 from yunta.contracts.clock import iso
 from yunta.engines.snapshot_builder import build_snapshot
 
@@ -78,6 +80,35 @@ def test_provider_error_or_invalid_output_returns_explicit_error_and_no_state(tm
         assert ok.status_code == 201
 
 
+def test_late_model_reply_cannot_reopen_cancelled_interview(tmp_path, monkeypatch):
+    def reply_after_cancel(_):
+        conn = db(db_path)
+        try:
+            cancel_interview_session(
+                conn, clock, tenant_id=first["tenant_id"], worker_id=first["worker_id"],
+                session_id=first["session_id"],
+            )
+        finally:
+            conn.close()
+        return _extraction()
+
+    llm = ScriptedLLM((SmartProfileExtraction, _extraction()), (SmartProfileExtraction, reply_after_cancel))
+    app, db_path, clock = _app(tmp_path, monkeypatch, llm)
+    path = "/api/agents/profile/interview"
+    with TestClient(app) as client:
+        version = _version(client)
+        first = client.post(path, headers=W1, json={"message": "Hago riego."}).json()
+        response = client.post(path, headers=W1, json={
+            "message": "También viajo en bus.", "session_id": first["session_id"],
+        })
+        assert response.status_code == 409
+        assert response.json()["error"]["details"]["reason_code"] == "INTERVIEW_CHANGED"
+        session = client.get(f"{path}/{first['session_id']}", headers=W1).json()
+        assert session["status"] == "CANCELLED"
+        assert session["transcript"] == first["transcript"]
+        assert _version(client) == version
+
+
 def test_interview_proposes_without_saving_then_worker_confirms_atomically(tmp_path, monkeypatch):
     llm = ScriptedLLM((SmartProfileExtraction, _extraction()))
     app, db_path, _ = _app(tmp_path, monkeypatch, llm)
@@ -120,7 +151,7 @@ def test_interview_proposes_without_saving_then_worker_confirms_atomically(tmp_p
                            json={"message": "otra cosa", "session_id": sid}).status_code == 409
 
 
-def test_interview_keeps_context_across_turns_and_passes_current_passport(tmp_path, monkeypatch):
+def test_interview_keeps_session_context_without_repeating_confirmed_competencies(tmp_path, monkeypatch):
     llm = ScriptedLLM(
         (SmartProfileExtraction, _extraction(competencies=[{"activity_code": "riego"}], transport={"modes": []},
                                              ready_for_confirmation=False, clarifying_questions=["¿Cuántas temporadas?"],
@@ -141,6 +172,9 @@ def test_interview_keeps_context_across_turns_and_passes_current_passport(tmp_pa
         call = llm.calls[1]
         assert any(h["content"] == "hago riego" or "hago riego" in h["content"] for h in call["history"])
         assert "pasaporte_vigente" in call["user_prompt"] and "<untrusted_user_input>" in call["user_prompt"]
+        assert '"competencies_recorded": true' in call["user_prompt"]
+        assert '"activity_code": "poda"' not in call["user_prompt"]
+        assert call["template_key"] == "smart_profile.v4"
         # lectura posterior de la sesión (misma sesión desde otro canal)
         again = client.get(f"/api/agents/profile/interview/{first['session_id']}", headers=W1).json()
         assert again["proposed_patch"] == merged

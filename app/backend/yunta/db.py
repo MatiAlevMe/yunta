@@ -70,6 +70,19 @@ def write_tx(conn: sqlite3.Connection, *, allow_nested: bool = False) -> Iterato
         raise
 
 
+@contextmanager
+def read_tx(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+    """Mantiene un snapshot SQLite común para varias consultas de solo lectura."""
+    if conn.in_transaction:
+        yield conn
+        return
+    conn.execute("BEGIN")
+    try:
+        yield conn
+    finally:
+        conn.rollback()
+
+
 def register_boot(path: Path) -> sqlite3.Row:
     """Cuenta los arranques del proceso; sirve para comprobar que la base sobrevive a un redespliegue."""
     now = datetime.now(UTC).isoformat(timespec="seconds")

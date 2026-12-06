@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 
@@ -175,6 +175,9 @@ class Settings:
     llm_cost_input_per_mtok: float = 0.15
     llm_cost_output_per_mtok: float = 0.6
     evaluation_min_sample: int = 5
+    proof_challenge_required: bool = False
+    proof_challenge_secret: str = field(default="", repr=False)
+    proof_challenge_ttl_seconds: int = 300
     background_jobs_enabled: bool = False
     jobs_poll_seconds: int = 30
     simulation_artifacts_dir: Path | None = None
@@ -286,6 +289,9 @@ def get_settings() -> Settings:
         llm_cost_input_per_mtok=_float_env("LLM_COST_INPUT_PER_MTOK", 0.15, minimum=0),
         llm_cost_output_per_mtok=_float_env("LLM_COST_OUTPUT_PER_MTOK", 0.6, minimum=0),
         evaluation_min_sample=_int_env("EVALUATION_MIN_SAMPLE", 5, minimum=1),
+        proof_challenge_required=_flag("PROOF_CHALLENGE_REQUIRED", False),
+        proof_challenge_secret=os.getenv("PROOF_CHALLENGE_SECRET", "").strip(),
+        proof_challenge_ttl_seconds=min(900, _int_env("PROOF_CHALLENGE_TTL_SECONDS", 300, minimum=30)),
         background_jobs_enabled=_flag("BACKGROUND_JOBS_ENABLED", False),
         jobs_poll_seconds=_int_env("JOBS_POLL_SECONDS", 30, minimum=5),
         simulation_artifacts_dir=_path_env("SIMULATION_ARTIFACTS_DIR"),

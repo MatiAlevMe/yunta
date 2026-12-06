@@ -12,8 +12,9 @@ sintéticos, canal real de texto, aceptación explícita, recuperación de una c
 llegada. Entregar además un prototipo para contratista y trabajador, demo de 90 segundos, pitch de 1:30 y
 despliegue reproducible.
 
-La validación con usuarios continúa en `seleccion-proyecto`; este slug puede avanzar con datos sintéticos
-sin declarar validado el mercado, el canal, la disposición de pago ni el impacto.
+La validación con usuarios quedó como deuda abierta (B-002 y B-010) tras el cierre de `seleccion-proyecto`
+(ADR 0005); este slug avanza con datos sintéticos sin declarar validado el mercado, el canal, la
+disposición de pago ni el impacto.
 
 ## Resultado esperado
 
@@ -54,9 +55,9 @@ reemplazo y estado final coherente. El pitch no atribuye resultados de piloto.
 
 ## Relación con selección
 
-`seleccion-proyecto` sigue activo hasta cerrar su evidencia; los hallazgos entran por `docs/knowledge/`.
-Las respuestas pendientes ajustan mensajes, no bloquean el núcleo sintético. Este slug no reabre la
-elección: un cambio de dirección requiere ADR, no código.
+`seleccion-proyecto` se cerró y archivó el 2026-12-06 sin evidencia consolidada (ADR 0005); B-002 y
+B-010 siguen abiertos en `BACKLOG.md`. Las respuestas pendientes ajustan mensajes, no bloquean el núcleo
+sintético. Este slug no reabre la elección: un cambio de dirección requiere ADR, no código.
 
 ## Roles por confirmar en reunión
 
@@ -86,7 +87,7 @@ detalle y límites viven en [`coordinacion-cuadrillas.md`](../../knowledge/coord
 
 ## Decisiones cerradas
 
-1. Abrir este slug y mantener `seleccion-proyecto` activo hasta cerrar su evidencia.
+1. Abrir este slug; `seleccion-proyecto` se cerró sin evidencia consolidada (ADR 0005) y su deuda sigue en `BACKLOG.md`.
 2. Incluir MVP, demo, pitch y despliegue; redes sociales quedan en un slug posterior.
 3. Usar datos sintéticos y no presentar la demo como piloto.
 4. No depender de Croma. Se evalúa como fuente de evidencia legal, con fuente y fecha.
@@ -293,7 +294,7 @@ Puede iniciarse después de T0 y usarse en validación; no necesita esperar el n
 
 ## Referencias
 
-- Reglas y mapa: [`AGENTS.md`](../../../AGENTS.md), [`docs/README.md`](../../README.md), [selección](../seleccion-proyecto/HANDOFF.md).
+- Reglas y mapa: [`AGENTS.md`](../../../AGENTS.md), [`docs/README.md`](../../README.md), [selección](../../archive/seleccion-proyecto/HANDOFF.md).
 - Decisión y alcance: [`ADR 0002`](../../decisions/0002-seleccion-coordinacion-cuadrillas.md), [MVP](../../plans/2026-12-05-mvp-cuadrillas.md).
 - Conocimiento: [coordinación y pilares](../../knowledge/coordinacion-cuadrillas.md), [competencia](../../knowledge/competencia.md), [estrategia](../../knowledge/estrategia-comercial.md), [mentoría](../../knowledge/mentoria-joaquin-lavin-2026-12-05.md), [offline](../../knowledge/offline-internacional.md), [agentes](../../knowledge/agentes-confiables.md).
 - Guías: [demo](../../guides/demo.md), [publicación segura](../../guides/publicacion-segura.md), [validación](../../guides/validacion-usuarios.md).

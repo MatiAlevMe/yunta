@@ -207,6 +207,7 @@ def accept(
         raise YuntaError(ErrorCode.DOUBLE_COMMITMENT, "Ya tienes un compromiso superpuesto")
 
     result: dict | None = None
+    blocked = False
     try:
         with write_tx(conn):
             current = load_assignment(conn, assignment_id)
@@ -216,6 +217,12 @@ def accept(
                 raise YuntaError(
                     ErrorCode.INVALID_STATE, "La asignación cambió de estado", {"estado": current["state"]}
                 )
+            elif policy.has_overlapping_commitment(conn, worker_id, faena["id"], assignment_id):
+                # D18 con aceptaciones simultáneas: otra confirmación superpuesta ganó entre la revisión
+                # previa y este BEGIN IMMEDIATE. Se bloquea aquí, en la misma transacción, sin dejar la
+                # oferta viva (antes el trigger I2 revertía todo y la asignación quedaba OFERTA_ENVIADA).
+                _block_in_tx(conn, clock, current)
+                blocked = True
             else:
                 capacity = policy.remaining_capacity(conn, faena["id"])
                 if capacity <= 0:
@@ -249,6 +256,8 @@ def accept(
                 store(conn, scope, payload, result)
     except sqlite3.IntegrityError as exc:
         raise _translate_integrity(exc) from exc
+    if blocked:
+        raise YuntaError(ErrorCode.DOUBLE_COMMITMENT, "Ya tienes un compromiso superpuesto")
     return result if result is not None else get_assignment(conn, assignment_id)
 
 
@@ -438,24 +447,37 @@ def _expire(conn: sqlite3.Connection, clock: Clock, assignment: sqlite3.Row, off
 
 
 def _block(conn: sqlite3.Connection, clock: Clock, assignment: sqlite3.Row) -> None:
-    now = iso(clock.now())
     with write_tx(conn):
-        conn.execute(
-            "UPDATE assignments SET state = 'BLOQUEADA', reason_code = 'DOBLE_COMPROMISO', "
-            "version = version + 1, updated_at = ? WHERE id = ?",
-            (now, assignment["id"]),
-        )
-        emit(
-            conn,
-            clock,
-            tenant_id=assignment["tenant_id"],
-            event_type=EventType.ASSIGNMENT_BLOCKED,
-            aggregate_id=assignment["id"],
-            aggregate_version=assignment["version"] + 1,
-            actor_type=ActorType.SYSTEM,
-            actor_id="SYSTEM",
-            data={"reason": "DOBLE_COMPROMISO"},
-        )
+        _block_in_tx(conn, clock, load_assignment(conn, assignment["id"]))
+
+
+def _block_in_tx(conn: sqlite3.Connection, clock: Clock, assignment: sqlite3.Row) -> None:
+    """BLOQUEADA/DOBLE_COMPROMISO (D18) dentro de una transacción abierta.
+
+    La oferta abierta pasa a SUPERSEDED: un cupo bloqueado no cuenta como oferta activa en el
+    panel y, si era de recuperación, la vacante puede avanzar al siguiente candidato.
+    """
+    now = iso(clock.now())
+    conn.execute(
+        "UPDATE offers SET state = 'SUPERSEDED' WHERE assignment_id = ? AND state IN ('PREPARED', 'SENT')",
+        (assignment["id"],),
+    )
+    conn.execute(
+        "UPDATE assignments SET state = 'BLOQUEADA', reason_code = 'DOBLE_COMPROMISO', "
+        "version = version + 1, updated_at = ? WHERE id = ?",
+        (now, assignment["id"]),
+    )
+    emit(
+        conn,
+        clock,
+        tenant_id=assignment["tenant_id"],
+        event_type=EventType.ASSIGNMENT_BLOCKED,
+        aggregate_id=assignment["id"],
+        aggregate_version=assignment["version"] + 1,
+        actor_type=ActorType.SYSTEM,
+        actor_id="SYSTEM",
+        data={"reason": "DOBLE_COMPROMISO"},
+    )
 
 
 def decline(

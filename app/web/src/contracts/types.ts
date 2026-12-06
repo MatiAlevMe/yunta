@@ -781,3 +781,197 @@ export interface DispatchJobsResponse {
     audio_sent: number;
   };
 }
+
+// ---- Pasaporte Laboral Digital ----
+export type BackingStatus =
+  | 'DECLARED'
+  | 'OPERATIONAL_BACKED'
+  | 'DOCUMENT_BACKED'
+  | 'PENDING_REVIEW'
+  | 'DISPUTED';
+
+export interface PassportCompetency {
+  id: string;
+  activity_code: string;
+  crop_code: string | null;
+  in_catalog: boolean;
+  label_es: string;
+  label_ht: string;
+  seasons_declared: number | null;
+  years_declared: number | null;
+  tasks_description: string;
+  evidence_ids: string[];
+  backing_status: BackingStatus;
+  operational_shifts_count: number;
+  updated_at: string;
+}
+
+export interface PassportAvailabilityRule {
+  id: string;
+  rule_kind: 'WEEKLY' | 'EXACT' | 'EXCEPTION_UNAVAILABLE' | 'PREFERENCE';
+  weekday: number | null;
+  start_time: string | null;
+  end_time: string | null;
+  start_at: string | null;
+  end_at: string | null;
+  is_hard_constraint: boolean;
+  reason: string;
+}
+
+export interface PassportHistoryItem {
+  assignment_id: string;
+  faena_id: string;
+  faena_title: string;
+  location_label: string;
+  start_at: string;
+  end_at: string;
+  activities: string[];
+  assignment_state: string;
+  arrival_recorded: boolean;
+  proof_status: string;
+  worker_ack: boolean;
+  contractor_ack: boolean;
+  dispute_reason: string | null;
+  positive_reinvite: boolean;
+}
+
+export interface PassportEvaluation {
+  id: string;
+  assignment_id: string;
+  direction: 'WORKER_TO_CONTRACTOR' | 'CONTRACTOR_TO_WORKER';
+  answers: Array<[string, string]>;
+  status: string;
+  version: number;
+  disputed: boolean;
+  submitted_at: string;
+}
+
+export interface PassportShare {
+  id: string;
+  token: string;
+  scope: { sections?: string[] };
+  expires_at: string;
+  revoked_at: string | null;
+  created_at: string;
+}
+
+export interface LaborPassport {
+  disclaimer: string;
+  basic_info: {
+    worker_id: string;
+    alias: string;
+    language: string;
+    zone_label: string;
+    availability_status: 'AVAILABLE' | 'PARTIAL' | 'UNAVAILABLE' | 'UNKNOWN';
+    opt_in: boolean;
+    whatsapp_interview_opt_in: boolean;
+    profile_version: number;
+    updated_at: string;
+  };
+  competencies: PassportCompetency[];
+  availability: {
+    status: string;
+    rules: PassportAvailabilityRule[];
+    exact_windows: Array<{ id: string; start_at: string; end_at: string; state: string }>;
+    commitments: Array<{
+      assignment_id: string;
+      faena_id: string;
+      title: string;
+      start_at: string;
+      end_at: string;
+      state: string;
+    }>;
+    conflicts: Array<{ kind: string; detail: string }>;
+  };
+  preferences: {
+    transport_preferences: string[];
+    preferred_zones: string[];
+    max_travel_minutes: number | null;
+    min_pay_minor: number | null;
+    min_pay_unit: string | null;
+    continuity_opt_in: boolean;
+    preferred_pickup_zones: string[];
+  };
+  labor_history: {
+    items: PassportHistoryItem[];
+    indicators: {
+      bilaterally_verified_shifts: number;
+      faenas_participated: number;
+      arrivals_recorded: number;
+      confirmed_shifts: number;
+      pending_confirmation_shifts: number;
+      backed_activities: Record<string, number>;
+      competencies_with_evidence: number;
+      positive_reinvite_count: number;
+      disputes_or_corrections_count: number;
+    };
+  };
+  trust: {
+    card: TrustCardResponse;
+    evaluation_aggregates: EvaluationAggregateResponse & {
+      min_sample_enforced?: number;
+      insufficient_sample?: boolean;
+      privacy_notice?: string;
+    };
+    evidence: Array<{
+      id: string;
+      kind: string;
+      status: string;
+      summary: string;
+      version: number;
+      limitations: string[];
+    }>;
+  };
+  shares?: PassportShare[];
+  evaluations?: PassportEvaluation[];
+}
+
+export interface PassportProfileUpdate {
+  expected_profile_version: number;
+  alias?: string;
+  language?: 'es' | 'ht';
+  zone_label?: string;
+  transport_preferences?: string[];
+  preferred_zones?: string[];
+  max_travel_minutes?: number;
+  min_pay_minor?: number;
+  min_pay_unit?: 'JORNADA' | 'HORA' | 'TRATO';
+  continuity_opt_in?: boolean;
+  whatsapp_interview_opt_in?: boolean;
+}
+
+export interface PassportCompetencyInput {
+  activity_code: string;
+  crop_code?: string | null;
+  seasons_declared?: number | null;
+  years_declared?: number | null;
+  tasks_description?: string;
+}
+
+export interface PassportAvailabilityInput {
+  rule_kind: 'WEEKLY' | 'EXACT' | 'EXCEPTION_UNAVAILABLE';
+  weekday?: number;
+  start_time?: string;
+  end_time?: string;
+  start_at?: string;
+  end_at?: string;
+  is_hard_constraint?: boolean;
+  reason?: string;
+}
+
+export interface ContractorWorkerPassport {
+  disclaimer: string;
+  basic_info: Pick<
+    LaborPassport['basic_info'],
+    'worker_id' | 'alias' | 'language' | 'zone_label' | 'availability_status' | 'profile_version'
+  >;
+  competencies: PassportCompetency[];
+  availability: {
+    status: string;
+    exact_windows: LaborPassport['availability']['exact_windows'];
+    commitments: LaborPassport['availability']['commitments'];
+  };
+  preferences: { transport_preferences: string[]; preferred_zones: string[]; continuity_opt_in: boolean };
+  labor_history: LaborPassport['labor_history'];
+  trust: LaborPassport['trust'];
+}

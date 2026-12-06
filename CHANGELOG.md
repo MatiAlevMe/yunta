@@ -1,5 +1,16 @@
 # Changelog
 
+## Publicado en `develop` â€” 2026-12-06 Â· Pasaporte Laboral y cierre de integraciÃ³n
+
+### Estado y verificaciÃ³n
+
+- Pasaporte Laboral accesible desde WORKER y consulta restringida desde CONTRACTOR.
+- Proof aislado por tenant, rol y participaciÃ³n; evaluaciones condicionadas a cierre Proof.
+- Disponibilidad `WEEKLY` renovada al construir snapshots; excepciones y eliminaciÃ³n aplicadas.
+- Shares con expiraciÃ³n, revocaciÃ³n y aislamiento por tenant; agentes Mistral estructurados y fail-closed.
+- Backend **148 passed**; optimizaciÃ³n **65 passed, 29 subtests**; `npm run typecheck` y `npm run build` OK.
+- No se declara smoke live Mistral/WhatsApp, Playwright independiente ni Docker sin credenciales/herramientas autorizadas.
+
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
 

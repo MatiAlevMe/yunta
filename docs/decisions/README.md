@@ -15,3 +15,4 @@
 | [`0005-cierre-seleccion-sin-evidencia.md`](0005-cierre-seleccion-sin-evidencia.md) | Cierre administrativo de selección sin evidencia consolidada; deuda de validación abierta |
 | [`0006-autenticacion-demo.md`](0006-autenticacion-demo.md) | Login demo con usuarios, contraseñas hasheadas, roles y sesiones persistidas en SQLite; no es autenticación de producción |
 | [`0007-extensiones-operacionales-por-bandera.md`](0007-extensiones-operacionales-por-bandera.md) | Banderas fail-closed aceptadas para olas F05, aplicación What-If, LLM, jobs autónomos y Croma; todas permanecen apagadas por defecto |
+| [`0008-voz-habilitada-en-demo.md`](0008-voz-habilitada-en-demo.md) | El entorno de demo mantiene la voz activa; precisa D23 y conserva eco escrito, sin rutas HTTP ni retención de audio |

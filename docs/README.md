@@ -35,13 +35,24 @@ durable, decisiones, procedimientos y trabajo activo.
 
 ## Trabajos activos
 
+### Estado verificado de `develop` (2026-12-06)
+
+El Pasaporte Laboral estÃ¡ integrado en `develop` y accesible desde ambas sesiones: WORKER mediante
+`WorkerPassportView` y CONTRACTOR mediante la consulta autorizada del Pasaporte. Proof aplica tenant,
+rol y participaciÃ³n; las evaluaciones requieren cierre Proof; la disponibilidad semanal se renueva al
+construir snapshots; los enlaces compartidos respetan tenant, expiraciÃ³n y revocaciÃ³n. VerificaciÃ³n:
+148 pruebas backend, 65 pruebas de optimizaciÃ³n, typecheck y build web aprobados. Mistral/WhatsApp live,
+Playwright independiente y Docker quedan condicionados a credenciales/herramientas externas.
+
 Pueden coexistir varios slugs, uno por flujo de trabajo independiente. No hay un “slug activo único”:
 cada uno tiene responsable de rol, alcance y `HANDOFF.md` propios. Este índice debe listarlos todos y
 retirar los que se archiven.
 
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
-| [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Coordinación documental provisional: Matías; roles nominales en vacío explícito | Activo; T0 cerrada; ADR 0007 aceptado con banderas `false`; P0 implementado y E2E local/deploy; falta demo ensayada, evidencia live de canal (delegada) y reset limpio |
+| [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Coordinación documental provisional: Matías; roles nominales en vacío explícito | Activo; T0 cerrada; ADR 0007 aceptado con banderas `false`; P0 implementado, E2E local/deploy y 8 migraciones; falta demo ensayada, evidencia live de canal (delegada), reset limpio y persistencia entre despliegues (B-135) |
+| [`work/worker-intelligence-passport/`](work/worker-intelligence-passport/) | Pasaporte Laboral, agentes LLM estructurados, confianza bilateral e integración de evidencia | Equipo Yunta | Integrado en `develop`; UI WORKER/CONTRACTOR, permisos Proof, disponibilidad y shares verificados; live Mistral/WhatsApp, Playwright independiente y Docker requieren entorno/credenciales |
+| [`work/verificacion-core/`](work/verificacion-core/) | Contrastar el código del núcleo con su documentación, corregir discrepancias y dejar la suite reproducible | Por definir; Matías — coordinación documental provisional | Activo; rama `fix/verificacion-core`; auditoría de 4 frentes en `AUDITORIA.md`; defectos de seguridad y recuperación corregidos con prueba; suite completa reproducible desde un entorno limpio |
 
 En este cierre se archivaron `acceso-demo` y `competitive-release-90` porque su código ya está en
 `develop`. Su detalle histórico vive en [`archive/`](archive/) y su deuda operativa en `BACKLOG.md`.
@@ -71,6 +82,7 @@ inercia.
 | Revisar el alcance por etapas | `decisions/0004-alcance-ampliado-por-etapas.md` |
 | Revisar banderas y extensiones operacionales | `decisions/0007-extensiones-operacionales-por-bandera.md` |
 | Revisar el login demo y sus límites | `decisions/0006-autenticacion-demo.md` |
+| Revisar por qué la voz está activa en la demo | `decisions/0008-voz-habilitada-en-demo.md` |
 | Ver el alcance y las pruebas del MVP | `plans/2026-12-05-mvp-cuadrillas.md` |
 | Ejecutar el MVP, la demo y el pitch | `work/mvp-cuadrillas/PLAN.md` |
 | Ensayar la demo de 90 s y el pitch de 1:30 | `work/mvp-cuadrillas/DEMO-90S.md` |

@@ -7,6 +7,43 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
+def _find_env_file(start: Path) -> Path | None:
+    """Devuelve el `.env` más cercano en los primeros niveles, sin asumir la profundidad.
+
+    En el repositorio el paquete vive en `app/backend/yunta/` (cuatro niveles hasta la raíz); en el
+    contenedor, en `/srv/yunta/`, con menos. Acceder a `parents[3]` sin comprobar levantaba
+    `IndexError` dentro de la imagen y el servicio no arrancaba.
+    """
+    for parent in start.resolve().parents[:4]:
+        candidate = parent / ".env"
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def _load_local_env() -> None:
+    """Carga `.env` local sin dependencia externa; el entorno del proceso siempre prevalece."""
+    env_path = _find_env_file(Path(__file__))
+    if env_path is None:
+        return
+    try:
+        lines = env_path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    for line in lines:
+        item = line.strip()
+        if not item or item.startswith("#") or "=" not in item:
+            continue
+        key, value = item.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key:
+            os.environ.setdefault(key, value)
+
+
+_load_local_env()
+
+
 def _flag(name: str, default: bool) -> bool:
     value = os.getenv(name)
     if value is None or not value.strip():
@@ -115,9 +152,14 @@ class Settings:
     optimized_waves_enabled: bool = False
     what_if_apply_enabled: bool = False
     llm_enabled: bool = False
+    llm_provider: str = "mistral"
     llm_api_key: str = ""
-    llm_base_url: str = "https://api.openai.com/v1"
-    llm_model: str = "gpt-4o-mini"
+    llm_base_url: str = "https://api.mistral.ai/v1"
+    llm_model: str = "mistral-small-latest"
+    llm_timeout_seconds: float = 20.0
+    llm_max_retries: int = 2
+    llm_max_tokens: int = 1024
+    evaluation_min_sample: int = 5
     background_jobs_enabled: bool = False
     jobs_poll_seconds: int = 30
     simulation_artifacts_dir: Path | None = None
@@ -216,9 +258,17 @@ def get_settings() -> Settings:
         optimized_waves_enabled=_flag("OPTIMIZED_WAVES_ENABLED", False),
         what_if_apply_enabled=_flag("WHAT_IF_APPLY_ENABLED", False),
         llm_enabled=_flag("LLM_ENABLED", False),
-        llm_api_key=(os.getenv("LLM_API_KEY", "").strip() or os.getenv("OPENAI_API_KEY", "").strip()),
-        llm_base_url=(os.getenv("LLM_BASE_URL", "").strip() or "https://api.openai.com/v1"),
-        llm_model=(os.getenv("LLM_MODEL", "").strip() or "gpt-4o-mini"),
+        llm_provider=(os.getenv("LLM_PROVIDER", "").strip() or "mistral"),
+        llm_api_key=(
+            os.getenv("MISTRAL_API_KEY", "").strip()
+            or os.getenv("LLM_API_KEY", "").strip()
+        ),
+        llm_base_url=(os.getenv("LLM_BASE_URL", "").strip() or "https://api.mistral.ai/v1"),
+        llm_model=(os.getenv("LLM_MODEL", "").strip() or "mistral-small-latest"),
+        llm_timeout_seconds=float(os.getenv("LLM_TIMEOUT_SECONDS", "20")),
+        llm_max_retries=_int_env("LLM_MAX_RETRIES", 2, minimum=0),
+        llm_max_tokens=_int_env("LLM_MAX_TOKENS", 1024, minimum=128),
+        evaluation_min_sample=_int_env("EVALUATION_MIN_SAMPLE", 5, minimum=1),
         background_jobs_enabled=_flag("BACKGROUND_JOBS_ENABLED", False),
         jobs_poll_seconds=_int_env("JOBS_POLL_SECONDS", 30, minimum=5),
         simulation_artifacts_dir=_path_env("SIMULATION_ARTIFACTS_DIR"),

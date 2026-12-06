@@ -11,6 +11,8 @@ from fastapi import APIRouter, Depends, Query, Request
 from yunta.api.deps import get_clock, get_db, require_role
 from yunta.api.schemas import (
     EvaluationCreateRequest,
+    EvaluationReasonRequest,
+    EvaluationRectifyRequest,
     EvidenceAppealRequest,
     EvidenceCorrectRequest,
     EvidenceCreateRequest,
@@ -274,13 +276,26 @@ def record_proof_event_endpoint(
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
 ):
+    confidence_adapter.assert_proof_access(conn, tenant_id=session.tenant_id, assignment_id=assignment_id,
+                                           actor_role=session.role, actor_id=session.actor_id)
     actor = "WORKER" if session.role == "WORKER" else "CONTRACTOR"
+    if body.kind == "WORKER_ACK" and session.role != "WORKER":
+        raise YuntaError(
+            ErrorCode.FORBIDDEN,
+            "El ACK del trabajador solo lo registra la sesión del trabajador",
+        )
+    if body.kind == "CONTRACTOR_ACK" and session.role not in {"CONTRACTOR", "SYSTEM", "REVIEWER"}:
+        raise YuntaError(
+            ErrorCode.FORBIDDEN,
+            "El ACK del contratista no lo registra una sesión de trabajador",
+        )
     return confidence_adapter.record_proof_event(
         conn,
         clock,
         tenant_id=session.tenant_id,
         assignment_id=assignment_id,
         actor=actor,
+        actor_id=session.actor_id,
         kind=body.kind,
         occurred_at=body.occurred_at,
         summary_version=body.summary_version,
@@ -296,6 +311,8 @@ def get_proof_summary_endpoint(
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
 ):
+    confidence_adapter.assert_proof_access(conn, tenant_id=session.tenant_id, assignment_id=assignment_id,
+                                           actor_role=session.role, actor_id=session.actor_id)
     return confidence_adapter.get_proof_summary(conn, clock, session.tenant_id, assignment_id)
 
 
@@ -317,23 +334,86 @@ def submit_evaluation_endpoint(
         assignment_id=body.assignment_id,
         direction=body.direction,
         answers=[(item.question, item.answer) for item in body.answers],
+        actor_role=session.role,
+        actor_id=session.actor_id,
+    )
+
+
+@router.post("/evaluations/{evaluation_id}/rectify", operation_id="rectify_evaluation")
+def rectify_evaluation_endpoint(
+    evaluation_id: str,
+    body: EvaluationRectifyRequest,
+    session=Depends(require_role("WORKER", "CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return confidence_adapter.rectify_evaluation(
+        conn,
+        clock,
+        tenant_id=session.tenant_id,
+        evaluation_id=evaluation_id,
+        answers=[(item.question, item.answer) for item in body.answers],
+        reason=body.reason,
+        actor_role=session.role,
+        actor_id=session.actor_id,
+    )
+
+
+@router.post("/evaluations/{evaluation_id}/withdraw", operation_id="withdraw_evaluation")
+def withdraw_evaluation_endpoint(
+    evaluation_id: str,
+    body: EvaluationReasonRequest,
+    session=Depends(require_role("WORKER", "CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return confidence_adapter.withdraw_evaluation(
+        conn,
+        clock,
+        tenant_id=session.tenant_id,
+        evaluation_id=evaluation_id,
+        reason=body.reason,
+        actor_role=session.role,
+        actor_id=session.actor_id,
+    )
+
+
+@router.post("/evaluations/{evaluation_id}/appeal", operation_id="appeal_evaluation")
+def appeal_evaluation_endpoint(
+    evaluation_id: str,
+    body: EvaluationReasonRequest,
+    session=Depends(require_role("WORKER", "CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return confidence_adapter.appeal_evaluation(
+        conn,
+        clock,
+        tenant_id=session.tenant_id,
+        evaluation_id=evaluation_id,
+        reason=body.reason,
+        actor_role=session.role,
+        actor_id=session.actor_id,
     )
 
 
 @router.get("/evaluations/aggregates/{subject_id}", operation_id="get_evaluation_aggregates")
 def get_evaluation_aggregates_endpoint(
+    request: Request,
     subject_id: str,
     min_sample: int = Query(default=5, ge=1, le=50),
     session=Depends(require_role("CONTRACTOR", "SYSTEM", "WORKER", "REVIEWER")),
     conn: sqlite3.Connection = Depends(get_db),
 ):
+    enforced = int(getattr(request.app.state.settings, "evaluation_min_sample", 5))
     return confidence_adapter.get_evaluation_aggregates(
-        conn, session.tenant_id, subject_id, min_sample=min_sample
+        conn, session.tenant_id, subject_id, min_sample=min_sample, enforced_min_sample=enforced
     )
 
 
 @router.get("/trust-card/{subject_type}/{subject_id}", operation_id="get_trust_card")
 def get_trust_card_endpoint(
+    request: Request,
     subject_type: str,
     subject_id: str,
     min_sample: int = Query(default=5, ge=1, le=50),
@@ -343,6 +423,7 @@ def get_trust_card_endpoint(
 ):
     if session.role == "WORKER" and (subject_type != "WORKER" or subject_id != session.actor_id):
         raise YuntaError(ErrorCode.FORBIDDEN, "Solo puedes consultar tu propia tarjeta laboral")
+    enforced = int(getattr(request.app.state.settings, "evaluation_min_sample", 5))
     return confidence_adapter.get_trust_card(
         conn,
         clock,
@@ -350,13 +431,14 @@ def get_trust_card_endpoint(
         subject_type=subject_type,
         subject_id=subject_id,
         min_sample=min_sample,
+        enforced_min_sample=enforced,
     )
 
 
 @router.post("/scenarios/compare", operation_id="compare_what_if_scenarios")
 def compare_what_if_scenarios(
     body: ScenarioCompareRequest,
-    session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER")),
+    session=Depends(require_role("WORKER", "CONTRACTOR", "SYSTEM", "REVIEWER")),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
 ):
@@ -416,6 +498,8 @@ def correct_proof_endpoint(
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
 ):
+    confidence_adapter.assert_proof_access(conn, tenant_id=session.tenant_id, assignment_id=assignment_id,
+                                           actor_role=session.role, actor_id=session.actor_id)
     actor = "WORKER" if session.role == "WORKER" else "CONTRACTOR"
     return confidence_adapter.correct_proof_record(
         conn,
@@ -434,6 +518,8 @@ def list_proof_events_endpoint(
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
 ):
+    confidence_adapter.assert_proof_access(conn, tenant_id=session.tenant_id, assignment_id=assignment_id,
+                                           actor_role=session.role, actor_id=session.actor_id)
     return confidence_adapter.list_proof_events(
         conn, clock, tenant_id=session.tenant_id, assignment_id=assignment_id
     )
@@ -446,7 +532,9 @@ def _default_sim_dir(request: Request) -> Path:
     candidate_srv = Path("/srv/optimization/simulation/artifacts/latest")
     if candidate_srv.exists():
         return candidate_srv
-    return Path(__file__).resolve().parents[4] / "optimization" / "simulation" / "artifacts" / "latest"
+    parents = Path(__file__).resolve().parents
+    base = parents[4] if len(parents) > 4 else Path("/srv")
+    return base / "optimization" / "simulation" / "artifacts" / "latest"
 
 
 @router.get("/simulation/latest", operation_id="get_latest_simulation")

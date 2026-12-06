@@ -32,6 +32,7 @@ import { IntelligenceView } from './views/IntelligenceView';
 import { SimulationView } from './views/SimulationView';
 import { TrustProofView } from './views/TrustProofView';
 import { WorkerView } from './views/WorkerView';
+import { WorkerPassportView } from './views/WorkerPassportView';
 
 type ActiveTab =
   | 'contractor'
@@ -39,6 +40,7 @@ type ActiveTab =
   | 'trust'
   | 'simulation'
   | 'worker'
+  | 'passport'
   | 'terreno'
   | 'future';
 
@@ -86,7 +88,7 @@ function defaultTab(role: AuthUser['role']): ActiveTab {
 }
 
 function allowedTabs(role: AuthUser['role']): ActiveTab[] {
-  if (role === 'WORKER') return ['worker', 'future'];
+  if (role === 'WORKER') return ['worker', 'passport', 'future'];
   if (role === 'REVIEWER') {
     return ['contractor', 'intelligence', 'trust', 'simulation', 'worker', 'future'];
   }
@@ -427,6 +429,23 @@ export function App() {
               </button>
             )}
 
+            {role === 'WORKER' && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'passport'}
+                onClick={() => setActiveTab('passport')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-bold transition ${
+                  activeTab === 'passport'
+                    ? 'bg-emerald-800 text-white'
+                    : 'border border-slate-300 bg-white text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <UserRound className="h-4 w-4" aria-hidden="true" />
+                Perfil
+              </button>
+            )}
+
             {canSeeTerreno && (
               <button
                 type="button"
@@ -510,6 +529,25 @@ export function App() {
                 onMutated={refreshAll}
                 readOnly={workerReadOnly}
                 canSelectWorker={role !== 'WORKER'}
+              />
+            )}
+
+            {activeTab === 'passport' && role === 'WORKER' && (
+              <WorkerPassportView
+                api={api}
+                isOffline={isOffline}
+                opportunities={
+                  <WorkerView
+                    api={api}
+                    selectedWorkerId={user.actor_id}
+                    onSelectWorkerId={setSelectedWorkerId}
+                    pack={pack}
+                    isOffline={isOffline}
+                    onMutated={refreshAll}
+                    readOnly={false}
+                    canSelectWorker={false}
+                  />
+                }
               />
             )}
 

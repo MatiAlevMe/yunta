@@ -333,10 +333,23 @@ class TwilioWhatsAppAdapter:
             )
 
         if resp.status_code >= 400:
+            twilio_code: str | None = None
+            try:
+                err_body = resp.json()
+                if isinstance(err_body, dict) and err_body.get("code") is not None:
+                    twilio_code = str(err_body.get("code"))
+            except ValueError:
+                twilio_code = None
+            error_code = (
+                f"http_{resp.status_code}:{twilio_code}"
+                if twilio_code
+                else f"http_{resp.status_code}"
+            )
+            logger.warning("Twilio REST API rechazó envío (%s)", error_code)
             return SendResult(
                 status="FAILED",
                 retryable=resp.status_code >= 500 or resp.status_code == 429,
-                error_code=f"http_{resp.status_code}",
+                error_code=error_code,
                 checked_at=now,
                 provenance="live",
             )

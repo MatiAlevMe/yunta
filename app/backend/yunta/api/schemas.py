@@ -204,6 +204,15 @@ class EvaluationCreateRequest(StrictRequest):
     answers: list[EvaluationAnswerItem] = Field(min_length=1)
 
 
+class EvaluationRectifyRequest(StrictRequest):
+    answers: list[EvaluationAnswerItem] = Field(min_length=1)
+    reason: str = Field(min_length=3, max_length=240)
+
+
+class EvaluationReasonRequest(StrictRequest):
+    reason: str = Field(min_length=3, max_length=240)
+
+
 class OfferBatchRequest(StrictRequest):
     faena_id: str = Field(min_length=1)
     worker_ids: list[str] | None = None

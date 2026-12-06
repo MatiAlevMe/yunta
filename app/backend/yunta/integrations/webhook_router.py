@@ -20,7 +20,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse, Response
 
 from yunta.api.deps import get_clock, require_role
+from yunta.agents import smart_profile
 from yunta.contracts.clock import Clock
+from yunta.contracts.errors import YuntaError
 from yunta.db import connect
 from yunta.integrations.command_parser import (
     CommandKind,
@@ -176,6 +178,8 @@ def build_channels_router() -> APIRouter:
             )
         )
 
+        llm_client = getattr(request.app.state, "llm_client", None)
+
         now = clock.now()
         payload_hash = hashlib.sha256(raw_body).hexdigest()
         envelopes = parser_adapter.parse_webhook(payload, received_at=now, epoch="demo")
@@ -200,6 +204,7 @@ def build_channels_router() -> APIRouter:
                 resolver=resolver,
                 payload_hash=payload_hash,
                 now=now,
+                llm_client=llm_client,
             )
 
         return {"ok": True, "processed": processed, "deduplicated": deduplicated}
@@ -232,6 +237,12 @@ def build_channels_router() -> APIRouter:
             verify_twilio_signature(url, form_params, signature, settings.twilio_auth_token)
             for url in candidates
         ):
+            logger.warning(
+                "Firma Twilio inválida (sig_present=%s, token_configured=%s, candidates=%s)",
+                bool(signature),
+                bool(settings.twilio_auth_token),
+                candidates,
+            )
             raise HTTPException(status_code=401, detail="Invalid Twilio signature")
 
         channel_adapter: ChannelPort = request.app.state.channel_adapter
@@ -241,6 +252,7 @@ def build_channels_router() -> APIRouter:
         echo_store: VoiceEchoStore = request.app.state.echo_store
         lang_store: LanguagePreferenceStore = request.app.state.lang_store
         resolver: ChannelIdentityResolver = request.app.state.identity_resolver
+        llm_client = getattr(request.app.state, "llm_client", None)
 
         twilio_adapter = (
             channel_adapter
@@ -273,9 +285,14 @@ def build_channels_router() -> APIRouter:
                 resolver=resolver,
                 payload_hash=payload_hash,
                 now=now,
+                llm_client=llm_client,
             )
 
-        return Response(content="<Response></Response>", media_type="application/xml", status_code=200)
+        return Response(
+            content='<?xml version="1.0" encoding="UTF-8"?><Response></Response>',
+            media_type="text/xml",
+            status_code=200,
+        )
 
     return router
 
@@ -302,7 +319,13 @@ async def _send_reply(
         correlation_id=envelope.correlation_id,
         epoch=envelope.epoch,
     )
-    await channel_adapter.send(outbound)
+    result = await channel_adapter.send(outbound)
+    if result.status != "SUBMITTED":
+        logger.warning(
+            "Fallo enviando respuesta por canal (status=%s, error_code=%s)",
+            result.status,
+            result.error_code,
+        )
 
 
 def _resolve_counterpart_target(settings: Any, sender_phone: str | None) -> tuple[str, str] | None:
@@ -430,6 +453,92 @@ async def _execute_core_and_reply(
     return True
 
 
+async def _try_whatsapp_profile_interview(
+    envelope: InboundEnvelope,
+    *,
+    text: str,
+    channel: str,
+    sender_lang: str,
+    settings: Any,
+    clock: Clock,
+    channel_adapter: ChannelPort,
+    resolver: ChannelIdentityResolver,
+    llm_client: Any,
+) -> bool:
+    """Conecta audio transcrito o texto libre con Smart Profile (sin confirmar nunca por audio)."""
+    if not (text or "").strip():
+        return False
+    conn = connect(settings.database_path)
+    try:
+        resolved = resolver.resolve_worker(
+            conn,
+            subject_ref=envelope.channel_subject_ref,
+            raw_phone=envelope.reply_target,
+        )
+        if resolved is None:
+            return False
+        tenant_id, worker_id = resolved
+        open_sess = conn.execute(
+            "SELECT id, status FROM interview_sessions "
+            "WHERE tenant_id = ? AND worker_id = ? AND status IN ('DRAFT', 'AWAITING_CONFIRMATION') "
+            "ORDER BY updated_at DESC LIMIT 1",
+            (tenant_id, worker_id),
+        ).fetchone()
+
+        normalized = text.strip().upper()
+        if channel == "text" and open_sess is not None and normalized in {
+            "CONFIRMO PERFIL",
+            "KONFIME PWOFIL",
+            "CONFIRMAR PERFIL",
+        }:
+            conf = smart_profile.confirm_interview_session(
+                conn,
+                clock,
+                tenant_id=tenant_id,
+                worker_id=worker_id,
+                session_id=str(open_sess["id"]),
+                confirm=True,
+                actor_id=worker_id,
+            )
+            reply = (
+                f"Pwofil ou mete ajou (v{conf['profile_version']}). Mèsi!"
+                if sender_lang == "ht"
+                else f"Listo, actualizamos tu Pasaporte Laboral (v{conf['profile_version']})."
+            )
+            await _send_reply(channel_adapter, envelope, reply, locale=sender_lang)
+            return True
+
+        if llm_client is None or not llm_client.available():
+            return False
+
+        turn = smart_profile.run_interview_turn(
+            conn,
+            clock,
+            tenant_id=tenant_id,
+            worker_id=worker_id,
+            message=text,
+            channel="voice" if channel == "voice" else "whatsapp",
+            language=sender_lang,
+            session_id=str(open_sess["id"]) if open_sess else None,
+            llm_client=llm_client,
+        )
+        suffix = (
+            '\nReponn "KONFIME PWOFIL" alekri si tout enfòmasyon sa yo kòrèk.'
+            if sender_lang == "ht" and turn["status"] == "AWAITING_CONFIRMATION"
+            else (
+                '\nResponde "CONFIRMO PERFIL" por escrito para guardar estos datos.'
+                if turn["status"] == "AWAITING_CONFIRMATION"
+                else ""
+            )
+        )
+        await _send_reply(channel_adapter, envelope, f"{turn['assistant_reply']}{suffix}", locale=sender_lang)
+        return True
+    except YuntaError:
+        return False
+    finally:
+        conn.close()
+
+
 async def _handle_envelope(
     envelope: InboundEnvelope,
     *,
@@ -444,6 +553,7 @@ async def _handle_envelope(
     resolver: ChannelIdentityResolver,
     payload_hash: str,
     now: datetime,
+    llm_client: Any = None,
 ) -> None:
     if envelope.event_kind == InboundEventKind.DELIVERY_STATUS:
         conn = connect(settings.database_path)
@@ -589,6 +699,20 @@ async def _handle_envelope(
             if relayed:
                 return
 
+            interviewed = await _try_whatsapp_profile_interview(
+                envelope,
+                text=stt.transcript,
+                channel="voice",
+                sender_lang=sender_lang,
+                settings=settings,
+                clock=clock,
+                channel_adapter=channel_adapter,
+                resolver=resolver,
+                llm_client=llm_client,
+            )
+            if interviewed:
+                return
+
         await _send_reply(
             channel_adapter,
             envelope,
@@ -703,6 +827,19 @@ async def _handle_envelope(
             now=now,
         )
         if relayed:
+            return
+        interviewed = await _try_whatsapp_profile_interview(
+            envelope,
+            text=(envelope.text or "").strip(),
+            channel="text",
+            sender_lang=sender_lang,
+            settings=settings,
+            clock=clock,
+            channel_adapter=channel_adapter,
+            resolver=resolver,
+            llm_client=llm_client,
+        )
+        if interviewed:
             return
 
     if parsed.requires_clarification:

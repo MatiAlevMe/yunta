@@ -50,8 +50,11 @@ retirar los que se archiven.
 
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
+| [release-core-or](work/release-core-or/) | Core transaccional, F05/F07/F08/F14/F15 y contratos comunes | Backend e investigación de operaciones | Integración de backend en `develop` validada en Docker y Playwright. Límites en el HANDOFF. |
 | [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Coordinación documental provisional: Matías; roles nominales en vacío explícito | Activo; T0 cerrada; ADR 0007 aceptado con banderas `false`; P0 implementado, E2E local/deploy y 8 migraciones; falta demo ensayada, evidencia live de canal (delegada), reset limpio y persistencia entre despliegues (B-135) |
-| [`work/release-trust-proof/`](work/release-trust-proof/) | Completar y verificar confianza, verificación, Proof, evaluación bilateral y offline backend con datos sintéticos | Coordinación documental provisional: Matías | Activo; rama `feat/release-trust-proof`; ADR 0009 autoriza la etapa con puertas para datos reales |
+| [`work/release-passport-llm/`](work/release-passport-llm/) | Pasaporte Laboral completo y agentes LLM (Smart Profile, Filter, Enrichment, evaluación) con Mistral configurable y fallo cerrado | Responsable de rol del carril Pasaporte y LLM; nominal en vacío explícito | Activo; integrado en `develop` (05ddfba); rama `fix/mistral-passport-live` prepara 61 casos live, arnés y Playwright; falta clave en Railway (B-138) y adaptar la web |
+| [`work/agentes-dev/`](work/agentes-dev/) | Configurar orquestador y workers de proyecto en OpenCode, con guía y verificación | Coordinación documental provisional: Matías | Activo; configuración, guía y delegación real verificadas; integrado en `develop` el 2026-12-06; falta medir costo y calidad de delegación |
+| [`work/release-trust-proof/`](work/release-trust-proof/) | Completar y verificar confianza, verificación, Proof, evaluación bilateral y offline backend con datos sintéticos | Coordinación documental provisional: Matías | Activo; rama `feat/release-trust-proof`; ADR 0010 autoriza la etapa con puertas para datos reales |
 
 En este cierre se archivaron `acceso-demo`, `competitive-release-90`, `verificacion-core` y
 `worker-intelligence-passport` porque su código ya está en `develop`. Su detalle histórico vive en
@@ -85,6 +88,7 @@ inercia.
 | Revisar por qué la voz está activa en la demo | `decisions/0008-voz-habilitada-en-demo.md` |
 | Ver el alcance y las pruebas del MVP | `plans/2026-12-05-mvp-cuadrillas.md` |
 | Ejecutar el MVP, la demo y el pitch | `work/mvp-cuadrillas/PLAN.md` |
+| Revisar la validación live de Mistral y el Pasaporte | `work/release-passport-llm/VALIDACION_MISTRAL_LIVE.md` |
 | Ensayar la demo de 90 s y el pitch de 1:30 | `work/mvp-cuadrillas/DEMO-90S.md` |
 | Revisar el track y la rúbrica | `knowledge/track-4.md` |
 | Evaluar coordinación de cuadrillas | `knowledge/coordinacion-cuadrillas.md` |
@@ -99,6 +103,9 @@ inercia.
 | Usar NFC en una demo | `knowledge/nfc-campo.md` |
 | Procesar documentos con revisión humana | `knowledge/procesamiento-documental.md` |
 | Diseñar un agente con alcance y costo explícitos | `knowledge/agentes-confiables.md` |
+| Comparar orquestadores de agentes y delegación | `knowledge/orquestacion-agentes.md` |
+| Revisar el orquestador de agentes elegido | `decisions/0009-orquestacion-agentes-opencode.md` |
+| Usar el orquestador con subagentes en OpenCode | `guides/orquestacion-agentes.md` |
 | Preparar entrevistas | `guides/validacion-usuarios.md` |
 | Preparar una demo honesta | `guides/demo.md` |
 | Conectar una función o el frontend al Core | `guides/integracion-backend.md` |

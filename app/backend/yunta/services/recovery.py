@@ -9,20 +9,33 @@ invariante de una única oferta activa (I4) permanecen en el Core.
 from __future__ import annotations
 
 import sqlite3
+from contextlib import contextmanager
 from dataclasses import replace
+from collections.abc import Iterator
 
 from yunta.contracts.clock import Clock, iso
 from yunta.contracts.enums import ActorType
 from yunta.contracts.events import EventType
 from yunta.db import write_tx
+from yunta.engines.snapshot_builder import Window
 from yunta.domain import policy
 from yunta.engines import ensure_optimization_on_path
-from yunta.engines.snapshot_builder import build_snapshot, build_vacancy_model
+from yunta.engines.snapshot_builder import build_snapshot, build_vacancy_model, subtract_unavailability
 from yunta.services.common import emit, load_faena, new_id
 
 ensure_optimization_on_path()
 
 from yunta_opt.recovery import plan_recovery  # noqa: E402
+
+
+@contextmanager
+def _write_if_needed(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+    """Allow helpers to compose inside recover's already-held SQLite write transaction."""
+    if conn.in_transaction:
+        yield conn
+    else:
+        with write_tx(conn):
+            yield conn
 
 
 def recover(
@@ -34,8 +47,24 @@ def recover(
     demo_run_id: str | None = None,
 ) -> list[dict]:
     """Ejecuta el ciclo de recuperación F07 para todas las vacantes abiertas/ofrecidas de una faena."""
+    with _write_if_needed(conn):
+        # El read model, decisión FIFO y escritura de la oferta comparten el bloqueo SQLite.
+        load_faena(conn, faena_id, tenant_id)
+        _expire_due_recovery_offers(conn, clock, faena_id=faena_id)
+        return _recover_locked(
+            conn, clock, tenant_id=tenant_id, faena_id=faena_id, demo_run_id=demo_run_id
+        )
+
+
+def _recover_locked(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    *,
+    tenant_id: str,
+    faena_id: str,
+    demo_run_id: str | None,
+) -> list[dict]:
     faena = load_faena(conn, faena_id, tenant_id)
-    _expire_due_recovery_offers(conn, clock, faena_id=faena_id)
     rows = conn.execute(
         "SELECT * FROM vacancies WHERE faena_id = ? AND state IN ('OPEN', 'OFFERED') ORDER BY opened_at, id",
         (faena_id,),
@@ -45,56 +74,125 @@ def recover(
 
     built = build_snapshot(conn, clock, tenant_id, realtime_clock=True)
     waitlist_rows = conn.execute(
-        "SELECT id, worker_id FROM waitlist WHERE faena_id = ? AND state = 'EN_ESPERA'",
-        (faena_id,),
+        "SELECT id, worker_id, first_yes_received_at, tie_break_id FROM waitlist "
+        "WHERE tenant_id = ? AND faena_id = ? AND state = 'EN_ESPERA' "
+        "ORDER BY first_yes_received_at IS NULL, first_yes_received_at, tie_break_id",
+        (tenant_id, faena_id),
     ).fetchall()
     waitlist_by_worker = {str(r["worker_id"]): str(r["id"]) for r in waitlist_rows}
+    first_yes = {
+        str(r["worker_id"]): policy.parse(str(r["first_yes_received_at"]))
+        for r in waitlist_rows if r["first_yes_received_at"]
+    }
+    tie_break_ids = {str(r["worker_id"]): str(r["tie_break_id"]) for r in waitlist_rows}
 
     target_shift = next((s for s in built.snapshot.shifts if s.id == faena_id), None)
+    if target_shift is None:
+        return [{"vacancy_id": str(row["id"]), "state": "UNFILLED", "reason": "SHIFT_CLOSED"} for row in rows]
     scoped_commitments = []
     for c in built.snapshot.commitments:
         if c.shift_id == faena_id:
             scoped_commitments.append(c)
-        elif target_shift is not None and (
+        elif (
             c.occupancy.start < target_shift.window.end and target_shift.window.start < c.occupancy.end
         ):
             scoped_commitments.append(c)
         else:
-            # Compromisos de otros días mantienen su ventana horaria para evitar solape (I2),
-            # sin descontar asientos físicos de un vehículo en una salida distinta.
+            # Otros días conservan el conflicto de jornada, pero no consumen asientos de este viaje.
             scoped_commitments.append(replace(c, resources=()))
 
-    # Restringe candidatos de la faena objetivo a la lista de espera F07 vigente, manteniendo
-    # la consistencia global de compromisos, transporte y capacidad de todo el snapshot.
+    retired = {
+        str(r[0]) for r in conn.execute(
+            "SELECT worker_id FROM waitlist WHERE tenant_id = ? AND faena_id = ? AND state = 'RETIRADA'",
+            (tenant_id, faena_id),
+        ).fetchall()
+    }
+    rejected = {
+        str(r[0]) for r in conn.execute(
+            "SELECT worker_id FROM assignments WHERE tenant_id = ? AND faena_id = ? "
+            "AND state IN ('RECHAZADA', 'CANCELADA')",
+            (tenant_id, faena_id),
+        ).fetchall()
+    }
+    active = {
+        str(r[0]) for r in conn.execute(
+            "SELECT worker_id FROM assignments WHERE tenant_id = ? AND faena_id = ? "
+            "AND state IN ('OFERTA_ENVIADA', 'CONFIRMADA', 'ASISTIO', 'NO_ASISTIO')",
+            (tenant_id, faena_id),
+        ).fetchall()
+    }
+
+    # Un SÍ de la lista de espera habilita contacto y disponibilidad para esta faena únicamente.
+    worker_rows = {worker.id: worker for worker in built.snapshot.workers}
+    workers = []
+    for worker_id, worker in worker_rows.items():
+        if worker_id not in waitlist_by_worker:
+            workers.append(worker)
+            continue
+        block_rows = conn.execute(
+            "SELECT start_at, end_at FROM worker_availability WHERE tenant_id = ? AND worker_id = ? "
+            "AND state = 'UNAVAILABLE' AND NOT EXISTS ("
+            "SELECT 1 FROM operational_events e WHERE e.id = worker_availability.source_event_id "
+            "AND json_extract(e.data_minimal, '$.source') = 'passport_availability')",
+            (tenant_id, worker_id),
+        ).fetchall()
+        block_rows += conn.execute(
+            "SELECT start_at, end_at FROM worker_availability_rules WHERE tenant_id = ? AND worker_id = ? "
+            "AND rule_kind = 'EXCEPTION_UNAVAILABLE' AND is_hard_constraint = 1 AND active = 1 "
+            "AND start_at IS NOT NULL AND end_at IS NOT NULL",
+            (tenant_id, worker_id),
+        ).fetchall()
+        blocks = [
+            Window(policy.parse(str(block["start_at"])), policy.parse(str(block["end_at"])))
+            for block in block_rows
+            if policy.parse(str(block["end_at"])) > policy.parse(str(block["start_at"]))
+        ]
+        workers.append(replace(
+            worker,
+            allows_contact=True,
+            availability=subtract_unavailability([target_shift.window], blocks),
+        ))
+
+    # Espera explícita primero; después personas que permitieron contacto y aún no respondieron.
     eligible_snapshot = replace(
         built.snapshot,
+        workers=tuple(workers),
         commitments=tuple(scoped_commitments),
         candidates=tuple(
             c
             for c in built.snapshot.candidates
-            if c.shift_id != faena_id or c.worker_id in waitlist_by_worker
+            if c.shift_id == faena_id
+            and c.worker_id not in retired
+            and c.worker_id not in rejected
+            and c.worker_id not in active
+            and (c.worker_id in waitlist_by_worker or worker_rows[c.worker_id].allows_contact)
         ),
     )
     bounded_first_yes = {
         wid: min(ts, eligible_snapshot.as_of)
-        for wid, ts in built.first_yes.items()
+        for wid, ts in first_yes.items()
     }
 
     results: list[dict] = []
     for row in rows:
-        results.append(
-            _advance(
-                conn,
-                clock,
-                faena,
-                dict(row),
-                eligible_snapshot=eligible_snapshot,
-                first_yes=bounded_first_yes,
-                tie_break_ids=built.tie_break_ids,
-                waitlist_by_worker=waitlist_by_worker,
-                demo_run_id=demo_run_id,
-            )
+        result = _advance(
+            conn,
+            clock,
+            faena,
+            dict(row),
+            eligible_snapshot=eligible_snapshot,
+            first_yes=bounded_first_yes,
+            tie_break_ids=tie_break_ids,
+            waitlist_by_worker=waitlist_by_worker,
+            candidate_meta=built.candidate_meta,
+            demo_run_id=demo_run_id,
         )
+        results.append(result)
+        if result["state"] == "OFFERED":
+            eligible_snapshot = replace(
+                eligible_snapshot,
+                candidates=tuple(c for c in eligible_snapshot.candidates if c.worker_id != result["worker_id"]),
+            )
     return results
 
 
@@ -158,7 +256,7 @@ def _expire_due_recovery_offers(conn: sqlite3.Connection, clock: Clock, *, faena
         (faena_id, now_iso),
     ).fetchall()
     for row in stale_rows:
-        with write_tx(conn):
+        with _write_if_needed(conn):
             conn.execute("UPDATE offers SET state = 'EXPIRED' WHERE id = ?", (row["offer_id"],))
             conn.execute(
                 "UPDATE assignments SET state = 'EXPIRADA', version = version + 1, updated_at = ? WHERE id = ?",
@@ -188,6 +286,7 @@ def _advance(
     first_yes: dict,
     tie_break_ids: dict[str, str],
     waitlist_by_worker: dict[str, str],
+    candidate_meta: dict[str, dict[str, str]],
     demo_run_id: str | None,
 ) -> dict:
     now = clock.now()
@@ -243,8 +342,9 @@ def _advance(
 
     chosen_worker_id = decision.option.worker_id
     chosen_waitlist_id = waitlist_by_worker.get(chosen_worker_id)
+    chosen_transport_id = candidate_meta.get(decision.option.id, {}).get("transport_option_id")
 
-    with write_tx(conn):
+    with _write_if_needed(conn):
         assignment = conn.execute(
             "SELECT * FROM assignments WHERE worker_id = ? AND faena_id = ? AND state IN "
             "('EN_ESPERA', 'OFERTA_ENVIADA') ORDER BY created_at DESC LIMIT 1",
@@ -253,16 +353,18 @@ def _advance(
         if assignment is None:
             assignment_id = new_id("A-")
             conn.execute(
-                "INSERT INTO assignments (id, tenant_id, worker_id, faena_id, state, version, created_at, "
-                "updated_at) VALUES (?, ?, ?, ?, 'OFERTA_ENVIADA', 1, ?, ?)",
-                (assignment_id, faena["tenant_id"], chosen_worker_id, faena["id"], iso(now), iso(now)),
+                "INSERT INTO assignments (id, tenant_id, worker_id, faena_id, state, version, "
+                "transport_option_id, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, 'OFERTA_ENVIADA', 1, ?, ?, ?)",
+                (assignment_id, faena["tenant_id"], chosen_worker_id, faena["id"], chosen_transport_id, iso(now), iso(now)),
             )
         else:
             assignment_id = assignment["id"]
             conn.execute(
-                "UPDATE assignments SET state = 'OFERTA_ENVIADA', version = version + 1, updated_at = ? "
+                "UPDATE assignments SET state = 'OFERTA_ENVIADA', transport_option_id = ?, "
+                "version = version + 1, updated_at = ? "
                 "WHERE id = ?",
-                (iso(now), assignment_id),
+                (chosen_transport_id, iso(now), assignment_id),
             )
 
         offer_id = new_id("O-")
@@ -319,6 +421,7 @@ def _advance(
             actor_id="SYSTEM",
             data={
                 "assignment_id": assignment_id,
+                "offer_id": offer_id,
                 "worker_id": chosen_worker_id,
                 "expires_at": iso(expires),
                 "snapshot_hash": decision.snapshot_hash,
@@ -346,7 +449,7 @@ def _unfill(
     reason: str,
     demo_run_id: str | None,
 ) -> None:
-    with write_tx(conn):
+    with _write_if_needed(conn):
         conn.execute("UPDATE vacancies SET state = 'UNFILLED' WHERE id = ?", (vacancy["id"],))
         emit(
             conn,

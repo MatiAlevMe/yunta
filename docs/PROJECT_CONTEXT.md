@@ -97,7 +97,7 @@ El motor no usa HTTP, base de datos, OR-Tools ni proveedores externos. Su estado
 12. **Etapa de confianza y Proof.** La confianza, verificación, Yunta Proof, evaluación bilateral y
     sincronización offline se implementan y prueban con datos sintéticos; los datos reales, la identidad
     de proveedor y la consulta normativa live siguen bajo puerta
-    ([`ADR 0009`](decisions/0009-etapa-confianza-verificacion-yunta-proof.md)).
+    ([`ADR 0010`](decisions/0010-etapa-confianza-verificacion-yunta-proof.md)).
 
 ## Dónde vive el estado
 

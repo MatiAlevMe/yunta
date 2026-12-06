@@ -42,7 +42,7 @@ tareas diarias.
 | B-135 | Persistencia de la base entre despliegues en Railway | operación | Despliegue | Antes de una demo sin re-siembra | Un redespliegue conserva `primer_arranque` y los datos; el volumen está montado en `/data` | abierto; el redespliegue del 2026-12-06 11:23 recreó la base (`arranques: 1`) |
 | B-136 | Dejar la demo pública limpia y verificada antes del pitch | operación | Integración y demo | Antes de presentar la demo | Cargar `DEMO_PASSWORD_TRABAJADOR3/4`, redesplegar `develop`, confirmar `/data` y 8 migraciones, ejecutar reset sintético y repetir el E2E de 15 pasos contra la URL pública; sin secretos en Git ni logs | abierto; absorbido del slug archivado `acceso-demo` |
 | B-137 | Ratificación del ADR 0007 y decisión sobre el PR a `main` | decisión | Coordinación | Antes de promover el release | El equipo ratifica el ADR 0007; decisión explícita sobre `develop` → `main`; ninguna bandera se activa sin su garantía | abierto; el ADR 0007 está aceptado por coordinación con banderas en `false`; falta ratificación del equipo y decisión de `main` |
-| B-138 | Smoke live del pasaporte y Playwright independiente | verificación | Pasaporte y QA | Después de la demo | Consulta real a Mistral con clave autorizada y recorrido del pasaporte en navegador; sin secretos en Git ni logs | abierto; trasladado al cerrar `worker-intelligence-passport` |
+| B-138 | Smoke live del pasaporte y Playwright independiente | verificación | Pasaporte y QA | Después de la demo | Consulta real a Mistral con clave autorizada y recorrido del pasaporte en navegador; sin secretos en Git ni logs | abierto; rama `fix/mistral-passport-live` con 61 casos, arnés y Playwright; falta cargar la clave en Railway |
 
 ## Ideas diferidas
 

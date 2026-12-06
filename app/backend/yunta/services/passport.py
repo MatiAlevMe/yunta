@@ -1,21 +1,36 @@
-"""Servicio de Pasaporte Laboral Digital e historial consolidado derivado de eventos."""
+"""Pasaporte Laboral Digital: proyección de lectura y fachada de operaciones.
+
+Capas (cada módulo ≤ 1000 líneas y con una sola responsabilidad):
+
+* ``passport_edit``: escrituras transaccionales, versionado y revisiones append-only.
+* ``passport_history``: historial de faenas, asistencia, jornadas verificadas y experiencia (solo lectura).
+* ``passport_share``: enlaces compartidos (token opaco, expiración, revocación, alcance).
+* ``passport`` (este módulo): proyección completa, vistas autorizadas y fachada con la API histórica.
+
+El Pasaporte no mantiene una segunda verdad: lo declarado vive en ``worker_*``/``passport_*`` y lo probado se
+deriva de asignaciones, Proof y evaluaciones. Nada de lo que aquí se muestra proviene de un LLM sin confirmación.
+"""
 
 from __future__ import annotations
 
 import json
-import secrets
 import sqlite3
-from datetime import datetime, time, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any
-from zoneinfo import ZoneInfo
 
-from yunta.contracts.clock import Clock, iso
+from yunta.contracts.clock import Clock
 from yunta.contracts.enums import ActorType
 from yunta.contracts.errors import ErrorCode, YuntaError
-from yunta.contracts.events import EventType
-from yunta.db import write_tx
 from yunta.domain import policy
-from yunta.services.common import dump, emit, load_list, load_worker, new_id
+from yunta.services import passport_edit, passport_share
+from yunta.services.common import load_list, load_worker
+from yunta.services.passport_edit import Origin
+from yunta.services.passport_history import build_experience, compute_history
+
+# Reexportado para los consumidores históricos (agentes, rutas, pruebas).
+list_revisions = passport_edit.list_revisions
+list_passport_shares = passport_share.list_shares
+SHAREABLE_SECTIONS = passport_share.SHAREABLE_SECTIONS
 
 
 def _load_json_dict(raw: str | None) -> dict[str, Any]:
@@ -30,8 +45,7 @@ def _load_json_dict(raw: str | None) -> dict[str, Any]:
 
 def list_competency_catalog(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     rows = conn.execute(
-        "SELECT code, label_es, label_ht, aliases_json, active FROM competency_catalog "
-        "WHERE active = 1 ORDER BY code"
+        "SELECT code, label_es, label_ht, aliases_json FROM competency_catalog WHERE active = 1 ORDER BY code"
     ).fetchall()
     return [
         {
@@ -44,271 +58,95 @@ def list_competency_catalog(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     ]
 
 
-def _ensure_passport_row(conn: sqlite3.Connection, clock: Clock, tenant_id: str, worker_id: str) -> sqlite3.Row:
+# --------------------------------------------------------------------------------------------
+# Proyección
+# --------------------------------------------------------------------------------------------
+
+
+def _passport_profile(conn: sqlite3.Connection, tenant_id: str, worker_id: str) -> dict[str, Any]:
+    """Fila de perfil o valores por defecto: leer un pasaporte nunca escribe en la base."""
     row = conn.execute(
-        "SELECT * FROM worker_passport_profiles WHERE worker_id = ? AND tenant_id = ?",
-        (worker_id, tenant_id),
+        "SELECT * FROM worker_passport_profiles WHERE worker_id = ? AND tenant_id = ?", (worker_id, tenant_id)
     ).fetchone()
     if row is not None:
-        return row
-    now_iso = iso(clock.now())
-    avail_cnt = conn.execute(
-        "SELECT COUNT(*) FROM worker_availability WHERE tenant_id = ? AND worker_id = ? AND state = 'AVAILABLE'",
-        (tenant_id, worker_id),
-    ).fetchone()[0]
-    status = "AVAILABLE" if int(avail_cnt) > 0 else "UNKNOWN"
-    with write_tx(conn):
-        conn.execute(
-            "INSERT OR IGNORE INTO worker_passport_profiles "
-            "(worker_id, tenant_id, zone_label, availability_status, updated_at) VALUES (?, ?, '', ?, ?)",
-            (worker_id, tenant_id, status, now_iso),
-        )
-    return conn.execute(
-        "SELECT * FROM worker_passport_profiles WHERE worker_id = ? AND tenant_id = ?",
-        (worker_id, tenant_id),
-    ).fetchone()
-
-
-def _sync_worker_skills_column(conn: sqlite3.Connection, worker_id: str, tenant_id: str) -> list[str]:
-    rows = conn.execute(
-        "SELECT DISTINCT activity_code FROM worker_competencies "
-        "WHERE tenant_id = ? AND worker_id = ? AND backing_status IN ('DECLARED', 'OPERATIONAL_BACKED', 'DOCUMENT_BACKED') "
-        "ORDER BY activity_code",
-        (tenant_id, worker_id),
-    ).fetchall()
-    catalog_codes = {
-        str(r["code"])
-        for r in conn.execute("SELECT code FROM competency_catalog WHERE active = 1").fetchall()
+        return dict(row)
+    return {
+        "zone_label": "",
+        "availability_status": "UNKNOWN",
+        "max_travel_minutes": None,
+        "preferred_zones_json": "[]",
+        "preferred_shift_types_json": "[]",
+        "preferred_schedule_json": "{}",
+        "min_pay_minor": None,
+        "min_pay_unit": None,
+        "continuity_opt_in": 0,
+        "preferred_pickup_zones_json": "[]",
+        "whatsapp_interview_opt_in": 1,
     }
-    declared = [str(r["activity_code"]) for r in rows if str(r["activity_code"]) in catalog_codes]
-    if declared:
-        conn.execute(
-            "UPDATE workers SET skills_declared = ? WHERE id = ? AND tenant_id = ?",
-            (dump(declared), worker_id, tenant_id),
-        )
-        return declared
-    wrow = conn.execute("SELECT skills_declared FROM workers WHERE id = ?", (worker_id,)).fetchone()
-    return load_list(wrow["skills_declared"]) if wrow else []
 
 
-def _recompute_availability_status(conn: sqlite3.Connection, tenant_id: str, worker_id: str) -> str:
-    avail = conn.execute(
-        "SELECT COUNT(*) FROM worker_availability WHERE tenant_id = ? AND worker_id = ? AND state = 'AVAILABLE'",
-        (tenant_id, worker_id),
-    ).fetchone()[0]
-    rules = conn.execute(
-        "SELECT rule_kind FROM worker_availability_rules WHERE tenant_id = ? AND worker_id = ? AND active = 1",
-        (tenant_id, worker_id),
-    ).fetchall()
-    kinds = {str(r["rule_kind"]) for r in rules}
-    if int(avail) > 0 or kinds & {"WEEKLY", "EXACT"}:
-        status = "PARTIAL" if "EXCEPTION_UNAVAILABLE" in kinds else "AVAILABLE"
-    elif "EXCEPTION_UNAVAILABLE" in kinds:
-        status = "UNAVAILABLE"
-    else:
-        status = "UNKNOWN"
-    conn.execute(
-        "UPDATE worker_passport_profiles SET availability_status = ? WHERE worker_id = ? AND tenant_id = ?",
-        (status, worker_id, tenant_id),
-    )
-    return status
-
-
-def _compute_history_and_indicators(
-    conn: sqlite3.Connection,
-    tenant_id: str,
-    worker_id: str,
-) -> tuple[list[dict[str, Any]], dict[str, Any], dict[str, int]]:
-    rows = conn.execute(
-        "SELECT a.id AS assignment_id, a.faena_id, a.state, a.confirmed_at, a.updated_at, "
-        "f.title, f.location_label, f.start_at, f.end_at, f.timezone, f.required_skills, "
-        "ps.status AS proof_status, ps.checkin_at, ps.checkout_at, ps.worker_ack, ps.contractor_ack, "
-        "ps.dispute_reason "
-        "FROM assignments a "
-        "JOIN faenas f ON f.id = a.faena_id "
-        "LEFT JOIN proof_summaries ps ON ps.assignment_id = a.id "
-        "WHERE a.tenant_id = ? AND a.worker_id = ? "
-        "ORDER BY f.start_at DESC, a.id DESC",
-        (tenant_id, worker_id),
-    ).fetchall()
-
-    arrival_rows = conn.execute(
-        "SELECT assignment_id, client_occurred_at, server_recorded_at FROM arrivals "
-        "WHERE tenant_id = ? AND actor_id = ?",
-        (tenant_id, worker_id),
-    ).fetchall()
-    arrivals_by_asg = {str(r["assignment_id"]): dict(r) for r in arrival_rows}
-
-    eval_rows = conn.execute(
-        "SELECT assignment_id, answers_json, status, disputed, version FROM evaluations "
-        "WHERE tenant_id = ? AND direction = 'CONTRACTOR_TO_WORKER' AND subject_id = ? "
-        "ORDER BY version",
-        (tenant_id, worker_id),
-    ).fetchall()
-    latest_eval_by_asg: dict[str, dict[str, Any]] = {}
-    for er in eval_rows:
-        latest_eval_by_asg[str(er["assignment_id"])] = {
-            "status": str(er["status"]),
-            "disputed": bool(er["disputed"]),
-            "answers": json.loads(er["answers_json"]),
-        }
-
-    evidence_rows = conn.execute(
-        "SELECT id, kind, status, summary, reviewed_at, valid_until FROM evidence_records "
-        "WHERE tenant_id = ? AND subject_type = 'WORKER' AND subject_id = ?",
-        (tenant_id, worker_id),
-    ).fetchall()
-
-    items: list[dict[str, Any]] = []
-    bilaterally_verified = 0
-    faenas_participated: set[str] = set()
-    arrivals_recorded = 0
-    confirmed_shifts = 0
-    pending_confirm = 0
-    disputes_count = 0
-    positive_reinvites = 0
-    backed_by_activity: dict[str, int] = {}
-
-    for r in rows:
-        asg_id = str(r["assignment_id"])
-        state = str(r["state"])
-        proof_status = str(r["proof_status"]) if r["proof_status"] else None
-        arrival = arrivals_by_asg.get(asg_id)
-        skills = [s.lower() for s in load_list(r["required_skills"])]
-        ev_info = latest_eval_by_asg.get(asg_id)
-        reinvite_positive = False
-        if ev_info and ev_info["status"] != "WITHDRAWN" and not ev_info["disputed"]:
-            for q, ans in ev_info["answers"]:
-                if "reconvoc" in str(q).lower() and str(ans).upper() == "SI":
-                    reinvite_positive = True
-                    positive_reinvites += 1
-
-        if state in {"CONFIRMADA", "ASISTIO"}:
-            confirmed_shifts += 1
-            faenas_participated.add(str(r["faena_id"]))
-        if arrival or r["checkin_at"] or state == "ASISTIO":
-            arrivals_recorded += 1
-        if proof_status == "VERIFIED_BILATERAL":
-            bilaterally_verified += 1
-            for sk in skills:
-                backed_by_activity[sk] = backed_by_activity.get(sk, 0) + 1
-        elif state == "ASISTIO":
-            for sk in skills:
-                backed_by_activity[sk] = backed_by_activity.get(sk, 0) + 1
-        if proof_status in {"AWAITING_ACK", "ARRIVED", "PENDING_CHECKIN"} and state == "ASISTIO":
-            pending_confirm += 1
-        if proof_status == "DISPUTED" or (ev_info and ev_info["disputed"]):
-            disputes_count += 1
-
-        items.append(
-            {
-                "assignment_id": asg_id,
-                "faena_id": str(r["faena_id"]),
-                "faena_title": str(r["title"]),
-                "location_label": str(r["location_label"]),
-                "start_at": str(r["start_at"]),
-                "end_at": str(r["end_at"]),
-                "activities": skills,
-                "assignment_state": state,
-                "arrival_recorded": bool(arrival or r["checkin_at"]),
-                "proof_status": proof_status or ("ARRIVED" if arrival else "NO_INICIADA"),
-                "worker_ack": bool(r["worker_ack"]) if r["worker_ack"] is not None else False,
-                "contractor_ack": bool(r["contractor_ack"]) if r["contractor_ack"] is not None else False,
-                "dispute_reason": r["dispute_reason"],
-                "positive_reinvite": reinvite_positive,
-            }
-        )
-
-    indicators = {
-        "bilaterally_verified_shifts": bilaterally_verified,
-        "faenas_participated": len(faenas_participated),
-        "arrivals_recorded": arrivals_recorded,
-        "confirmed_shifts": confirmed_shifts,
-        "pending_confirmation_shifts": pending_confirm,
-        "backed_activities": backed_by_activity,
-        "competencies_with_evidence": sum(
-            1 for e in evidence_rows if str(e["status"]) == "EVIDENCIA_REVISADA"
-        ),
-        "positive_reinvite_count": positive_reinvites,
-        "disputes_or_corrections_count": disputes_count,
-    }
-    return items, indicators, backed_by_activity
-
-
-def get_worker_passport(
-    conn: sqlite3.Connection,
-    clock: Clock,
-    *,
-    tenant_id: str,
-    worker_id: str,
-    include_confidential: bool = True,
-    evaluation_min_sample: int = 5,
-) -> dict[str, Any]:
-    """Proyecta el Pasaporte Laboral Digital completo desde tablas e historial de eventos."""
-    wrow = load_worker(conn, worker_id, tenant_id)
-    prow = _ensure_passport_row(conn, clock, tenant_id, worker_id)
+def _competency_rows(
+    conn: sqlite3.Connection, wrow: sqlite3.Row, tenant_id: str, worker_id: str, backed_counts: dict[str, int]
+) -> list[dict[str, Any]]:
     catalog = {item["code"]: item for item in list_competency_catalog(conn)}
-
-    history_items, indicators, backed_counts = _compute_history_and_indicators(conn, tenant_id, worker_id)
-
-    comp_rows = conn.execute(
+    out: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for c in conn.execute(
         "SELECT * FROM worker_competencies WHERE tenant_id = ? AND worker_id = ? ORDER BY updated_at DESC, id",
         (tenant_id, worker_id),
-    ).fetchall()
-    competencies: list[dict[str, Any]] = []
-    seen_codes: set[str] = set()
-    for c in comp_rows:
+    ).fetchall():
         code = str(c["activity_code"]).lower()
-        seen_codes.add(code)
+        seen.add((code, str(c["crop_code"] or "")))
         op_count = backed_counts.get(code, 0)
-        stored_status = str(c["backing_status"])
-        effective_backing = (
-            "OPERATIONAL_BACKED"
-            if stored_status == "DECLARED" and op_count > 0
-            else stored_status
-        )
-        cat_info = catalog.get(code)
-        competencies.append(
+        stored = str(c["backing_status"])
+        cat = catalog.get(code)
+        out.append(
             {
                 "id": str(c["id"]),
                 "activity_code": code,
                 "crop_code": c["crop_code"],
-                "in_catalog": cat_info is not None,
-                "label_es": cat_info["label_es"] if cat_info else f"{code} (pendiente revisión)",
-                "label_ht": cat_info["label_ht"] if cat_info else code,
+                "in_catalog": cat is not None,
+                "label_es": cat["label_es"] if cat else f"{code} (pendiente revisión)",
+                "label_ht": cat["label_ht"] if cat else code,
                 "seasons_declared": c["seasons_declared"],
                 "years_declared": c["years_declared"],
                 "tasks_description": str(c["tasks_description"] or ""),
                 "evidence_ids": load_list(c["evidence_ids_json"]),
-                "backing_status": effective_backing,
+                "backing_status": "OPERATIONAL_BACKED" if stored == "DECLARED" and op_count > 0 else stored,
                 "operational_shifts_count": op_count,
                 "updated_at": str(c["updated_at"]),
             }
         )
-    # Incluir habilidades declaradas en `workers` sin fila aún en `worker_competencies`
-    for legacy in load_list(wrow["skills_declared"]):
-        code = legacy.lower()
-        if code not in seen_codes:
-            cat_info = catalog.get(code)
-            op_count = backed_counts.get(code, 0)
-            competencies.append(
-                {
-                    "id": f"LEGACY-{worker_id}-{code}",
-                    "activity_code": code,
-                    "crop_code": None,
-                    "in_catalog": cat_info is not None,
-                    "label_es": cat_info["label_es"] if cat_info else code,
-                    "label_ht": cat_info["label_ht"] if cat_info else code,
-                    "seasons_declared": None,
-                    "years_declared": None,
-                    "tasks_description": "",
-                    "evidence_ids": [],
-                    "backing_status": "OPERATIONAL_BACKED" if op_count > 0 else "DECLARED",
-                    "operational_shifts_count": op_count,
-                    "updated_at": str(wrow["updated_at"]),
-                }
-            )
+    # Habilidades que solo existen en el caché (datos previos a la migración 008): se muestran sin escribir.
+    for raw in load_list(wrow["skills_declared"]):
+        code = raw.lower()
+        if any(code == k[0] for k in seen):
+            continue
+        cat = catalog.get(code)
+        op_count = backed_counts.get(code, 0)
+        out.append(
+            {
+                "id": f"LEGACY-{worker_id}-{code}",
+                "activity_code": code,
+                "crop_code": None,
+                "in_catalog": cat is not None,
+                "label_es": cat["label_es"] if cat else code,
+                "label_ht": cat["label_ht"] if cat else code,
+                "seasons_declared": None,
+                "years_declared": None,
+                "tasks_description": "",
+                "evidence_ids": [],
+                "backing_status": "OPERATIONAL_BACKED" if op_count > 0 else "DECLARED",
+                "operational_shifts_count": op_count,
+                "updated_at": str(wrow["updated_at"]),
+            }
+        )
+    return out
 
+
+def _availability_block(
+    conn: sqlite3.Connection, tenant_id: str, worker_id: str, status: str
+) -> dict[str, Any]:
     rule_rows = conn.execute(
         "SELECT * FROM worker_availability_rules WHERE tenant_id = ? AND worker_id = ? AND active = 1 "
         "ORDER BY rule_kind, weekday, start_at, id",
@@ -319,19 +157,19 @@ def get_worker_passport(
         "WHERE tenant_id = ? AND worker_id = ? ORDER BY start_at",
         (tenant_id, worker_id),
     ).fetchall()
-    commitments = conn.execute(
-        "SELECT a.id AS assignment_id, a.faena_id, a.state, f.title, f.start_at, f.end_at "
-        "FROM assignments a JOIN faenas f ON f.id = a.faena_id "
-        "WHERE a.tenant_id = ? AND a.worker_id = ? AND a.state IN ('CONFIRMADA', 'ASISTIO') "
-        "ORDER BY f.start_at",
-        (tenant_id, worker_id),
-    ).fetchall()
-
+    commitments = [
+        dict(c)
+        for c in conn.execute(
+            "SELECT a.id AS assignment_id, a.faena_id, a.state, f.title, f.start_at, f.end_at "
+            "FROM assignments a JOIN faenas f ON f.id = a.faena_id "
+            "WHERE a.tenant_id = ? AND a.worker_id = ? AND a.state IN ('CONFIRMADA', 'ASISTIO') ORDER BY f.start_at",
+            (tenant_id, worker_id),
+        ).fetchall()
+    ]
     conflicts: list[dict[str, Any]] = []
-    commit_list = [dict(c) for c in commitments]
-    for i, c1 in enumerate(commit_list):
+    for i, c1 in enumerate(commitments):
         s1, e1 = policy.parse(str(c1["start_at"])), policy.parse(str(c1["end_at"]))
-        for c2 in commit_list[i + 1 :]:
+        for c2 in commitments[i + 1 :]:
             s2, e2 = policy.parse(str(c2["start_at"])), policy.parse(str(c2["end_at"]))
             if s1 < e2 and s2 < e1:
                 conflicts.append(
@@ -353,32 +191,63 @@ def get_worker_passport(
                             "detail": f"Excepción de indisponibilidad traslapa con faena confirmada {c1['faena_id']}.",
                         }
                     )
+    return {
+        "status": status,
+        "rules": [
+            {
+                "id": str(r["id"]),
+                "rule_kind": str(r["rule_kind"]),
+                "weekday": r["weekday"],
+                "start_time": r["start_time"],
+                "end_time": r["end_time"],
+                "start_at": r["start_at"],
+                "end_at": r["end_at"],
+                "is_hard_constraint": bool(r["is_hard_constraint"]),
+                "reason": str(r["reason"] or ""),
+            }
+            for r in rule_rows
+        ],
+        "exact_windows": [dict(a) for a in avail_rows],
+        "commitments": commitments,
+        "conflicts": conflicts,
+    }
 
+
+def get_worker_passport(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    *,
+    tenant_id: str,
+    worker_id: str,
+    include_confidential: bool = True,
+    evaluation_min_sample: int = 5,
+) -> dict[str, Any]:
+    """Proyecta el Pasaporte completo desde tablas y eventos; es de solo lectura."""
+    from yunta.engines.confidence_adapter import get_evaluation_aggregates, get_trust_card
+
+    wrow = load_worker(conn, worker_id, tenant_id)
+    prow = _passport_profile(conn, tenant_id, worker_id)
+    history = compute_history(conn, tenant_id, worker_id, now=clock.now().astimezone(timezone.utc))
+    competencies = _competency_rows(conn, wrow, tenant_id, worker_id, history["backed_by_activity"])
+    availability = _availability_block(conn, tenant_id, worker_id, str(prow["availability_status"]))
     evidence_rows = conn.execute(
         "SELECT id, kind, status, purpose, summary, source_json, limitations_json, version, valid_until "
         "FROM evidence_records WHERE tenant_id = ? AND subject_type = 'WORKER' AND subject_id = ? "
         "ORDER BY created_at DESC",
         (tenant_id, worker_id),
     ).fetchall()
-
-    from yunta.engines.confidence_adapter import get_evaluation_aggregates, get_trust_card
-
     trust_card = get_trust_card(
-        conn,
-        clock,
-        tenant_id=tenant_id,
-        subject_type="WORKER",
-        subject_id=worker_id,
-        min_sample=evaluation_min_sample,
-        enforced_min_sample=evaluation_min_sample,
+        conn, clock, tenant_id=tenant_id, subject_type="WORKER", subject_id=worker_id,
+        min_sample=evaluation_min_sample, enforced_min_sample=evaluation_min_sample,
     )
     eval_aggs = get_evaluation_aggregates(
-        conn,
-        tenant_id,
-        worker_id,
-        min_sample=evaluation_min_sample,
-        enforced_min_sample=evaluation_min_sample,
+        conn, tenant_id, worker_id, min_sample=evaluation_min_sample, enforced_min_sample=evaluation_min_sample
     )
+    last_revision = conn.execute(
+        "SELECT id, action, source, created_at FROM passport_revisions WHERE tenant_id = ? AND worker_id = ? "
+        "ORDER BY profile_version DESC, created_at DESC LIMIT 1",
+        (tenant_id, worker_id),
+    ).fetchone()
 
     payload: dict[str, Any] = {
         "disclaimer": (
@@ -395,28 +264,11 @@ def get_worker_passport(
             "whatsapp_interview_opt_in": bool(prow["whatsapp_interview_opt_in"]),
             "profile_version": int(wrow["profile_version"]),
             "updated_at": str(wrow["updated_at"]),
+            "last_revision": dict(last_revision) if last_revision else None,
         },
         "competencies": competencies,
-        "availability": {
-            "status": str(prow["availability_status"]),
-            "rules": [
-                {
-                    "id": str(r["id"]),
-                    "rule_kind": str(r["rule_kind"]),
-                    "weekday": r["weekday"],
-                    "start_time": r["start_time"],
-                    "end_time": r["end_time"],
-                    "start_at": r["start_at"],
-                    "end_at": r["end_at"],
-                    "is_hard_constraint": bool(r["is_hard_constraint"]),
-                    "reason": str(r["reason"] or ""),
-                }
-                for r in rule_rows
-            ],
-            "exact_windows": [dict(a) for a in avail_rows],
-            "commitments": commit_list,
-            "conflicts": conflicts,
-        },
+        "experience": build_experience(competencies, history["backed_by_activity"], history["items"]),
+        "availability": availability,
         "preferences": {
             "transport_preferences": load_list(wrow["transport_preferences"]),
             "preferred_zones": load_list(prow["preferred_zones_json"]),
@@ -429,9 +281,11 @@ def get_worker_passport(
             "preferred_pickup_zones": load_list(prow["preferred_pickup_zones_json"]),
         },
         "labor_history": {
-            "items": history_items,
-            "indicators": indicators,
+            "items": history["items"],
+            "indicators": history["indicators"],
+            "verified_shifts": history["verified_shifts"],
         },
+        "attendance": history["attendance"],
         "trust": {
             "card": trust_card,
             "evaluation_aggregates": eval_aggs,
@@ -451,31 +305,8 @@ def get_worker_passport(
             ],
         },
     }
-
     if include_confidential:
-        shares = conn.execute(
-            "SELECT id, token, scope_json, expires_at, revoked_at, created_at FROM passport_shares "
-            "WHERE tenant_id = ? AND worker_id = ? ORDER BY created_at DESC",
-            (tenant_id, worker_id),
-        ).fetchall()
-        submitted_evals = conn.execute(
-            "SELECT id, assignment_id, direction, subject_id, answers_json, status, version, disputed, submitted_at "
-            "FROM evaluations WHERE tenant_id = ? AND assignment_id IN "
-            "(SELECT id FROM assignments WHERE tenant_id = ? AND worker_id = ?) "
-            "ORDER BY submitted_at DESC",
-            (tenant_id, tenant_id, worker_id),
-        ).fetchall()
-        payload["shares"] = [
-            {
-                "id": str(s["id"]),
-                "token": str(s["token"]),
-                "scope": _load_json_dict(s["scope_json"]),
-                "expires_at": str(s["expires_at"]),
-                "revoked_at": s["revoked_at"],
-                "created_at": str(s["created_at"]),
-            }
-            for s in shares
-        ]
+        payload["shares"] = passport_share.list_shares(conn, clock, tenant_id=tenant_id, worker_id=worker_id)
         payload["evaluations"] = [
             {
                 "id": str(ev["id"]),
@@ -488,10 +319,283 @@ def get_worker_passport(
                 "disputed": bool(ev["disputed"]),
                 "submitted_at": str(ev["submitted_at"]),
             }
-            for ev in submitted_evals
+            for ev in conn.execute(
+                "SELECT id, assignment_id, direction, subject_id, answers_json, status, version, disputed, submitted_at "
+                "FROM evaluations WHERE tenant_id = ? AND assignment_id IN "
+                "(SELECT id FROM assignments WHERE tenant_id = ? AND worker_id = ?) ORDER BY submitted_at DESC",
+                (tenant_id, tenant_id, worker_id),
+            ).fetchall()
         ]
-
     return payload
+
+
+def compact_context(conn: sqlite3.Connection, tenant_id: str, worker_id: str) -> dict[str, Any]:
+    """Resumen mínimo del Pasaporte vigente para dar contexto a los agentes (sin historial ni confianza)."""
+    wrow = load_worker(conn, worker_id, tenant_id)
+    prow = _passport_profile(conn, tenant_id, worker_id)
+    competencies = [
+        {
+            "activity_code": str(c["activity_code"]),
+            "crop_code": c["crop_code"],
+            "seasons_declared": c["seasons_declared"],
+            "years_declared": c["years_declared"],
+        }
+        for c in conn.execute(
+            "SELECT activity_code, crop_code, seasons_declared, years_declared FROM worker_competencies "
+            "WHERE tenant_id = ? AND worker_id = ? ORDER BY activity_code", (tenant_id, worker_id),
+        ).fetchall()
+    ]
+    known = {c["activity_code"] for c in competencies}
+    competencies += [{"activity_code": s.lower()} for s in load_list(wrow["skills_declared"]) if s.lower() not in known]
+    rules = [
+        {k: r[k] for k in ("rule_kind", "weekday", "start_time", "end_time", "start_at", "end_at", "is_hard_constraint")}
+        for r in conn.execute(
+            "SELECT rule_kind, weekday, start_time, end_time, start_at, end_at, is_hard_constraint "
+            "FROM worker_availability_rules WHERE tenant_id = ? AND worker_id = ? AND active = 1", (tenant_id, worker_id),
+        ).fetchall()
+    ]
+    return {
+        "profile_version": int(wrow["profile_version"]),
+        "language": str(wrow["language"]),
+        "zone_label": str(prow["zone_label"] or ""),
+        "competencies": competencies,
+        "availability_status": str(prow["availability_status"]),
+        "availability_rules": rules,
+        "transport_preferences": load_list(wrow["transport_preferences"]),
+        "preferred_zones": load_list(prow["preferred_zones_json"]),
+        "max_travel_minutes": prow["max_travel_minutes"],
+        "min_pay_declared": prow["min_pay_minor"] is not None,
+    }
+
+
+# --------------------------------------------------------------------------------------------
+# Vistas para terceros (contratista autorizado y enlace compartido)
+# --------------------------------------------------------------------------------------------
+
+
+def _redact_for_third_party(passport: dict[str, Any]) -> dict[str, Any]:
+    """Quita motivos privados, remuneración mínima, consentimientos y texto libre de disputas."""
+    view = json.loads(json.dumps(passport, default=str))
+    view["basic_info"].pop("opt_in", None)
+    view["basic_info"].pop("whatsapp_interview_opt_in", None)
+    view["basic_info"].pop("last_revision", None)
+    for rule in view["availability"]["rules"]:
+        rule["reason"] = ""
+    for key in ("min_pay_minor", "min_pay_unit", "preferred_schedule", "preferred_shift_types"):
+        view["preferences"].pop(key, None)
+    for item in view["labor_history"]["items"]:
+        item["dispute_reason"] = None
+    for ev in view["trust"]["evidence"]:
+        ev["source"] = {}
+    return view
+
+
+def assert_contractor_may_view(
+    conn: sqlite3.Connection, *, tenant_id: str, contractor_id: str | None, worker_id: str
+) -> None:
+    """El contratista solo consulta a quien dio contacto (opt-in) o ya participó en una de sus faenas."""
+    wrow = load_worker(conn, worker_id, tenant_id)
+    if bool(wrow["opt_in"]) and bool(wrow["active"]):
+        return
+    if contractor_id:
+        related = conn.execute(
+            "SELECT 1 FROM assignments a JOIN faenas f ON f.id = a.faena_id "
+            "WHERE a.tenant_id = ? AND a.worker_id = ? AND f.contractor_id = ? LIMIT 1",
+            (tenant_id, worker_id, contractor_id),
+        ).fetchone()
+        if related:
+            return
+    raise YuntaError(
+        ErrorCode.FORBIDDEN,
+        "El trabajador no autorizó contacto ni tiene historial con este contratista.",
+        {"reason_code": "WORKER_NOT_AUTHORIZED"},
+    )
+
+
+def get_contractor_authorized_worker_passport(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    *,
+    tenant_id: str,
+    worker_id: str,
+    evaluation_min_sample: int = 5,
+    contractor_id: str | None = None,
+    enforce_authorization: bool = False,
+) -> dict[str, Any]:
+    """Vista autorizada para contratista: sin evaluaciones confidenciales ni datos privados."""
+    if enforce_authorization:
+        assert_contractor_may_view(conn, tenant_id=tenant_id, contractor_id=contractor_id, worker_id=worker_id)
+    passport = _redact_for_third_party(
+        get_worker_passport(
+            conn, clock, tenant_id=tenant_id, worker_id=worker_id, include_confidential=False,
+            evaluation_min_sample=evaluation_min_sample,
+        )
+    )
+    basic = passport["basic_info"]
+    return {
+        "disclaimer": passport["disclaimer"],
+        "basic_info": {
+            k: basic[k]
+            for k in ("worker_id", "alias", "language", "zone_label", "availability_status", "profile_version")
+        },
+        "competencies": passport["competencies"],
+        "experience": passport["experience"],
+        "availability": {
+            "status": passport["availability"]["status"],
+            "exact_windows": passport["availability"]["exact_windows"],
+            "commitments": passport["availability"]["commitments"],
+        },
+        "preferences": {
+            "transport_preferences": passport["preferences"]["transport_preferences"],
+            "preferred_zones": passport["preferences"]["preferred_zones"],
+            "continuity_opt_in": passport["preferences"]["continuity_opt_in"],
+        },
+        "labor_history": passport["labor_history"],
+        "attendance": passport["attendance"],
+        "trust": passport["trust"],
+    }
+
+
+def get_shared_passport_by_token(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    token: str,
+    *,
+    tenant_id: str | None = None,
+    evaluation_min_sample: int = 5,
+) -> dict[str, Any]:
+    """Proyección de solo lectura limitada al alcance del enlace. ``tenant_id`` opcional restringe el tenant."""
+    row = passport_share.resolve_share(conn, clock, token)
+    if tenant_id is not None and str(row["tenant_id"]) != tenant_id:
+        raise YuntaError(ErrorCode.NOT_FOUND, "Enlace de pasaporte inválido o revocado")
+    passport = _redact_for_third_party(
+        get_worker_passport(
+            conn, clock, tenant_id=str(row["tenant_id"]), worker_id=str(row["worker_id"]),
+            include_confidential=False, evaluation_min_sample=evaluation_min_sample,
+        )
+    )
+    allowed = list(dict.fromkeys(_load_json_dict(row["scope_json"]).get("sections", passport_share.DEFAULT_SECTIONS)))
+    shared: dict[str, Any] = {
+        "disclaimer": passport["disclaimer"],
+        "shared_scope": allowed,
+        "expires_at": str(row["expires_at"]),
+        "read_only": True,
+    }
+    for section in passport_share.SHAREABLE_SECTIONS:
+        if section not in allowed or section not in passport:
+            continue
+        data = passport[section]
+        if section == "availability":
+            data = {k: data[k] for k in ("status", "rules", "exact_windows")}  # sin compromisos con otras faenas
+        shared[section] = data
+    return shared
+
+
+# --------------------------------------------------------------------------------------------
+# Oportunidades compatibles (consume el mismo snapshot del optimizador: una sola verdad)
+# --------------------------------------------------------------------------------------------
+
+
+def window_covered(windows: Any, start: datetime, end: datetime) -> bool:
+    """¿Alguna unión de ventanas cubre íntegramente ``[start, end]``? (ventanas con ``.start``/``.end``)."""
+    ordered = sorted(windows or (), key=lambda w: w.start)
+    cursor = start
+    for w in ordered:
+        if w.end <= cursor:
+            continue
+        if w.start > cursor:
+            return False
+        cursor = w.end
+        if cursor >= end:
+            return True
+    return cursor >= end
+
+
+def list_compatible_opportunities(
+    conn: sqlite3.Connection, clock: Clock, *, tenant_id: str, worker_id: str
+) -> dict[str, Any]:
+    """Faenas publicadas compatibles con el Pasaporte y las excluidas con su motivo explícito.
+
+    No reserva cupo ni ofrece nada: el cupo lo decide el backend. Usa el snapshot del optimizador para que
+    esta lista y el solver nunca discrepen sobre disponibilidad, habilidades, condiciones y consentimiento.
+    """
+    from yunta.engines.snapshot_builder import build_snapshot
+
+    load_worker(conn, worker_id, tenant_id)
+    snapshot = build_snapshot(conn, clock, tenant_id).snapshot
+    worker = next((w for w in snapshot.workers if w.id == worker_id), None)
+    if worker is None:
+        return {"worker_id": worker_id, "snapshot_version": snapshot.version, "compatible": [], "excluded": [],
+                "note": "Trabajador inactivo: no participa en la optimización."}
+    faenas = {
+        str(r["id"]): r
+        for r in conn.execute(
+            "SELECT id, title, location_label, start_at, end_at, declared_pay_minor, pay_unit, capacity "
+            "FROM faenas WHERE tenant_id = ? AND status = 'PUBLISHED'", (tenant_id,),
+        ).fetchall()
+    }
+    candidates = {c.shift_id: c for c in snapshot.candidates if c.worker_id == worker_id}
+    have = {s.strip().upper() for s in worker.skills}
+    compatible: list[dict[str, Any]] = []
+    excluded: list[dict[str, Any]] = []
+    for shift in snapshot.shifts:
+        f = faenas.get(shift.id)
+        if f is None:
+            continue
+        reasons: list[str] = []
+        if {s.strip().upper() for s in shift.skills} - have:
+            reasons.append("MISSING_SKILLS")
+        if not worker.availability:
+            reasons.append("AVAILABILITY_UNKNOWN")
+        elif not window_covered(worker.availability, shift.window.start, shift.window.end):
+            reasons.append("NOT_AVAILABLE_FOR_WINDOW")
+        cand = candidates.get(shift.id)
+        if cand is not None and not cand.terms_allowed:
+            reasons.append("PREFERENCES_NOT_MET")
+        if not worker.allows_contact:
+            reasons.append("NO_CONTACT_CONSENT")
+        for commitment in snapshot.commitments:
+            if commitment.worker_id != worker_id:
+                continue
+            if commitment.shift_id == shift.id:
+                reasons.append("ALREADY_COMMITTED")
+            elif commitment.occupancy.start < shift.window.end and shift.window.start < commitment.occupancy.end:
+                reasons.append("OVERLAPS_COMMITMENT")
+        item = {
+            "faena_id": shift.id,
+            "title": str(f["title"]),
+            "location_label": str(f["location_label"]),
+            "start_at": str(f["start_at"]),
+            "end_at": str(f["end_at"]),
+            "pay_minor": int(f["declared_pay_minor"]),
+            "pay_unit": str(f["pay_unit"]),
+            "required_skills": list(shift.skills),
+        }
+        if reasons:
+            excluded.append({**item, "reasons": list(dict.fromkeys(reasons))})
+        else:
+            compatible.append(item)
+    return {
+        "worker_id": worker_id,
+        "snapshot_version": snapshot.version,
+        "compatible": compatible,
+        "excluded": excluded,
+        "reserves_slot": False,
+        "note": "Compatibilidad informativa; el cupo solo lo confirma el backend tras tu aceptación.",
+    }
+
+
+# --------------------------------------------------------------------------------------------
+# Fachada con la API histórica (cada operación devuelve la proyección actualizada)
+# --------------------------------------------------------------------------------------------
+
+
+def _view(conn: sqlite3.Connection, clock: Clock, tenant_id: str, worker_id: str) -> dict[str, Any]:
+    return get_worker_passport(conn, clock, tenant_id=tenant_id, worker_id=worker_id)
+
+
+def _origin(actor_type: ActorType, actor_id: str | None, worker_id: str) -> Origin:
+    return Origin(actor_type=actor_type, actor_id=actor_id or worker_id)
 
 
 def update_passport_profile(
@@ -505,83 +609,11 @@ def update_passport_profile(
     actor_type: ActorType = ActorType.WORKER,
     actor_id: str | None = None,
 ) -> dict[str, Any]:
-    """Actualiza datos básicos y preferencias flexibles con control de versión optimista."""
-    wrow = load_worker(conn, worker_id, tenant_id)
-    if int(wrow["profile_version"]) != int(expected_profile_version):
-        raise YuntaError(
-            ErrorCode.CONFLICT,
-            "El perfil cambió mientras se editaba; recarga antes de guardar.",
-            {"actual": int(wrow["profile_version"]), "esperado": expected_profile_version},
-        )
-    _ensure_passport_row(conn, clock, tenant_id, worker_id)
-    now_iso = iso(clock.now())
-    new_ver = int(wrow["profile_version"]) + 1
-
-    worker_updates: list[str] = ["profile_version = ?", "updated_at = ?"]
-    worker_params: list[Any] = [new_ver, now_iso]
-    if "alias" in changes and changes["alias"]:
-        worker_updates.append("alias = ?")
-        worker_params.append(str(changes["alias"]).strip())
-    if "language" in changes and changes["language"]:
-        lang = str(changes["language"]).strip()
-        if lang not in {"es", "es-CL", "ht"}:
-            raise YuntaError(ErrorCode.VALIDATION_ERROR, "Idioma no soportado", {"language": lang})
-        worker_updates.append("language = ?")
-        worker_params.append(lang)
-    if "opt_in" in changes and changes["opt_in"] is not None:
-        worker_updates.append("opt_in = ?")
-        worker_params.append(int(bool(changes["opt_in"])))
-    if "transport_preferences" in changes and changes["transport_preferences"] is not None:
-        worker_updates.append("transport_preferences = ?")
-        worker_params.append(dump([str(x) for x in changes["transport_preferences"]]))
-
-    prof_updates: list[str] = ["updated_at = ?"]
-    prof_params: list[Any] = [now_iso]
-    simple_prof = {
-        "zone_label": lambda v: str(v).strip(),
-        "availability_status": lambda v: str(v),
-        "max_travel_minutes": lambda v: int(v) if v is not None else None,
-        "min_pay_minor": lambda v: int(v) if v is not None else None,
-        "min_pay_unit": lambda v: str(v) if v else None,
-        "continuity_opt_in": lambda v: int(bool(v)),
-        "whatsapp_interview_opt_in": lambda v: int(bool(v)),
-    }
-    json_prof = {
-        "preferred_zones": "preferred_zones_json",
-        "preferred_shift_types": "preferred_shift_types_json",
-        "preferred_schedule": "preferred_schedule_json",
-        "preferred_pickup_zones": "preferred_pickup_zones_json",
-    }
-    for key, conv in simple_prof.items():
-        if key in changes:
-            prof_updates.append(f"{key} = ?")
-            prof_params.append(conv(changes[key]))
-    for key, col in json_prof.items():
-        if key in changes and changes[key] is not None:
-            prof_updates.append(f"{col} = ?")
-            prof_params.append(json.dumps(changes[key], ensure_ascii=False))
-
-    with write_tx(conn):
-        conn.execute(
-            f"UPDATE workers SET {', '.join(worker_updates)} WHERE id = ? AND tenant_id = ?",
-            (*worker_params, worker_id, tenant_id),
-        )
-        conn.execute(
-            f"UPDATE worker_passport_profiles SET {', '.join(prof_updates)} WHERE worker_id = ? AND tenant_id = ?",
-            (*prof_params, worker_id, tenant_id),
-        )
-        emit(
-            conn,
-            clock,
-            tenant_id=tenant_id,
-            event_type=EventType.WORKER_UPDATED,
-            aggregate_id=worker_id,
-            aggregate_version=new_ver,
-            actor_type=actor_type,
-            actor_id=actor_id or worker_id,
-            data={"source": "passport_profile", "campos": sorted(changes.keys())},
-        )
-    return get_worker_passport(conn, clock, tenant_id=tenant_id, worker_id=worker_id)
+    passport_edit.update_profile(
+        conn, clock, tenant_id=tenant_id, worker_id=worker_id, expected_profile_version=expected_profile_version,
+        changes=changes, origin=_origin(actor_type, actor_id, worker_id),
+    )
+    return _view(conn, clock, tenant_id, worker_id)
 
 
 def upsert_worker_competency(
@@ -596,60 +628,17 @@ def upsert_worker_competency(
     years_declared: float | None = None,
     tasks_description: str = "",
     competency_id: str | None = None,
+    expected_profile_version: int | None = None,
     actor_type: ActorType = ActorType.WORKER,
     actor_id: str | None = None,
 ) -> dict[str, Any]:
-    """Registra o actualiza competencia; códigos fuera del catálogo pasan a PENDING_REVIEW."""
-    wrow = load_worker(conn, worker_id, tenant_id)
-    _ensure_passport_row(conn, clock, tenant_id, worker_id)
-    code = activity_code.strip().lower()
-    if not code:
-        raise YuntaError(ErrorCode.VALIDATION_ERROR, "Indica `activity_code` para la competencia")
-    in_catalog = (
-        conn.execute("SELECT 1 FROM competency_catalog WHERE code = ? AND active = 1", (code,)).fetchone()
-        is not None
+    passport_edit.upsert_competency(
+        conn, clock, tenant_id=tenant_id, worker_id=worker_id, activity_code=activity_code, crop_code=crop_code,
+        seasons_declared=seasons_declared, years_declared=years_declared, tasks_description=tasks_description,
+        competency_id=competency_id, expected_profile_version=expected_profile_version,
+        origin=_origin(actor_type, actor_id, worker_id),
     )
-    backing = "DECLARED" if in_catalog else "PENDING_REVIEW"
-    now_iso = iso(clock.now())
-    cid = competency_id or new_id("COMP-")
-    new_ver = int(wrow["profile_version"]) + 1
-
-    with write_tx(conn):
-        existing = conn.execute(
-            "SELECT id, backing_status FROM worker_competencies WHERE id = ? AND tenant_id = ? AND worker_id = ?",
-            (cid, tenant_id, worker_id),
-        ).fetchone()
-        if existing:
-            conn.execute(
-                "UPDATE worker_competencies SET activity_code = ?, crop_code = ?, seasons_declared = ?, "
-                "years_declared = ?, tasks_description = ?, backing_status = ?, updated_at = ? "
-                "WHERE id = ? AND tenant_id = ?",
-                (code, crop_code, seasons_declared, years_declared, tasks_description.strip(), backing, now_iso, cid, tenant_id),
-            )
-        else:
-            conn.execute(
-                "INSERT INTO worker_competencies (id, tenant_id, worker_id, activity_code, crop_code, "
-                "seasons_declared, years_declared, tasks_description, backing_status, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (cid, tenant_id, worker_id, code, crop_code, seasons_declared, years_declared, tasks_description.strip(), backing, now_iso),
-            )
-        conn.execute(
-            "UPDATE workers SET profile_version = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
-            (new_ver, now_iso, worker_id, tenant_id),
-        )
-        _sync_worker_skills_column(conn, worker_id, tenant_id)
-        emit(
-            conn,
-            clock,
-            tenant_id=tenant_id,
-            event_type=EventType.WORKER_UPDATED,
-            aggregate_id=worker_id,
-            aggregate_version=new_ver,
-            actor_type=actor_type,
-            actor_id=actor_id or worker_id,
-            data={"source": "passport_competency", "activity_code": code, "backing_status": backing},
-        )
-    return get_worker_passport(conn, clock, tenant_id=tenant_id, worker_id=worker_id)
+    return _view(conn, clock, tenant_id, worker_id)
 
 
 def delete_worker_competency(
@@ -659,34 +648,50 @@ def delete_worker_competency(
     tenant_id: str,
     worker_id: str,
     competency_id: str,
+    expected_profile_version: int | None = None,
 ) -> dict[str, Any]:
-    wrow = load_worker(conn, worker_id, tenant_id)
-    now_iso = iso(clock.now())
-    new_ver = int(wrow["profile_version"]) + 1
-    with write_tx(conn):
-        cur = conn.execute(
-            "DELETE FROM worker_competencies WHERE id = ? AND tenant_id = ? AND worker_id = ?",
-            (competency_id, tenant_id, worker_id),
-        )
-        if cur.rowcount == 0:
-            raise YuntaError(ErrorCode.NOT_FOUND, "Competencia no encontrada")
-        conn.execute(
-            "UPDATE workers SET profile_version = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
-            (new_ver, now_iso, worker_id, tenant_id),
-        )
-        _sync_worker_skills_column(conn, worker_id, tenant_id)
-        emit(
-            conn,
-            clock,
-            tenant_id=tenant_id,
-            event_type=EventType.WORKER_UPDATED,
-            aggregate_id=worker_id,
-            aggregate_version=new_ver,
-            actor_type=ActorType.WORKER,
-            actor_id=worker_id,
-            data={"source": "passport_competency_deleted", "competency_id": competency_id},
-        )
-    return get_worker_passport(conn, clock, tenant_id=tenant_id, worker_id=worker_id)
+    passport_edit.remove_competency(
+        conn, clock, tenant_id=tenant_id, worker_id=worker_id, competency_id=competency_id,
+        expected_profile_version=expected_profile_version,
+    )
+    return _view(conn, clock, tenant_id, worker_id)
+
+
+def link_competency_evidence(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    *,
+    tenant_id: str,
+    worker_id: str,
+    competency_id: str,
+    evidence_id: str,
+    unlink: bool = False,
+    expected_profile_version: int | None = None,
+) -> dict[str, Any]:
+    passport_edit.link_evidence(
+        conn, clock, tenant_id=tenant_id, worker_id=worker_id, competency_id=competency_id,
+        evidence_id=evidence_id, unlink=unlink, expected_profile_version=expected_profile_version,
+    )
+    return _view(conn, clock, tenant_id, worker_id)
+
+
+def review_worker_competency(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    *,
+    tenant_id: str,
+    worker_id: str,
+    competency_id: str,
+    decision: str,
+    reason: str,
+    reviewer_id: str,
+    reviewer_type: ActorType = ActorType.REVIEWER,
+) -> dict[str, Any]:
+    passport_edit.review_competency(
+        conn, clock, tenant_id=tenant_id, worker_id=worker_id, competency_id=competency_id, decision=decision,
+        reason=reason, reviewer_id=reviewer_id, reviewer_type=reviewer_type,
+    )
+    return _view(conn, clock, tenant_id, worker_id)
 
 
 def add_availability_rule(
@@ -703,93 +708,17 @@ def add_availability_rule(
     end_at: str | None = None,
     is_hard_constraint: bool = True,
     reason: str = "",
-    tz_name: str = "America/Santiago",
-    horizon_days: int = 14,
+    expected_profile_version: int | None = None,
 ) -> dict[str, Any]:
-    """Agrega regla semanal/exacta/excepción de disponibilidad, materializa ventanas y emite `worker.updated`."""
-    wrow = load_worker(conn, worker_id, tenant_id)
-    _ensure_passport_row(conn, clock, tenant_id, worker_id)
-    if rule_kind not in {"WEEKLY", "EXACT", "EXCEPTION_UNAVAILABLE", "PREFERENCE"}:
-        raise YuntaError(ErrorCode.VALIDATION_ERROR, "Tipo de regla inválido")
-
-    windows_to_insert: list[tuple[str, str, str]] = []
-    if rule_kind in {"EXACT", "EXCEPTION_UNAVAILABLE"}:
-        if not start_at or not end_at:
-            raise YuntaError(ErrorCode.VALIDATION_ERROR, "Se requieren `start_at` y `end_at` ISO UTC")
-        sdt = policy.parse(start_at).astimezone(timezone.utc)
-        edt = policy.parse(end_at).astimezone(timezone.utc)
-        if edt <= sdt:
-            raise YuntaError(ErrorCode.VALIDATION_ERROR, "`end_at` debe ser posterior a `start_at`")
-        state = "AVAILABLE" if rule_kind == "EXACT" else "UNAVAILABLE"
-        windows_to_insert.append((iso(sdt), iso(edt), state))
-    elif rule_kind == "WEEKLY":
-        if weekday is None or not (0 <= int(weekday) <= 6) or not start_time or not end_time:
-            raise YuntaError(ErrorCode.VALIDATION_ERROR, "Regla semanal requiere `weekday` (0-6), `start_time` y `end_time`")
-        sh, sm = (int(x) for x in start_time.split(":", 1))
-        eh, em = (int(x) for x in end_time.split(":", 1))
-        tz = ZoneInfo(tz_name)
-        local_today = clock.now().astimezone(tz).date()
-        for offset in range(horizon_days):
-            day = local_today + timedelta(days=offset)
-            if day.weekday() != int(weekday):
-                continue
-            sdt = datetime.combine(day, time(sh, sm), tzinfo=tz).astimezone(timezone.utc)
-            edt = datetime.combine(day, time(eh, em), tzinfo=tz).astimezone(timezone.utc)
-            if edt <= sdt:
-                raise YuntaError(ErrorCode.VALIDATION_ERROR, "`end_time` debe ser mayor que `start_time`")
-            windows_to_insert.append((iso(sdt), iso(edt), "AVAILABLE"))
-
-    now_iso = iso(clock.now())
-    rule_id = new_id("AVR-")
-    new_ver = int(wrow["profile_version"]) + 1
-    with write_tx(conn):
-        conn.execute(
-            "INSERT INTO worker_availability_rules "
-            "(id, tenant_id, worker_id, rule_kind, weekday, start_time, end_time, start_at, end_at, "
-            "is_hard_constraint, reason, active, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)",
-            (
-                rule_id,
-                tenant_id,
-                worker_id,
-                rule_kind,
-                weekday,
-                start_time,
-                end_time,
-                start_at,
-                end_at,
-                int(is_hard_constraint),
-                reason.strip(),
-                now_iso,
-                now_iso,
-            ),
-        )
-        conn.execute(
-            "UPDATE workers SET profile_version = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
-            (new_ver, now_iso, worker_id, tenant_id),
-        )
-        evt_id = emit(
-            conn,
-            clock,
-            tenant_id=tenant_id,
-            event_type=EventType.WORKER_UPDATED,
-            aggregate_id=worker_id,
-            aggregate_version=new_ver,
-            actor_type=ActorType.WORKER,
-            actor_id=worker_id,
-            data={"source": "passport_availability", "rule_id": rule_id, "rule_kind": rule_kind},
-        )
-        # Las reglas WEEKLY son la fuente de verdad; el snapshot las materializa
-        # en memoria para su horizonte y no se guardan ventanas que puedan quedar obsoletas.
-        materialized = windows_to_insert if rule_kind != "WEEKLY" else []
-        for ws, we, wstate in materialized:
-            conn.execute(
-                "INSERT INTO worker_availability (id, tenant_id, worker_id, start_at, end_at, "
-                "state, source_event_id, confirmed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (new_id("AV-"), tenant_id, worker_id, ws, we, wstate, evt_id, now_iso),
-            )
-        _recompute_availability_status(conn, tenant_id, worker_id)
-    return get_worker_passport(conn, clock, tenant_id=tenant_id, worker_id=worker_id)
+    passport_edit.add_rule(
+        conn, clock, tenant_id=tenant_id, worker_id=worker_id,
+        rule={
+            "rule_kind": rule_kind, "weekday": weekday, "start_time": start_time, "end_time": end_time,
+            "start_at": start_at, "end_at": end_at, "is_hard_constraint": is_hard_constraint, "reason": reason,
+        },
+        expected_profile_version=expected_profile_version, origin=Origin(actor_id=worker_id),
+    )
+    return _view(conn, clock, tenant_id, worker_id)
 
 
 def delete_availability_rule(
@@ -799,181 +728,16 @@ def delete_availability_rule(
     tenant_id: str,
     worker_id: str,
     rule_id: str,
+    expected_profile_version: int | None = None,
 ) -> dict[str, Any]:
-    wrow = load_worker(conn, worker_id, tenant_id)
-    rule = conn.execute(
-        "SELECT * FROM worker_availability_rules WHERE id = ? AND tenant_id = ? AND worker_id = ? AND active = 1",
-        (rule_id, tenant_id, worker_id),
-    ).fetchone()
-    if rule is None:
-        raise YuntaError(ErrorCode.NOT_FOUND, "Regla de disponibilidad no encontrada")
-    now_iso = iso(clock.now())
-    new_ver = int(wrow["profile_version"]) + 1
-    with write_tx(conn):
-        conn.execute("UPDATE worker_availability_rules SET active = 0, updated_at = ? WHERE id = ?", (now_iso, rule_id))
-        if rule["start_at"] and rule["end_at"]:
-            conn.execute(
-                "DELETE FROM worker_availability WHERE tenant_id = ? AND worker_id = ? AND start_at = ? AND end_at = ?",
-                (tenant_id, worker_id, rule["start_at"], rule["end_at"]),
-            )
-        if rule["rule_kind"] == "WEEKLY":
-            conn.execute(
-                "DELETE FROM worker_availability WHERE tenant_id = ? AND worker_id = ? "
-                "AND source_event_id IN (SELECT id FROM operational_events WHERE tenant_id = ? "
-                "AND data_minimal LIKE '%passport_availability%' AND data_minimal LIKE '%WEEKLY%')",
-                (tenant_id, worker_id, tenant_id),
-            )
-        conn.execute(
-            "UPDATE workers SET profile_version = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
-            (new_ver, now_iso, worker_id, tenant_id),
-        )
-        _recompute_availability_status(conn, tenant_id, worker_id)
-        emit(
-            conn,
-            clock,
-            tenant_id=tenant_id,
-            event_type=EventType.WORKER_UPDATED,
-            aggregate_id=worker_id,
-            aggregate_version=new_ver,
-            actor_type=ActorType.WORKER,
-            actor_id=worker_id,
-            data={"source": "passport_availability_removed", "rule_id": rule_id},
-        )
-    return get_worker_passport(conn, clock, tenant_id=tenant_id, worker_id=worker_id)
-
-
-def create_passport_share(
-    conn: sqlite3.Connection,
-    clock: Clock,
-    *,
-    tenant_id: str,
-    worker_id: str,
-    sections: list[str] | None = None,
-    ttl_hours: int = 72,
-) -> dict[str, Any]:
-    load_worker(conn, worker_id, tenant_id)
-    share_id = new_id("SHR-")
-    token = secrets.token_urlsafe(18)
-    now = clock.now()
-    expires_at = iso(now + timedelta(hours=max(1, min(ttl_hours, 720))))
-    scope = {"sections": sections or ["basic_info", "competencies", "labor_history", "trust"]}
-    with write_tx(conn):
-        conn.execute(
-            "INSERT INTO passport_shares (id, tenant_id, worker_id, token, scope_json, expires_at, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (share_id, tenant_id, worker_id, token, json.dumps(scope), expires_at, iso(now)),
-        )
-        emit(
-            conn,
-            clock,
-            tenant_id=tenant_id,
-            event_type=EventType.PASSPORT_SHARED,
-            aggregate_id=worker_id,
-            aggregate_version=1,
-            actor_type=ActorType.WORKER,
-            actor_id=worker_id,
-            data={"share_id": share_id, "scope": scope},
-        )
-    return {
-        "id": share_id,
-        "token": token,
-        "scope": scope,
-        "expires_at": expires_at,
-        "disclaimer": "Enlace voluntario de registro operacional; no es certificado oficial ni contrato.",
-    }
-
-
-def revoke_passport_share(
-    conn: sqlite3.Connection,
-    clock: Clock,
-    *,
-    tenant_id: str,
-    worker_id: str,
-    share_id: str,
-) -> dict[str, Any]:
-    now_iso = iso(clock.now())
-    with write_tx(conn):
-        cur = conn.execute(
-            "UPDATE passport_shares SET revoked_at = ? WHERE id = ? AND tenant_id = ? AND worker_id = ? AND revoked_at IS NULL",
-            (now_iso, share_id, tenant_id, worker_id),
-        )
-        if cur.rowcount == 0:
-            raise YuntaError(ErrorCode.NOT_FOUND, "Enlace compartido no encontrado o ya revocado")
-    return {"id": share_id, "revoked_at": now_iso}
-
-
-def get_shared_passport_by_token(
-    conn: sqlite3.Connection,
-    clock: Clock,
-    token: str,
-    *,
-    tenant_id: str | None = None,
-    evaluation_min_sample: int = 5,
-) -> dict[str, Any]:
-    if tenant_id:
-        row = conn.execute("SELECT * FROM passport_shares WHERE token = ? AND tenant_id = ?", (token, tenant_id)).fetchone()
-    else:
-        row = conn.execute("SELECT * FROM passport_shares WHERE token = ?", (token,)).fetchone()
-    if row is None or row["revoked_at"] is not None:
-        raise YuntaError(ErrorCode.NOT_FOUND, "Enlace de pasaporte inválido o revocado")
-    if policy.parse(str(row["expires_at"])) <= clock.now().astimezone(timezone.utc):
-        raise YuntaError(ErrorCode.FORBIDDEN, "El enlace de pasaporte expiró")
-    passport = get_worker_passport(
-        conn,
-        clock,
-        tenant_id=str(row["tenant_id"]),
-        worker_id=str(row["worker_id"]),
-        include_confidential=False,
-        evaluation_min_sample=evaluation_min_sample,
+    passport_edit.remove_rule(
+        conn, clock, tenant_id=tenant_id, worker_id=worker_id, rule_id=rule_id,
+        expected_profile_version=expected_profile_version,
     )
-    scope = _load_json_dict(row["scope_json"])
-    allowed_sections = set(scope.get("sections", ["basic_info", "competencies", "labor_history", "trust"]))
-    filtered = {"disclaimer": passport["disclaimer"], "shared_scope": list(allowed_sections), "expires_at": str(row["expires_at"])}
-    for sec in ("basic_info", "competencies", "availability", "preferences", "labor_history", "trust"):
-        if sec in allowed_sections and sec in passport:
-            filtered[sec] = passport[sec]
-    return filtered
+    return _view(conn, clock, tenant_id, worker_id)
 
 
-def get_contractor_authorized_worker_passport(
-    conn: sqlite3.Connection,
-    clock: Clock,
-    *,
-    tenant_id: str,
-    worker_id: str,
-    evaluation_min_sample: int = 5,
-) -> dict[str, Any]:
-    """Vista autorizada para contratista: sin evaluaciones confidenciales ni PII innecesaria."""
-    passport = get_worker_passport(
-        conn,
-        clock,
-        tenant_id=tenant_id,
-        worker_id=worker_id,
-        include_confidential=False,
-        evaluation_min_sample=evaluation_min_sample,
-    )
-    # No exponer reglas personales de motivo privado ni teléfono/RUT; conservar compatibilidad y referencias
-    return {
-        "disclaimer": passport["disclaimer"],
-        "basic_info": {
-            "worker_id": passport["basic_info"]["worker_id"],
-            "alias": passport["basic_info"]["alias"],
-            "language": passport["basic_info"]["language"],
-            "zone_label": passport["basic_info"]["zone_label"],
-            "availability_status": passport["basic_info"]["availability_status"],
-            "profile_version": passport["basic_info"]["profile_version"],
-        },
-        "competencies": passport["competencies"],
-        "availability": {
-            "status": passport["availability"]["status"],
-            "exact_windows": passport["availability"]["exact_windows"],
-            "commitments": passport["availability"]["commitments"],
-        },
-        "preferences": {
-            "transport_preferences": passport["preferences"]["transport_preferences"],
-            "preferred_zones": passport["preferences"]["preferred_zones"],
-            "continuity_opt_in": passport["preferences"]["continuity_opt_in"],
-        },
-        "labor_history": passport["labor_history"],
-        "trust": passport["trust"],
-    }
+create_passport_share = passport_share.create_share
+revoke_passport_share = passport_share.revoke_share
+list_revisions = passport_edit.list_revisions
+list_passport_shares = passport_share.list_shares

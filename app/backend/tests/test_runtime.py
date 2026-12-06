@@ -7,7 +7,7 @@ from datetime import timedelta
 
 import pytest
 
-from conftest import BASE, seed_tenant
+from conftest import BASE, seed_tenant, seed_transport
 from yunta.contracts.enums import DeliveryState
 from yunta.contracts.errors import ErrorCode, YuntaError
 from yunta.contracts.ports import Capability, SendResult
@@ -17,6 +17,7 @@ from yunta.integrations.registry import PortRegistry
 from yunta.jobs.outbox import dispatch_pending, handle_callback
 from yunta.services import assignments as cupos
 from yunta.services import faenas as faenas_svc
+from yunta.services import recovery
 from yunta.services import workers as workers_svc
 
 TENANT = "T01"
@@ -25,7 +26,7 @@ START = BASE + timedelta(days=2)
 
 def make_worker(conn, clock, worker_id="W01"):
     return workers_svc.create_worker(
-        conn, clock, tenant_id=TENANT, alias=worker_id, worker_id=worker_id
+        conn, clock, tenant_id=TENANT, alias=worker_id, opt_in=True, worker_id=worker_id
     )
 
 
@@ -85,6 +86,34 @@ def test_c06_replay_de_oferta_devuelve_lo_mismo(conn, clock):
         == 1
     )
     assert conn.execute("SELECT COUNT(*) FROM outbox").fetchone()[0] == 1
+
+
+def test_recovery_dos_vacantes_convoca_trabajadores_distintos_y_suprime_ofertas_viejas(conn, clock):
+    seed_tenant(conn)
+    make_faena(conn, clock, "A", capacity=2)
+    seed_transport(conn, "TR-A", "A", seats=2)
+    for index in range(1, 5):
+        worker_id = f"W{index:02d}"
+        make_worker(conn, clock, worker_id)
+        assignment = cupos.offer(conn, clock, tenant_id=TENANT, faena_id="A", worker_id=worker_id)
+        accepted = cupos.accept(
+            conn, clock, tenant_id=TENANT, worker_id=worker_id, assignment_id=assignment["id"],
+            terms_version=1, opt_in_waitlist=index > 2,
+        )
+        assert accepted["state"] == ("CONFIRMADA" if index <= 2 else "EN_ESPERA")
+
+    for row in conn.execute("SELECT id, worker_id FROM assignments WHERE state = 'CONFIRMADA'").fetchall():
+        cupos.cancel(conn, clock, tenant_id=TENANT, assignment_id=row["id"], worker_id=row["worker_id"])
+
+    results = recovery.recover(conn, clock, tenant_id=TENANT, faena_id="A")
+    assert len(results) == 2
+    assert {item["worker_id"] for item in results} == {"W03", "W04"}
+    dispatch_pending(conn, clock, SimulatedChannel(DeliveryState.DELIVERED))
+    sent_offers = conn.execute(
+        "SELECT template_code, recipient_ref FROM outbox "
+        "WHERE state = 'SENT' AND template_code IN ('assignment.offered', 'recovery.offered')"
+    ).fetchall()
+    assert {tuple(row) for row in sent_offers} == {("recovery.offered", "W03"), ("recovery.offered", "W04")}
 
 
 def test_c06_misma_clave_otro_payload_devuelve_409(conn, clock):
@@ -162,12 +191,36 @@ def test_c10_outbox_sobrevive_al_reinicio_y_se_procesa_una_vez(tmp_path, clock):
     channel = SimulatedChannel(DeliveryState.DELIVERED)
     result = dispatch_pending(conn, clock, channel)
     assert result["sent"] >= 1
-    assert conn.execute("SELECT COUNT(*) FROM outbox WHERE state IN ('PENDING', 'FAILED')").fetchone()[0] == 0
-    assert conn.execute("SELECT state FROM outbox ORDER BY created_at DESC LIMIT 1").fetchone()[0] == "SENT"
+    assert conn.execute(
+        "SELECT COUNT(*) FROM outbox o WHERE o.state IN ('PENDING', 'FAILED') "
+        "AND NOT EXISTS (SELECT 1 FROM outbox_suppressions s WHERE s.outbox_id = o.id)"
+    ).fetchone()[0] == 0
+    assert conn.execute("SELECT COUNT(*) FROM outbox WHERE state = 'SENT'").fetchone()[0] >= 1
     assert conn.execute("SELECT COUNT(*) FROM assignments WHERE state = 'CONFIRMADA'").fetchone()[0] == 1
 
     again = dispatch_pending(conn, clock, channel)
     assert again == {"sent": 0, "failed": 0, "unknown": 0}
+
+
+def test_outbox_suppresses_offer_after_contact_consent_is_revoked(conn, clock):
+    setup(conn, clock)
+    cupos.offer(conn, clock, tenant_id=TENANT, faena_id="A", worker_id="W01")
+    workers_svc.update_worker(
+        conn,
+        clock,
+        tenant_id=TENANT,
+        worker_id="W01",
+        expected_profile_version=1,
+        changes={"opt_in": False},
+    )
+    channel = SimulatedChannel(DeliveryState.DELIVERED)
+    result = dispatch_pending(conn, clock, channel)
+    assert result == {"sent": 0, "failed": 0, "unknown": 0}
+    assert channel.calls == 0
+    reason = conn.execute("SELECT reason FROM outbox_suppressions").fetchone()[0]
+    assert reason == "CONTACT_NOT_ALLOWED"
+    assert dispatch_pending(conn, clock, channel) == {"sent": 0, "failed": 0, "unknown": 0}
+    assert channel.calls == 0
     conn.close()
 
 

@@ -8,7 +8,7 @@ import subprocess
 import uuid
 from pathlib import Path
 
-SUPPORTED_INPUT_EXTENSIONS: tuple[str, ...] = (".ogg", ".opus", ".mp3", ".wav", ".m4a")
+SUPPORTED_INPUT_EXTENSIONS: tuple[str, ...] = (".ogg", ".opus", ".mp3", ".wav", ".m4a", ".webm")
 SUPPORTED_OUTPUT_FORMATS: tuple[str, ...] = ("mp3", "ogg", "opus")
 
 _EXTENSION_TO_MIME: dict[str, str] = {
@@ -17,6 +17,7 @@ _EXTENSION_TO_MIME: dict[str, str] = {
     ".mp3": "audio/mpeg",
     ".wav": "audio/wav",
     ".m4a": "audio/mp4",
+    ".webm": "audio/webm",
 }
 
 _MIME_TO_EXTENSION: dict[str, str] = {
@@ -31,6 +32,8 @@ _MIME_TO_EXTENSION: dict[str, str] = {
     "audio/mp4": ".m4a",
     "audio/m4a": ".m4a",
     "audio/x-m4a": ".m4a",
+    "audio/webm": ".webm",
+    "video/webm": ".webm",
 }
 
 _TTS_FORMAT_MAP: dict[str, tuple[str, str, str]] = {

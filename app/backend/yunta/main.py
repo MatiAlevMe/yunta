@@ -50,6 +50,7 @@ from yunta.integrations.translation import (
     build_translator,
 )
 from yunta.integrations.voice import build_voice_adapter
+from yunta.integrations.web_chat import WebChatStore
 from yunta.integrations.webhook_router import build_channels_router
 from yunta.integrations.twilio_whatsapp import TwilioWhatsAppAdapter
 from yunta.integrations.whatsapp import (
@@ -163,6 +164,7 @@ def create_app(
         app_instance.state.inbox_store = ChannelInboxStore(active_settings.database_path)
         app_instance.state.echo_store = VoiceEchoStore(active_settings.database_path)
         app_instance.state.lang_store = LanguagePreferenceStore(active_settings.database_path)
+        app_instance.state.web_chat_store = WebChatStore(active_settings.database_path)
         app_instance.state.identity_resolver = ChannelIdentityResolver(
             active_settings.whatsapp_worker_map
         )

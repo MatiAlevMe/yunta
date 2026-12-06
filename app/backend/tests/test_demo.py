@@ -235,7 +235,10 @@ def test_c20_recorrido_vertical_dos_faenas(tmp_path, clock):
     channel = SimulatedChannel(DeliveryState.DELIVERED)
     dispatched = dispatch_pending(conn, clock, channel)
     assert dispatched["sent"] >= 1
-    assert conn.execute("SELECT COUNT(*) FROM outbox WHERE state = 'PENDING'").fetchone()[0] == 0
+    assert conn.execute(
+        "SELECT COUNT(*) FROM outbox o WHERE o.state IN ('PENDING', 'FAILED') "
+        "AND NOT EXISTS (SELECT 1 FROM outbox_suppressions s WHERE s.outbox_id = o.id)"
+    ).fetchone()[0] == 0
 
     panel = {item["faena_id"]: item for item in dashboard(conn, TENANT)["faenas"]}
     assert panel["A"]["confirmed"] == 3

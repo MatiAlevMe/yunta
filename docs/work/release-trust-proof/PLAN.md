@@ -43,7 +43,7 @@ explícitos, dejando contratos y evidencia reproducible para el consumidor de fr
 - Contexto: `docs/PROJECT_CONTEXT.md`
 - Fases: `docs/ROADMAP.md`
 - Mapa: `docs/README.md`
-- Decisión que autoriza la etapa: `docs/decisions/0009-etapa-confianza-verificacion-yunta-proof.md`
+- Decisión que autoriza la etapa: `docs/decisions/0010-etapa-confianza-verificacion-yunta-proof.md`
 - Especificaciones: `docs/work/mvp-cuadrillas/features/09_Confianza_Croma.md`, `10_Evaluacion_Bilateral.md`,
   `13_Yunta_Proof.md`, `16_Offline_Sincronizacion.md`
 
@@ -62,7 +62,7 @@ Hechos del repositorio que el plan asume. Se verifican contra los archivos, no c
 
 ## Decisiones cerradas
 
-1. Alcance y puertas fijados por ADR 0009 (etapa implementable con datos sintéticos).
+1. Alcance y puertas fijados por ADR 0010 (etapa implementable con datos sintéticos).
 2. Trabajo en worktree independiente sobre rama local `feat/release-trust-proof`; no se integra ni se
    publica sin autorización.
 3. Migración aditiva `011` si hace falta; nunca se editan migraciones aplicadas (`005`).

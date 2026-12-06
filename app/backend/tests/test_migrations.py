@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import shutil
 import sqlite3
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,7 +19,7 @@ from yunta.persistence.migrator import (
     split_statements,
 )
 
-EXPECTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 11]
+EXPECTED_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 
 
 def test_migraciones_se_aplican_una_sola_vez(db_path):
@@ -109,3 +111,69 @@ def test_sql_invalido_por_trigger_hace_rollback_completo(conn):
     assert confirmadas == 1
     assert conn.execute("SELECT COUNT(*) FROM assignments WHERE id = 'A2'").fetchone()[0] == 0
     assert conn.execute("SELECT COUNT(*) FROM acceptance_receipts WHERE assignment_id = 'A2'").fetchone()[0] == 0
+
+
+@pytest.mark.parametrize("passport_010_already_applied", [False, True])
+def test_upgrade_preserva_pasaporte_eventos_y_outbox(tmp_path, passport_010_already_applied):
+    migrations = Path(__file__).resolve().parents[1] / "yunta" / "persistence" / "migrations"
+    previous = tmp_path / "previous-migrations"
+    previous.mkdir()
+    for source in sorted(migrations.glob("00[1-8]_*.sql")):
+        shutil.copyfile(source, previous / source.name)
+    if passport_010_already_applied:
+        for source in migrations.glob("010_*.sql"):
+            shutil.copyfile(source, previous / source.name)
+
+    path = tmp_path / "existing.sqlite"
+    conn = connect(path)
+    try:
+        assert apply_migrations(conn, previous) == list(range(1, 9)) + (
+            [10] if passport_010_already_applied else []
+        )
+        before = applied_versions(conn)
+        conn.execute(
+            "INSERT INTO tenants (id, display_name, country_pack, timezone, created_at) "
+            "VALUES ('T01', 'Tenant sintético', 'cl', 'America/Santiago', '2026-12-06T00:00:00+00:00')"
+        )
+        conn.execute(
+            "INSERT INTO workers (id, tenant_id, alias, language, profile_version, active, opt_in, "
+            "skills_declared, transport_preferences, created_at, updated_at) "
+            "VALUES ('W01', 'T01', 'W01', 'es-CL', 1, 1, 0, '[]', '[]', '2026-12-06T00:00:00+00:00', "
+            "'2026-12-06T00:00:00+00:00')"
+        )
+        conn.execute(
+            "INSERT INTO worker_passport_profiles (worker_id, tenant_id, updated_at) "
+            "VALUES ('W01', 'T01', '2026-12-06T00:00:00+00:00')"
+        )
+        if passport_010_already_applied:
+            conn.execute(
+                "INSERT INTO passport_revisions (id, tenant_id, worker_id, profile_version, action, "
+                "source, actor_type, actor_id, changes_json, created_at) "
+                "VALUES ('REV01', 'T01', 'W01', 1, 'PROFILE_UPDATED', 'MANUAL', 'WORKER', 'W01', "
+                "'{}', '2026-12-06T00:00:00+00:00')"
+            )
+        conn.execute(
+            "INSERT INTO operational_events (id, tenant_id, type, aggregate_id, aggregate_version, "
+            "actor_type, actor_id, occurred_at, recorded_at, correlation_id, provenance, data_minimal) "
+            "VALUES ('E01', 'T01', 'worker.updated', 'W01', 1, 'WORKER', 'W01', "
+            "'2026-12-06T00:00:00+00:00', '2026-12-06T00:00:00+00:00', 'E01', 'declared', '{}')"
+        )
+        conn.execute(
+            "INSERT INTO outbox (id, tenant_id, event_id, recipient_ref, template_code, payload_minimal, "
+            "dedupe_key, state, created_at) VALUES ('OB01', 'T01', 'E01', 'W01', 'test.template', '{}', "
+            "'OB01', 'PENDING', '2026-12-06T00:00:00+00:00')"
+        )
+        conn.commit()
+
+        assert apply_migrations(conn) == ([9, 11] if passport_010_already_applied else [9, 10, 11])
+        assert apply_migrations(conn) == []
+        after = applied_versions(conn)
+        assert {version: after[version] for version in before} == before
+        if passport_010_already_applied:
+            assert conn.execute("SELECT COUNT(*) FROM passport_revisions WHERE id = 'REV01'").fetchone()[0] == 1
+        assert conn.execute("SELECT COUNT(*) FROM worker_passport_profiles WHERE worker_id = 'W01'").fetchone()[0] == 1
+        assert conn.execute("SELECT COUNT(*) FROM operational_events WHERE id = 'E01'").fetchone()[0] == 1
+        assert conn.execute("SELECT COUNT(*) FROM outbox WHERE id = 'OB01'").fetchone()[0] == 1
+        assert conn.execute("SELECT COUNT(*) FROM outbox_suppressions").fetchone()[0] == 0
+    finally:
+        conn.close()

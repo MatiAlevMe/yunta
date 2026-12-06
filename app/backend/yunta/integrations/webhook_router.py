@@ -61,6 +61,7 @@ from yunta.integrations.twilio_whatsapp import (
     TwilioWhatsAppAdapter,
     verify_twilio_signature,
 )
+from yunta.integrations.web_chat_router import build_web_chat_router
 from yunta.integrations.whatsapp import (
     ChannelInboxStore,
     MediaDownloadError,
@@ -79,6 +80,7 @@ logger = logging.getLogger("yunta.integrations.webhook")
 
 def build_channels_router() -> APIRouter:
     router = APIRouter(prefix="/api", tags=["channels"])
+    router.include_router(build_web_chat_router())
 
     @router.post("/jobs/dispatch", operation_id="dispatch_outbox")
     async def dispatch_outbox_jobs(

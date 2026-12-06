@@ -1,4 +1,4 @@
-# ADR 0009 — Autorización de la etapa de confianza, verificación, Yunta Proof y evaluación bilateral
+# ADR 0010 — Autorización de la etapa de confianza, verificación, Yunta Proof y evaluación bilateral
 
 - **Estado:** Aceptada el 2026-12-06 por la coordinación documental provisional (Matías), para
   **implementar y probar** la etapa con datos sintéticos. No activa proveedores externos de identidad ni

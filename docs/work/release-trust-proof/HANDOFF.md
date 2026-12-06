@@ -14,9 +14,9 @@ sincronización offline backend (F16) con datos sintéticos, banderas externas a
 
 - **Git:** worktree `E:\repos\yunta-release-trust-proof`, rama local `feat/release-trust-proof`.
   Sin merge ni push. `develop` local en `origin/develop` (`431714e`).
-- **Commits de la rama:** `fc1db39` (slug + ADR 0009), `a29ca57` (motor/servicios/migración),
+- **Commits de la rama:** `fc1db39` (slug + ADR 0010), `a29ca57` (motor/servicios/migración),
   `7786ac6` (pruebas + integridad). HEAD de referencia al cerrar: ver `git rev-parse HEAD`.
-- **Documentación:** ADR 0009, `PLAN.md`, este `HANDOFF.md` y `CONTRATOS.md` (entrega al Agente 4).
+- **Documentación:** ADR 0010, `PLAN.md`, este `HANDOFF.md` y `CONTRATOS.md` (entrega al Agente 4).
 - **Pendiente de autorización:** integración en `develop`, push, merge y cualquier dato real o proveedor
   de identidad/normativa live.
 
@@ -78,7 +78,7 @@ Ver `CONTRATOS.md`. Resumen: evidencia `POST /api/evidence/requests|/{id}/review
 
 ## Siguiente acción
 
-`[manual: usuario]` — revisar `ADR 0009` y `CONTRATOS.md`; decidir si se coordina con el Agente 1 la
+`[manual: usuario]` — revisar `ADR 0010` y `CONTRATOS.md`; decidir si se coordina con el Agente 1 la
 migración de las rutas nuevas de confianza hacia `engines_routes.py` y la integración de frontend.
 
 `[agente]` — sobre la rama, ejecutar la verificación de Playwright/Docker cuando existan herramientas y
@@ -99,8 +99,8 @@ credenciales; no integra ni publica sin autorización.
 ## Prompt de continuación
 
 ```text
-Lee AGENTS.md, docs/README.md, docs/work/release-trust-proof/{PLAN.md,HANDOFF.md,CONTRATOS.md} y el ADR 0009.
-Acción manual: revisar el ADR 0009 y los contratos; decidir la coordinación con el Agente 1 y el frontend.
+Lee AGENTS.md, docs/README.md, docs/work/release-trust-proof/{PLAN.md,HANDOFF.md,CONTRATOS.md} y el ADR 0010.
+Acción manual: revisar el ADR 0010 y los contratos; decidir la coordinación con el Agente 1 y el frontend.
 Acción de agente: ejecutar Playwright/Docker cuando existan herramientas; no integrar en develop ni hacer push sin autorización.
 Si el prompt y el handoff discrepan, manda el handoff.
 ```
@@ -108,5 +108,5 @@ Si el prompt y el handoff discrepan, manda el handoff.
 ## Referencias
 
 - Plan: `PLAN.md` · Contratos: `CONTRATOS.md`
-- Decisión: `docs/decisions/0009-etapa-confianza-verificacion-yunta-proof.md`
+- Decisión: `docs/decisions/0010-etapa-confianza-verificacion-yunta-proof.md`
 - Contexto: `docs/PROJECT_CONTEXT.md` · Roadmap: `docs/ROADMAP.md` · Reglas: `AGENTS.md`

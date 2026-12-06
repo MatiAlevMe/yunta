@@ -16,4 +16,5 @@
 | [`0006-autenticacion-demo.md`](0006-autenticacion-demo.md) | Login demo con usuarios, contraseñas hasheadas, roles y sesiones persistidas en SQLite; no es autenticación de producción |
 | [`0007-extensiones-operacionales-por-bandera.md`](0007-extensiones-operacionales-por-bandera.md) | Banderas fail-closed aceptadas para olas F05, aplicación What-If, LLM, jobs autónomos y Croma; todas permanecen apagadas por defecto |
 | [`0008-voz-habilitada-en-demo.md`](0008-voz-habilitada-en-demo.md) | El entorno de demo mantiene la voz activa; precisa D23 y conserva eco escrito, sin rutas HTTP ni retención de audio |
-| [`0009-etapa-confianza-verificacion-yunta-proof.md`](0009-etapa-confianza-verificacion-yunta-proof.md) | Autoriza implementar y probar confianza, verificación, Proof, evaluación bilateral y offline con datos sintéticos y puertas para datos reales |
+| [`0009-orquestacion-agentes-opencode.md`](0009-orquestacion-agentes-opencode.md) | OpenCode nativo orquesta el flujo de desarrollo; Gentle AI se adopta como método, no como dependencia |
+| [`0010-etapa-confianza-verificacion-yunta-proof.md`](0010-etapa-confianza-verificacion-yunta-proof.md) | Autoriza implementar y probar confianza, verificación, Proof, evaluación bilateral y offline con datos sintéticos y puertas para datos reales |

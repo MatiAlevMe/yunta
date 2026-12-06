@@ -3,7 +3,7 @@
 > Entrega del slug `release-trust-proof` al Agente 4. Describe el HTTP real que existe hoy en
 > `app/backend`. No promete verificación oficial de identidad, ni pago, ni cumplimiento legal.
 > Todos los errores usan `{error:{code,message,details,request_id,retryable}}`. El actor siempre
-> sale de la sesión; nunca del payload. Alcance autorizado por `docs/decisions/0009-…`.
+> sale de la sesión; nunca del payload. Alcance autorizado por `docs/decisions/0010-etapa-confianza-verificacion-yunta-proof.md`.
 
 ## Errores comunes
 

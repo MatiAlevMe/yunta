@@ -1,6 +1,6 @@
 # HANDOFF — optimization-engine
 
-**Slug** `optimization-engine` · **Actualizado** 2026-12-06 · **Sesión** BUILD
+**Slug** `optimization-engine` · **Actualizado** 2026-12-06 · **Sesión** BUILD verificado
 **Rama/base** `feat/optimization-engine` desde `develop` · **Repositorio** Yunta
 
 ## Objetivo
@@ -10,9 +10,8 @@ What-If sobre datos sintéticos.
 
 ## Estado actual
 
-- **Git** Rama creada en `9d9696f`; incorporó por merge los cuatro commits de `origin/develop` hasta
-  `d02b4b5`. La reubicación documental y el ADR 0004 proceden de esos commits del equipo.
-- **Documentación** PLAN reconciliado con el ADR 0004, las propuestas reubicadas y la integración fusionada.
+- **Git** Commit publicado en `develop` como `aff5889`; árbol local limpio al verificar.
+- **Documentación** PLAN, ROADMAP, PROJECT_CONTEXT e índice reflejan el motor implementado y sus límites.
 - **Decisiones** Biblioteca estándar, política experimental `yoe-v1.0-demo`, FIFO operativo bajo ADR 0003/0004.
 - **Pendiente de autorización** Etapa del producto y eventual contrato con el Core. Una convocatoria
   `OPTIMIZED_WAVES` requiere su propio ADR complementario.
@@ -22,7 +21,7 @@ What-If sobre datos sintéticos.
 | Fase | Estado | Nota |
 |---|---|---|
 | PLAN | Completada | Alcance experimental, matriz, tareas y propiedad documentados |
-| BUILD | Verificada localmente | Motor, validador, diagnóstico y What-If sobre snapshots sintéticos |
+| BUILD | Completada | Motor, validador, diagnóstico y What-If sobre snapshots sintéticos |
 | Integración de producto | Pendiente | Requiere autorización de etapa conforme al ADR 0004 |
 
 ## Completado en esta sesión
@@ -41,6 +40,8 @@ What-If sobre datos sintéticos.
   las ramas que todavía podrían mejorarlo.
 - El fixture sintético F05 da 4/4 óptimo (A: W03/W04, B: W01/W02). El orden local A-first del fixture
   da 2/4. El oráculo comprobó hasta 16 alternativas. Estas cifras miden propuestas en el fixture.
+- La suite contiene 27 pruebas. Verifica 100 alternativas con 10 asientos compartidos, 80 alternativas
+  en dos faenas y ejecuciones con tiempo agotado cuyas cotas contienen el óptimo exacto.
 
 ## Verificación real
 
@@ -53,9 +54,8 @@ del prototipo quedan registradas abajo.
 | Comando o comprobación | Resultado |
 |---|---|
 | `python -m pytest --version`, Python 3.10.11 predeterminado | Falló con `No module named pytest` |
-| `py -3.13 -m pytest optimization/tests -q`, Python 3.13.0, pytest 9.2.0 en caché | 24 pruebas y 22 subpruebas pasaron, 0,25 s |
-| `& (uv python find 3.14) -m pytest optimization/tests -q`, Python 3.14.5, misma caché | 24 pruebas y 22 subpruebas pasaron, 0,26 s |
-| `$env:PYTHONPATH='optimization'; python -m unittest discover -s optimization/tests -q`, Python 3.10.11 | 24 pruebas pasaron, 0,180 s |
+| `$env:PYTHONPATH='optimization'; python -m unittest discover -s optimization/tests -q`, Python 3.10.11 | 27 pruebas pasaron |
+| `$env:PYTHONPATH='optimization'; & (uv python find 3.14) -m unittest discover -s optimization/tests -q`, Python 3.14.5 | 27 pruebas pasaron |
 | `python -m compileall -q optimization` | Código compiló correctamente |
 
 Las corridas pytest usaron `PYTHONPATH` con `optimization` y las distribuciones pytest, pluggy,
@@ -82,7 +82,9 @@ conectar el motor al producto, y acordar el contrato con el dueño del Core.
 
 ## Criterios de aceptación pendientes
 
+- [x] Motor puro, pruebas, plan, handoff e índice actualizados.
 - [ ] Autorización de etapa y contrato antes de una integración de producto, si se decide continuar.
+- [ ] Simulación dinámica F15 con B0/B1/B2 y semillas reproducibles.
 
 ## Prompt de continuación
 

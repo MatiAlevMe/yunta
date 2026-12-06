@@ -62,7 +62,8 @@ de un ADR, redactar propuesta con diferencias y pruebas y obtener aprobación an
 | `app/web/` | no existe en la base inspeccionada; frontend aprobado por ADR, no afirmar implementado |
 
 En la base inspeccionada no había tablas de dominio, canal conectado, agente, motor, dashboard ni APIs de
-negocio. No se ejecutaron pruebas al preparar este documento. `docs/fundamentacion-or` contenía una
+negocio. Desde entonces existe un motor matemático puro en `optimization/yunta_opt/`, verificado sobre
+snapshots sintéticos. No se ejecutaron pruebas al preparar este documento. `docs/fundamentacion-or` contenía una
 fundamentación matemática no integrada; consultarla si está disponible, sin convertirla en decisión.
 
 ## 2. Decisiones congeladas para el Core
@@ -333,6 +334,9 @@ ni por resultado de optimización.
 
 ### 6.2 Motor multifaena y modo ampliado (no aprobado)
 
+El paquete experimental `optimization/yunta_opt/` ya implementa `solve` puro sobre snapshots internos,
+con política lexicográfica, restricciones y cotas verificables. La integración debe adaptar
+`OptimizationInput → Snapshot` y `Plan → OptimizationResult`, revalidando el snapshot en el Core.
 Construir `solve(OptimizationInput) → OptimizationResult` puro: snapshot de tenant y horizonte, workers,
 disponibilidad, skills, transporte, compromisos fijos, cupos residuales, versión y clock. Variables
 binarias por worker, faena y opción; capacidad, incompatibilidad, solapamiento y bus compartido. Objetivo
@@ -749,7 +753,7 @@ el core y los mocks, pero la demo debe rotular los mocks.
 | 1. Foundation | migraciones, DB, enums, auth, config, country-packs, clock, fixtures, command service, event/inbox/outbox, reset CLI. Tests de salud, triggers e idempotencia |
 | 2. Core vertical | F03 sintético, F04 faenas, F05 compatibilidad, F06 aceptación y FIFO, F07 recovery, proyección F11; E2E con adaptador simulado. Dos faenas y 8–10 workers |
 | 3. Canal y UI | WhatsApp real firmado, parser y eco, entrega separada, panel en el mismo origen y F16 offline. T-01 a T-11 y prueba entre teléfonos. El núcleo no se bloquea si el proveedor falla; se declara |
-| 4. Motor avanzado | solve puro exacto pequeño, explicación, F08 What-If, F14 económico; benchmark contra fuerza bruta, snapshot obsoleto, apply autorizado; ADR para `OPTIMIZED_WAVES` si se desea ejecución optimizada |
+| 4. Motor avanzado | Adaptar el solver puro ya verificado, explicación, F08 What-If, F14 económico; benchmark contra fuerza bruta, snapshot obsoleto, apply autorizado; ADR para `OPTIMIZED_WAVES` si se desea ejecución optimizada |
 | 5. Agentes | F02 voz según D23, F03 entrevista, F04 Smart Filter, F05 reason codes, F08 Smart Enrichment; catálogo curado y tests de esquema, inyección y sensibilidad; habilitar solo con puertas |
 | 6. Evidencia | F09 Firecrawl y Croma opcionales, F13 Proof, F10 evaluación, F12 CSV. Integrar con arrivals, revisión legal y de privacidad, autorizaciones y capacidades reales |
 | 7. Impacto y release | F15 simulador y artefactos, dashboard, E2E completo, smoke de despliegue, matriz afirmación-prueba y handoff. Congelar lo no probado |

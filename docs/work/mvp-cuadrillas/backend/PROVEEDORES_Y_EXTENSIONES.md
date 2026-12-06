@@ -11,9 +11,9 @@ mismo núcleo. El contrato del Core —arquitectura, persistencia, estados, API,
 [`INTEGRACION_BACKEND.md`](INTEGRACION_BACKEND.md), que manda ante cualquier discrepancia. El
 comportamiento funcional de cada función vive en [`../features/`](../features/00_LEEME.md).
 
-## 11. Agentes y proveedores
+## 1. Agentes y proveedores
 
-### 11.1 WhatsApp y voz (F02)
+### 1.1 WhatsApp y voz (F02)
 
 - `WhatsAppAdapter`: `send_text`, `send_audio` opcional, `parse_webhook`, `fetch_media` y
   `provider_status`. El simulado cumple el mismo contrato con `provenance=synthetic`. GET valida mode y
@@ -34,7 +34,7 @@ comportamiento funcional de cada función vive en [`../features/`](../features/0
   TTS fallan, degradar a texto sin inventar datos. Smoke real solo con teléfonos autorizados. La voz
   depende del gate D23.
 
-### 11.2 Smart Profile y Smart Filter (F03–F05)
+### 1.2 Smart Profile y Smart Filter (F03–F05)
 
 - `SkillCatalogEntry` aprobado por código y versión. `SkillClaim` `DECLARED_YES|DECLARED_NO|UNKNOWN` con
   valor y unidad de experiencia, fuente, fecha y confirmación; sin conversiones supuestas.
@@ -62,7 +62,7 @@ comportamiento funcional de cada función vive en [`../features/`](../features/0
   consentimiento y retención antes de datos reales. Probar inyección, campo extra, contradicción,
   proveedor caído, criterios discriminatorios y replay.
 
-### 11.3 Firecrawl y Croma (F09)
+### 1.3 Firecrawl y Croma (F09)
 
 - Adaptadores independientes y opcionales con credenciales aprobadas. Antes de implementarlos, leer la
   documentación real del producto y la versión entregada, y registrar request y response mínimos sin
@@ -86,9 +86,9 @@ comportamiento funcional de cada función vive en [`../features/`](../features/0
   y apelación versionadas. Probar mock, 429, timeout, falta de cita, datos sensibles rechazados,
   contenido malicioso y caché obsoleta; el smoke real es separado.
 
-## 12. Extensiones conectadas al mismo núcleo
+## 2. Extensiones conectadas al mismo núcleo
 
-### 12.1 What-If, enriquecimiento y economía
+### 2.1 What-If, enriquecimiento y economía
 
 - F08 genera un snapshot consistente en una transacción de lectura corta, lo serializa canónicamente y
   ejecuta el solver fuera. `Scenario` persiste baseline, propuesta, inputs versionados, `expires_at`,
@@ -122,7 +122,7 @@ comportamiento funcional de cada función vive en [`../features/`](../features/0
   sin forzar la elección. Para el pitch, usar `ADD_PICKUP` y aclaración de skills con datos sintéticos,
   sin inventar retornos.
 
-### 12.2 Llegadas, Proof, evaluación y exportación
+### 2.2 Llegadas, Proof, evaluación y exportación
 
 - F16 conserva D5: el encargado registra la llegada desde `/terreno`. La PWA usa IndexedDB con `local_id`
   UUID, `assignment_id`, `client_occurred_at`, epoch y estado `pending|error|synced`; sin Background Sync.
@@ -154,7 +154,7 @@ comportamiento funcional de cada función vive en [`../features/`](../features/0
   oficial, firma, pago ni contrato. La exportación se audita y no persiste un fichero con datos
   personales.
 
-### 12.3 Dashboard y simulador
+### 2.3 Dashboard y simulador
 
 - Dashboard: lectura consistente con fecha operativa, `as_of`, `snapshot_version`/`hash`, `demo_run_id`,
   capabilities, cupos solicitados, confirmados, espera y disponibles, canceladas, vacantes elegibles

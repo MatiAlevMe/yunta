@@ -1,151 +1,108 @@
-# PLAN - motor-confianza
+# PLAN — motor-confianza
 
-**Slug:** `motor-confianza` · **Actualizado:** 2026-12-06  
-**Repositorio:** Yunta · **Rama/base:** `feat/motor-confianza` desde `origin/develop`
+**Slug** `motor-confianza` · **Actualizado** 2026-12-06
+**Repositorio** Yunta · **Rama/base** `feat/motor-confianza` desde `origin/develop`
 
 ## Objetivo
 
-Diseñar e implementar un motor puro de confianza laboral que convierta evidencia autorizada y
-hechos operacionales sinteticos en estados explicables, trazables y corregibles para F09 Confianza
-Croma, F13 Yunta Proof, F10 Evaluacion Bidireccional y F03 Perfil Laboral.
+Entregar un motor que responda qué afirmación laboral respalda cada evidencia, a quién y a qué
+período aplica, quién puede verla y cómo impugnarla. El recorrido verificable va desde el perfil
+declarado y una referencia normativa hasta la jornada confirmada por ambas partes y la evaluación
+voluntaria. Cada salida se reconstruye con los mismos eventos y una fecha de corte explícita.
 
-El resultado verificable sera una propuesta inmutable con sujeto, estado, alcance, fuentes,
-fechas, vencimientos, razones, nivel de evidencia y acciones de correccion o apelacion. No
-emitira certificaciones oficiales, sellos legales ni decisiones automaticas de acceso laboral.
+## Alcance y precedencia
 
-## Alcance
-
-**Dentro**
-
-- Paquete Python puro en `optimization/yunta_confianza/` y pruebas sinteticas en
-  `optimization/tests/`.
-- Contratos inmutables para `Evidence`, `Source`, `Verification`, `ProofSummary`, `Evaluation`,
-  `Appeal` y `TrustCard`, con IDs tecnicos y sin datos personales reales.
-- Prevalidacion documental F09 con estados `RECEIVED`, `IN_REVIEW`, `VERIFIED`, `EXPIRED`,
-  `REJECTED`, `CORRECTION_REQUESTED` y `DISPUTED`.
-- Procedencia por fuente, fecha de consulta, fecha de vigencia, alcance, version y evidencia
-  autorizada. Una fuente ausente o vencida reduce el alcance y no se convierte en aprobacion.
-- F13 con check-in, check-out, dos ACK de la misma version, disputa y resumen bilateral.
-- F10 con hechos separados por item, no respuesta explicita, retiro, correccion y agregados con
-  denominador. Muestras pequenas o disputadas se suprimen del agregado.
-- F03 como perfil declarado y reutilizable por ID de evidencia. El motor no obtiene RUT,
-  pasaporte, fotos, biometria, contactos ni documentos desde internet.
-- Tarjeta de confianza bilateral explicable, correcciones y apelaciones con historial append-only
-  en memoria para el futuro adaptador del backend.
-- Determinismo, validacion independiente, expiracion, aislamiento por tenant y pruebas de
-  propiedades sobre escenarios adversariales.
-
-**Fuera**
-
-- HTTP, FastAPI, DB, jobs, outbox, mensajeria, scraping, Firecrawl/Croma en red y proveedores
-  externos.
-- Datos reales, documentos, OCR, biometria, RUT, nombres, telefonos, direcciones o audios.
-- Certificacion legal, habilitacion migratoria, cumplimiento oficial, listas negras o scoring
-  punitivo.
-- Reordenar candidatos F05, `OPTIMIZED_WAVES`, OR-Tools y cambios al motor matematico existente.
-- Alterar cupos, confirmar jornadas, aceptar trabajadores o escribir estados del backend.
-
-## Contexto tecnico
-
-| Hecho | Evidencia |
+| Fuente | Aplicación |
 |---|---|
-| El P0 vigente trata confianza 09/10/13 como ampliacion fuera del corte | `docs/work/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md` |
-| F09 exige fuentes, fechas, correccion y no certificacion automatica | `docs/work/mvp-cuadrillas/features/09_Confianza_Croma.md` |
-| F10 usa hechos posteriores, denominador, retiro y revision | `docs/work/mvp-cuadrillas/features/10_Evaluacion_Bilateral.md` |
-| F13 exige llegada/salida validas y dos ACK de la misma version | `docs/work/mvp-cuadrillas/features/13_Yunta_Proof.md` |
-| F03 define perfil declarado y disponibilidad desconocida | `docs/work/mvp-cuadrillas/features/03_Perfil_Laboral.md` |
-| El repositorio ya tiene paquete puro en `optimization/` | `docs/PROJECT_CONTEXT.md`, `optimization/` |
-| El backend es autoridad para persistencia y efectos | ADR 0003, integracion backend y H2/H3 existentes |
+| ADR 0002/0003 y plan MVP | Mantienen el corte P0, FIFO, la autoridad del backend y el registro de llegada existente. |
+| ADR 0004 | Autorizar la etapa en ADR o especificación aprobada antes de BUILD. Activar funciones sensibles o datos reales requiere además revisión legal y de privacidad. |
+| Integración backend, sucesora de 18/19 | Manda para estados, API, persistencia y eventos. Este slug prepara lógica pura e indica el mapeo a contratos existentes. |
+| F09, F13, F10 y F03 | Mandan para evidencia documental y normativa, prueba bilateral, evaluación y perfil declarado. Desarrollo en ese orden, con F03 mínimo desde F09. |
+| YOE/F05, F06, F07 y F08 | Los motores de asignación y recuperación conservan su política. Confianza carece de salida de ranking, cupo o decisión de contratación. |
+| F15 y F17 | Demo con procedencia visible. Contar confirmación, llegada y jornada bilateral por separado. Cualquier evidencia dinámica de impacto requiere su propia prueba. |
 
-## Reconciliacion documental
+**Dentro:** lógica pura en `optimization/yunta_confianza/`, biblioteca estándar, fixtures sintéticos
+y pruebas en `optimization/tests/`. Proyecciones por rol, rectificación, apelación y simulación
+del contrato de proveedor mediante transporte de prueba inyectado.
 
-| Fuente | Regla | Aplicacion en este slug |
+**Fuera:** nuevas APIs de Yunta, DB, cambios al backend, canales, scraping, OCR, documentos crudos,
+biometría, registros penales, perfiles públicos, sellos de certificación y puntuación laboral.
+OR-Tools, objetivos de YOE y OPTIMIZED_WAVES corresponden a decisiones de los motores existentes.
+
+## Diseño del motor
+
+- **Registro por afirmación.** Identidad declarada, documento revisado, referencia normativa,
+  registro autorizado del contratista y hecho operacional son tipos distintos. Cada registro lleva
+  organización, sujeto, clase, propósito, versión, procedencia, fuente original y alcance.
+  Conservar fecha de consulta, fecha de datos y vigencia efectiva por separado. El veredicto
+  documental requiere decisión explícita de revisor habilitado y evidencia del ámbito correcto.
+- **Estados y trazabilidad.** Usar PENDIENTE, EVIDENCIA_REVISADA, REQUIERE_ACLARACION y
+  NO_VERIFICABLE según F09. Proyectar vigencia y situación de revisión o disputa en campos
+  independientes, con motivos y siguiente acción. Correcciones enlazan versión anterior y
+  recalculan las vistas. Eventos repetidos con igual contenido son idempotentes y el mismo ID
+  con otro contenido produce conflicto. Las mutaciones declaran versión esperada.
+- **Tarjeta bilateral.** Trabajador ve sus estados y la información autorizada del contratista y la
+  faena. Contratista ve los estados estrictamente pertinentes a la relación autorizada. El revisor
+  ve la cola bajo su propósito. Las vistas excluyen archivos, identificadores del proveedor,
+  identidad de evaluadores y señales fuera de alcance. Cada afirmación visible lleva fuente, fecha,
+  límites y acción de corrección. El perfil F03 reutiliza referencias versionadas por propósito.
+- **Alertas.** Calcular en memoria vencimientos y alertas previstas de 30, 14 y 7 días según
+  reloj explícito y política configurable. Producir una clave estable por evidencia, versión,
+  vencimiento y umbral. El futuro Core deduplica y envía.
+
+## Croma en F09
+
+La documentación pública de Croma describe [Ley Chile/BCN](https://docs.usecroma.com/guides/chile/leychile)
+con búsqueda de normas, artículos y consulta de versiones, y lista dictámenes de la Dirección del
+Trabajo en su [catálogo](https://docs.usecroma.com/llms.txt). La primera integración candidata es
+Ley Chile. Los dictámenes son una segunda fuente cuando su contrato se pueda comprobar. El acceso
+de la cuenta, los créditos y la respuesta autenticada siguen por verificar.
+
+1. Usar consultas normativas de temas predefinidos, jurisdicción y fecha de aplicación. Seleccionar
+   una referencia de la fuente original y resolver su versión aplicable. Revisar con una persona
+   antes de incorporar la referencia a la tarjeta de una faena.
+2. Mapear referencia oficial, identificador y versión de la norma o dictamen, fecha de consulta,
+   `as_of` del proveedor cuando exista, alcance y limitaciones. Un resultado de búsqueda orienta
+   la revisión. Una cita ausente, una versión ambigua o un resultado vacío deja el tema sin verificar.
+3. Limitar solicitudes, tiempo y gasto. Cachear por fuente, consulta normalizada y fecha aplicable,
+   con TTL explícito. Separar caché vigente, obsoleta y fixtures. Ante 401, 402, 403, 429, timeout,
+   5xx o cambios de esquema, producir un estado degradado con motivo y una referencia curada solo
+   cuando corresponda. El proveedor queda fuera del flujo de cupos y del recorrido Proof.
+4. Mantener un carril independiente para antecedentes del contratista. En BUILD sintético recibe
+   metadatos de una fuente autorizada simulada. Una futura fuente de registro requiere verificar
+   cobertura y correspondencia inequívoca de entidad, propósito, permisos y acceso de la cuenta.
+   Una búsqueda normativa o una coincidencia por nombre jamás valida un contratista.
+5. Validar el contrato en pruebas con respuestas sintéticas y esquema documentado. La prueba
+   autenticada posterior usa una consulta normativa pública, sin información de personas ni
+   empresas, con presupuesto acotado y credencial inyectada fuera del repo. Registrar la fuente
+   original, versión y resultado mínimo sanitizado. Una prueba en vivo requiere autorización
+   separada para el proveedor.
+
+## Tareas y puertas de aceptación
+
+| Tarea | Entregable | Evidencia de cierre |
 |---|---|---|
-| YOE/F05 | Propuestas matematicas puras y resultados explicables | Reusar contratos de identificacion de snapshot solo donde no contradiga confianza |
-| F05 | Elegibilidad y objetivo de cupos | No modificar ni usar para puntuar personas. Solo Proof puede aportar hechos de jornada |
-| 18/19 | Integracion por contratos y servicios del Core | Se entrega un puerto inmutable para un adaptador futuro |
-| ADR 0003 | SQLite, backend como autoridad, sin promesas fuera del P0 | No se agregan dependencias ni persistencia |
-| ADR 0004 | Features ampliadas viven como propuesta por etapas | Este slug es experimento puro hasta aprobacion de etapa y revision legal |
+| T1 · F09 contratos | Tipos inmutables, política por rol y propósito, comandos versionados y proyecciones reproducibles | Rechazar cruces de organización/sujeto, fuentes sin procedencia, fechas imposibles, conflictos de versión y duplicados divergentes. |
+| T2 · F09 fuentes y revisión | Consulta normativa por puerto Croma, documento y registro de contratista sintéticos, alertas, corrección y apelación | Matriz T02–T12 de F09 aplicable al motor. Desconocido, vencido, ambiguo y disputado siguen diferenciados. Evidencia sintética visible y payload de consulta sin PII. |
+| T3 · F13 Proof | Consumir referencia de llegada aceptada por el Core. Validar salida, ACK de dos actores distintos sobre la misma versión, disputa y nueva revisión | Y01–Y14 aplicables en memoria. Una llegada o un ACK no suma jornada. Repetición no duplica. Una corrección material invalida los ACK y revierte el conteo previo. Código, captura offline y carreras de DB se prueban en la etapa de integración. |
+| T4 · F10 evaluación | Hechos voluntarios por ítem, una evaluación por asignación y dirección, corrección, retiro y agregado sobre jornadas cerradas | E01–E12 aplicables. Denominador solo de SÍ/NO vigentes, excluyendo disputas. Umbral sintético configurable a partir de respuestas y personas distintas. Suprimir conteos y porcentajes bajo umbral, sin devolver registros individuales. |
+| T5 · F03 y tarjeta | Vistas por actor y perfil con referencias autorizadas y alcance mínimo, sin ranking | Fixture W01/C01/A oculta campos no autorizados y produce la misma tarjeta al repetir el escenario. |
+| T6 · Recorrido y evidencia | Demo sintética desde revisión hasta Proof y evaluación, más una disputa que cambia la proyección | Suite con casos normales y adversariales, reconstrucción determinista y ninguna mutación de F05/F07 o cupos. Ejecutar pytest sobre `optimization/tests` y registrar versión, comando, resultado y límites. |
+| T7 · Verificación externa | Prueba mínima de Croma autenticada tras aprobar proveedor y presupuesto | T01 de F09 con referencia original y fecha comprobadas. Resultado y alcance en HANDOFF. |
 
-## Decisiones cerradas
+## Decisiones y riesgos
 
-1. Nombre del trabajo `motor-confianza` y features visibles F09, F13, F10 y F03.
-2. Evidencia y estados son explicables, versionados y de alcance limitado.
-3. Ninguna respuesta, ausencia o documento vencido crea una penalizacion automatica.
-4. F13 es la unica fuente operacional de asistencia. F10 no duplica asistencia ni pago.
-5. Las pruebas usan sujetos `W01`, contratistas `C01`, faenas `A/B` y fuentes sinteticas.
+| Decisión o riesgo | Tratamiento |
+|---|---|
+| Etapa experimental y ubicación | Proponer `optimization/yunta_confianza/` como biblioteca sin efectos. Registrar autorización según ADR 0004 antes de BUILD. El adaptador backend tiene su propia etapa. |
+| Alcance de Croma | Validar cuenta, fuente específica, contrato, términos, permisos y costo antes de permitir tráfico autenticado. Evitar endpoints no pertinentes, en especial búsquedas personales. |
+| Reidentificación por ventanas o filtros | Ventanas predefinidas para terceros, mínimo de personas distintas y revisión de reidentificación antes de datos reales. |
+| Vigencia falsa o corrección destructiva | Separar vigencia de estado, mantener historial versionado, retirar la afirmación vigente cuando quede impugnada y volver a proyectar tras revisión. |
+| Atribuir pago o cumplimiento a un ACK | Dos ACK comprueban acuerdo operacional sobre el resumen. La respuesta de F10 sobre pago sigue siendo una declaración. |
 
-## Decisiones abiertas que requieren aprobacion
+## Propiedad y registro
 
-- Permiso para activar etapa de confianza fuera del P0 y revision legal/privacidad.
-- Contrato definitivo con Croma, Firecrawl u otra fuente, incluyendo autenticacion, cache,
-  retencion, jurisdiccion y limites de consulta. No se ejecuta red sin aprobacion.
-- Ruta de paquete compartido y contrato backend. La propuesta actual conserva
-  `optimization/yunta_confianza/`.
-- OR-Tools, orden de objetivos y `OPTIMIZED_WAVES` quedan fuera y requieren sus propias decisiones.
-- Politica de visibilidad de tarjetas, umbral minimo de muestra y duracion de apelaciones.
-
-## Tareas
-
-### T1 · Contratos de procedencia
-
-- **Que:** Definir contratos inmutables para fuentes, evidencia, alcance, version y vencimiento.
-- **Criterio:** Rechazar timestamps invalidos, IDs duplicados, fuentes sin fecha y evidencia sin sujeto.
-- **Verificacion:** Casos validos, invalidos, determinismo y aislamiento por tenant.
-
-### T2 · F09 Croma
-
-- **Que:** Evaluar evidencia documental autorizada y producir estados con razones.
-- **Criterio:** Vencimiento, fuente no disponible, correccion y apelacion nunca se convierten en VERIFIED.
-- **Verificacion:** Matriz de estados y trazabilidad de fuente sin datos personales.
-
-### T3 · F13 Proof
-
-- **Que:** Validar check-in, check-out, resumen versionado y dos ACK bilaterales.
-- **Criterio:** Duplicados son idempotentes, ACK de versiones distintas queda en disputa y no hay doble conteo.
-- **Verificacion:** Secuencias normales, fuera de orden, duplicadas y disputadas.
-
-### T4 · F10 Evaluacion Bidireccional
-
-- **Que:** Generar hechos agregados con denominadores, retiro y correccion.
-- **Criterio:** `NO_SE`, `NO_APLICA`, silencio, muestra pequena y disputa quedan fuera del calculo.
-- **Verificacion:** Agregados pareados y ausencia de penalizacion por falta de respuesta.
-
-### T5 · Tarjeta de confianza
-
-- **Que:** Combinar F09, F13, F10 y F03 como vista explicable por alcance.
-- **Criterio:** Cada afirmacion incluye evidencia y fecha. Campos faltantes aparecen como desconocidos.
-- **Verificacion:** Reproduccion exacta desde los mismos contratos y ausencia de scoring oculto.
-
-### T6 · Diagnosticos y demo
-
-- **Que:** Exponer razones, vencimientos, correcciones, apelaciones y limites en una salida sintetica.
-- **Criterio:** Salida serializable, estable y sin escritura ni red.
-- **Verificacion:** Fixture end-to-end del paquete y validacion independiente.
-
-### T7 · Handoff
-
-- **Que:** Registrar comandos, versiones, resultados y contrato de adaptacion futura.
-- **Criterio:** No afirmar integracion real ni fuentes oficiales no consultadas.
-- **Verificacion:** Suite completa, diff limpio y archivos dentro de limites.
-
-## Riesgos
-
-| Riesgo | Impacto | Mitigacion |
-|---|---|---|
-| Confundir evidencia con certificacion | Danio legal y de confianza | Alcance explicito, estado y fuente obligatorios |
-| Score punitivo por silencio o muestra pequena | Sesgo y exclusiones injustas | Denominadores, supresion y no penalizacion |
-| Evidencia de otro tenant | Exposicion de datos | Validacion de tenant y sujeto en cada contrato |
-| Fuente vencida presentada como vigente | Decisiones incorrectas | `expires_at`, consulta y estado explicitos |
-| Correccion que borra historial | Perdida de trazabilidad | Versiones y eventos inmutables |
-| Fixture confundido con validacion oficial | Demo enganosa | Etiqueta sintetica en toda salida |
-
-## Propiedad y archivos
-
-Este slug posee `docs/work/motor-confianza/`, `optimization/yunta_confianza/` y sus pruebas.
-Quedan prohibidos `app/backend/`, `app/web/`, `voice/`, `docs/plans/`, `docs/decisions/`,
-`docs/work/mvp-cuadrillas/` y los archivos del motor F05 salvo imports compatibles.
-
-## Registro
-
-La bitacora de publicaciones vive en `CHANGELOG.md`. Este plan solo define alcance y criterios.
+Propios: este slug, `optimization/yunta_confianza/` y sus pruebas, más la fila propia del índice.
+Fuera de escritura: `app/backend/`, `app/web/`, `voice/`, `docs/plans/`, `docs/decisions/`,
+`docs/work/mvp-cuadrillas/` y slugs o código de otros motores. La bitácora pública vive en
+`CHANGELOG.md`. Integrar en `develop` según la autorización vigente de AGENTS.md.

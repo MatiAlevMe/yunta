@@ -77,6 +77,10 @@ TTS→STT en `es` y `ht` sin exponer rutas HTTP de voz.
   **eco escrito obligatorio** (D23), y relay bidireccional `es` ↔ `ht`.
 - `POST /api/jobs/dispatch` (`CONTRACTOR`/`SYSTEM` con `X-Demo-Access`): ejecuta expiración, recuperación
   FIFO y despacho asíncrono del `outbox` por WhatsApp/simulado (en `es`/`ht` + audio TTS opcional).
+- `GET /api/demo/dashboard`, `/api/demo/faenas`, `/api/demo/faenas/{id}`,
+  `/api/demo/workers/{id}/assignments` y `/api/demo/capabilities`: read model de solo lectura para
+  `app/web`, autenticado con `X-Demo-Access`. No sustituye `/api/*` ni muta estado; las mutaciones
+  siguen en `/api/assignments/*` y se reconcilian en T4 del slug `demo-e2e`.
 - **Seguridad D23:** `/api/voice/*` y `/static/audio` **no** se montan.
 
 ## Variables de entorno

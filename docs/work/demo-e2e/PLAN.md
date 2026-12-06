@@ -46,30 +46,31 @@ coincide con el estado persistido. Si el canal real no está probado, la demo lo
 
 | Componente | Estado real | Límite |
 |---|---|---|
-| `app/backend` | Core READY; 65 pruebas; API demo con roles y tenant | Rutas de dominio mínimas, no el DTO que consume `app/web` |
+| `app/backend` | Core READY + read model `/api/demo/*`; 102 pruebas | Las mutaciones siguen en `/api/*` con payloads por reconciliar |
 | Fixtures | `yunta.demo` con W01–W09, faenas A/B, reset protegido y smoke | Reset es CLI; `DEMO_SEED_IF_EMPTY` solo siembra una base vacía |
-| `app/web` | 4 vistas con `MockYuntaApiClient`; build y typecheck verdes | `VITE_API_MODE=http` no está probado contra el Core |
-| `HttpYuntaApiClient` | Rutas y DTO de una propuesta anterior | No envía `X-Demo-Access`; varias rutas no existen |
-| Acceso demo D16 | Códigos derivados de `DEMO_ACCESS_CODE` (`<secreto>-C`, `<secreto>-W01`…) | La UI no tiene dónde ingresar el código ni sesión por rol |
-| `Dockerfile` | Un stage Python; copia backend y `voice/` | No compila ni sirve `app/web` |
-| Railway | Core responde `/api/salud` | La URL pública no muestra la UI |
+| `app/web` | 4 vistas; lecturas HTTP verificadas; `mock` sigue por defecto | Mutaciones, llegadas y recorrido en navegador pendientes |
+| `HttpYuntaApiClient` | Envía `X-Demo-Access` y lee `/api/demo/*` | Aceptar/rechazar/cancelar y recuperar sin reconciliar (T4) |
+| Acceso demo D16 | Panel pide códigos derivados de `DEMO_ACCESS_CODE` | El código del trabajador está atado al worker seleccionado |
+| `Dockerfile` | Multi-stage; compila `app/web` y sirve `/srv/web` | Build local y despliegue todavía no verificados |
+| Railway | Core responde `/api/salud` | La URL pública no muestra la UI hasta desplegar esta rama |
 
 ## Brecha de integración identificada
 
-Esto es lectura del código actual, no una promesa. Se resuelve por tareas, con pruebas.
+Esto es lectura del código actual, no una promesa. T1–T3 están implementados en
+`feat/demo-e2e-http`; el detalle y la evidencia viven en `HANDOFF.md`.
 
-| Brecha | Evidencia | Tarea |
-|---|---|---|
-| Falta sesión en el cliente HTTP | `HttpYuntaApiClient.request` no envía `X-Demo-Access` | T2 |
-| `/api/dashboard` no tiene el DTO de `DashboardSnapshot` | El servicio devuelve `{tenant_id, faenas:[resumen]}` | T3 |
-| No existe `/api/workers/me/assignments` | `routes.py` solo expone `/api/assignments/{id}` | T3 |
-| No existe `/api/arrivals/sync` | `arrivals.checkin` existe, pero no hay ruta | T5 |
-| No existe `/api/faenas/{id}/recover` | `recovery.recover` existe, pero no hay ruta | T4 |
-| No existe cancelación por contratista | `cancel` exige rol `WORKER` y `worker_id` | T4 |
-| Payloads no coinciden | `AcceptRequest`/`CancelRequest` son más estrictos que el cliente | T4 |
-| `PayUnit` distinto | Frontend `JOURNEY/HOUR/UNIT`; Core `JORNADA/HORA/TRATO` | T3 |
-| Campos de perfil no persistidos | `zone_label`, `declared_restrictions`, `availability_interval` | T3 |
-| Reinicio de demo no es HTTP | El reset es CLI protegido | T6 |
+| Brecha | Evidencia | Tarea | Estado |
+|---|---|---|---|
+| Falta sesión en el cliente HTTP | `HttpYuntaApiClient` no enviaba `X-Demo-Access` | T2 | Hecho |
+| `/api/dashboard` no tiene el DTO de `DashboardSnapshot` | El servicio devuelve `{tenant_id, faenas:[resumen]}` | T3 | Hecho con `/api/demo/dashboard` |
+| No existe lectura por trabajador | `routes.py` solo expone `/api/assignments/{id}` | T3 | Hecho con `/api/demo/workers/{id}/assignments` |
+| No existe `/api/arrivals/sync` | `arrivals.checkin` existe, pero no hay ruta | T5 | Pendiente |
+| No existe `/api/faenas/{id}/recover` | `recovery.recover` existe, pero no hay ruta | T4 | Pendiente |
+| No existe cancelación por contratista | `cancel` exige rol `WORKER` y `worker_id` | T4 | Pendiente |
+| Payloads y respuestas no coinciden | `AcceptRequest`/`CancelRequest` y el DTO de retorno del Core | T4 | Pendiente |
+| `PayUnit` distinto | Frontend `JOURNEY/HOUR/UNIT`; Core `JORNADA/HORA/TRATO` | T3 | Hecho en la proyección |
+| Campos de perfil no persistidos | `zone_label`, `declared_restrictions`, `availability_interval` | T3 | Parcial: restricciones vacías y ventana derivada |
+| Reinicio de demo no es HTTP | El reset es CLI protegido | T6 | Pendiente |
 
 ## Tareas
 

@@ -21,8 +21,8 @@ herramienta no demuestra que la API funcione.
 |---|---|
 | Contrato OpenAPI generado por FastAPI | `/openapi.json`; Swagger en `/docs` |
 | Pruebas del contrato | `app/backend/tests/test_openapi.py` |
-| Qué cubren esas pruebas | OpenAPI 3.x válido, `operation_id` únicos, esquema `DemoAccess` por `X-Demo-Access`, rutas futuras separadas en `x-future-routes` |
-| Autenticación demo | Encabezado `X-Demo-Access`; códigos derivados de `DEMO_ACCESS_CODE` (D16) |
+| Qué cubren esas pruebas | OpenAPI 3.x válido, `operation_id` únicos, esquemas `CookieSession` y `DemoAccess`, rutas futuras separadas en `x-future-routes` |
+| Autenticación demo | Login usuario/contraseña con cookie `HttpOnly` (ADR 0006); `X-Demo-Access` queda como fallback oculto (D16) |
 | Datos | Solo sintéticos en `demo.sqlite` |
 
 Conclusión: no hace falta comprar una herramienta para ver el contrato. Hace falta una capa de

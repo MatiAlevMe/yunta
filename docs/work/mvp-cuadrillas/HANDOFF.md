@@ -42,7 +42,7 @@ Objetivo: convertir el P0 documentado en responsabilidades y decisiones ejecutab
 
 `[agente]` — Mantener la matriz de afirmación y evidencia al día con lo que el despliegue y la suite
 demuestran; el canal real y la interfaz tienen responsables fuera de este slug. El frontend ya opera por
-HTTP y la persistencia de la base está registrada (2026-12-06).
+HTTP y la persistencia entre despliegues quedó registrada como pendiente (B-135).
 
 ## Decisiones cerradas
 
@@ -92,8 +92,9 @@ HTTP y la persistencia de la base está registrada (2026-12-06).
 | Ensayo mecánico de repetibilidad 2026-12-06 | Dos corridas E2E desde bases sucias distintas; `reset` converge al hash `104b22b4…` y ambas terminan OK (16 s y 14 s) |
 | Smoke del deploy 2026-12-06 | `/`, `/api/salud` y `/api/ready` 200; `/api/auth/me` y `/api/demo/dashboard` 401; reset y voz 404; formulario de login renderiza sin errores JS |
 | Docker build + contenedor 2026-12-06 (volumen `/data`) | Build `VITE_API_MODE=http` OK; siembra y 6 migraciones; `/` 200; E2E de 15 pasos OK contra el contenedor |
-| Smoke del despliegue público 2026-12-06 (`verificacion-core`) | `/`, `/api/salud` y `/api/ready` 200; **7 migraciones**; `auth_demo: OK`; canal `simulated`; voz `configured_not_probed`; `base.arranques: 2` con el mismo `primer_arranque` (la base sobrevivió a un reinicio; el montaje exacto de `/data` no es visible desde `/api/salud`) |
-| Suite local 2026-12-06 (`verificacion-core`, Python 3.14.6) | `app/backend/tests` + `optimization/tests`: **207 passed**, 29 subtests, 28,55 s |
+| Smoke del despliegue 2026-12-06 11:23 | `/`, `/api/salud` y `/api/ready` 200; **8 migraciones**; `siembra_demo: SEMBRADA`; `auth_demo: OK`; canal `twilio_whatsapp` en `configured_awaiting_live_smoke`; voz `configured_not_probed` |
+| Incidente 502 del 2026-12-06 08:10 | El cargador de `.env` de `af7bcf3` usaba `parents[3]` y fallaba con `IndexError` en `/srv/yunta/config.py`; el contenedor no arrancaba. Corregido en `a26b9d3` y publicado en `develop`; el servicio volvió a 200 |
+| Persistencia tras el redespliegue 11:23 | Base recreada: `arranques: 1` y `primer_arranque` igual al arranque del contenedor. El volumen no conserva `/data` entre despliegues; `DEMO_SEED_IF_EMPTY` vuelve a sembrar |
 
 **No verificado:** roles, canal, recorrido del núcleo en Railway, prototipo, demo, Croma, validación, piloto, marca e impacto.
 
@@ -103,11 +104,10 @@ HTTP y la persistencia de la base está registrada (2026-12-06).
 2. ADR 0003 aceptado; dependencias y cuentas (Meta, Railway, `cloudflared`) requieren autorización en el momento.
 3. El canal real no está probado.
 4. La validación de selección sigue pendiente y puede ajustar mensajes.
-5. Railway: la base sobrevivió a un reinicio (`base.arranques: 2`, mismo `primer_arranque`), pero
-   `/api/salud` no expone el directorio y no confirma que el volumen esté montado en `/data`;
-   `/api/ready` y `/api/session` existen y responden. La voz aparece como `configured_not_probed`, lo
-   que implica `VOICE_ENABLED=true` en el servicio: contradice el ADR 0003 D23 mientras el canal real
-   no esté probado.
+5. Persistencia del despliegue: tras el redespliegue del 2026-12-06 11:23 la base volvió a nacer
+   (`arranques: 1`, `primer_arranque` igual al arranque). El volumen no está conservando `/data` entre
+   despliegues; `DEMO_SEED_IF_EMPTY=true` re-siembra, pero el estado de la demo se pierde en cada
+   publicación (B-135). `/api/ready` y `/api/session` existen y responden.
 6. El alcance legal de Croma no está definido.
 7. Redes sociales no tiene responsable ni slug todavía.
 8. La CLI de Railway (`@railway/cli` 5.77.2, global por npm) la bloquea el Control de aplicaciones de

@@ -9,6 +9,7 @@ import {
   type ContinuityResponse,
   type CoreCapabilitiesDetail,
   type DashboardSnapshot,
+  type DispatchJobsResponse,
   type DispatchProposalResult,
   type EconomicsResult,
   type EnrichmentAnswerResponse,
@@ -19,7 +20,12 @@ import {
   type FaenaDetail,
   type FilterParseResponse,
   type HealthResponse,
+  type ContractorWorkerPassport,
   type JobsCycleResponse,
+  type LaborPassport,
+  type PassportAvailabilityInput,
+  type PassportCompetencyInput,
+  type PassportProfileUpdate,
   type LocalArrivalEvent,
   type NormativeQueryResponse,
   type OpportunityCostResult,
@@ -89,6 +95,7 @@ export interface YuntaApiClient {
   joinWaitlist(assignmentId: string, payload: WaitlistOptInPayload): Promise<AssignmentRecord>;
   recoverFaena(faenaId: string, payload: RecoverFaenaPayload): Promise<FaenaDetail>;
   syncArrivals(events: LocalArrivalEvent[], idempotencyKey: string): Promise<ArrivalSyncResponse>;
+  dispatchWhatsApp?(): Promise<DispatchJobsResponse>;
   /** Solo disponible en modo mock local para restaurar los fixtures del navegador. Nunca llama a HTTP /reset (D13). */
   resetLocalMockFixtures?: () => Promise<DashboardSnapshot>;
   getCoreCapabilities(): Promise<CoreCapabilitiesDetail>;
@@ -184,6 +191,26 @@ export interface YuntaApiClient {
   getLatestSimulation(): Promise<SimulationResponse>;
   runSimulation(replicates?: number): Promise<SimulationResponse>;
   runJobsCycle(): Promise<JobsCycleResponse>;
+  getMyPassport(): Promise<LaborPassport>;
+  getSkillsCatalog(): Promise<{ catalog: Array<{ code: string; label_es: string; label_ht: string }> }>;
+  updateMyPassportProfile(payload: PassportProfileUpdate): Promise<LaborPassport>;
+  addPassportCompetency(payload: PassportCompetencyInput): Promise<LaborPassport>;
+  deletePassportCompetency(id: string): Promise<LaborPassport>;
+  addPassportAvailability(payload: PassportAvailabilityInput): Promise<LaborPassport>;
+  deletePassportAvailability(id: string): Promise<LaborPassport>;
+  createPassportShare(
+    sections: string[],
+    ttlHours?: number,
+  ): Promise<{ id: string; token: string; expires_at: string; disclaimer: string }>;
+  revokePassportShare(id: string): Promise<{ id: string; revoked_at: string }>;
+  getContractorWorkerPassport(workerId: string): Promise<ContractorWorkerPassport>;
+  rectifyEvaluation(
+    id: string,
+    answers: Array<{ question: string; answer: string }>,
+    reason: string,
+  ): Promise<Record<string, unknown>>;
+  withdrawEvaluation(id: string, reason: string): Promise<Record<string, unknown>>;
+  appealEvaluation(id: string, reason: string): Promise<Record<string, unknown>>;
 }
 
 export class HttpYuntaApiClient implements YuntaApiClient {
@@ -677,6 +704,80 @@ export class HttpYuntaApiClient implements YuntaApiClient {
   public runJobsCycle(): Promise<JobsCycleResponse> {
     return this.request<JobsCycleResponse>('/api/jobs/run-cycle', {
       method: 'POST',
+    });
+  }
+
+  public dispatchWhatsApp(): Promise<DispatchJobsResponse> {
+    return this.request<DispatchJobsResponse>('/api/jobs/dispatch', {
+      method: 'POST',
+    });
+  }
+
+  public getMyPassport(): Promise<LaborPassport> {
+    return this.request<LaborPassport>('/api/passport/me');
+  }
+
+  public getSkillsCatalog(): Promise<{ catalog: Array<{ code: string; label_es: string; label_ht: string }> }> {
+    return this.request('/api/skills/catalog');
+  }
+
+  public updateMyPassportProfile(payload: PassportProfileUpdate): Promise<LaborPassport> {
+    return this.request<LaborPassport>('/api/passport/me/profile', { method: 'PATCH', body: JSON.stringify(payload) });
+  }
+
+  public addPassportCompetency(payload: PassportCompetencyInput): Promise<LaborPassport> {
+    return this.request<LaborPassport>('/api/passport/me/competencies', { method: 'POST', body: JSON.stringify(payload) });
+  }
+
+  public deletePassportCompetency(id: string): Promise<LaborPassport> {
+    return this.request<LaborPassport>(`/api/passport/me/competencies/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+
+  public addPassportAvailability(payload: PassportAvailabilityInput): Promise<LaborPassport> {
+    return this.request<LaborPassport>('/api/passport/me/availability', { method: 'POST', body: JSON.stringify(payload) });
+  }
+
+  public deletePassportAvailability(id: string): Promise<LaborPassport> {
+    return this.request<LaborPassport>(`/api/passport/me/availability/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+
+  public createPassportShare(
+    sections: string[],
+    ttlHours = 72,
+  ): Promise<{ id: string; token: string; expires_at: string; disclaimer: string }> {
+    return this.request('/api/passport/me/shares', { method: 'POST', body: JSON.stringify({ sections, ttl_hours: ttlHours }) });
+  }
+
+  public revokePassportShare(id: string): Promise<{ id: string; revoked_at: string }> {
+    return this.request(`/api/passport/me/shares/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+
+  public getContractorWorkerPassport(workerId: string): Promise<ContractorWorkerPassport> {
+    return this.request<ContractorWorkerPassport>(`/api/contractors/workers/${encodeURIComponent(workerId)}/passport`);
+  }
+
+  public rectifyEvaluation(
+    id: string,
+    answers: Array<{ question: string; answer: string }>,
+    reason: string,
+  ): Promise<Record<string, unknown>> {
+    return this.request(`/api/evaluations/${encodeURIComponent(id)}/rectify`, {
+      method: 'POST',
+      body: JSON.stringify({ answers, reason }),
+    });
+  }
+
+  public withdrawEvaluation(id: string, reason: string): Promise<Record<string, unknown>> {
+    return this.request(`/api/evaluations/${encodeURIComponent(id)}/withdraw`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+  }
+
+  public appealEvaluation(id: string, reason: string): Promise<Record<string, unknown>> {
+    return this.request(`/api/evaluations/${encodeURIComponent(id)}/appeal`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
     });
   }
 }

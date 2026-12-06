@@ -174,6 +174,32 @@ def render_voice_echo(command_label: str, ttl_minutes: int, *, language: str = "
     )
 
 
+def voice_echo_buttons(language: str = "es") -> tuple[tuple[str, str], ...]:
+    """Botones nativos de WhatsApp para confirmar/cancelar el eco escrito (máx 20 chars)."""
+    lang = normalize_language_code(language) or "es"
+    if lang == "ht":
+        return (("1", "Konfime"), ("2", "Anile"))
+    return (("1", "Confirmar"), ("2", "Cancelar"))
+
+
+def offer_action_buttons(faena_code: str, *, language: str = "es") -> tuple[tuple[str, str], ...]:
+    """Botones nativos de WhatsApp para responder una oferta en español o criollo haitiano."""
+    code = faena_code.strip().upper()
+    lang = normalize_language_code(language) or "es"
+    if lang == "ht":
+        return ((f"WI {code}", f"Aksepte {code}"[:20]), (f"NON {code}", f"Refize {code}"[:20]))
+    return ((f"SI {code}", f"Aceptar {code}"[:20]), (f"NO {code}", f"Rechazar {code}"[:20]))
+
+
+def cancel_confirm_buttons(faena_code: str, *, language: str = "es") -> tuple[tuple[str, str], ...]:
+    """Botones nativos de WhatsApp para confirmación explícita de cancelación D4 (paso 2)."""
+    code = faena_code.strip().upper()
+    lang = normalize_language_code(language) or "es"
+    if lang == "ht":
+        return ((f"WI ANILE {code}", "Wi, anile"), ("ESTATI", "Kenbe plas"))
+    return ((f"SI CANCELO {code}", "Sí, cancelar"), ("ESTADO", "Mantener cupo"))
+
+
 def render_system_message(key: str, *, language: str = "es", **kwargs: Any) -> str:
     """Plantillas operacionales deterministas en español ('es') y criollo haitiano ('ht')."""
     lang = normalize_language_code(language) or "es"

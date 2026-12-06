@@ -9,12 +9,14 @@ from datetime import datetime, timezone
 from typing import Any
 
 from yunta.contracts.clock import Clock, iso
+from yunta.contracts.enums import ActorType
 from yunta.contracts.errors import ErrorCode, YuntaError
+from yunta.contracts.events import EventType
 from yunta.db import write_tx
 from yunta.domain import policy
 from yunta.engines import ensure_optimization_on_path
 from yunta.engines.croma_adapter import CROMA_MANIFEST, CromaSourceAdapter
-from yunta.services.common import load_assignment
+from yunta.services.common import emit, load_assignment
 
 ensure_optimization_on_path()
 
@@ -38,19 +40,16 @@ from yunta_confianza import (  # noqa: E402
 )
 
 
-def _tech_id(prefix: str, raw: str | None = None) -> str:
-    if raw:
-        normalized = "".join(ch if ch.isalnum() or ch in {"_", "-"} else "_" for ch in raw.upper())
-        if len(normalized) < 2 or not normalized[0].isalpha():
-            normalized = f"ID-{normalized}"
-        return normalized[:64]
-    return f"{prefix}{uuid.uuid4().hex[:12].upper()}"
-
-
-def _parse_utc(raw: str | None) -> datetime | None:
-    if not raw:
-        return None
-    return policy.parse(raw).astimezone(timezone.utc)
+from yunta.engines.evaluation_service import (
+    appeal_evaluation,
+    get_evaluation_aggregates,
+    load_evaluations_for_subject as _load_evaluations_for_subject,
+    parse_utc as _parse_utc,
+    rectify_evaluation,
+    submit_evaluation,
+    tech_id as _tech_id,
+    withdraw_evaluation,
+)
 
 
 def _source_from_dict(data: dict[str, Any]) -> SourceRef:
@@ -429,12 +428,30 @@ def record_proof_event(
     tenant_id: str,
     assignment_id: str,
     actor: str,
+    actor_id: str | None = None,
     kind: str,
     occurred_at: datetime | None = None,
     summary_version: int | None = None,
     client_event_id: str | None = None,
     reason: str | None = None,
 ) -> dict[str, Any]:
+    asg_check = load_assignment(conn, assignment_id)
+    if str(asg_check["tenant_id"]) != tenant_id:
+        raise YuntaError(ErrorCode.NOT_FOUND, "Asignación no encontrada")
+    faena_owner = conn.execute(
+        "SELECT contractor_id FROM faenas WHERE id = ?", (asg_check["faena_id"],)
+    ).fetchone()
+    if actor == "WORKER":
+        if actor_id and actor_id != str(asg_check["worker_id"]):
+            raise YuntaError(ErrorCode.FORBIDDEN, "Solo el trabajador titular puede registrar este evento Proof")
+        if kind == "CONTRACTOR_ACK":
+            raise YuntaError(ErrorCode.FORBIDDEN, "El trabajador no puede confirmar por el contratista")
+    elif actor == "CONTRACTOR":
+        if actor_id and faena_owner and actor_id != str(faena_owner["contractor_id"]):
+            raise YuntaError(ErrorCode.FORBIDDEN, "Solo el contratista dueño de la faena puede registrar este evento")
+        if kind == "WORKER_ACK":
+            raise YuntaError(ErrorCode.FORBIDDEN, "El contratista no puede confirmar en nombre del trabajador")
+
     now = clock.now().astimezone(timezone.utc)
     if client_event_id:
         existing_evt = conn.execute(
@@ -499,6 +516,18 @@ def record_proof_event(
                 tenant_id,
             ),
         )
+        if updated.status == "VERIFIED_BILATERAL":
+            emit(
+                conn,
+                clock,
+                tenant_id=tenant_id,
+                event_type=EventType.PROOF_VERIFIED_BILATERAL,
+                aggregate_id=assignment_id,
+                aggregate_version=updated.version,
+                actor_type=ActorType.WORKER if actor == "WORKER" else ActorType.CONTRACTOR,
+                actor_id=actor_id or actor,
+                data={"summary_version": updated.summary_version},
+            )
     return _proof_to_dict(updated)
 
 
@@ -589,117 +618,6 @@ def list_proof_events(
     }
 
 
-def submit_evaluation(
-    conn: sqlite3.Connection,
-    clock: Clock,
-    *,
-    tenant_id: str,
-    assignment_id: str,
-    direction: str,
-    answers: list[tuple[str, str]],
-) -> dict[str, Any]:
-    asg = load_assignment(conn, assignment_id)
-    if str(asg["tenant_id"]) != tenant_id:
-        raise YuntaError(ErrorCode.NOT_FOUND, "Asignación no encontrada")
-    faena_row = conn.execute("SELECT contractor_id FROM faenas WHERE id = ?", (asg["faena_id"],)).fetchone()
-    subject_id = (
-        str(faena_row["contractor_id"])
-        if direction == "WORKER_TO_CONTRACTOR" and faena_row
-        else str(asg["worker_id"])
-    )
-    now = clock.now().astimezone(timezone.utc)
-    existing_ver = conn.execute(
-        "SELECT COALESCE(MAX(version), 0) FROM evaluations WHERE tenant_id = ? AND assignment_id = ? AND direction = ?",
-        (tenant_id, assignment_id, direction),
-    ).fetchone()[0]
-    next_ver = int(existing_ver) + 1
-    try:
-        ev = Evaluation(
-            id=_tech_id("EVAL-"),
-            tenant_id=_tech_id("T", tenant_id),
-            assignment_id=_tech_id("A", assignment_id),
-            direction=direction,  # type: ignore[arg-type]
-            answers=tuple((k, v) for k, v in answers),
-            submitted_at=now,
-            version=next_ver,
-            subject_id=_tech_id("S", subject_id),
-        )
-    except ValueError as exc:
-        raise YuntaError(ErrorCode.VALIDATION_ERROR, "Evaluación inválida", {"detalle": str(exc)}) from exc
-
-    with write_tx(conn):
-        conn.execute(
-            "INSERT INTO evaluations (id, tenant_id, assignment_id, direction, subject_id, answers_json, "
-            "submitted_at, status, version, provenance, disputed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                ev.id,
-                tenant_id,
-                assignment_id,
-                direction,
-                subject_id,
-                json.dumps(list(ev.answers), ensure_ascii=False),
-                ev.submitted_at.isoformat(),
-                ev.status,
-                ev.version,
-                ev.provenance,
-                int(ev.disputed),
-            ),
-        )
-    return {
-        "id": ev.id,
-        "tenant_id": tenant_id,
-        "assignment_id": assignment_id,
-        "direction": direction,
-        "subject_id": subject_id,
-        "answers": [{"question": q, "answer": a} for q, a in ev.answers],
-        "status": ev.status,
-        "version": ev.version,
-        "submitted_at": ev.submitted_at.isoformat(),
-    }
-
-
-def _load_evaluations_for_subject(conn: sqlite3.Connection, tenant_id: str, subject_id: str) -> list[Evaluation]:
-    rows = conn.execute(
-        "SELECT * FROM evaluations WHERE tenant_id = ? AND subject_id = ? ORDER BY version",
-        (tenant_id, subject_id),
-    ).fetchall()
-    return [
-        Evaluation(
-            id=str(r["id"]),
-            tenant_id=_tech_id("T", str(r["tenant_id"])),
-            assignment_id=_tech_id("A", str(r["assignment_id"])),
-            direction=r["direction"],
-            answers=tuple((str(q), str(a)) for q, a in json.loads(r["answers_json"])),
-            submitted_at=_parse_utc(str(r["submitted_at"])),
-            status=r["status"],
-            version=int(r["version"]),
-            provenance=r["provenance"],
-            disputed=bool(r["disputed"]),
-            subject_id=_tech_id("S", str(r["subject_id"])) if r["subject_id"] else None,
-        )
-        for r in rows
-    ]
-
-
-def get_evaluation_aggregates(
-    conn: sqlite3.Connection,
-    tenant_id: str,
-    subject_id: str,
-    *,
-    min_sample: int = 5,
-) -> dict[str, Any]:
-    evals = _load_evaluations_for_subject(conn, tenant_id, subject_id)
-    aggs = evaluation_aggregates(evals, min_sample=min_sample)
-    return {
-        "tenant_id": tenant_id,
-        "subject_id": subject_id,
-        "min_sample": min_sample,
-        "aggregates": [
-            {"question": q, "n": n, "yes": yes, "rate": rate} for q, n, yes, rate in aggs
-        ],
-    }
-
-
 def get_trust_card(
     conn: sqlite3.Connection,
     clock: Clock,
@@ -708,7 +626,9 @@ def get_trust_card(
     subject_type: str,
     subject_id: str,
     min_sample: int = 5,
+    enforced_min_sample: int = 5,
 ) -> dict[str, Any]:
+    effective_min = max(int(enforced_min_sample), int(min_sample))
     now = clock.now().astimezone(timezone.utc)
     norm_tenant = _tech_id("T", tenant_id)
     norm_subject = _tech_id("S", subject_id)
@@ -753,7 +673,7 @@ def get_trust_card(
         evidence=evidence,
         proofs=proofs,
         evaluations=evals,
-        min_sample=min_sample,
+        min_sample=effective_min,
     )
     return {
         "tenant_id": tenant_id,

@@ -98,16 +98,49 @@ def build_snapshot(
 
     availability_rows = conn.execute(
         "SELECT worker_id, start_at, end_at, state FROM worker_availability "
-        "WHERE tenant_id = ? AND state = 'AVAILABLE' ORDER BY worker_id, start_at",
+        "WHERE tenant_id = ? ORDER BY worker_id, start_at",
         (tenant_id,),
     ).fetchall()
     avail_by_worker: dict[str, list[Window]] = {}
+    unavail_by_worker: dict[str, list[Window]] = {}
     for row in availability_rows:
         wid = str(row["worker_id"])
         s = _utc_dt(str(row["start_at"]))
         e = _utc_dt(str(row["end_at"]))
-        if e > s:
+        if e <= s:
+            continue
+        if str(row["state"]) == "AVAILABLE":
             avail_by_worker.setdefault(wid, []).append(Window(s, e))
+        elif str(row["state"]) == "UNAVAILABLE":
+            unavail_by_worker.setdefault(wid, []).append(Window(s, e))
+
+    exc_rows = conn.execute(
+        "SELECT worker_id, start_at, end_at FROM worker_availability_rules "
+        "WHERE tenant_id = ? AND rule_kind = 'EXCEPTION_UNAVAILABLE' AND is_hard_constraint = 1 "
+        "AND active = 1 AND start_at IS NOT NULL AND end_at IS NOT NULL",
+        (tenant_id,),
+    ).fetchall()
+    for erow in exc_rows:
+        wid = str(erow["worker_id"])
+        s = _utc_dt(str(erow["start_at"]))
+        e = _utc_dt(str(erow["end_at"]))
+        if e > s:
+            unavail_by_worker.setdefault(wid, []).append(Window(s, e))
+
+    comp_rows = conn.execute(
+        "SELECT worker_id, activity_code, backing_status FROM worker_competencies "
+        "WHERE tenant_id = ? AND backing_status IN ('DECLARED', 'OPERATIONAL_BACKED', 'DOCUMENT_BACKED')",
+        (tenant_id,),
+    ).fetchall()
+    extra_skills_by_worker: dict[str, list[str]] = {}
+    for crow in comp_rows:
+        extra_skills_by_worker.setdefault(str(crow["worker_id"]), []).append(str(crow["activity_code"]))
+
+    pref_rows = conn.execute(
+        "SELECT worker_id, continuity_opt_in FROM worker_passport_profiles WHERE tenant_id = ?",
+        (tenant_id,),
+    ).fetchall()
+    continuity_by_worker = {str(r["worker_id"]): bool(r["continuity_opt_in"]) for r in pref_rows}
 
     resource_rows = conn.execute(
         "SELECT id, capacity FROM transport_resources WHERE tenant_id = ? ORDER BY id",
@@ -200,18 +233,45 @@ def build_snapshot(
             )
         )
 
+    def _subtract_unavailability(windows: list[Window], blocks: list[Window]) -> tuple[Window, ...]:
+        result = list(windows)
+        for blk in blocks:
+            next_res: list[Window] = []
+            for win in result:
+                if blk.end <= win.start or blk.start >= win.end:
+                    next_res.append(win)
+                    continue
+                if blk.start > win.start:
+                    next_res.append(Window(win.start, blk.start))
+                if blk.end < win.end:
+                    next_res.append(Window(blk.end, win.end))
+            result = next_res
+        return tuple(result)
+
+    waitlist_avail_by_worker: dict[str, list[Window]] = {}
+    for wl in waitlist_rows:
+        if str(wl["state"]) in {"EN_ESPERA", "WAITING"} and str(wl["faena_id"]) in shift_windows:
+            waitlist_avail_by_worker.setdefault(str(wl["worker_id"]), []).append(
+                shift_windows[str(wl["faena_id"])]
+            )
+
     workers: list[Worker] = []
     for wrow in worker_rows:
         wid = str(wrow["id"])
-        declared_avail = avail_by_worker.get(wid)
-        # En demo sintético sin filas de disponibilidad explícita, los trabajadores activos
-        # se consideran disponibles dentro del horizonte del snapshot.
-        availability = tuple(declared_avail) if declared_avail else (horizon,)
+        declared_avail = list(avail_by_worker.get(wid) or [])
+        if not declared_avail and wid in waitlist_avail_by_worker:
+            declared_avail = list(waitlist_avail_by_worker[wid])
+        blocks = unavail_by_worker.get(wid) or []
+        # La ausencia de ventanas declaradas (ni opt-in en waitlist de esa faena) nunca equivale a disponibilidad.
+        availability = _subtract_unavailability(declared_avail, blocks) if declared_avail else ()
+        merged_skills = tuple(
+            dict.fromkeys([*_load_json_list(wrow["skills_declared"]), *extra_skills_by_worker.get(wid, [])])
+        )
         workers.append(
             Worker(
                 id=wid,
                 availability=availability,
-                skills=_load_json_list(wrow["skills_declared"]),
+                skills=merged_skills,
                 allows_contact=True,
                 wait_minutes=wait_minutes_by_worker.get(wid, 0),
             )
@@ -264,7 +324,7 @@ def build_snapshot(
                     resources=res_pairs,
                     preference=1 if t_options else 0,
                     travel_minutes=30 if t_options else 0,
-                    continuity=False,
+                    continuity=continuity_by_worker.get(wid, False),
                     terms_allowed=True,
                 )
             )

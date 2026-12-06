@@ -69,14 +69,17 @@ existe. Los hallazgos corregidos tienen prueba que falla con el código anterior
 - **Corrección:** `get_session` rechaza el encabezado con `403` cuando `DEMO_MODE=false`.
 - **Prueba:** `test_codigo_de_acceso_demo_no_autentica_fuera_de_modo_demo`.
 
-### A-05 · `LLM_ENABLED` anunciaba una capacidad inexistente
+### A-05 · `LLM_ENABLED` anunciaba una capacidad inexistente — resuelto por el equipo
 
 - **Documento:** ADR 0007 asigna la bandera a Smart Profile/Filter/Enrichment.
-- **Código anterior:** no existe cliente LLM. Con la bandera activa, la API respondía
-  `extraction_mode: "llm_assisted"` y `mode: "llm_assisted"` usando expresiones regulares.
-- **Corrección:** la extracción se informa siempre como determinista; si la bandera está activa se
-  agrega una advertencia explícita y `llm_requested: true`.
-- **Prueba:** cubierto por la suite de agentes y por `test_full_system_ready.py`.
+- **Código en `48f05e6`:** no existía cliente LLM. Con la bandera activa, la API respondía
+  `extraction_mode: "llm_assisted"` usando expresiones regulares.
+- **Corrección temporal:** la extracción se informaba como determinista y se advertía si la bandera
+  estaba activa.
+- **Estado tras integrar `develop` (2026-12-06):** el equipo implementó el extractor LLM real
+  (`06dbcaa`, proveedor Mistral) y la API informa `llm:<provider>:<model>` con `prompt_version` y
+  `trace_id`. La corrección temporal se descartó en el merge: el hallazgo valía para el estado auditado,
+  no para el actual.
 
 ### A-06 · Una oferta de recuperación vencida sacaba a la persona de la espera
 

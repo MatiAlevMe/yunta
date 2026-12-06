@@ -48,7 +48,7 @@ Hechos comprobados el 2026-12-06 contra el repositorio y el despliegue, no contr
 | `/`, `/api/salud`, `/api/ready` responden 200 en el despliegue público | `curl` a `yunta-production.up.railway.app` |
 | El despliegue corre 7 migraciones y `auth_demo: OK` | `/api/salud` |
 | El canal del despliegue está en `simulated` y la voz en `configured_not_probed` | `/api/salud` → `capacidades` |
-| `pytest app/backend/tests optimization/tests`: 207 passed, 29 subtests | ejecución local, Python 3.14.6 |
+| `pytest app/backend/tests optimization/tests`: 223 passed, 29 subtests | ejecución local, Python 3.14.6, rama con `develop` integrado |
 | `tests/test_voice.py` no colecciona con `app/backend/.venv`: falta `python-multipart` | ejecución local, error de colección |
 | El código de canal, voz y adaptadores de motores ya existe | `app/backend/yunta/integrations/`, `engines/` |
 | `docs/ROADMAP.md` afirma que faltan persistencia, offline, pruebas E2E e integración de motores | `docs/ROADMAP.md`, Fase 2 |

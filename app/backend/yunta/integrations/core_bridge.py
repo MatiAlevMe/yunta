@@ -34,16 +34,23 @@ from yunta.integrations.contracts import (
 )
 from yunta.integrations.translation import (
     LanguagePreferenceStore,
+    cancel_confirm_buttons,
     normalize_language_code,
+    offer_action_buttons,
     render_canonical_offer,
     render_system_message,
 )
+from yunta.integrations.twilio_whatsapp import TwilioWhatsAppAdapter
 from yunta.integrations.whatsapp import (
     SimulatedChannelAdapter,
     WhatsAppCloudAdapter,
     mask_subject_ref,
     normalize_phone,
 )
+
+
+def _is_live_channel_adapter(adapter: Any) -> bool:
+    return isinstance(adapter, (WhatsAppCloudAdapter, TwilioWhatsAppAdapter))
 from yunta.services import assignments as cupos
 from yunta.services import recovery as recovery_svc
 
@@ -105,11 +112,51 @@ class CoreCommandExecutionResult(BaseModel):
 
     handled_by_core: bool
     reply_text: str = ""
+    reply_buttons: tuple[tuple[str, str], ...] = ()
     assignment_id: str | None = None
     assignment_state: str | None = None
     receipt_id: str | None = None
     vacancy_id: str | None = None
     should_dispatch_outbox: bool = False
+
+
+def _pick_available_transport(conn: sqlite3.Connection, faena_id: str) -> str | None:
+    """Elige la primera opción de transporte de la faena con cupo de asiento y recurso disponible."""
+    options = conn.execute(
+        "SELECT id, seats, resource_id FROM transport_options "
+        "WHERE faena_id = ? ORDER BY departure_at, id",
+        (faena_id,),
+    ).fetchall()
+    for opt in options:
+        opt_id = str(opt["id"])
+        occupied_opt = int(
+            conn.execute(
+                "SELECT COUNT(*) FROM assignments "
+                "WHERE transport_option_id = ? AND state IN ('CONFIRMADA', 'ASISTIO', 'NO_ASISTIO')",
+                (opt_id,),
+            ).fetchone()[0]
+        )
+        if occupied_opt >= int(opt["seats"]):
+            continue
+        resource_id = opt["resource_id"]
+        if resource_id is not None:
+            res_row = conn.execute(
+                "SELECT capacity FROM transport_resources WHERE id = ?",
+                (str(resource_id),),
+            ).fetchone()
+            if res_row is not None:
+                occupied_res = int(
+                    conn.execute(
+                        "SELECT COUNT(*) FROM assignments a "
+                        "JOIN transport_options t ON t.id = a.transport_option_id "
+                        "WHERE t.resource_id = ? AND a.state IN ('CONFIRMADA', 'ASISTIO', 'NO_ASISTIO')",
+                        (str(resource_id),),
+                    ).fetchone()[0]
+                )
+                if occupied_res >= int(res_row["capacity"]):
+                    continue
+        return opt_id
+    return None
 
 
 class CoreChannelBridge:
@@ -220,6 +267,7 @@ class CoreChannelBridge:
                 reply_text=render_system_message("no_open_offer", language=lang, faena_id=faena_id),
             )
 
+        transport_id = _pick_available_transport(conn, faena_id)
         try:
             result = cupos.accept(
                 conn,
@@ -229,38 +277,29 @@ class CoreChannelBridge:
                 tenant_id=tenant_id,
                 terms_version=int(row["terms_version"]),
                 opt_in_waitlist=True,
+                transport_option_id=transport_id,
                 explicit_acceptance=True,
                 idempotency_key=f"wa:{provider_event_id}",
             )
         except YuntaError as exc:
-            if exc.code is ErrorCode.DOUBLE_COMMITMENT:
-                msg = render_system_message("slot_double_commitment", language=lang, faena_id=faena_id)
-                return CoreCommandExecutionResult(
-                    handled_by_core=True,
-                    reply_text=msg,
-                    assignment_id=str(row["id"]),
-                    assignment_state="BLOQUEADA",
-                )
-            if exc.code is ErrorCode.OFFER_EXPIRED:
-                msg = render_system_message("slot_expired", language=lang, faena_id=faena_id)
-                return CoreCommandExecutionResult(
-                    handled_by_core=True,
-                    reply_text=msg,
-                    assignment_id=str(row["id"]),
-                    assignment_state="EXPIRADA",
-                )
-            if exc.code is ErrorCode.TERMS_CHANGED:
-                msg = render_system_message("slot_terms_changed", language=lang, faena_id=faena_id)
-                return CoreCommandExecutionResult(
-                    handled_by_core=True,
-                    reply_text=msg,
-                    assignment_id=str(row["id"]),
-                )
-            return CoreCommandExecutionResult(
-                handled_by_core=True,
-                reply_text=render_system_message("no_open_offer", language=lang, faena_id=faena_id),
-                assignment_id=str(row["id"]),
-            )
+            if exc.code is ErrorCode.CAPACITY_EXCEEDED and transport_id is not None:
+                try:
+                    result = cupos.accept(
+                        conn,
+                        clock,
+                        assignment_id=str(row["id"]),
+                        worker_id=worker_id,
+                        tenant_id=tenant_id,
+                        terms_version=int(row["terms_version"]),
+                        opt_in_waitlist=True,
+                        transport_option_id=None,
+                        explicit_acceptance=True,
+                        idempotency_key=f"wa:{provider_event_id}:notr",
+                    )
+                except YuntaError as inner_exc:
+                    return self._map_accept_error(inner_exc, str(row["id"]), faena_id, lang)
+            else:
+                return self._map_accept_error(exc, str(row["id"]), faena_id, lang)
 
         state = str(result["state"])
         receipt_id = result["receipt"]["id"] if result.get("receipt") else None
@@ -283,6 +322,35 @@ class CoreChannelBridge:
             assignment_id=str(result["id"]),
             assignment_state=state,
             receipt_id=receipt_id,
+        )
+
+    def _map_accept_error(
+        self, exc: YuntaError, assignment_id: str, faena_id: str, lang: str
+    ) -> CoreCommandExecutionResult:
+        if exc.code is ErrorCode.DOUBLE_COMMITMENT:
+            return CoreCommandExecutionResult(
+                handled_by_core=True,
+                reply_text=render_system_message("slot_double_commitment", language=lang, faena_id=faena_id),
+                assignment_id=assignment_id,
+                assignment_state="BLOQUEADA",
+            )
+        if exc.code is ErrorCode.OFFER_EXPIRED:
+            return CoreCommandExecutionResult(
+                handled_by_core=True,
+                reply_text=render_system_message("slot_expired", language=lang, faena_id=faena_id),
+                assignment_id=assignment_id,
+                assignment_state="EXPIRADA",
+            )
+        if exc.code is ErrorCode.TERMS_CHANGED:
+            return CoreCommandExecutionResult(
+                handled_by_core=True,
+                reply_text=render_system_message("slot_terms_changed", language=lang, faena_id=faena_id),
+                assignment_id=assignment_id,
+            )
+        return CoreCommandExecutionResult(
+            handled_by_core=True,
+            reply_text=render_system_message("no_open_offer", language=lang, faena_id=faena_id),
+            assignment_id=assignment_id,
         )
 
     def _handle_decline(
@@ -348,6 +416,7 @@ class CoreChannelBridge:
         return CoreCommandExecutionResult(
             handled_by_core=True,
             reply_text=render_system_message("cancel_ask_confirm", language=lang, faena_id=faena_id),
+            reply_buttons=cancel_confirm_buttons(faena_id, language=lang),
             assignment_id=str(row["id"]),
             assignment_state="CONFIRMADA",
         )
@@ -509,6 +578,7 @@ class CoreOutboxDispatcher:
         *,
         clock: Clock,
         include_tts_audio: bool = False,
+        interactive_buttons: bool = False,
         only_templates: set[str] | None = None,
         limit: int = 50,
     ) -> dict[str, int]:
@@ -534,6 +604,14 @@ class CoreOutboxDispatcher:
                 worker_default_lang = normalize_language_code(wrow["language"] if wrow else None) or "es"
                 subject_ref = mask_subject_ref(phone) if phone else worker_id
                 target_lang = self._lang_store.get_preference(subject_ref, default=worker_default_lang)
+                faena_id = str(payload.get("faena_id") or "")
+                if not faena_id and payload.get("assignment_id"):
+                    arow = conn.execute(
+                        "SELECT faena_id FROM assignments WHERE id = ?",
+                        (str(payload["assignment_id"]),),
+                    ).fetchone()
+                    if arow is not None:
+                        faena_id = str(arow["faena_id"])
                 text = _format_outbox_text(
                     conn,
                     template_code=template_code,
@@ -545,6 +623,7 @@ class CoreOutboxDispatcher:
                         "outbox_id": str(row["id"]),
                         "dedupe_key": str(row["dedupe_key"]),
                         "template_code": template_code,
+                        "faena_id": faena_id,
                         "worker_id": worker_id,
                         "phone": phone,
                         "language": target_lang,
@@ -557,15 +636,22 @@ class CoreOutboxDispatcher:
         counts = {"sent": 0, "failed": 0, "unknown": 0, "audio_sent": 0}
         # 2. Despachar HTTP fuera de toda transacción SQLite.
         for item in prepared:
-            use_live = bool(item["phone"]) and isinstance(self._channel, WhatsAppCloudAdapter)
+            use_live = bool(item["phone"]) and _is_live_channel_adapter(self._channel)
             target_adapter: ChannelPort = self._channel if use_live else self._simulated_fallback
             recipient = item["phone"] if use_live else item["worker_id"]
+            use_buttons = (
+                isinstance(self._channel, WhatsAppCloudAdapter)
+                and interactive_buttons
+                and item["template_code"] in {"assignment.offered", "recovery.offered"}
+                and bool(item["faena_id"])
+            )
             outbound = OutboundMessage(
                 outbox_id=item["outbox_id"],
                 dedupe_key=item["dedupe_key"],
                 recipient_ref=recipient,
-                kind="TEXT",
+                kind="BUTTONS" if use_buttons else "TEXT",
                 text=item["text"],
+                buttons=offer_action_buttons(item["faena_id"], language=item["language"]) if use_buttons else (),
                 locale=item["language"],
                 correlation_id=item["outbox_id"],
                 epoch="demo",
@@ -575,6 +661,7 @@ class CoreOutboxDispatcher:
             if (
                 send_res.status == "SUBMITTED"
                 and include_tts_audio
+                and isinstance(self._channel, WhatsAppCloudAdapter)
                 and item["template_code"] in {"assignment.offered", "recovery.offered"}
             ):
                 tts = await self._voice.synthesize(
@@ -622,6 +709,47 @@ class CoreOutboxDispatcher:
                 conn_upd.close()
 
         return counts
+
+
+async def schedule_outbox_dispatch(
+    app_state: Any,
+    clock: Clock,
+    *,
+    only_templates: set[str] | None = None,
+) -> None:
+    """Despacha outbox en segundo plano cuando WHATSAPP_AUTO_DISPATCH y WhatsApp Cloud están activos."""
+    settings = getattr(app_state, "settings", None)
+    channel_adapter = getattr(app_state, "channel_adapter", None)
+    voice_adapter = getattr(app_state, "voice_adapter", None)
+    lang_store = getattr(app_state, "lang_store", None)
+    resolver = getattr(app_state, "identity_resolver", None)
+    if (
+        settings is None
+        or not getattr(settings, "whatsapp_auto_dispatch", False)
+        or not _is_live_channel_adapter(channel_adapter)
+        or not channel_adapter.is_configured
+        or voice_adapter is None
+        or lang_store is None
+        or resolver is None
+    ):
+        return
+
+    dispatcher = CoreOutboxDispatcher(
+        channel_adapter=channel_adapter,
+        voice_adapter=voice_adapter,
+        lang_store=lang_store,
+        resolver=resolver,
+    )
+    try:
+        await dispatcher.dispatch_pending(
+            settings.database_path,
+            clock=clock,
+            include_tts_audio=bool(settings.voice_enabled and settings.voice_tts_reply_enabled),
+            interactive_buttons=bool(getattr(settings, "whatsapp_interactive_buttons", False)),
+            only_templates=only_templates,
+        )
+    except Exception as exc:  # pragma: no cover - defensa de background task sin filtrar secretos
+        logger.warning("Fallo en auto-despacho de outbox (%s)", type(exc).__name__)
 
 
 class CoreVoicePortBridge:

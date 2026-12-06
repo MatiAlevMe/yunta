@@ -20,6 +20,10 @@ from yunta.db import connect
 from yunta.demo.reset import reset_demo
 from yunta.engines.confidence_adapter import CromaSourceAdapter
 from yunta.engines.optimizer_adapter import YoeOptimizerAdapter
+from yunta.agents.llm_client import LLMCallResult
+from yunta.agents.smart_enrichment import SmartEnrichmentDeltaExplanation, SmartEnrichmentPlanLLM
+from yunta.agents.smart_filter import SmartFilterExtraction
+from yunta.agents.smart_profile import SmartProfileExtraction
 
 SECRET = "full-ready-secret-2026"
 C_HEAD = {"X-Demo-Access": f"{SECRET}-C"}
@@ -37,6 +41,7 @@ def _build_client(
     what_if_apply: bool = False,
     croma_enabled: bool = False,
     croma_key: str = "",
+    llm_fixture: bool = False,
 ):
     db_path = tmp_path / "demo.sqlite"
     clock = FrozenClock(BASE)
@@ -51,7 +56,37 @@ def _build_client(
     monkeypatch.setenv("CROMA_API_KEY", croma_key)
 
     reset_demo(db_path, clock, demo_mode=True, force=True, access_code=SECRET)
-    app = main.create_app()
+    llm_client = None
+    if llm_fixture:
+        class FixtureLLM:
+            def available(self):
+                return True
+
+            def complete_structured(self, *, response_model, **_kwargs):
+                if response_model is SmartProfileExtraction:
+                    parsed = response_model(
+                        competencies=[{"activity_code": "poda"}, {"activity_code": "cosecha"}],
+                        transport={"modes": ["BUS"], "needs_pickup": True},
+                        availability_status="AVAILABLE",
+                        ready_for_confirmation=True,
+                        summary_for_confirmation="Poda y cosecha, bus y disponibilidad declarada.",
+                    )
+                elif response_model is SmartFilterExtraction:
+                    parsed = response_model(required_skills=["poda"], capacity=2, wage_clp=25000)
+                elif response_model is SmartEnrichmentPlanLLM:
+                    parsed = response_model(questions=[])
+                elif response_model is SmartEnrichmentDeltaExplanation:
+                    parsed = response_model(explanation="Cambios aplicados al pasaporte y reoptimización ejecutada.")
+                else:
+                    parsed = response_model()
+                return LLMCallResult(
+                    parsed=parsed, raw_content=parsed.model_dump_json(), tool_calls=[],
+                    prompt_version="fixture.v1", provider="fixture", model="fixture",
+                    input_tokens=1, output_tokens=1, latency_ms=0, cost_usd="0", trace_id="LLM-FIXTURE",
+                )
+
+        llm_client = FixtureLLM()
+    app = main.create_app(llm_client=llm_client)
     app.dependency_overrides[get_clock] = lambda: clock
     return app, db_path, clock
 
@@ -368,7 +403,7 @@ def test_croma_authentic_adapter_pii_guard_and_degraded_modes(tmp_path):
 
 
 def test_proof_correction_csv_sanitization_agents_and_simulation_endpoints(tmp_path, monkeypatch):
-    app, _, _ = _build_client(tmp_path, monkeypatch)
+    app, _, _ = _build_client(tmp_path, monkeypatch, llm_fixture=True)
     with TestClient(app) as client:
         # 1. Agentes F03 Smart Profile (sin guardar antes de confirmar)
         turn = client.post(

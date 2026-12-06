@@ -14,12 +14,15 @@ import logging
 import uuid
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import parse_qsl
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, Response
 
 from yunta.api.deps import get_clock, require_role
+from yunta.agents import smart_profile
 from yunta.contracts.clock import Clock
+from yunta.contracts.errors import YuntaError
 from yunta.db import connect
 from yunta.integrations.command_parser import (
     CommandKind,
@@ -48,6 +51,11 @@ from yunta.integrations.translation import (
     language_display_name,
     normalize_language_code,
     render_system_message,
+    voice_echo_buttons,
+)
+from yunta.integrations.twilio_whatsapp import (
+    TwilioWhatsAppAdapter,
+    verify_twilio_signature,
 )
 from yunta.integrations.whatsapp import (
     ChannelInboxStore,
@@ -102,6 +110,7 @@ def build_channels_router() -> APIRouter:
             settings.database_path,
             clock=clock,
             include_tts_audio=bool(settings.voice_enabled and settings.voice_tts_reply_enabled),
+            interactive_buttons=bool(getattr(settings, "whatsapp_interactive_buttons", False)),
         )
         return {
             "expired": expired,
@@ -169,6 +178,8 @@ def build_channels_router() -> APIRouter:
             )
         )
 
+        llm_client = getattr(request.app.state, "llm_client", None)
+
         now = clock.now()
         payload_hash = hashlib.sha256(raw_body).hexdigest()
         envelopes = parser_adapter.parse_webhook(payload, received_at=now, epoch="demo")
@@ -193,9 +204,83 @@ def build_channels_router() -> APIRouter:
                 resolver=resolver,
                 payload_hash=payload_hash,
                 now=now,
+                llm_client=llm_client,
             )
 
         return {"ok": True, "processed": processed, "deduplicated": deduplicated}
+
+    @router.post("/webhooks/twilio", operation_id="twilio_webhook_receive")
+    async def twilio_webhook_receive(
+        request: Request,
+        clock: Clock = Depends(get_clock),
+    ) -> Response:
+        """Recibe webhooks form-urlencoded firmados de Twilio Sandbox WhatsApp (es/ht, D23)."""
+        settings = request.app.state.settings
+        raw_body = await request.body()
+        raw_text = raw_body.decode("utf-8", errors="replace")
+        form_params = dict(parse_qsl(raw_text, keep_blank_values=True))
+
+        signature = request.headers.get("X-Twilio-Signature")
+        candidates: list[str] = []
+        if getattr(settings, "twilio_webhook_url", ""):
+            candidates.append(settings.twilio_webhook_url)
+        forwarded_proto = (request.headers.get("X-Forwarded-Proto") or "").split(",", 1)[0].strip()
+        forwarded_host = (
+            request.headers.get("X-Forwarded-Host") or request.headers.get("Host") or ""
+        ).split(",", 1)[0].strip()
+        if forwarded_proto and forwarded_host:
+            suffix = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+            candidates.append(f"{forwarded_proto}://{forwarded_host}{suffix}")
+        candidates.append(str(request.url))
+
+        if not any(
+            verify_twilio_signature(url, form_params, signature, settings.twilio_auth_token)
+            for url in candidates
+        ):
+            raise HTTPException(status_code=401, detail="Invalid Twilio signature")
+
+        channel_adapter: ChannelPort = request.app.state.channel_adapter
+        voice_adapter: VoicePort = request.app.state.voice_adapter
+        translator: TranslationPort = request.app.state.translator
+        inbox_store: ChannelInboxStore = request.app.state.inbox_store
+        echo_store: VoiceEchoStore = request.app.state.echo_store
+        lang_store: LanguagePreferenceStore = request.app.state.lang_store
+        resolver: ChannelIdentityResolver = request.app.state.identity_resolver
+
+        twilio_adapter = (
+            channel_adapter
+            if isinstance(channel_adapter, TwilioWhatsAppAdapter)
+            else TwilioWhatsAppAdapter(
+                account_sid=settings.twilio_account_sid,
+                auth_token=settings.twilio_auth_token,
+                whatsapp_from=settings.twilio_whatsapp_from,
+                allowed_numbers=settings.whatsapp_allowed_numbers,
+            )
+        )
+
+        now = clock.now()
+        payload_hash = hashlib.sha256(raw_body).hexdigest()
+        envelopes = twilio_adapter.parse_webhook(form_params, received_at=now, epoch="demo")
+
+        for env in envelopes:
+            if not inbox_store.record_if_new(env):
+                continue
+            await _handle_envelope(
+                env,
+                settings=settings,
+                clock=clock,
+                voice_adapter=voice_adapter,
+                channel_adapter=channel_adapter,
+                translator=translator,
+                media_adapter=twilio_adapter,
+                echo_store=echo_store,
+                lang_store=lang_store,
+                resolver=resolver,
+                payload_hash=payload_hash,
+                now=now,
+            )
+
+        return Response(content="<Response></Response>", media_type="application/xml", status_code=200)
 
     return router
 
@@ -206,15 +291,18 @@ async def _send_reply(
     text: str,
     *,
     locale: str = "es",
+    buttons: tuple[tuple[str, str], ...] = (),
 ) -> None:
     if not envelope.reply_target:
         return
+    use_buttons = bool(buttons)
     outbound = OutboundMessage(
         outbox_id=f"out_{uuid.uuid4().hex[:12]}",
         dedupe_key=f"reply:{envelope.provider_event_id}",
         recipient_ref=envelope.reply_target,
-        kind="TEXT",
+        kind="BUTTONS" if use_buttons else "TEXT",
         text=text,
+        buttons=buttons if use_buttons else (),
         locale=locale,
         correlation_id=envelope.correlation_id,
         epoch=envelope.epoch,
@@ -313,7 +401,22 @@ async def _execute_core_and_reply(
     if not outcome.handled_by_core:
         return False
 
-    await _send_reply(channel_adapter, envelope, outcome.reply_text, locale=sender_lang)
+    # Nota: los botones nativos interactivos aplican sobre Meta WhatsApp Cloud API.
+    reply_buttons = (
+        outcome.reply_buttons
+        if (
+            getattr(settings, "whatsapp_interactive_buttons", False)
+            and isinstance(channel_adapter, WhatsAppCloudAdapter)
+        )
+        else ()
+    )
+    await _send_reply(
+        channel_adapter,
+        envelope,
+        outcome.reply_text,
+        locale=sender_lang,
+        buttons=reply_buttons,
+    )
 
     if outcome.should_dispatch_outbox:
         dispatcher = CoreOutboxDispatcher(
@@ -326,9 +429,96 @@ async def _execute_core_and_reply(
             settings.database_path,
             clock=clock,
             include_tts_audio=bool(settings.voice_enabled and settings.voice_tts_reply_enabled),
+            interactive_buttons=bool(getattr(settings, "whatsapp_interactive_buttons", False)),
             only_templates={"recovery.offered"},
         )
     return True
+
+
+async def _try_whatsapp_profile_interview(
+    envelope: InboundEnvelope,
+    *,
+    text: str,
+    channel: str,
+    sender_lang: str,
+    settings: Any,
+    clock: Clock,
+    channel_adapter: ChannelPort,
+    resolver: ChannelIdentityResolver,
+    llm_client: Any,
+) -> bool:
+    """Conecta audio transcrito o texto libre con Smart Profile (sin confirmar nunca por audio)."""
+    if not (text or "").strip():
+        return False
+    conn = connect(settings.database_path)
+    try:
+        resolved = resolver.resolve_worker(
+            conn,
+            subject_ref=envelope.channel_subject_ref,
+            raw_phone=envelope.reply_target,
+        )
+        if resolved is None:
+            return False
+        tenant_id, worker_id = resolved
+        open_sess = conn.execute(
+            "SELECT id, status FROM interview_sessions "
+            "WHERE tenant_id = ? AND worker_id = ? AND status IN ('DRAFT', 'AWAITING_CONFIRMATION') "
+            "ORDER BY updated_at DESC LIMIT 1",
+            (tenant_id, worker_id),
+        ).fetchone()
+
+        normalized = text.strip().upper()
+        if channel == "text" and open_sess is not None and normalized in {
+            "CONFIRMO PERFIL",
+            "KONFIME PWOFIL",
+            "CONFIRMAR PERFIL",
+        }:
+            conf = smart_profile.confirm_interview_session(
+                conn,
+                clock,
+                tenant_id=tenant_id,
+                worker_id=worker_id,
+                session_id=str(open_sess["id"]),
+                confirm=True,
+                actor_id=worker_id,
+            )
+            reply = (
+                f"Pwofil ou mete ajou (v{conf['profile_version']}). Mèsi!"
+                if sender_lang == "ht"
+                else f"Listo, actualizamos tu Pasaporte Laboral (v{conf['profile_version']})."
+            )
+            await _send_reply(channel_adapter, envelope, reply, locale=sender_lang)
+            return True
+
+        if llm_client is None or not llm_client.available():
+            return False
+
+        turn = smart_profile.run_interview_turn(
+            conn,
+            clock,
+            tenant_id=tenant_id,
+            worker_id=worker_id,
+            message=text,
+            channel="voice" if channel == "voice" else "whatsapp",
+            language=sender_lang,
+            session_id=str(open_sess["id"]) if open_sess else None,
+            llm_client=llm_client,
+        )
+        suffix = (
+            '\nReponn "KONFIME PWOFIL" alekri si tout enfòmasyon sa yo kòrèk.'
+            if sender_lang == "ht" and turn["status"] == "AWAITING_CONFIRMATION"
+            else (
+                '\nResponde "CONFIRMO PERFIL" por escrito para guardar estos datos.'
+                if turn["status"] == "AWAITING_CONFIRMATION"
+                else ""
+            )
+        )
+        await _send_reply(channel_adapter, envelope, f"{turn['assistant_reply']}{suffix}", locale=sender_lang)
+        return True
+    except YuntaError:
+        return False
+    finally:
+        conn.close()
 
 
 async def _handle_envelope(
@@ -339,12 +529,13 @@ async def _handle_envelope(
     voice_adapter: VoicePort,
     channel_adapter: ChannelPort,
     translator: TranslationPort,
-    media_adapter: WhatsAppCloudAdapter,
+    media_adapter: WhatsAppCloudAdapter | TwilioWhatsAppAdapter,
     echo_store: VoiceEchoStore,
     lang_store: LanguagePreferenceStore,
     resolver: ChannelIdentityResolver,
     payload_hash: str,
     now: datetime,
+    llm_client: Any = None,
 ) -> None:
     if envelope.event_kind == InboundEventKind.DELIVERY_STATUS:
         conn = connect(settings.database_path)
@@ -458,7 +649,21 @@ async def _handle_envelope(
                 language=sender_lang,
                 now=now,
             )
-            await _send_reply(channel_adapter, envelope, echo_result.reply_text, locale=sender_lang)
+            echo_buttons = (
+                voice_echo_buttons(sender_lang)
+                if (
+                    getattr(settings, "whatsapp_interactive_buttons", False)
+                    and isinstance(channel_adapter, WhatsAppCloudAdapter)
+                )
+                else ()
+            )
+            await _send_reply(
+                channel_adapter,
+                envelope,
+                echo_result.reply_text,
+                locale=sender_lang,
+                buttons=echo_buttons,
+            )
             return
 
         if parsed.kind == CommandKind.UNKNOWN:
@@ -474,6 +679,20 @@ async def _handle_envelope(
                 now=now,
             )
             if relayed:
+                return
+
+            interviewed = await _try_whatsapp_profile_interview(
+                envelope,
+                text=stt.transcript,
+                channel="voice",
+                sender_lang=sender_lang,
+                settings=settings,
+                clock=clock,
+                channel_adapter=channel_adapter,
+                resolver=resolver,
+                llm_client=llm_client,
+            )
+            if interviewed:
                 return
 
         await _send_reply(
@@ -590,6 +809,19 @@ async def _handle_envelope(
             now=now,
         )
         if relayed:
+            return
+        interviewed = await _try_whatsapp_profile_interview(
+            envelope,
+            text=(envelope.text or "").strip(),
+            channel="text",
+            sender_lang=sender_lang,
+            settings=settings,
+            clock=clock,
+            channel_adapter=channel_adapter,
+            resolver=resolver,
+            llm_client=llm_client,
+        )
+        if interviewed:
             return
 
     if parsed.requires_clarification:

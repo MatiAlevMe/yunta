@@ -30,6 +30,141 @@ import {
 } from '../contracts/types';
 import { DEMO_WORKERS } from '../fixtures/demoScenario';
 
+type WorkerLang = 'es' | 'ht';
+
+const WORKER_I18N = {
+  es: {
+    readOnlyBanner:
+      'Modo solo lectura: esta vista muestra el estado del trabajador, pero las acciones de aceptar, rechazar y cancelar pertenecen a la sesión del propio trabajador.',
+    title: 'Vista del trabajador de temporada (demo sintética)',
+    subtitle: 'IDs sintéticos W01–W09 · Sin nombres reales, teléfonos ni domicilios exactos.',
+    refreshBtn: 'Actualizar estado',
+    workerLabel: 'Trabajador:',
+    langLabel: 'Idioma:',
+    pickupZones: 'Paraderos',
+    transport: 'Transporte',
+    restrictions: 'Restricciones',
+    loadError: 'No se pudo cargar la vista del trabajador.',
+    opError: 'La operación falló en el servidor.',
+    offlineError:
+      'Sin conexión: no puedes confirmar, rechazar ni cancelar cupos en modo offline.',
+    offlineBanner:
+      'Sin conexión: puedes leer tu último estado cargado, pero NO puedes aceptar, rechazar ni cancelar cupos sin respuesta del servidor.',
+    busy: 'Procesando en servidor (sin confirmación optimista)...',
+    loading: 'Cargando oportunidades del trabajador...',
+    noTravelHeading: 'NO VIAJES — Sin cupo confirmado',
+    confirmedHeading: 'CUPO CONFIRMADO — Revisa el detalle abajo',
+    faenaBadge: 'Faena',
+    declaredPay: 'Pago declarado:',
+    schedule: 'Horario:',
+    meetingPoint: 'Lugar y encuentro:',
+    transportField: 'Transporte:',
+    waitlistNotice:
+      'NO VIAJES por esta faena: estás en lista de espera. Solo viaja si recibes y confirmas una nueva oferta.',
+    offerNotice:
+      'Esta oferta NO reserva tu cupo hasta que presiones "Aceptar cupo" y el servidor lo confirme.',
+    receiptLabel: 'Comprobante operacional:',
+    confirmedOnPrefix: 'Confirmado el',
+    termsLabel: 'Términos v',
+    acceptBtn: 'Aceptar cupo',
+    declineBtn: 'Rechazar oferta',
+    cancelBtn: 'Cancelar mi cupo',
+    acceptModalTitle: 'Confirmar cupo en Faena',
+    declineModalTitle: 'Rechazar oferta en Faena',
+    cancelModalTitle: 'Cancelar cupo confirmado en Faena',
+    acceptDesc:
+      'Al confirmar, el servidor verificará cupo disponible y que no exista doble compromiso en el mismo horario.',
+    currentTransport: 'Transporte actual:',
+    transportSelectLabel: 'Transporte para esta aceptación',
+    noTransportOption: 'Sin transporte declarado',
+    busLabel: 'Bus',
+    selfLabel: 'Movilización propia',
+    seatsSuffix: 'asientos',
+    waitlistCheckboxPrefix: 'Si los cupos se completan antes, anotarme en lista de espera (aviso',
+    waitlistCheckboxStrong: 'NO VIAJES',
+    waitlistCheckboxSuffix: 'hasta confirmar vacante).',
+    operationalNoteModal:
+      'La aceptación registrada es un hecho operacional, no es un contrato ni consentimiento legal.',
+    declineDesc:
+      'Vas a declinar esta convocatoria. La acción se enviará al servidor antes de actualizar tu estado.',
+    cancelDescPrefix: 'Vas a cancelar tu cupo',
+    cancelDescStrong: 'CONFIRMADO',
+    cancelDescSuffix: 'Conforme a la regla D4, debes confirmar explícitamente escribiendo',
+    confirmPhrase: 'SI CANCELO',
+    confirmInputLabel: 'Escribe exactamente SI CANCELO para confirmar',
+    confirmAcceptLabel: 'Confirmar aceptación',
+    confirmDeclineLabel: 'Confirmar rechazo',
+    confirmCancelLabel: 'Confirmar cancelación',
+    declineReasonDefault: 'Declinado desde vista trabajador',
+    cancelReasonDefault: 'Cancelación explícita del trabajador',
+  },
+  ht: {
+    readOnlyBanner:
+      'Mòd lekti sèlman: ekran sa a montre eta travayè a, men aksyon aksepte, refize ak anile yo fèt sèlman ak sesyon travayè a li menm.',
+    title: 'Ekran travayè sezonye (demo sentetik)',
+    subtitle: 'Idantifyan sentetik W01–W09 · San non reyèl, san telefòn ni adrès egzak.',
+    refreshBtn: 'Rafrechi eta a',
+    workerLabel: 'Travayè:',
+    langLabel: 'Lang:',
+    pickupZones: 'Estasyon',
+    transport: 'Transpò',
+    restrictions: 'Restriksyon',
+    loadError: 'Nou pa t kapab chaje ekran travayè a.',
+    opError: 'Operasyon an echwe nan sèvè a.',
+    offlineError:
+      'San koneksyon: ou pa kapab konfime, refize ni anile plas lè ou san entènèt.',
+    offlineBanner:
+      'San koneksyon: ou ka li dènye eta a sèlman, men ou PA kapab aksepte, refize ni anile plas san repons sèvè a.',
+    busy: 'N ap trete nan sèvè a (san konfimasyon otomatik)...',
+    loading: 'N ap chaje òf travayè a...',
+    noTravelHeading: 'PA VWAYAJE — Ou pa gen plas konfime',
+    confirmedHeading: 'PLAS KONFIME — Verifye detay yo anba a',
+    faenaBadge: 'Travay',
+    declaredPay: 'Peman deklare:',
+    schedule: 'Lè travay:',
+    meetingPoint: 'Kote ak pwen rankont:',
+    transportField: 'Transpò:',
+    waitlistNotice:
+      'PA VWAYAJE pou travay sa a: ou sou lis datant. Vwayaje sèlman si ou resevwa epi konfime yon nouvo òf.',
+    offerNotice:
+      'Òf sa a PA rezève plas ou jiskaske ou peze "Aksepte plas la" epi sèvè a konfime l.',
+    receiptLabel: 'Resi operasyonèl:',
+    confirmedOnPrefix: 'Konfime sou',
+    termsLabel: 'Kondisyon v',
+    acceptBtn: 'Aksepte plas la',
+    declineBtn: 'Refize òf la',
+    cancelBtn: 'Anile plas mwen',
+    acceptModalTitle: 'Konfime plas nan Travay',
+    declineModalTitle: 'Refize òf nan Travay',
+    cancelModalTitle: 'Anile plas konfime nan Travay',
+    acceptDesc:
+      'Lè ou konfime, sèvè a ap verifye si gen plas disponib epi si ou pa gen yon lòt travay nan menm lè a.',
+    currentTransport: 'Transpò aktyèl:',
+    transportSelectLabel: 'Transpò pou akseptasyon sa a',
+    noTransportOption: 'San transpò deklare',
+    busLabel: 'Bis',
+    selfLabel: 'Mwayen pa m',
+    seatsSuffix: 'plas',
+    waitlistCheckboxPrefix: 'Si plas yo fin ranpli anvan, mete m sou lis datant (avi',
+    waitlistCheckboxStrong: 'PA VWAYAJE',
+    waitlistCheckboxSuffix: 'jiskaske ou konfime yon nouvo plas).',
+    operationalNoteModal:
+      'Akseptasyon sa a se yon prèv operasyonèl, li pa yon kontra ni yon akò legal.',
+    declineDesc:
+      'Ou pral refize òf sa a. Aksyon an ap ale nan sèvè a anvan eta ou chanje.',
+    cancelDescPrefix: 'Ou pral anile plas',
+    cancelDescStrong: 'KONFIME',
+    cancelDescSuffix: 'Dapre règ D4 la, ekri egzakteman mo sa a pou konfime:',
+    confirmPhrase: 'WI ANILE',
+    confirmInputLabel: 'Ekri egzakteman WI ANILE pou konfime',
+    confirmAcceptLabel: 'Konfime akseptasyon',
+    confirmDeclineLabel: 'Konfime refi',
+    confirmCancelLabel: 'Konfime anilasyon',
+    declineReasonDefault: 'Travayè a refize òf la sou entènèt',
+    cancelReasonDefault: 'Travayè a anile plas li eksplisitman',
+  },
+} as const;
+
 interface WorkerViewProps {
   api: YuntaApiClient;
   selectedWorkerId: string;
@@ -65,6 +200,9 @@ export function WorkerView({
   const [modal, setModal] = useState<WorkerModalState>(null);
   const [selectedTransportId, setSelectedTransportId] = useState<string | null>(null);
   const [optInWaitlist, setOptInWaitlist] = useState<boolean>(true);
+  const [lang, setLang] = useState<WorkerLang>('es');
+
+  const t = WORKER_I18N[lang];
 
   const loadWorker = useCallback(async () => {
     setLoading(true);
@@ -72,11 +210,14 @@ export function WorkerView({
     try {
       const res = await api.getWorkerAssignments(selectedWorkerId);
       setData(res);
+      if (res.worker.language.toLowerCase().startsWith('ht')) {
+        setLang('ht');
+      }
     } catch (err) {
       if (err instanceof YuntaApiError) {
         setError(err.detail);
       } else {
-        setError('No se pudo cargar la vista del trabajador.');
+        setError(WORKER_I18N.es.loadError);
       }
     } finally {
       setLoading(false);
@@ -98,7 +239,7 @@ export function WorkerView({
   const handleConfirmModal = async (inputText: string) => {
     if (!modal) return;
     if (isOffline) {
-      setError('Sin conexión: no puedes confirmar, rechazar ni cancelar cupos en modo offline.');
+      setError(t.offlineError);
       return;
     }
 
@@ -120,26 +261,35 @@ export function WorkerView({
         });
         setFeedback(
           updated.state === 'CONFIRMADA'
-            ? `Cupo CONFIRMADO por el servidor en Faena ${updated.faena_code}. Recibo: ${updated.acceptance_receipt_id}.`
-            : `Respuesta del servidor: estado ${updated.state}. ${updated.reason_label ?? ''}`,
+            ? lang === 'ht'
+              ? `Plas KONFIME nan sèvè a pou Travay ${updated.faena_code}. Resi: ${updated.acceptance_receipt_id}.`
+              : `Cupo CONFIRMADO por el servidor en Faena ${updated.faena_code}. Recibo: ${updated.acceptance_receipt_id}.`
+            : `${lang === 'ht' ? 'Repons sèvè a' : 'Respuesta del servidor'}: ${updated.state}. ${updated.reason_label ?? ''}`,
         );
       } else if (modal.kind === 'decline') {
         updated = await api.declineAssignment(modal.assignment.id, {
           expected_version: modal.assignment.version,
-          reason: 'Declinado desde vista trabajador',
-          idempotency_key: idempotencyKey,
-        });
-        setFeedback(`Oferta en Faena ${updated.faena_code} marcada como RECHAZADA en servidor.`);
-      } else {
-        updated = await api.cancelAssignment(modal.assignment.id, {
-          expected_version: modal.assignment.version,
-          actor_role: 'WORKER',
-          reason: 'Cancelación explícita del trabajador',
-          explicit_confirmation: inputText === 'SI CANCELO' ? 'SI CANCELO' : undefined,
+          reason: t.declineReasonDefault,
           idempotency_key: idempotencyKey,
         });
         setFeedback(
-          `Cancelación confirmada por servidor en Faena ${updated.faena_code}. El cupo quedó liberado.`,
+          lang === 'ht'
+            ? `Òf nan Travay ${updated.faena_code} make kòm RECHAZADA nan sèvè a.`
+            : `Oferta en Faena ${updated.faena_code} marcada como RECHAZADA en servidor.`,
+        );
+      } else {
+        const confirmed = inputText === 'SI CANCELO' || inputText === 'WI ANILE';
+        updated = await api.cancelAssignment(modal.assignment.id, {
+          expected_version: modal.assignment.version,
+          actor_role: 'WORKER',
+          reason: t.cancelReasonDefault,
+          explicit_confirmation: confirmed ? 'SI CANCELO' : undefined,
+          idempotency_key: idempotencyKey,
+        });
+        setFeedback(
+          lang === 'ht'
+            ? `Anilasyon konfime nan sèvè a pou Travay ${updated.faena_code}. Plas la libere.`
+            : `Cancelación confirmada por servidor en Faena ${updated.faena_code}. El cupo quedó liberado.`,
         );
       }
 
@@ -150,7 +300,7 @@ export function WorkerView({
       if (err instanceof YuntaApiError) {
         setError(err.detail);
       } else {
-        setError('La operación falló en el servidor.');
+        setError(t.opError);
       }
     } finally {
       setBusy(false);
@@ -166,11 +316,11 @@ export function WorkerView({
           role="status"
           className="rounded-lg border border-slate-400 bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-800"
         >
-          Modo solo lectura: esta vista muestra el estado del trabajador, pero las acciones de
-          aceptar, rechazar y cancelar pertenecen a la sesión del propio trabajador.
+          {t.readOnlyBanner}
         </div>
       )}
-      {/* Selector de trabajador sintético */}
+
+      {/* Selector de trabajador sintético e idioma */}
       <section className="rounded-xl border border-slate-300 bg-white p-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
@@ -178,12 +328,8 @@ export function WorkerView({
               <User className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <h1 className="text-xl font-extrabold text-slate-950">
-                Vista del trabajador de temporada (demo sintética)
-              </h1>
-              <p className="text-xs text-slate-600">
-                IDs sintéticos W01–W09 · Sin nombres reales, teléfonos ni domicilios exactos.
-              </p>
+              <h1 className="text-xl font-extrabold text-slate-950">{t.title}</h1>
+              <p className="text-xs text-slate-600">{t.subtitle}</p>
             </div>
           </div>
 
@@ -198,12 +344,25 @@ export function WorkerView({
               className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-              Actualizar estado
+              {t.refreshBtn}
             </button>
+
+            <label className="flex items-center gap-2 text-sm font-bold text-slate-900">
+              <span>{t.langLabel}</span>
+              <select
+                aria-label={t.langLabel}
+                value={lang}
+                onChange={(e) => setLang(e.target.value as WorkerLang)}
+                className="rounded-md border border-slate-400 bg-white px-2.5 py-2 text-sm font-bold text-slate-950"
+              >
+                <option value="es">Español (es)</option>
+                <option value="ht">Kreyòl Ayisyen (ht)</option>
+              </select>
+            </label>
 
             {canSelectWorker && (
               <label className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                <span>Trabajador:</span>
+                <span>{t.workerLabel}</span>
                 <select
                   aria-label="Seleccionar trabajador sintético"
                   value={selectedWorkerId}
@@ -227,13 +386,13 @@ export function WorkerView({
         {data && (
           <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-200 pt-3 text-xs text-slate-700">
             <span className="rounded bg-slate-100 px-2 py-1 font-semibold">
-              Paraderos: {data.worker.pickup_zones.join(', ')}
+              {t.pickupZones}: {data.worker.pickup_zones.join(', ')}
             </span>
             <span className="rounded bg-slate-100 px-2 py-1 font-semibold">
-              Transporte: {data.worker.transport_modes.join(' / ')}
+              {t.transport}: {data.worker.transport_modes.join(' / ')}
             </span>
             <span className="rounded bg-slate-100 px-2 py-1">
-              Restricciones: {data.worker.declared_restrictions.join('; ')}
+              {t.restrictions}: {data.worker.declared_restrictions.join('; ')}
             </span>
           </div>
         )}
@@ -247,10 +406,7 @@ export function WorkerView({
           className="flex items-center gap-2.5 rounded-lg border-2 border-rose-700 bg-rose-50 p-3.5 text-sm font-bold text-rose-950"
         >
           <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
-          <span>
-            Sin conexión: puedes leer tu último estado cargado, pero NO puedes aceptar, rechazar ni
-            cancelar cupos sin respuesta del servidor.
-          </span>
+          <span>{t.offlineBanner}</span>
         </div>
       )}
 
@@ -268,11 +424,11 @@ export function WorkerView({
           role="status"
           className="rounded-lg border border-blue-700 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-950"
         >
-          Procesando en servidor (sin confirmación optimista)...
+          {t.busy}
         </div>
       )}
 
-      {/* Aviso inequívoco "NO VIAJES" (FR-08) */}
+      {/* Aviso inequívoco "NO VIAJES" / "PA VWAYAJE" (FR-08) */}
       {data && (
         <section
           aria-label="Estado de viaje"
@@ -290,11 +446,15 @@ export function WorkerView({
             )}
             <div>
               <h2 className="text-base font-extrabold uppercase">
-                {data.no_travel_notice.active
-                  ? 'NO VIAJES — Sin cupo confirmado'
-                  : 'CUPO CONFIRMADO — Revisa el detalle abajo'}
+                {data.no_travel_notice.active ? t.noTravelHeading : t.confirmedHeading}
               </h2>
-              <p className="mt-1 text-sm font-medium">{data.no_travel_notice.message}</p>
+              <p className="mt-1 text-sm font-medium">
+                {lang === 'ht'
+                  ? data.no_travel_notice.active
+                    ? 'PA VWAYAJE ankò: ou pa gen okenn plas konfime. N ap avèti ou si yon plas libere epi ou konfime l.'
+                    : 'Vwayaje sèlman nan travay ki make KONFIME a. Si yon lòt travay di EN_ESPERA oswa OFERTA_ENVIADA, pa vwayaje pou li.'
+                  : data.no_travel_notice.message}
+              </p>
             </div>
           </div>
         </section>
@@ -302,7 +462,7 @@ export function WorkerView({
 
       {/* Oportunidades y asignaciones del trabajador */}
       {loading && !data ? (
-        <p className="text-sm text-slate-600">Cargando oportunidades del trabajador...</p>
+        <p className="text-sm text-slate-600">{t.loading}</p>
       ) : (
         <section aria-label="Convocatorias del trabajador" className="grid gap-4 md:grid-cols-2">
           {data?.assignments.map((asg) => {
@@ -321,7 +481,7 @@ export function WorkerView({
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <span className="rounded bg-slate-900 px-2 py-0.5 text-xs font-bold text-white">
-                        Faena {faena.code}
+                        {t.faenaBadge} {faena.code}
                       </span>
                       <h3 className="mt-1.5 text-lg font-extrabold text-slate-950">{faena.title}</h3>
                     </div>
@@ -331,7 +491,7 @@ export function WorkerView({
                   {/* Condiciones declaradas siempre a la vista */}
                   <dl className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
                     <div className="flex items-center justify-between gap-2">
-                      <dt className="font-semibold text-slate-700">Pago declarado:</dt>
+                      <dt className="font-semibold text-slate-700">{t.declaredPay}</dt>
                       <dd className="text-base font-extrabold text-slate-950">
                         {formatDeclaredPay(
                           faena.declared_pay_minor,
@@ -344,21 +504,21 @@ export function WorkerView({
                     <div className="flex items-start gap-2 text-xs text-slate-800">
                       <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
                       <span>
-                        <strong>Horario:</strong>{' '}
+                        <strong>{t.schedule}</strong>{' '}
                         {formatHalfOpenInterval(faena.start_at, faena.end_at, pack)}
                       </span>
                     </div>
                     <div className="flex items-start gap-2 text-xs text-slate-800">
                       <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
                       <span>
-                        <strong>Lugar y encuentro:</strong> {faena.location_label} ·{' '}
+                        <strong>{t.meetingPoint}</strong> {faena.location_label} ·{' '}
                         {faena.meeting_point_label}
                       </span>
                     </div>
                     <div className="flex items-start gap-2 text-xs text-slate-800">
                       <Bus className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
                       <span>
-                        <strong>Transporte:</strong> {asg.transport_label}
+                        <strong>{t.transportField}</strong> {asg.transport_label}
                       </span>
                     </div>
                   </dl>
@@ -367,9 +527,9 @@ export function WorkerView({
                   {!isConfirmed && (
                     <div className="mt-3 rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950">
                       {asg.state === 'EN_ESPERA'
-                        ? 'NO VIAJES por esta faena: estás en lista de espera. Solo viaja si recibes y confirmas una nueva oferta.'
+                        ? t.waitlistNotice
                         : asg.state === 'OFERTA_ENVIADA'
-                          ? 'Esta oferta NO reserva tu cupo hasta que presiones "Aceptar cupo" y el servidor lo confirme.'
+                          ? t.offerNotice
                           : asg.reason_label ?? asg.compatibility_explanation}
                     </div>
                   )}
@@ -379,14 +539,16 @@ export function WorkerView({
                     <div className="mt-3 rounded-md border border-emerald-600 bg-emerald-50 p-3 text-xs text-emerald-950">
                       <p className="flex items-center gap-1.5 font-bold">
                         <FileCheck2 className="h-4 w-4" aria-hidden="true" />
-                        Comprobante operacional: <code>{asg.acceptance_receipt.id}</code>
+                        {t.receiptLabel} <code>{asg.acceptance_receipt.id}</code>
                       </p>
                       <p className="mt-1">
-                        Confirmado el {formatDateTimeInZone(asg.acceptance_receipt.accepted_at, pack)} ·
-                        Términos v{asg.acceptance_receipt.terms_version}
+                        {t.confirmedOnPrefix}{' '}
+                        {formatDateTimeInZone(asg.acceptance_receipt.accepted_at, pack)} ·{' '}
+                        {t.termsLabel}
+                        {asg.acceptance_receipt.terms_version}
                       </p>
                       <p className="mt-1 font-semibold">
-                        {asg.acceptance_receipt.operational_note}
+                        {lang === 'ht' ? t.operationalNoteModal : asg.acceptance_receipt.operational_note}
                       </p>
                     </div>
                   )}
@@ -402,7 +564,7 @@ export function WorkerView({
                         onClick={() => openAcceptModal(asg, faena)}
                         className="rounded-md bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        Aceptar cupo
+                        {t.acceptBtn}
                       </button>
                       <button
                         type="button"
@@ -410,7 +572,7 @@ export function WorkerView({
                         onClick={() => setModal({ kind: 'decline', assignment: asg, faena })}
                         className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-900 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        Rechazar oferta
+                        {t.declineBtn}
                       </button>
                     </>
                   )}
@@ -422,7 +584,7 @@ export function WorkerView({
                       onClick={() => setModal({ kind: 'cancel', assignment: asg, faena })}
                       className="rounded-md border border-rose-700 bg-rose-50 px-4 py-2 text-sm font-bold text-rose-950 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      Cancelar mi cupo
+                      {t.cancelBtn}
                     </button>
                   )}
                 </div>
@@ -437,21 +599,18 @@ export function WorkerView({
         open={modal !== null}
         title={
           modal?.kind === 'accept'
-            ? `Confirmar cupo en Faena ${modal.faena.code}`
+            ? `${t.acceptModalTitle} ${modal.faena.code}`
             : modal?.kind === 'decline'
-              ? `Rechazar oferta en Faena ${modal.faena.code}`
-              : `Cancelar cupo confirmado en Faena ${modal?.faena.code ?? ''}`
+              ? `${t.declineModalTitle} ${modal.faena.code}`
+              : `${t.cancelModalTitle} ${modal?.faena.code ?? ''}`
         }
         description={
           modal?.kind === 'accept' ? (
             <div className="space-y-2">
-              <p>
-                Al confirmar, el servidor verificará cupo disponible y que no exista doble
-                compromiso en el mismo horario.
-              </p>
+              <p>{t.acceptDesc}</p>
               <ul className="list-disc space-y-1 pl-5 text-xs text-slate-700">
                 <li>
-                  Pago declarado:{' '}
+                  {t.declaredPay}{' '}
                   <strong>
                     {formatDeclaredPay(
                       modal.faena.declared_pay_minor,
@@ -462,24 +621,28 @@ export function WorkerView({
                   </strong>
                 </li>
                 <li>
-                  Horario: {formatHalfOpenInterval(modal.faena.start_at, modal.faena.end_at, pack)}
+                  {t.schedule} {formatHalfOpenInterval(modal.faena.start_at, modal.faena.end_at, pack)}
                 </li>
-                <li>Encuentro: {modal.faena.meeting_point_label}</li>
-                <li>Transporte actual: {modal.assignment.transport_label}</li>
+                <li>
+                  {t.meetingPoint} {modal.faena.meeting_point_label}
+                </li>
+                <li>
+                  {t.currentTransport} {modal.assignment.transport_label}
+                </li>
               </ul>
               <label className="block text-xs font-bold text-slate-800">
-                Transporte para esta aceptación
+                {t.transportSelectLabel}
                 <select
                   value={selectedTransportId ?? ''}
                   onChange={(event) => setSelectedTransportId(event.target.value || null)}
                   className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-900"
                 >
-                  <option value="">Sin transporte declarado</option>
+                  <option value="">{t.noTransportOption}</option>
                   {modal.faena.transport_options.map((option) => (
                     <option key={option.id} value={option.id}>
-                      {option.mode === 'BUS' ? 'Bus' : 'Movilización propia'} ·{' '}
+                      {option.mode === 'BUS' ? t.busLabel : t.selfLabel} ·{' '}
                       {option.pickup_zone} ·{' '}
-                      {Math.max(0, option.seats - option.occupied_seats)} asientos
+                      {Math.max(0, option.seats - option.occupied_seats)} {t.seatsSuffix}
                     </option>
                   ))}
                 </select>
@@ -492,44 +655,41 @@ export function WorkerView({
                   className="mt-0.5"
                 />
                 <span>
-                  Si los cupos se completan antes, anotarme en lista de espera (aviso{' '}
-                  <strong>NO VIAJES</strong> hasta confirmar vacante).
+                  {t.waitlistCheckboxPrefix} <strong>{t.waitlistCheckboxStrong}</strong>{' '}
+                  {t.waitlistCheckboxSuffix}
                 </span>
               </label>
               <p className="rounded bg-slate-100 p-2 text-xs font-semibold text-slate-800">
-                La aceptación registrada es un hecho operacional (términos v
-                {modal.assignment.terms_version}), no es un contrato ni consentimiento legal.
+                {t.operationalNoteModal} ({t.termsLabel}
+                {modal.assignment.terms_version}).
               </p>
             </div>
           ) : modal?.kind === 'decline' ? (
-            <p>
-              Vas a declinar esta convocatoria en Faena {modal.faena.code}. La acción se enviará al
-              servidor antes de actualizar tu estado.
-            </p>
+            <p>{t.declineDesc}</p>
           ) : (
             <div className="space-y-2">
               <p>
-                Vas a cancelar tu cupo <strong>CONFIRMADO</strong>. Conforme a la regla D4, debes
-                confirmar explícitamente escribiendo <code>SI CANCELO</code>.
+                {t.cancelDescPrefix} <strong>{t.cancelDescStrong}</strong>. {t.cancelDescSuffix}{' '}
+                <code>{t.confirmPhrase}</code>.
               </p>
             </div>
           )
         }
         confirmLabel={
           modal?.kind === 'accept'
-            ? 'Confirmar aceptación'
+            ? t.confirmAcceptLabel
             : modal?.kind === 'decline'
-              ? 'Confirmar rechazo'
-              : 'Confirmar cancelación'
+              ? t.confirmDeclineLabel
+              : t.confirmCancelLabel
         }
         confirmTone={modal?.kind === 'cancel' ? 'danger' : 'primary'}
         busy={busy}
         requireTextInput={
           modal?.kind === 'cancel'
             ? {
-                label: 'Escribe exactamente SI CANCELO para confirmar',
-                placeholder: 'SI CANCELO',
-                expectedExactValue: 'SI CANCELO',
+                label: t.confirmInputLabel,
+                placeholder: t.confirmPhrase,
+                expectedExactValue: t.confirmPhrase,
               }
             : undefined
         }

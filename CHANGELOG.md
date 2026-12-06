@@ -3,6 +3,35 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
 
+## Pendiente de publicación — 2026-12-06 · Twilio Sandbox, botones WhatsApp es/ht y WorkerView bilingüe
+
+### Added
+
+- `app/backend/yunta/integrations/twilio_whatsapp.py`: `TwilioWhatsAppAdapter` (`ChannelPort`),
+  validación `X-Twilio-Signature` (HMAC-SHA1 en Base64), parseo de texto, botones, notas de voz y
+  `MessageStatus`, descarga en memoria con redirects seguros sin filtrar Basic Auth, y envío por
+  Twilio REST API.
+- `POST /api/webhooks/twilio` en `webhook_router.py`: recepción form-urlencoded detrás de proxy
+  HTTPS (`X-Forwarded-Proto`/`X-Forwarded-Host`), deduplicación I6 y ejecución completa contra Core +
+  Voz `es` ↔ `ht` (D23).
+- `app/backend/yunta/integrations/translation.py`: botones interactivos bilingües `es`/`ht` (`<= 20`
+  caracteres) para ofertas, eco escrito de notas de voz y confirmación de cancelación D4.
+- Auto-despacho en segundo plano (`BackgroundTasks`) al convocar y recuperar vacantes cuando
+  `WHATSAPP_AUTO_DISPATCH=true`, más asignación automática de transporte disponible (`_pick_available_transport`).
+- `app/web/src/views/WorkerView.tsx`: soporte bilingüe completo **`Español (es)` ↔ `Kreyòl Ayisyen (ht)`**
+  con selector manual y detección automática por perfil.
+- `app/web/src/views/ContractorView.tsx`: botón «Despachar WhatsApp» conectado a `/api/jobs/dispatch` y
+  etiqueta legible para `twilio_whatsapp`.
+- `app/backend/tests/test_whatsapp_live_ux.py` y `test_twilio_whatsapp.py`: 6 pruebas E2E nuevas.
+- `docs/guides/whatsapp-prueba-en-vivo.md`: guía paso a paso para Twilio Sandbox y Meta Cloud API.
+
+### Verification
+
+- `pytest -q app/backend/tests`: **148 pasan**, 0 fallos.
+- `pytest -q tests/test_voice.py -k "not live"`: **6 pasan**, 1 deseleccionada.
+- `pytest -q optimization/tests`: **65 pasan**, 29 subtests pasan.
+- `npm run typecheck`, `npm run build` (`mock`) y `VITE_API_MODE=http npm run build`: exit 0.
+
 ## Pendiente de publicación — 2026-12-06 · login demo: rate limiting y recuperación demostrable
 
 ### Added

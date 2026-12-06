@@ -9,7 +9,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 
 from yunta.api.demo_projections import (
     assignment_record,
@@ -22,6 +22,7 @@ from yunta.api.deps import get_clock, get_db, require_role
 from yunta.api.schemas import AcceptRequest, CancelRequest, DeclineRequest, RecoverRequest
 from yunta.contracts.clock import Clock
 from yunta.contracts.errors import ErrorCode, YuntaError
+from yunta.integrations.core_bridge import schedule_outbox_dispatch
 from yunta.services import assignments as cupos
 from yunta.services import recovery as recovery_svc
 from yunta.services.common import load_faena
@@ -299,6 +300,7 @@ def demo_recover_faena(
     faena_id: str,
     body: RecoverRequest,
     request: Request,
+    background_tasks: BackgroundTasks,
     session=Depends(require_role("CONTRACTOR", "SYSTEM")),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
@@ -328,6 +330,12 @@ def demo_recover_faena(
             faena_id=faena_id,
             demo_run_id=_demo_run_id(conn),
         ),
+    )
+    background_tasks.add_task(
+        schedule_outbox_dispatch,
+        request.app.state,
+        clock,
+        only_templates={"recovery.offered"},
     )
     return faena_detail(
         conn,

@@ -12,7 +12,7 @@ la suite y el entorno de pruebas reproducibles. El P0 continúa congelado.
 
 ## Estado actual
 
-- **Git:** rama `fix/verificacion-core` desde `develop` (`48f05e6`). Commits locales; sin push.
+- **Git:** rama `fix/verificacion-core`, actualizada con `develop` (`a26c055`, incluye Twilio, pasaporte y LLM). Commits locales; sin push.
 - **Auditoría:** cerrada. Cuatro frentes en `AUDITORIA.md`: dominio, API/seguridad, configuración y
   despliegue, frontend/guion.
 - **Correcciones:** seis defectos de severidad A resueltos con prueba, más dos de recuperación.
@@ -54,10 +54,13 @@ la suite y el entorno de pruebas reproducibles. El P0 continúa congelado.
 - `LLM_ENABLED` ya no anuncia extracción asistida: el extractor LLM no existe.
 - Una oferta de recuperación vencida o bloqueada devuelve la vacante a `OPEN` y la espera a
   `EN_ESPERA`; declinar la retira (`RETIRADA`).
-- Suite completa reproducible desde un entorno nuevo: **217 passed, 3 deselected, 29 subtests**.
+- Suite completa reproducible desde un entorno nuevo: **223 passed, 6 deselected, 29 subtests** sobre
+  `develop` integrado.
 - `app/backend/README.md`, `.env.example` y `.gitignore` reconciliados con el código; comando único de
   pruebas documentado y guía de demo con la URL pública y sus límites (B-132 parcial).
-- Backlog con B-129 a B-134.
+- Incidente 502 del despliegue diagnosticado y corregido: el cargador de `.env` asumía la profundidad del
+  repositorio. Hotfix `a26b9d3` publicado en `develop`; el servicio volvió a 200.
+- Backlog con B-129 a B-135.
 
 **No se tocó:** interfaz web, integraciones de canal, dominio de compatibilidad, política FIFO, migraciones
 ni la base del despliegue.
@@ -67,7 +70,7 @@ ni la base del despliegue.
 | Verificación | Resultado |
 |---|---|
 | Entorno limpio (`python3.14 -m venv`, `pip install -r requirements.txt`) | Instalación correcta |
-| `pytest app/backend/tests optimization/tests tests/test_voice.py -k "not live"` | **217 passed**, 3 deselected, 29 subtests, 28,8 s |
+| `pytest app/backend/tests optimization/tests tests/test_voice.py -k "not live"` | **223 passed**, 6 deselected, 29 subtests, 30,5 s (rama con `develop` integrado) |
 | `pytest app/backend/tests` (incluye 5 pruebas nuevas de aislamiento) | **147 passed** |
 | `compileall app/backend/yunta` | Exit 0 |
 | `/`, `/api/salud`, `/api/ready` del despliegue | 200, 200, 200; 7 migraciones; canal `simulated`; voz `configured_not_probed` |
@@ -88,6 +91,9 @@ producción.
    ramas locales `docs/frontend-mvp-cierre` y `docs/railway-repunte` tienen un commit sin integrar.
 6. El historial de Git conserva identidades con correo `gmail.com` (B-133).
 7. El E2E no prueba la recarga realmente sin red (B-134).
+8. La base no persiste entre despliegues: el redespliegue del 11:23 la recreó (B-135).
+9. El desarrollo de `develop` avanzó con Twilio, pasaporte laboral y un extractor LLM real; el hallazgo
+   A-05 de la auditoría quedó superado y su corrección temporal se descartó en el merge.
 
 ## Siguiente acción
 

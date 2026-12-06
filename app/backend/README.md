@@ -127,7 +127,7 @@ agente falla cerrado con `LLM_UNAVAILABLE` y no usa regex como sustituto.
 | `CROMA_ENABLED` / `CROMA_BASE_URL` | `false` / `https://api.croma.run` | Consulta normativa F09; sin clave responde `503` (falla cerrado) |
 | `OPTIMIZED_WAVES_ENABLED` | `false` | Habilita el despacho de propuestas F05 (ADR 0007, propuesta) |
 | `WHAT_IF_APPLY_ENABLED` | `false` | Habilita aplicar escenarios What-If con versión y hash (ADR 0007) |
-| `LLM_ENABLED` / `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` | `false` / vacío / `https://api.openai.com/v1` / `gpt-4o-mini` | Bandera del ADR 0007. **No hay cliente LLM implementado**: la extracción es determinista y la API lo informa así; `OPENAI_API_KEY` se acepta como alias |
+| `LLM_ENABLED` / `MISTRAL_API_KEY` / `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` | `false` / vacío / vacío / `https://api.mistral.ai/v1` / `mistral-small-latest` | Bandera del ADR 0007. Cliente Mistral con JSON Schema estricto; sin clave o con salida inválida falla cerrado con `503 PROVIDER_UNAVAILABLE` y edición manual disponible. `MISTRAL_API_KEY` tiene prioridad sobre `LLM_API_KEY` |
 | `BACKGROUND_JOBS_ENABLED` / `JOBS_POLL_SECONDS` | `false` / `30` | Expiración de ofertas, reintentos de recuperación y drenaje de `outbox` en segundo plano |
 | `SIMULATION_ARTIFACTS_DIR` | vacío | Directorio de artefactos F15; vacío usa `/srv/optimization/...` o el del repositorio |
 | `ELEVENLABS_BASE_URL` | `https://api.elevenlabs.io` | Base de la API de voz; no suele cambiarse |

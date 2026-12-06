@@ -2,8 +2,8 @@
 
 > Máximo ~175 líneas. No es bitácora.
 
-**Slug:** `backend-core` · **Actualizado:** `2026-12-06` · **Sesión:** H1–H5, núcleo, runtime, demo, OpenAPI y extensiones
-**Rama / base:** `develop` (H1–H4 integrados el `2026-12-06`) · **Repositorio:** `yunta`
+**Slug:** `backend-core` · **Actualizado:** `2026-12-06` · **Sesión:** H1–H6, núcleo, runtime, demo, contratos y cierre
+**Rama / base:** `develop` (H1–H5 integrados el `2026-12-06`) · **Repositorio:** `yunta`
 
 ## Objetivo
 
@@ -13,8 +13,8 @@ vertical del P0 con canal simulado, puerta C01–C24 y contratos tipados para co
 
 ## Estado actual
 
-- **Git:** H1–H5 están integrados en `develop` (`9b292a7`). La rama local `feat/backend-core`
-  continúa para H6 y no se publica, según `AGENTS.md`.
+- **Git:** H1–H5 están integrados en `develop` (`f9332cb`). H6 agrega el informe de cierre en la rama
+  local `feat/backend-core` y queda pendiente de aprobación para integrarse; la rama no se publica.
 - **Código H1:** `yunta/contracts/` (enums, DTO estrictos, errores, eventos, reloj y puertos),
   `yunta/persistence/` (migrador con checksum y migraciones 001–004), `yunta/country_packs/` (`cl` y
   `lab`) y `db.write_tx` con rollback ante fallo de `COMMIT`. `GET /api/salud` informa migraciones.
@@ -28,11 +28,13 @@ vertical del P0 con canal simulado, puerta C01–C24 y contratos tipados para co
   validación de época en llegadas.
 - **Código H5:** OpenAPI real con IDs de operación únicos y auth documentada, `/api/capabilities`,
   `yunta/contracts/extensions.py` y `examples/example_extension.py`.
+- **Cierre H6:** `app/backend/INFORME_CORE_READY.md` declara **READY con límites**: 65 pruebas, puerta
+  C01–C24 ejecutada y canal real, Docker y frontend HTTP fuera de este cierre.
 - **Documentación:** la especificación técnica vive en `docs/work/mvp-cuadrillas/backend/` (ADR 0004 D3).
   Este slug la ejecuta y no la duplica.
 - **Decisiones:** el Core implementa el P0 de los ADR 0002 y 0003; las funciones F02–F16 quedan como
   contratos y capacidades deshabilitadas. La ratificación del Core como etapa autorizada queda para T0.
-- **Pendiente inmediato:** H6, informe READY/NOT_READY con SHA, comandos y resultados C01–C24.
+- **Pendiente inmediato:** archivar el slug e indexar el informe de cierre.
 - **Autorizado:** `tzdata==2026.6` para `zoneinfo` en los *country packs* (2026-12-06).
 
 ### Estado por hito
@@ -45,15 +47,14 @@ vertical del P0 con canal simulado, puerta C01–C24 y contratos tipados para co
 | H3 Runtime | Verificado | C06, C10–C12, C17, C18 y C21 |
 | H4 Recorrido vertical | Verificado | C14, C15 y C20 |
 | H5 Congelamiento | Verificado | C19 y C24 |
-| H6 Cierre | No iniciado | — |
+| H6 Cierre | Verificado | Informe READY con límites |
 
 ## Completado en esta sesión
 
-- H1–H4 integrados en `develop` y documentados.
-- H5: OpenAPI con IDs únicos y `X-Demo-Access` documentado, `/api/capabilities`, manifiesto de
-  extensión versionado, rechazo de adaptadores incompatibles y guía `docs/guides/integracion-backend.md`.
-- Pruebas nuevas: C19 y C24.
-- `app/backend/README.md` y `docs/README.md` actualizados.
+- H1–H5 integrados en `develop` y documentados.
+- H6: informe `app/backend/INFORME_CORE_READY.md` con SHA, entorno, comandos, códigos de salida,
+  matriz C01–C24 y límites explícitos.
+- `gitleaks` sin hallazgos y `pip check` sin conflictos.
 
 **No se tocó:** `app/web/`, `optimization/`, `voice/`, `Dockerfile`, Railway, Meta ni datos.
 
@@ -89,6 +90,7 @@ vertical del P0 con canal simulado, puerta C01–C24 y contratos tipados para co
 | C24 · extensión externa | Ejemplo registrado sin tocar tablas; capacidad, método y versión incompatibles se rechazan |
 
 **No verificado:** canal real de WhatsApp, build Docker de esta rama y ejecución contra `app/web/`.
+Informe completo: `app/backend/INFORME_CORE_READY.md`.
 
 ## Problemas conocidos y bloqueos
 
@@ -102,10 +104,11 @@ vertical del P0 con canal simulado, puerta C01–C24 y contratos tipados para co
 
 ## Siguiente acción
 
-`[manual: usuario]` — En T0, confirmar responsable del slug y ratificar el Core como etapa autorizada.
+`[manual: usuario]` — En T0, confirmar responsable del slug y ratificar el Core como etapa autorizada;
+después aprobar el archivado de este slug.
 
-`[agente]` — En `feat/backend-core`: H6 con el informe READY/NOT_READY, SHA, comandos, códigos de salida
-y resultados C01–C24; no declarar READY sin ejecución registrada.
+`[agente]` — Archivar `backend-core` en `docs/archive/`, registrar el cierre en `CHANGELOG.md` y retirar
+el slug del índice activo. El siguiente trabajo de producto es un slug nuevo, no una reapertura.
 
 ## Criterios de aceptación pendientes
 
@@ -116,8 +119,8 @@ y resultados C01–C24; no declarar READY sin ejecución registrada.
 - [x] H5: C19 y C24 ejecutados y registrados.
 - [x] Comando de *smoke* falla con código no cero si se viola una invariante.
 - [x] OpenAPI real, contrato de extensiones y guía de integración en la rama.
-- [ ] Sin secretos ni datos personales.
-- [ ] Informe READY/NOT_READY con SHA y resultados C01–C24.
+- [x] Sin secretos ni datos personales (`gitleaks` sin hallazgos).
+- [x] Informe READY/NOT_READY con SHA y resultados C01–C24.
 - [x] H1 integrado en `develop` con aprobación (2026-12-06).
 - [x] H2 integrado en `develop` con aprobación (2026-12-06).
 - [x] H3 integrado en `develop` con aprobación (2026-12-06).
@@ -127,17 +130,19 @@ y resultados C01–C24; no declarar READY sin ejecución registrada.
 ## Prompt de continuación
 
 ```text
-Lee AGENTS.md, docs/README.md y docs/work/backend-core/HANDOFF.md y PLAN.md. Después lee
-docs/work/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md y los ADR 0002, 0003 y 0004.
-Acción manual: en T0, responsable y ratificación del Core.
-Acción de agente: H6 en feat/backend-core (informe READY/NOT_READY con SHA y C01–C24).
-F02–F16 son propuesta: solo contratos y capacidades deshabilitadas. Si el prompt y el handoff
-discrepan, manda el handoff. Confirma la acción manual antes de ejecutar.
+Lee AGENTS.md, docs/README.md y docs/archive/backend-core/HANDOFF.md. El slug backend-core está READY
+con límites según app/backend/INFORME_CORE_READY.md; no lo reabras para agregar funciones.
+Acción manual: en T0, confirmar responsable y ratificación del Core.
+Acción de agente: si hay trabajo nuevo, abrir un slug propio y no editar el archivo archivado.
+F02–F16 son propuesta: solo con ADR de etapa. Si el prompt y el handoff discrepan, manda el handoff.
+Confirma la acción manual antes de ejecutar.
 ```
 
 ## Referencias
 
 - Plan: `PLAN.md`
+- Informe de cierre: `app/backend/INFORME_CORE_READY.md`
+- Guía de integración: `docs/guides/integracion-backend.md`
 - Especificación: `docs/work/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md`
 - Funciones: `docs/work/mvp-cuadrillas/features/00_LEEME.md`
 - Slugs relacionados: `docs/work/mvp-cuadrillas/HANDOFF.md`, `docs/archive/frontend-mvp/HANDOFF.md`,

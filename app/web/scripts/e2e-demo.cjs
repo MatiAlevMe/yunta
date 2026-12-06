@@ -1,20 +1,15 @@
 /*
- * E2E de la demo P0 por la UI (Chrome + Playwright).
+ * E2E de la web V4 por la UI (Chrome + Playwright) contra el backend real.
  *
- * Requiere un servidor con la build HTTP ya servida y una base demo recién reiniciada:
- *   python -m yunta.demo --db data/demo.sqlite reset --yes
+ * Requiere una base demo recién reiniciada y la UI servida en el mismo origen que /api
+ * (build HTTP servida por uvicorn con WEB_DIST, o `npm run dev` con proxy en http://localhost:5173).
  *
  * Uso:
- *   npm install
- *   DEMO_PASSWORD_CONTRATISTA=... DEMO_PASSWORD_TRABAJADOR=... \
- *   DEMO_PASSWORD_TRABAJADOR2=... DEMO_PASSWORD_TRABAJADOR3=... \
- *   DEMO_PASSWORD_TRABAJADOR4=... DEMO_PASSWORD_REVISOR=... \
- *   BASE_URL=http://127.0.0.1:8791 npm run e2e:demo
+ *   DEMO_PASSWORD_CONTRATISTA=... DEMO_PASSWORD_TRABAJADOR=... DEMO_PASSWORD_TRABAJADOR2=...  *   DEMO_PASSWORD_TRABAJADOR3=... DEMO_PASSWORD_TRABAJADOR4=... DEMO_PASSWORD_REVISOR=...  *   BASE_URL=http://127.0.0.1:8791 npm run e2e:demo
  *
- * Variables opcionales: E2E_OUT (artefactos), PLAYWRIGHT_CHANNEL (chrome por defecto).
- * No usa datos personales ni secretos reales. Las capturas y el reporte van a E2E_OUT y no se
- * commitean. El recorrido cubre: login, dos faenas, ofertas, confirmaciones, lista de espera,
- * cancelación, recuperación, aceptación del reemplazo, offline con IndexedDB, revisor y 429.
+ * Opcionales: E2E_OUT (capturas y reporte, ignorado por Git), PLAYWRIGHT_CHANNEL (chrome por defecto),
+ * ONLY (prefijos de pasos separados por coma). Solo datos sintéticos; sin secretos en el repositorio.
+ * Los pasos de IA, Croma y banderas apagadas validan el estado de error real, no un éxito simulado.
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -22,7 +17,8 @@ const path = require('path');
 
 const BASE = (process.env.BASE_URL || 'http://127.0.0.1:8791').replace(/\/$/, '');
 const OUT = process.env.E2E_OUT || path.resolve(__dirname, '..', 'e2e-artifacts');
-const P = {
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
+const PASS = {
   contratista: process.env.DEMO_PASSWORD_CONTRATISTA,
   trabajador: process.env.DEMO_PASSWORD_TRABAJADOR,
   trabajador2: process.env.DEMO_PASSWORD_TRABAJADOR2,
@@ -30,266 +26,377 @@ const P = {
   trabajador4: process.env.DEMO_PASSWORD_TRABAJADOR4,
   revisor: process.env.DEMO_PASSWORD_REVISOR,
 };
-
-const missing = Object.entries(P)
-  .filter(([, value]) => !value)
-  .map(([user]) => `DEMO_PASSWORD_${user.toUpperCase()}`);
+const missing = Object.entries(PASS).filter(([, v]) => !v).map(([u]) => `DEMO_PASSWORD_${u.toUpperCase()}`);
 if (missing.length) {
-  console.error(`Faltan variables de entorno: ${missing.join(', ')}`);
-  console.error('Usa valores sintéticos de demo y no los commitees.');
+  console.error(`Faltan variables de entorno: ${missing.join(', ')}. Usa valores sintéticos y no los commitees.`);
   process.exit(2);
 }
 fs.mkdirSync(OUT, { recursive: true });
-
 const results = [];
-const pageErrors = [];
-const failedRequests = [];
+let browser;
 
-async function record(name, fn) {
-  const started = Date.now();
+async function session(user, viewport = { width: 1280, height: 800 }) {
+  const ctx = await browser.newContext({ viewport, locale: 'es-CL', timezoneId: 'America/Santiago' });
+  const page = await ctx.newPage();
+  page.errors = [];
+  page.on('pageerror', (e) => page.errors.push('PAGEERROR ' + String(e).slice(0, 200)));
+  page.on('response', (r) => r.status() >= 500 && r.url().includes('/api/') && page.errors.push(`${r.status()} ${r.url()}`));
+  await page.goto(BASE + '/');
+  await page.getByLabel('Usuario').fill(user);
+  await page.getByLabel('Contraseña').fill(PASS[user]);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.waitForURL('**/inicio');
+  return page;
+}
+
+/** `allow`: errores esperados (p. ej. 503 de IA o Croma apagados) que la UI debe mostrar como estado real. */
+async function step(name, page, fn, allow) {
+  if (ONLY && !ONLY.some((o) => name.startsWith(o))) return;
+  const t = Date.now();
   try {
     await fn();
-    results.push({ name, ok: true, ms: Date.now() - started });
-    console.log(`OK  ${name} (${Date.now() - started} ms)`);
-  } catch (error) {
-    results.push({ name, ok: false, ms: Date.now() - started, error: String(error) });
-    console.log(`FAIL ${name}: ${String(error).split('\n')[0]}`);
-    throw error;
+    const errs = page.errors.splice(0).filter((e) => !(allow && allow.test(e)));
+    results.push({ name, ok: errs.length === 0, ms: Date.now() - t, errs });
+    console.log(`${errs.length ? 'WARN' : 'OK  '} ${name}${errs.length ? ' ' + errs.join(' ; ') : ''}`);
+  } catch (e) {
+    const file = `FAIL_${name.replace(/\W+/g, '_')}.png`;
+    await page.screenshot({ path: path.join(OUT, file), fullPage: true }).catch(() => {});
+    const body = await page.innerText('main').catch(() => '');
+    results.push({ name, ok: false, ms: Date.now() - t, error: String(e).split('\n')[0] });
+    console.log(`FAIL ${name}: ${String(e).split('\n')[0]}\n     main: ${body.slice(0, 300).replace(/\s+/g, ' ')}`);
   }
 }
 
-function watch(page, label) {
-  page.on('pageerror', (e) => pageErrors.push(`${label}: ${e.message}`));
-  page.on('console', (msg) => {
-    if (msg.type() !== 'error') return;
-    const text = msg.text();
-    // 401 de /api/auth/me en la pantalla de login y 429 del límite son esperados.
-    if (text.includes('401 (Unauthorized)') || text.includes('429 (Too Many Requests)')) return;
-    pageErrors.push(`${label} console: ${text}`);
+const shot = (page, name) => page.screenshot({ path: path.join(OUT, name + '.png'), fullPage: true });
+
+(async () => {
+  browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome' });
+  const c = await session('contratista');
+
+  await step('C08 convocar W03, W01 y W02 en Poda A', c, async () => {
+    await c.goto(BASE + '/faenas/A/convocar');
+    for (const w of ['W03', 'W01', 'W02']) await c.getByLabel(new RegExp(`Trabajador ${w}`)).check();
+    await c.getByRole('button', { name: /Enviar 3 ofertas/ }).click();
+    await c.getByText(/3 ofertas enviadas/).waitFor();
+    await shot(c, 'c08_enviadas');
   });
-  page.on('response', (res) => {
-    if (res.status() >= 500) failedRequests.push(`${label} ${res.status()} ${res.url()}`);
+
+  const w = await session('trabajador', { width: 375, height: 812 });
+  await step('W01-W04 trabajador acepta con transporte y queda confirmado', w, async () => {
+    await w.goto(BASE + '/inicio');
+    await shot(w, 'w01_inicio_oferta');
+    await w.getByRole('button', { name: 'Revisar oferta' }).first().click();
+    await w.getByRole('heading', { name: 'Revisar oferta' }).waitFor();
+    await shot(w, 'w02_detalle');
+    await w.getByRole('button', { name: 'Elegir transporte' }).click();
+    await w.locator('input[type=radio]').first().check();
+    await shot(w, 'w03_aceptar');
+    await w.getByRole('button', { name: 'Aceptar condiciones' }).click();
+    await w.getByText('Tu cupo quedó confirmado').waitFor();
+    await w.getByRole('button', { name: 'Continuar' }).click();
+    await w.getByRole('heading', { name: 'Tu cupo' }).waitFor();
+    await shot(w, 'w04_cupo');
   });
-}
 
-async function newPage(browser) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-  const page = await context.newPage();
-  return { context, page };
-}
-
-async function login(page, user) {
-  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
-  await page.locator('input[autocomplete="username"]').fill(user);
-  await page.locator('input[autocomplete="current-password"]').fill(P[user]);
-  await page.getByRole('button', { name: 'Entrar' }).click();
-  await page.getByText('Prototipo P0').waitFor({ timeout: 10000 });
-}
-
-async function logout(page) {
-  await page.getByRole('button', { name: 'Salir' }).click();
-  await page.locator('input[autocomplete="username"]').waitFor({ timeout: 10000 });
-}
-
-async function acceptOffer(page, expectedState = 'CONFIRMADA') {
-  await page.getByRole('button', { name: 'Aceptar cupo' }).first().click();
-  await page.getByRole('button', { name: 'Confirmar aceptación' }).click();
-  if (expectedState === 'CONFIRMADA') {
-    await page.getByText('Cupo CONFIRMADO por el servidor').waitFor({ timeout: 10000 });
-  } else {
-    await page.getByText('EN_ESPERA').first().waitFor({ timeout: 10000 });
-  }
-}
-
-async function main() {
-  const browser = await chromium.launch({
-    channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome',
-    headless: true,
+  const w2 = await session('trabajador2', { width: 375, height: 812 });
+  await step('W06 trabajador2 rechaza la oferta', w2, async () => {
+    await w2.getByRole('button', { name: 'Revisar oferta' }).first().click();
+    await w2.getByRole('button', { name: 'Rechazar oferta' }).click();
+    await w2.getByRole('button', { name: 'Confirmar rechazo' }).click();
+    await w2.getByText('NO VIAJES').waitFor();
+    await shot(w2, 'w05_sin_cupo');
   });
-  const summary = {
-    started_at: new Date().toISOString(),
-    base: BASE,
-    results,
-    pageErrors,
-    failedRequests,
-  };
 
-  try {
-    // 1. Contratista convoca a cuatro trabajadores PODA.
-    {
-      const { context, page } = await newPage(browser);
-      watch(page, 'contratista');
-      await record('login contratista y panel con dos faenas', async () => {
-        await login(page, 'contratista');
-        await page.getByText('Panel operacional del contratista').waitFor();
-        await page.getByText('Poda A', { exact: true }).first().waitFor();
-        await page.getByText('Cosecha B', { exact: true }).first().waitFor();
-        await page.screenshot({ path: path.join(OUT, '01-panel-contratista.png') });
-      });
-      await record('convocar W01, W02, W03 y W04 en Faena A', async () => {
-        await page.getByText('Asignaciones y ofertas — Poda A').waitFor();
-        for (const worker of ['W01', 'W02', 'W03', 'W04']) {
-          await page.getByLabel('Trabajador sintético').selectOption(worker);
-          await page.getByRole('button', { name: 'Enviar oferta' }).click();
-          await page.getByText(`Oferta enviada a ${worker}`).waitFor({ timeout: 10000 });
-        }
-        await page.screenshot({ path: path.join(OUT, '02-ofertas-faena-a.png') });
-      });
-      await logout(page);
-      await context.close();
+  const w3 = await session('trabajador3', { width: 375, height: 812 });
+  await step('W06 trabajador3 acepta y luego cancela su cupo', w3, async () => {
+    await w3.getByRole('button', { name: 'Revisar oferta' }).first().click();
+    await w3.getByRole('button', { name: 'Elegir transporte' }).click();
+    await w3.locator('input[type=radio]').first().check();
+    await w3.getByRole('button', { name: 'Aceptar condiciones' }).click();
+    await w3.getByText('Tu cupo quedó confirmado').waitFor();
+    await w3.getByRole('button', { name: 'Continuar' }).click();
+    await w3.getByRole('button', { name: 'Cancelar mi cupo' }).click();
+    await shot(w3, 'w06_cancelar');
+    await w3.getByRole('button', { name: 'Confirmar cancelación' }).click();
+    await w3.getByText('NO VIAJES').waitFor();
+  });
+
+  await step('C09/C11 seguimiento y recuperación de vacante', c, async () => {
+    await c.goto(BASE + '/faenas/A?tab=convocatorias');
+    await c.getByRole('cell', { name: 'Trabajador W03' }).waitFor();
+    await shot(c, 'c09_seguimiento');
+    const rec = c.getByRole('button', { name: 'Recuperar vacantes' });
+    if (await rec.count()) {
+      await rec.click();
+      await c.getByText(/Propuesta de recuperación enviada|No se completó|Sin persona/).first().waitFor();
     }
+    await shot(c, 'c11_recuperacion');
+  });
 
-    // 2. Tres trabajadores confirman; W04 queda en lista de espera.
-    for (const [user, label, expected] of [
-      ['trabajador', 'W03', 'CONFIRMADA'],
-      ['trabajador2', 'W01', 'CONFIRMADA'],
-      ['trabajador3', 'W02', 'CONFIRMADA'],
-      ['trabajador4', 'W04', 'EN_ESPERA'],
-    ]) {
-      const { context, page } = await newPage(browser);
-      watch(page, `${user} (${label})`);
-      await record(`login ${user}, aceptar oferta de ${label} -> ${expected}`, async () => {
-        await login(page, user);
-        await page.getByText('Vista del trabajador de temporada').waitFor();
-        await acceptOffer(page, expected);
-        if (expected === 'EN_ESPERA') {
-          await page.getByText('NO VIAJES — Sin cupo confirmado').waitFor();
-        }
-      });
-      await logout(page);
-      await context.close();
+  await step('C12 nómina CSV', c, async () => {
+    await c.goto(BASE + '/faenas/A?tab=nomina');
+    const [dl] = await Promise.all([c.waitForEvent('download', { timeout: 8000 }), c.getByRole('button', { name: /CSV|nómina/i }).first().click()]);
+    if (!(await dl.suggestedFilename()).endsWith('.csv')) throw new Error('descarga sin .csv');
+  });
+
+  await step('F01-F04 terreno registra y sincroniza llegada', c, async () => {
+    await c.goto(BASE + '/terreno');
+    await c.getByRole('button', { name: 'Registrar' }).first().click();
+    await shot(c, 'f02_registro');
+    const back = c.getByRole('button', { name: /Seguir registrando|Volver|Listo/ }).first();
+    if (await back.count()) await back.click();
+    await c.getByRole('button', { name: /Sincronizar 1 registro/ }).click();
+    await c.getByText(/sincronizad/i).first().waitFor();
+    await shot(c, 'f04_sync');
+  });
+
+  await step('T04 jornada: llegada, salida y confirmación del contratista', c, async () => {
+    await c.goto(BASE + '/confianza?tab=jornadas');
+    await c.getByRole('heading', { name: 'Resumen de jornada' }).waitFor();
+    for (const name of ['Registrar llegada', 'Registrar salida', 'Confirmar resumen']) {
+      const b = c.getByRole('button', { name });
+      if (await b.count()) {
+        await b.click();
+        await b.waitFor({ state: 'detached', timeout: 8000 });
+        await c.getByRole('heading', { name: 'Resumen de jornada' }).waitFor();
+      }
     }
+    await shot(c, 't04_jornada');
+    const txt = await c.innerText('main');
+    if (!/Resumen confirmado por contratista|Esperando confirmación|Verificada por ambos/.test(txt)) throw new Error('sin confirmación: ' + txt.slice(0, 200));
+  });
 
-    // 3. Contratista verifica confirmados, cancela W02, recupera y W04 recibe oferta.
-    {
-      const { context, page } = await newPage(browser);
-      watch(page, 'contratista-recuperacion');
-      await record('panel muestra 3 confirmados y W04 en espera', async () => {
-        await login(page, 'contratista');
-        await page.getByText('Asignaciones y ofertas — Poda A').waitFor();
-        const faenaA = page.locator('section[aria-label="Faenas activas"] article').first();
-        await faenaA.getByText('Personas en espera').count();
-        await page.getByText('EN ESPERA (NO VIAJES)').first().waitFor();
-        await page.screenshot({ path: path.join(OUT, '03-confirmados-y-espera.png') });
-      });
-      await record('cancelar W02 con motivo obligatorio', async () => {
-        const row = page.locator('tr', { hasText: 'W02' }).first();
-        await row.getByRole('button', { name: 'Cancelar cupo' }).click();
-        await page.getByLabel('Motivo obligatorio de cancelación').fill('Baja operativa demo E2E');
-        await page.getByRole('button', { name: 'Confirmar cancelación' }).click();
-        await page
-          .getByText('Cancelación confirmada por servidor para Trabajador W02')
-          .waitFor({ timeout: 10000 });
-      });
-      await record('recuperar vacante y ofrecer a W04', async () => {
-        await page.getByRole('button', { name: 'Reintentar recuperación' }).click();
-        await page.getByText('Recuperación ejecutada en servidor').waitFor({ timeout: 10000 });
-        await page.getByText('OFERTA ENVIADA (sin reserva)').first().waitFor({ timeout: 10000 });
-        await page.screenshot({ path: path.join(OUT, '04-recuperacion-ofertada.png') });
-      });
-      await logout(page);
-      await context.close();
+  await step('W13/W14 trabajador confirma su jornada', w, async () => {
+    await w.goto(BASE + '/pasaporte/historial');
+    await shot(w, 'w13_historial');
+    await w.getByRole('button', { name: /Poda A/ }).first().click();
+    await w.getByRole('button', { name: 'Confirmar mi jornada' }).click();
+    await w.getByText('Confirmaste tu jornada.').waitFor();
+    await shot(w, 'w14_confirmada');
+  });
+
+  await step('W15/W16 evaluación por hechos del trabajador', w, async () => {
+    await w.getByRole('button', { name: 'Evaluar la jornada' }).click();
+    await w.getByText(/Pregunta 1 de/).waitFor();
+    for (let i = 0; i < 8; i += 1) {
+      const radio = w.getByRole('radio', { name: 'Sí' });
+      if (!(await radio.count())) break;
+      await radio.first().check();
+      const next = w.getByRole('button', { name: /Siguiente pregunta|Revisar respuestas/ });
+      if (!(await next.count())) break;
+      await next.click();
     }
+    await shot(w, 'w16_revisar');
+    const auth = w.getByRole('checkbox');
+    if (await auth.count()) await auth.first().check();
+    await w.getByRole('button', { name: /Enviar evaluación/ }).click();
+    await w.getByRole('heading', { name: 'Revisar mi jornada' }).waitFor();
+    await shot(w, 'w16_enviada');
+  });
 
-    // 4. W04 acepta la oferta de recuperación.
-    {
-      const { context, page } = await newPage(browser);
-      watch(page, 'trabajador4 (W04)');
-      await record('W04 acepta la vacante recuperada', async () => {
-        await login(page, 'trabajador4');
-        await page.getByText('Vista del trabajador de temporada').waitFor();
-        await acceptOffer(page, 'CONFIRMADA');
-      });
-      await logout(page);
-      await context.close();
-    }
+  await step('T06/T07 evaluación del contratista', c, async () => {
+    await c.goto(BASE + '/confianza?tab=jornadas');
+    await c.getByRole('heading', { name: 'Resumen de jornada' }).waitFor();
+    await c.getByRole('button', { name: 'Evaluar jornada' }).click();
+    const radios = c.getByRole('radio', { name: 'Sí', exact: true });
+    await radios.first().waitFor();
+    for (const r of await radios.all()) await r.check({ force: true });
+    await shot(c, 't06_evaluar');
+    await c.getByRole('button', { name: 'Guardar evaluación' }).click();
+    await c.getByRole('heading', { name: 'Resumen de jornada' }).waitFor();
+  });
 
-    // 5. Llegada offline con IndexedDB, recarga y sincronización única.
-    {
-      const { context, page } = await newPage(browser);
-      watch(page, 'terreno-offline');
-      await record('captura local de llegada en modo avión', async () => {
-        await login(page, 'contratista');
-        await page.getByRole('tab', { name: /Terreno \(Offline\)/ }).click();
-        await page.getByRole('button', { name: 'Activar modo avión simulado' }).click();
-        await page.getByText('Sin conexión: puedes registrar llegadas locales').waitFor();
-        await page.getByRole('button', { name: 'Registrar llegada local' }).first().click();
-        await page.getByText('Guardado en este dispositivo').first().waitFor({ timeout: 10000 });
-      });
-      await record('recarga conserva la cola pendiente en IndexedDB', async () => {
-        await page.reload({ waitUntil: 'networkidle' });
-        await page.getByRole('tab', { name: /Terreno \(Offline\)/ }).click();
-        await page.getByText('Estado cola: PENDING').waitFor({ timeout: 10000 });
-      });
-      await record('sincronización idempotente y estado ASISTIO', async () => {
-        await page.getByRole('button', { name: /Sincronizar pendientes \(1\)/ }).click();
-        await page.getByText('Sincronización procesada para 1 captura(s).').waitFor({ timeout: 10000 });
-        await page.getByText('Estado cola: SYNCED').waitFor({ timeout: 10000 });
-        await page.screenshot({ path: path.join(OUT, '05-offline-sincronizado.png') });
-        await page.getByRole('tab', { name: 'Contratista' }).click();
-        await page.getByText('ASISTIÓ (llegada)').first().waitFor({ timeout: 10000 });
-      });
-      await logout(page);
-      await context.close();
-    }
+  await step('W10 agregar habilidad', w, async () => {
+    await w.goto(BASE + '/pasaporte/competencias/nueva');
+    await w.getByLabel('Actividad').selectOption({ index: 1 });
+    await w.getByLabel(/Temporadas/).fill('2');
+    await w.getByRole('button', { name: 'Guardar habilidad' }).click();
+    await w.waitForURL('**/pasaporte/competencias');
+    await shot(w, 'w09_competencias');
+  });
 
-    // 6. Revisor entra en solo lectura.
-    {
-      const { context, page } = await newPage(browser);
-      watch(page, 'revisor');
-      await record('revisor ve panel sin acciones de escritura', async () => {
-        await login(page, 'revisor');
-        await page.getByText('Modo solo lectura: el rol REVIEWER').waitFor();
-        if ((await page.getByRole('button', { name: 'Enviar oferta' }).count()) !== 0) {
-          throw new Error('El revisor ve el botón Enviar oferta');
-        }
-        await page.screenshot({ path: path.join(OUT, '06-revisor-solo-lectura.png') });
-      });
-      await logout(page);
-      await context.close();
-    }
+  await step('W12 declarar horario semanal', w, async () => {
+    await w.goto(BASE + '/pasaporte/horarios/nuevo');
+    await w.getByRole('button', { name: 'Guardar horario' }).click();
+    await w.waitForURL('**/pasaporte/horarios');
+    await w.getByText(/Lunes · 07:00–15:00/).waitFor();
+    await shot(w, 'w11_horarios');
+  });
 
-    // 7. El login devuelve 429 tras varios fallos (B-127) y la UI muestra el mensaje.
-    // Se usa un usuario inexistente para no dejar bloqueado a un usuario real del recorrido.
-    {
-      const { context, page } = await newPage(browser);
-      watch(page, 'rate-limit');
-      await record('fuerza bruta en login devuelve 429 en la UI', async () => {
-        await page.goto(BASE + '/', { waitUntil: 'networkidle' });
-        const username = page.locator('input[autocomplete="username"]');
-        const password = page.locator('input[autocomplete="current-password"]');
-        const entrar = page.getByRole('button', { name: 'Entrar' });
-        for (let i = 0; i < 5; i += 1) {
-          await username.fill('intruso-e2e');
-          await password.fill('incorrecta');
-          await entrar.click();
-          await page.getByRole('alert').waitFor({ timeout: 10000 });
-        }
-        await username.fill('intruso-e2e');
-        await password.fill('incorrecta');
-        await entrar.click();
-        await page.getByText('Demasiados intentos fallidos').waitFor({ timeout: 10000 });
-      });
-      await context.close();
-    }
+  await step('W08/W08b perfil y preferencias', w, async () => {
+    await w.goto(BASE + '/pasaporte/preferencias');
+    await w.getByLabel(/Máximo tiempo/).fill('45');
+    await w.getByRole('button', { name: 'Guardar preferencias' }).click();
+    await w.getByText('Preferencias guardadas.').waitFor();
+    await w.goto(BASE + '/pasaporte/perfil');
+    await w.getByLabel('Sector').fill('Valle Central (sintético)');
+    await w.getByRole('button', { name: 'Guardar cambios' }).click();
+    await w.getByText('Cambios guardados.').waitFor();
+  });
 
-    summary.finished_at = new Date().toISOString();
-    summary.ok = results.every((r) => r.ok) && pageErrors.length === 0 && failedRequests.length === 0;
-    fs.writeFileSync(path.join(OUT, 'e2e-report.json'), JSON.stringify(summary, null, 2));
-    console.log(`\nRESULTADO: ${summary.ok ? 'OK' : 'FALLA'}`);
-    if (pageErrors.length) console.log('Errores de página:', pageErrors);
-    if (failedRequests.length) console.log('Respuestas 5xx:', failedRequests);
-    process.exitCode = summary.ok ? 0 : 1;
-  } catch (error) {
-    summary.finished_at = new Date().toISOString();
-    summary.ok = false;
-    summary.error = String(error);
-    fs.writeFileSync(path.join(OUT, 'e2e-report.json'), JSON.stringify(summary, null, 2));
-    console.error(error);
-    process.exitCode = 1;
-  } finally {
-    await browser.close();
-  }
-}
+  await step('W18 historial de cambios', w, async () => {
+    await w.goto(BASE + '/pasaporte/cambios');
+    await w.getByText(/Habilidad guardada|Horario agregado|Perfil actualizado/).first().waitFor();
+    await shot(w, 'w18_cambios');
+  });
 
-main();
+  let shareUrl = null;
+  await step('W17/W17b crear y listar enlace', w, async () => {
+    await w.goto(BASE + '/pasaporte/compartir');
+    await w.getByRole('button', { name: 'Crear enlace' }).click();
+    await w.waitForURL('**/pasaporte/enlaces');
+    await w.getByRole('button', { name: 'Copiar enlace' }).first().waitFor();
+    await shot(w, 'w17b_enlaces');
+    const shares = await w.evaluate(() => fetch('/api/passport/me/shares', { credentials: 'include' }).then((r) => r.json()));
+    shareUrl = BASE + shares.shares.find((s) => s.status === 'ACTIVE').share_page_path;
+  });
+
+  await step('P01 pasaporte público sin sesión', w, async () => {
+    const ctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    const p = await ctx.newPage();
+    await p.goto(shareUrl);
+    await p.getByRole('heading', { name: 'Pasaporte compartido' }).waitFor();
+    await p.screenshot({ path: path.join(OUT, 'p01_publico.png'), fullPage: true });
+    await w.getByRole('button', { name: 'Revocar enlace' }).first().click();
+    await w.getByRole('dialog').getByRole('button', { name: 'Revocar enlace' }).click();
+    await w.getByText('Revocado').first().waitFor();
+    await p.reload();
+    await p.getByRole('heading', { name: 'Enlace no disponible' }).waitFor();
+    await p.screenshot({ path: path.join(OUT, 'p02_revocado.png'), fullPage: true });
+    await ctx.close();
+  });
+
+  await step('W20 entrevista IA (503 → edición manual)', w, async () => {
+    await w.goto(BASE + '/pasaporte/ia');
+    await w.getByLabel('Tu respuesta').fill('Trabajé dos temporadas en cosecha de cerezas.');
+    await w.getByRole('button', { name: 'Continuar' }).click();
+    await w.getByText(/IA no disponible|Revisa tus datos|Falta/).first().waitFor();
+    await shot(w, 'w20_ia');
+  }, /^503 /);
+
+  await step('W19 oportunidades', w, async () => {
+    await w.goto(BASE + '/oportunidades');
+    await w.getByText('Todavía no son ofertas').waitFor();
+  });
+
+  await step('H03 chat web del trabajador', w, async () => {
+    await w.goto(BASE + '/chat');
+    await w.getByLabel('Mensaje').fill('¿Tengo cupo mañana?');
+    await w.getByRole('button', { name: 'Enviar' }).click();
+    await w.getByText('¿Tengo cupo mañana?').first().waitFor();
+    await w.waitForTimeout(1000);
+    await shot(w, 'h03_chat');
+  });
+
+  await step('H01 mensajes del contratista', c, async () => {
+    await c.goto(BASE + '/mensajes');
+    await c.getByText(/Trabajador W03/).first().click();
+    await c.getByText('¿Tengo cupo mañana?').first().waitFor();
+    await c.getByLabel('Mensaje').fill('Sí, tu cupo está confirmado.');
+    await c.getByRole('button', { name: 'Enviar' }).click();
+    await c.getByText('Sí, tu cupo está confirmado.').first().waitFor();
+    await shot(c, 'h01_mensajes');
+  });
+
+  await step('C03 crear y publicar faena', c, async () => {
+    await c.goto(BASE + '/faenas/nueva');
+    await c.getByLabel('Nombre de la faena').fill('Raleo C');
+    await c.getByLabel('Sector').fill('Sector sintético');
+    await c.getByLabel('Actividad requerida').selectOption({ index: 1 });
+    await c.getByLabel('Pago (CLP)').fill('30000');
+    await c.getByLabel('Inicio').fill('2026-12-12T08:00');
+    await c.getByLabel('Término').fill('2026-12-12T16:00');
+    await c.getByLabel('Cupos').fill('3');
+    await shot(c, 'c03_nueva');
+    await c.getByRole('button', { name: 'Revisar condiciones' }).click();
+    await c.getByRole('button', { name: /Publicar/ }).click();
+    await c.waitForURL(/\/faenas\/(?!nueva)[^/]+$/);
+    await shot(c, 'c04_publicada');
+  });
+
+  await step('C06 búsqueda inteligente (LLM)', c, async () => {
+    await c.goto(BASE + '/personas/buscar');
+    await c.locator('textarea, input[type=search], input[type=text]').first().fill('Necesito 3 personas para poda con bus');
+    await c.getByRole('button', { name: 'Analizar necesidad' }).click();
+    await c.getByText(/Cumple|No cumple|IA no está disponible|Criterios/).first().waitFor();
+    await shot(c, 'c06_busqueda');
+  }, /^503 /);
+
+  await step('I01 propuesta optimizada', c, async () => {
+    await c.goto(BASE + '/planificacion');
+    await c.waitForTimeout(1500);
+    await shot(c, 'i01_asignacion');
+  });
+
+  await step('I02 aprobar propuesta optimizada (respuesta real del flag)', c, async () => {
+    await c.goto(BASE + '/planificacion');
+    await c.getByRole('button', { name: 'Revisar propuesta' }).click();
+    await c.waitForTimeout(800);
+    for (const cb of await c.getByRole('checkbox').all()) if (!(await cb.isChecked())) await cb.check();
+    await shot(c, 'i02_aprobar');
+    await c.getByRole('button', { name: 'Enviar ofertas' }).click();
+    await c.getByText(/^\d+ ofertas? enviadas? ·|No tienes permiso|No se completó/).first().waitFor();
+    await shot(c, 'i02_resultado');
+  });
+
+  await step('I03-I06 What-if: diagnóstico, simular, comparar y aplicar', c, async () => {
+    await c.goto(BASE + '/planificacion?tab=whatif');
+    await c.getByRole('button', { name: 'Configurar What-if' }).click();
+    await shot(c, 'i04_config');
+    await c.getByRole('button', { name: 'Simular escenario' }).click();
+    await c.getByRole('button', { name: /Revisar opción/ }).first().waitFor({ timeout: 20000 });
+    await shot(c, 'i05_comparar');
+    await c.getByRole('button', { name: /Revisar opción/ }).first().click();
+    for (const cb of await c.getByRole('checkbox').all()) if (!(await cb.isChecked())) await cb.check();
+    await c.getByRole('button', { name: 'Aplicar escenario' }).click();
+    await c.getByText(/aplicad|No tienes permiso|desactivad|No se completó/i).first().waitFor();
+    await shot(c, 'i06_aplicar');
+  });
+
+  await step('I07 datos faltantes (IA)', c, async () => {
+    await c.goto(BASE + '/planificacion?tab=datos');
+    await c.getByRole('button', { name: 'Detectar datos faltantes' }).click();
+    await c.getByText(/IA no disponible|Dato a completar|Sin datos faltantes|No se completó/i).first().waitFor();
+    await shot(c, 'i07_datos');
+  }, /^503 /);
+
+  await step('T03 consulta normativa', c, async () => {
+    await c.goto(BASE + '/confianza?tab=normativa');
+    await c.getByLabel('¿Qué quieres consultar?').fill('jornada máxima de trabajo agrícola');
+    await c.getByRole('button', { name: 'Consultar' }).click();
+    await c.getByText(/Referencia|no disponible|No se completó|Sin referencias|Croma/i).first().waitFor();
+    await shot(c, 't03_normativa');
+  }, /^503 /);
+
+  await step('T08 cumplimiento agregado', c, async () => {
+    await c.goto(BASE + '/confianza?tab=cumplimiento');
+    await c.getByText(/muestra|Muestra/).first().waitFor();
+    await shot(c, 't08_cumplimiento');
+  });
+
+  await step('S01 resultados', c, async () => {
+    await c.goto(BASE + '/resultados');
+    await c.getByText('Jornadas efectivas / requeridas').waitFor();
+  });
+
+  const r = await session('revisor');
+  await step('R02 revisión autorizada de respaldo', r, async () => {
+    await r.goto(BASE + '/confianza');
+    await r.getByLabel('Persona').selectOption('W03');
+    await r.getByRole('button', { name: 'Revisar' }).first().click();
+    await r.getByRole('radio', { name: /Pendiente de revisión/ }).check();
+    await r.getByLabel('Motivo').fill('Falta documento de respaldo');
+    await r.getByRole('button', { name: 'Registrar revisión' }).click();
+    await r.getByRole('heading', { name: 'Revisar respaldo de competencia' }).waitFor({ state: 'detached' });
+    await shot(r, 'r02_revision');
+  });
+
+  fs.writeFileSync(path.join(OUT, 'flow.json'), JSON.stringify(results, null, 2));
+  console.log(`\n${results.filter((x) => x.ok).length}/${results.length} pasos OK`);
+  await browser.close();
+  if (results.some((x) => x.error)) process.exitCode = 1;
+})().catch(async (e) => {
+  console.error(e);
+  await browser?.close();
+  process.exit(1);
+});

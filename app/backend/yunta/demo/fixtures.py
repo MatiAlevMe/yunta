@@ -1,0 +1,195 @@
+"""Fixtures sintéticos deterministas para la demo (T3, C15, C20).
+
+Un contratista, dos faenas, nueve trabajadores W01–W09 y datos de transporte. No hay
+datos personales. El hash lógico excluye tiempos y época para que dos reinicios desde
+estados sucios distintos produzcan el mismo estado inicial.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+from datetime import timedelta
+
+from yunta.contracts.clock import Clock, iso
+from yunta.db import write_tx
+from yunta.services.common import dump, new_id
+
+TENANT = "T01"
+CONTRACTOR = "C01"
+
+WORKERS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("W01", ("PODA",)),
+    ("W02", ("PODA",)),
+    ("W03", ("PODA",)),
+    ("W04", ("PODA",)),
+    ("W05", ("COSECHA",)),
+    ("W06", ("COSECHA",)),
+    ("W07", ("COSECHA",)),
+    ("W08", ("RIEGO",)),
+    ("W09", ()),
+)
+
+FAENAS: tuple[dict, ...] = (
+    {"id": "A", "title": "Poda A", "skills": ("PODA",), "capacity": 3, "day": 2},
+    {"id": "B", "title": "Cosecha B", "skills": ("COSECHA",), "capacity": 2, "day": 3},
+)
+
+
+def seed_demo(conn: sqlite3.Connection, clock: Clock, run_id: str | None = None) -> dict:
+    now = clock.now()
+    epoch = run_id or new_id("run-")
+    moment = iso(now)
+
+    faenas: list[dict] = []
+    with write_tx(conn):
+        conn.execute(
+            "INSERT INTO tenants (id, display_name, country_pack, timezone, demo_mode, created_at) "
+            "VALUES (?, 'Demo Yunta', 'cl', 'America/Santiago', 1, ?)",
+            (TENANT, moment),
+        )
+        for worker_id, skills in WORKERS:
+            conn.execute(
+                "INSERT INTO workers (id, tenant_id, alias, language, profile_version, active, opt_in, "
+                "skills_declared, transport_preferences, created_at, updated_at) "
+                "VALUES (?, ?, ?, 'es-CL', 1, 1, 0, ?, '[]', ?, ?)",
+                (worker_id, TENANT, f"Trabajador {worker_id}", dump(list(skills)), moment, moment),
+            )
+            conn.execute(
+                "INSERT INTO sessions (id, tenant_id, actor_type, actor_id, role, expires_at, created_at) "
+                "VALUES (?, ?, 'WORKER', ?, 'WORKER', ?, ?)",
+                (
+                    f"DEMO-{worker_id}",
+                    TENANT,
+                    worker_id,
+                    iso(now + timedelta(days=30)),
+                    moment,
+                ),
+            )
+        conn.execute(
+            "INSERT INTO sessions (id, tenant_id, actor_type, actor_id, role, expires_at, created_at) "
+            "VALUES ('DEMO-C', ?, 'CONTRACTOR', ?, 'CONTRACTOR', ?, ?)",
+            (TENANT, CONTRACTOR, iso(now + timedelta(days=30)), moment),
+        )
+
+        conn.execute(
+            "INSERT INTO transport_resources (id, tenant_id, mode, label, capacity) "
+            "VALUES ('BUS1', ?, 'BUS', 'Bus compartido', 3)",
+            (TENANT,),
+        )
+
+        for faena in FAENAS:
+            start = now + timedelta(days=faena["day"])
+            end = start + timedelta(hours=4)
+            snapshot = {
+                "faena_id": faena["id"],
+                "title": faena["title"],
+                "location_label": "Lugar sintético",
+                "start_at": iso(start),
+                "end_at": iso(end),
+                "timezone": "America/Santiago",
+                "capacity": faena["capacity"],
+                "currency": "CLP",
+                "declared_pay_minor": 2_500_000,
+                "pay_unit": "JORNADA",
+                "required_skills": list(faena["skills"]),
+            }
+            terms_hash = hashlib.sha256(
+                json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+            ).hexdigest()
+            conn.execute(
+                "INSERT INTO faenas (id, tenant_id, contractor_id, title, location_label, start_at, end_at, "
+                "timezone, capacity, terms_version, version, status, currency, declared_pay_minor, pay_unit, "
+                "required_skills, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, 'Lugar sintético', ?, ?, 'America/Santiago', ?, 1, 2, 'PUBLISHED', 'CLP', "
+                "2500000, 'JORNADA', ?, ?, ?)",
+                (
+                    faena["id"],
+                    TENANT,
+                    CONTRACTOR,
+                    faena["title"],
+                    iso(start),
+                    iso(end),
+                    faena["capacity"],
+                    dump(list(faena["skills"])),
+                    moment,
+                    moment,
+                ),
+            )
+            conn.execute(
+                "INSERT INTO faena_terms (id, tenant_id, faena_id, terms_version, terms_hash, snapshot, "
+                "reviewed_by, published_at) VALUES (?, ?, ?, 1, ?, ?, ?, ?)",
+                (new_id(), TENANT, faena["id"], terms_hash, dump(snapshot), CONTRACTOR, moment),
+            )
+            conn.execute(
+                "INSERT INTO transport_options (id, tenant_id, faena_id, mode, pickup_zone, departure_at, seats, "
+                "resource_id) VALUES (?, ?, ?, 'BUS', 'Centro', ?, ?, 'BUS1')",
+                (
+                    f"TR-{faena['id']}",
+                    TENANT,
+                    faena["id"],
+                    iso(start - timedelta(hours=2)),
+                    faena["capacity"],
+                ),
+            )
+            faenas.append(
+                {"id": faena["id"], "capacity": faena["capacity"], "terms_version": 1, "terms_hash": terms_hash}
+            )
+
+        conn.execute(
+            "INSERT INTO demo_meta (id, demo_run_id, reset_epoch, updated_at) VALUES (1, ?, ?, ?)",
+            (epoch, moment, moment),
+        )
+
+    return {
+        "tenant_id": TENANT,
+        "contractor_id": CONTRACTOR,
+        "run_id": epoch,
+        "faenas": faenas,
+        "workers": [worker for worker, _ in WORKERS],
+        "hash": logical_state_hash(conn),
+    }
+
+
+def demo_epoch(conn: sqlite3.Connection) -> dict | None:
+    row = conn.execute("SELECT demo_run_id, reset_epoch FROM demo_meta WHERE id = 1").fetchone()
+    return dict(row) if row else None
+
+
+def logical_state_hash(conn: sqlite3.Connection) -> str:
+    workers = [
+        {
+            "id": row["id"],
+            "alias": row["alias"],
+            "profile_version": row["profile_version"],
+            "active": row["active"],
+            "opt_in": row["opt_in"],
+            "skills": json.loads(row["skills_declared"]),
+        }
+        for row in conn.execute(
+            "SELECT id, alias, profile_version, active, opt_in, skills_declared FROM workers ORDER BY id"
+        )
+    ]
+    faenas = [
+        {
+            "id": row["id"],
+            "capacity": row["capacity"],
+            "terms_version": row["terms_version"],
+            "status": row["status"],
+            "skills": json.loads(row["required_skills"]),
+        }
+        for row in conn.execute(
+            "SELECT id, capacity, terms_version, status, required_skills FROM faenas ORDER BY id"
+        )
+    ]
+    transport = [
+        {"id": row["id"], "seats": row["seats"], "resource": row["resource_id"]}
+        for row in conn.execute(
+            "SELECT id, seats, resource_id FROM transport_options ORDER BY id"
+        )
+    ]
+    payload = {"workers": workers, "faenas": faenas, "transport": transport}
+    return hashlib.sha256(
+        json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()

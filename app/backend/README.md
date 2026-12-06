@@ -34,10 +34,24 @@ seguro y no reejecuta ni resembra datos.
 - C06: misma clave idempotente devuelve el mismo resultado; otra carga devuelve 409.
 - C10/C11: outbox sobrevive al reinicio; envío ambiguo queda `UNKNOWN` y no se reintenta a ciegas.
 - C12/C21: auth demo por rol/tenant, actor del payload rechazado y voz/estáticos no montados.
+- C14/C15: llegada única por época; reset desde estados sucios y base no demo intacta.
 - C16: *country pack* `lab` (UTC, DST, `XTS`) y `cl`, sin hardcode de Chile.
 - C17/C18: puertos reemplazables; capacidad deshabilitada, timeout y resultado inválido dan error tipado.
+- C20: recorrido E2E de dos faenas, cancelación, recuperación, llegada y panel.
 
 `pytest -q tests` cubre además `/api/salud` y la persistencia entre arranques.
+
+## Demo: reset, inspect y smoke
+
+```bash
+python -m yunta.demo --db data/demo.sqlite reset --yes
+python -m yunta.demo --db data/demo.sqlite inspect
+python -m yunta.demo --db data/demo.sqlite smoke
+```
+
+`reset` exige `DEMO_MODE=true`, una base llamada `demo.sqlite` y `--yes`; deja 9 trabajadores y las
+faenas A/B con una época nueva. `smoke` sale con 1 si una invariante se viola. No hay endpoint HTTP de
+reinicio.
 
 ## API demo
 

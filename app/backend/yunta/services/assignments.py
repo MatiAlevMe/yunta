@@ -396,6 +396,12 @@ def _complete_vacancy(
         "UPDATE recovery_attempts SET outcome = 'ACCEPTED' WHERE vacancy_id = ? AND assignment_id = ?",
         (vacancy_id, assignment_id),
     )
+    worker = conn.execute("SELECT worker_id, faena_id FROM assignments WHERE id = ?", (assignment_id,)).fetchone()
+    if worker is not None:
+        conn.execute(
+            "UPDATE waitlist SET state = 'CONFIRMADA' WHERE worker_id = ? AND faena_id = ?",
+            (worker["worker_id"], worker["faena_id"]),
+        )
     emit(
         conn,
         clock,

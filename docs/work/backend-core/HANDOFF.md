@@ -2,8 +2,8 @@
 
 > Máximo ~175 líneas. No es bitácora.
 
-**Slug:** `backend-core` · **Actualizado:** `2026-12-06` · **Sesión:** H1–H3, dominio, runtime e idempotencia
-**Rama / base:** `develop` (H1 y H2 integrados el `2026-12-06`) · **Repositorio:** `yunta`
+**Slug:** `backend-core` · **Actualizado:** `2026-12-06` · **Sesión:** H1–H4, dominio, runtime, fixtures y reset
+**Rama / base:** `develop` (H1–H3 integrados el `2026-12-06`) · **Repositorio:** `yunta`
 
 ## Objetivo
 
@@ -13,8 +13,8 @@ vertical del P0 con canal simulado, puerta C01–C24 y contratos tipados para co
 
 ## Estado actual
 
-- **Git:** H1, H2 y H3 están integrados en `develop` (`d30f129`). La rama local
-  `feat/backend-core` continúa para H4 y no se publica, según `AGENTS.md`.
+- **Git:** H1, H2 y H3 están integrados en `develop` (`8cf176c`). H4 está commiteado en la rama local
+  `feat/backend-core` y pendiente de aprobación; la rama no se publica, según `AGENTS.md`.
 - **Código H1:** `yunta/contracts/` (enums, DTO estrictos, errores, eventos, reloj y puertos),
   `yunta/persistence/` (migrador con checksum y migraciones 001–004), `yunta/country_packs/` (`cl` y
   `lab`) y `db.write_tx` con rollback ante fallo de `COMMIT`. `GET /api/salud` informa migraciones.
@@ -24,11 +24,13 @@ vertical del P0 con canal simulado, puerta C01–C24 y contratos tipados para co
 - **Código H3:** `yunta/api/` (rutas demo, sesión y roles), `yunta/services/idempotency.py`,
   `yunta/jobs/` (outbox, callbacks, runner), `yunta/integrations/` (canal simulado y registro de
   puertos) y capacidades deshabilitadas por defecto.
+- **Código H4:** `yunta/demo/` (fixtures W01–W09 y A/B, hash lógico, reset protegido, smoke y CLI) y
+  validación de época en llegadas.
 - **Documentación:** la especificación técnica vive en `docs/work/mvp-cuadrillas/backend/` (ADR 0004 D3).
   Este slug la ejecuta y no la duplica.
 - **Decisiones:** el Core implementa el P0 de los ADR 0002 y 0003; las funciones F02–F16 quedan como
   contratos y capacidades deshabilitadas. La ratificación del Core como etapa autorizada queda para T0.
-- **Pendiente inmediato:** H4, fixtures, reset CLI, *smoke* y recorrido E2E con panel.
+- **Pendiente inmediato:** H5, OpenAPI real, contrato de extensiones, conformidad y guía.
 - **Autorizado:** `tzdata==2026.6` para `zoneinfo` en los *country packs* (2026-12-06).
 
 ### Estado por hito
@@ -39,17 +41,17 @@ vertical del P0 con canal simulado, puerta C01–C24 y contratos tipados para co
 | H1 Contratos y esquema | Verificado | C01, C05 y C16 pasan; triggers I1–I8 |
 | H2 Núcleo de dominio | Verificado | C02–C04, C07–C09, C13, C22 y C23 |
 | H3 Runtime | Verificado | C06, C10–C12, C17, C18 y C21 |
-| H4 Recorrido vertical | No iniciado | — |
+| H4 Recorrido vertical | Verificado | C14, C15 y C20 |
 | H5 Congelamiento | No iniciado | — |
 | H6 Cierre | No iniciado | — |
 
 ## Completado en esta sesión
 
-- H1 y H2 integrados en `develop` y documentados.
-- H3: API demo con auth por sesión/rol/tenant, idempotencia, outbox persistente, callbacks
-  idempotentes, job runner, canal simulado rotulado, puertos reemplazables y capacidades deshabilitadas.
-- Pruebas nuevas: C06, C10, C11, C12, C17, C18 y C21.
-- `app/backend/README.md` documenta API demo, outbox, jobs y puertos.
+- H1–H3 integrados en `develop` y documentados.
+- H4: fixtures sintéticos deterministas, hash lógico estable, reset por CLI protegido, `smoke` con
+  código de salida, validación de época en llegadas y recorrido E2E de dos faenas con canal simulado.
+- Pruebas nuevas: C14, C15 y C20.
+- `docs/guides/demo.md` y `app/backend/README.md` documentan los comandos reales.
 
 **No se tocó:** `app/web/`, `optimization/`, `voice/`, `Dockerfile`, Railway, Meta ni datos.
 
@@ -57,7 +59,7 @@ vertical del P0 con canal simulado, puerta C01–C24 y contratos tipados para co
 
 | Verificación | Resultado |
 |---|---|
-| `pytest -q tests` en `app/backend` (Python 3.14.6, SQLite 3.50.4) | **52 pasan**; aviso de obsolescencia de Starlette |
+| `pytest -q tests` en `app/backend` (Python 3.14.6, SQLite 3.50.4) | **57 pasan**; aviso de obsolescencia de Starlette |
 | C01 · migraciones aplicadas y repetidas | 4 migraciones; segunda aplicación devuelve `[]`; checksum alterado aborta |
 | C02 · worker, faena, publicación y panel | Términos y versiones persistidos; `terms_hash` de 64 caracteres |
 | C03 · 2 cupos, 3 aceptaciones, 20 repeticiones | Siempre 2 `CONFIRMADA` y 1 `EN_ESPERA`; 0 sobrecupos |
@@ -77,9 +79,12 @@ vertical del P0 con canal simulado, puerta C01–C24 y contratos tipados para co
 | C17 · puertos | Optimizador, perfil, canal y fuente reemplazables; enviar no confirma |
 | C18 · capacidades | Deshabilitada, timeout y resultado inválido devuelven error tipado |
 | C21 · voz ausente | `/api/voice/*` y `/static/audio` responden 404 |
+| C14 · llegada y época | Repetición devuelve la misma llegada; época anterior y duplicado por asignación dan 409 |
+| C15 · reset desde estados sucios | Mismo hash lógico, época nueva; `real.sqlite`, `DEMO_MODE=false` y sin `--yes` se rechazan |
+| C20 · recorrido E2E | Dos faenas, no viaje, cancelación, reemplazo, llegada y panel; `smoke` sin violaciones |
+| `python -m yunta.demo smoke` | Código 0 con fixtures; código 1 tras forzar sobrecupo |
 
-**No verificado:** C14, C15, C19, C20, C24, OpenAPI, canal real, build Docker de esta rama y ejecución
-contra `app/web/`.
+**No verificado:** C19, C24, OpenAPI, canal real, build Docker de esta rama y ejecución contra `app/web/`.
 
 ## Problemas conocidos y bloqueos
 
@@ -89,22 +94,23 @@ contra `app/web/`.
 3. `optimization/` ya está en `develop`; el puerto del optimizador debe respetar que el motor no escribe
    estado.
 4. Los triggers I8 validan asientos por opción y capacidad del recurso por tramo con la misma
-   `departure_at`; la asignación por intervalos con traslados variables queda para el servicio de H4.
+   `departure_at`; la asignación por intervalos con traslados variables queda fuera del P0.
 
 ## Siguiente acción
 
 `[manual: usuario]` — En T0, confirmar responsable del slug y ratificar el Core como etapa autorizada.
 
-`[agente]` — En `feat/backend-core`: H4 con fixtures sintéticos, CLI protegida de reinicio e
-inspección, comando de *smoke* con código de salida y recorrido E2E; cubrir C14, C15 y C20.
+`[agente]` — En `feat/backend-core`: H5 con OpenAPI real, contrato de extensiones versionado, suite de
+conformidad y guía de integración; cubrir C19 y C24.
 
 ## Criterios de aceptación pendientes
 
 - [x] H1: C01, C05 y C16 ejecutados y registrados.
 - [x] H2: C02–C04, C07–C09, C13, C22 y C23 ejecutados y registrados.
 - [x] H3: C06, C10–C12, C17, C18 y C21 ejecutados y registrados.
-- [ ] C14, C15, C19, C20 y C24 ejecutados y registrados con SHA y comandos.
-- [ ] Comando de *smoke* falla con código no cero si se viola una invariante.
+- [x] H4: C14, C15 y C20 ejecutados y registrados.
+- [x] Comando de *smoke* falla con código no cero si se viola una invariante.
+- [ ] C19 y C24 ejecutados y registrados con SHA y comandos.
 - [ ] OpenAPI real, contrato de extensiones y guía de integración en la rama.
 - [ ] Sin secretos ni datos personales.
 - [x] H1 integrado en `develop` con aprobación (2026-12-06).
@@ -117,7 +123,7 @@ inspección, comando de *smoke* con código de salida y recorrido E2E; cubrir C1
 Lee AGENTS.md, docs/README.md y docs/work/backend-core/HANDOFF.md y PLAN.md. Después lee
 docs/work/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md y los ADR 0002, 0003 y 0004.
 Acción manual: en T0, responsable y ratificación del Core.
-Acción de agente: H4 en feat/backend-core (fixtures, reset CLI, smoke y E2E) con C14, C15 y C20.
+Acción de agente: H5 en feat/backend-core (OpenAPI, contrato de extensiones y conformidad) con C19 y C24.
 F02–F16 son propuesta: solo contratos y capacidades deshabilitadas. Si el prompt y el handoff
 discrepan, manda el handoff. Confirma la acción manual antes de ejecutar.
 ```

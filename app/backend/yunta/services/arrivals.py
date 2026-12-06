@@ -38,6 +38,14 @@ def checkin(
             )
         return _as_dict(existing)
 
+    meta = conn.execute("SELECT demo_run_id FROM demo_meta WHERE id = 1").fetchone()
+    if meta is not None and meta["demo_run_id"] != demo_run_id:
+        raise YuntaError(
+            ErrorCode.CONFLICT,
+            "La sincronización pertenece a una época anterior",
+            {"epoca_actual": meta["demo_run_id"], "recibida": demo_run_id},
+        )
+
     assignment = load_assignment(conn, assignment_id)
     if assignment["tenant_id"] != tenant_id:
         raise YuntaError(ErrorCode.FORBIDDEN, "La asignación pertenece a otro tenant")

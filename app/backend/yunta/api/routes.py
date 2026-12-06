@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import sqlite3
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from yunta.api.deps import get_clock, get_db, require_role
+from yunta.api.openapi import FUTURE_FUNCTIONS
 from yunta.api.schemas import (
     AcceptRequest,
     CancelRequest,
@@ -27,7 +28,7 @@ from yunta.services.dashboard import dashboard as dashboard_projection
 router = APIRouter(prefix="/api")
 
 
-@router.post("/workers", status_code=201)
+@router.post("/workers", status_code=201, operation_id="create_worker")
 def create_worker(
     body: WorkerCreate,
     session=Depends(require_role("CONTRACTOR", "SYSTEM")),
@@ -46,7 +47,7 @@ def create_worker(
     )
 
 
-@router.post("/faenas", status_code=201)
+@router.post("/faenas", status_code=201, operation_id="create_faena")
 def create_faena(
     body: FaenaCreate,
     session=Depends(require_role("CONTRACTOR", "SYSTEM")),
@@ -71,7 +72,7 @@ def create_faena(
     )
 
 
-@router.get("/faenas")
+@router.get("/faenas", operation_id="list_faenas")
 def list_faenas(
     session=Depends(require_role("CONTRACTOR", "SYSTEM", "WORKER", "REVIEWER")),
     conn: sqlite3.Connection = Depends(get_db),
@@ -79,7 +80,7 @@ def list_faenas(
     return {"faenas": faenas_svc.list_faenas(conn, session.tenant_id)}
 
 
-@router.get("/faenas/{faena_id}")
+@router.get("/faenas/{faena_id}", operation_id="get_faena")
 def get_faena(
     faena_id: str,
     session=Depends(require_role("CONTRACTOR", "SYSTEM", "WORKER", "REVIEWER")),
@@ -88,7 +89,7 @@ def get_faena(
     return faenas_svc.get_faena(conn, faena_id, session.tenant_id)
 
 
-@router.patch("/faenas/{faena_id}")
+@router.patch("/faenas/{faena_id}", operation_id="update_faena")
 def update_faena(
     faena_id: str,
     body: FaenaUpdate,
@@ -109,7 +110,7 @@ def update_faena(
     )
 
 
-@router.post("/faenas/{faena_id}/publish")
+@router.post("/faenas/{faena_id}/publish", operation_id="publish_faena")
 def publish_faena(
     faena_id: str,
     body: PublishRequest,
@@ -127,7 +128,7 @@ def publish_faena(
     )
 
 
-@router.post("/assignments/offer", status_code=201)
+@router.post("/assignments/offer", status_code=201, operation_id="offer_assignment")
 def offer(
     body: OfferRequest,
     session=Depends(require_role("CONTRACTOR", "SYSTEM")),
@@ -145,7 +146,7 @@ def offer(
     )
 
 
-@router.get("/assignments/{assignment_id}")
+@router.get("/assignments/{assignment_id}", operation_id="get_assignment")
 def get_assignment(
     assignment_id: str,
     session=Depends(require_role("CONTRACTOR", "SYSTEM", "WORKER", "REVIEWER")),
@@ -159,7 +160,7 @@ def get_assignment(
     return assignment
 
 
-@router.post("/assignments/{assignment_id}/accept")
+@router.post("/assignments/{assignment_id}/accept", operation_id="accept_assignment")
 def accept(
     assignment_id: str,
     body: AcceptRequest,
@@ -181,7 +182,7 @@ def accept(
     )
 
 
-@router.post("/assignments/{assignment_id}/decline")
+@router.post("/assignments/{assignment_id}/decline", operation_id="decline_assignment")
 def decline(
     assignment_id: str,
     body: DeclineRequest,
@@ -199,7 +200,7 @@ def decline(
     )
 
 
-@router.post("/assignments/{assignment_id}/cancel")
+@router.post("/assignments/{assignment_id}/cancel", operation_id="cancel_assignment")
 def cancel(
     assignment_id: str,
     body: CancelRequest,
@@ -217,9 +218,22 @@ def cancel(
     )
 
 
-@router.get("/dashboard")
+@router.get("/dashboard", operation_id="get_dashboard")
 def dashboard(
     session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER")),
     conn: sqlite3.Connection = Depends(get_db),
 ):
     return dashboard_projection(conn, session.tenant_id)
+
+
+@router.get("/capabilities", operation_id="get_capabilities")
+def capabilities(
+    request: Request,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER")),
+):
+    """Capacidades reales de esta instancia; las funciones futuras no se anuncian como disponibles."""
+    registry = getattr(request.app.state, "ports", None)
+    return {
+        "capabilities": registry.capabilities() if registry is not None else {},
+        "future_functions": list(FUTURE_FUNCTIONS),
+    }

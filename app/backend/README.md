@@ -37,6 +37,7 @@ seguro y no reejecuta ni resembra datos.
 - C14/C15: llegada única por época; reset desde estados sucios y base no demo intacta.
 - C16: *country pack* `lab` (UTC, DST, `XTS`) y `cl`, sin hardcode de Chile.
 - C17/C18: puertos reemplazables; capacidad deshabilitada, timeout y resultado inválido dan error tipado.
+- C19/C24: OpenAPI con IDs únicos, auth documentada, rutas futuras separadas y extensiones conformes.
 - C20: recorrido E2E de dos faenas, cancelación, recuperación, llegada y panel.
 
 `pytest -q tests` cubre además `/api/salud` y la persistencia entre arranques.
@@ -55,10 +56,17 @@ reinicio.
 
 ## API demo
 
-Las rutas viven bajo `/api`. No hay autenticación de producción: la demo usa una fila en
-`sessions` y el encabezado `X-Demo-Access`; sin fila vigente la respuesta es 401 y un rol sin
-permiso recibe 403. El actor sale de la sesión, nunca de un campo del payload. `/api/voice/*` y
-`/static/audio` no se montan (D23).
+Las rutas viven bajo `/api`; el contrato es `/openapi.json` (Swagger en `/docs`). No hay autenticación
+de producción: la demo usa una fila en `sessions` y el encabezado `X-Demo-Access`; sin fila vigente la
+respuesta es 401 y un rol sin permiso recibe 403. El actor sale de la sesión, nunca de un campo del
+payload. `/api/voice/*` y `/static/audio` no se montan (D23). `/api/capabilities` lista los puertos
+disponibles y separa las funciones futuras.
+
+## Extensiones
+
+`yunta/contracts/extensions.py` define `ExtensionManifest` (versión de contrato `1.0`) y
+`register_extension`. Un adaptador debe implementar `available()` y el método de su capacidad. Ejemplo:
+`examples/example_extension.py`. Guía: `docs/guides/integracion-backend.md`. C24 verifica el registro.
 
 ## Outbox, jobs y puertos
 

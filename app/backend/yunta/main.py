@@ -65,7 +65,22 @@ async def lifespan(app: FastAPI):
         task.cancel()
 
 
-app = FastAPI(title="Yunta — coordinación de cuadrillas", version=__version__, lifespan=lifespan)
+app = FastAPI(
+    title="Yunta — coordinación de cuadrillas",
+    version=__version__,
+    lifespan=lifespan,
+    openapi_url="/openapi.json",
+    docs_url="/docs",
+)
+
+
+def custom_openapi():
+    from yunta.api.openapi import build_openapi
+
+    return build_openapi(app)
+
+
+app.openapi = custom_openapi
 app.include_router(api_router)
 
 

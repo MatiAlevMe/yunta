@@ -220,7 +220,10 @@ def run_smoke(
 
     out(f"Resultado: {len(cases) - failures}/{len(cases)} agentes OK.")
     if failures:
-        out("Si el proveedor rechaza un esquema, revisa provider_schema() en yunta/agents/llm_client.py.")
+        out(
+            "Si el fallo es LLM_INVALID_OUTPUT, revisa provider_schema(); si es LLM_PROVIDER_ERROR, "
+            "revisa conectividad y credenciales."
+        )
     return 0 if failures == 0 else 1
 
 

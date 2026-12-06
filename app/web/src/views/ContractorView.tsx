@@ -14,6 +14,7 @@ import {
 import type { YuntaApiClient } from '../api';
 import { CapacityBar } from '../components/CapacityBar';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ContractorAgentsPanel } from '../components/ContractorAgentsPanel';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { MetricCard } from '../components/MetricCard';
 import { AssignmentStatusChip, DeliveryStatusChip } from '../components/StatusChip';
@@ -255,6 +256,17 @@ export function ContractorView({
         >
           {actionNotice}
         </div>
+      )}
+
+      {!readOnly && (
+        <ContractorAgentsPanel
+          api={api}
+          selectedFaena={selectedFaena ?? null}
+          isOffline={isOffline}
+          onRefresh={onRefresh}
+          onNotify={setActionNotice}
+          onError={setError}
+        />
       )}
 
       {busyAction && (

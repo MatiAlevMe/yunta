@@ -354,3 +354,419 @@ export interface ArrivalSyncResponse {
   demo_run_id: string;
   results: ArrivalSyncItemResult[];
 }
+
+export interface CoreCapabilitiesDetail {
+  capabilities: Record<string, boolean>;
+  future_functions: string[];
+  feature_flags: {
+    optimized_waves_enabled: boolean;
+    what_if_apply_enabled: boolean;
+    llm_enabled: boolean;
+    background_jobs_enabled: boolean;
+    croma_enabled: boolean;
+  };
+  engines: Record<string, Record<string, unknown>>;
+}
+
+export interface WorkerDirectoryItem {
+  id: string;
+  alias: string;
+  language: string;
+  profile_version: number;
+  active: boolean;
+  skills_declared: string[];
+  transport_preferences: string[];
+}
+
+export interface FaenaCreatePayload {
+  title: string;
+  location_label: string;
+  start_at: string;
+  end_at: string;
+  timezone: string;
+  capacity: number;
+  currency: string;
+  declared_pay_minor: number;
+  pay_unit: 'JORNADA' | 'HORA' | 'TRATO';
+  required_skills: string[];
+}
+
+export interface OptimizationProposalItem {
+  option_id: string;
+  worker_id: string | null;
+  faena_id: string | null;
+}
+
+export interface OptimizationProposal {
+  tenant_id: string;
+  snapshot_hash: string;
+  solver_status: string;
+  solver_version: string;
+  policy_id: string;
+  mutates_state: boolean;
+  coverage: number | null;
+  deficits: Array<{ faena_id: string; deficit: number }>;
+  option_ids: string[];
+  proposals: OptimizationProposalItem[];
+  reasons: string[];
+  excluded: Array<{ option_id: string; reasons: string[] }>;
+  note?: string;
+}
+
+export interface OpportunityCostResult {
+  tenant_id: string;
+  option_id: string;
+  coverage_delta: number | null;
+  baseline: OptimizationProposal;
+  forced: OptimizationProposal;
+  mutates_state: boolean;
+}
+
+export interface DispatchProposalResult {
+  mode: string;
+  optimized_waves_enabled: boolean;
+  snapshot_hash: string;
+  dispatched: Array<{
+    option_id?: string;
+    assignment_id: string;
+    worker_id: string;
+    faena_id: string;
+    state: string;
+  }>;
+  skipped: Array<{ option_id?: string; worker_id?: string; reason: string }>;
+  mutates_state: boolean;
+  note?: string;
+}
+
+export interface RecoveryPlanResponse {
+  tenant_id: string;
+  faena_id: string;
+  as_of: string;
+  policy: string;
+  ranked_candidates: Array<{ option_id: string; worker_id: string; faena_id: string }>;
+  vacancies: Array<{
+    vacancy_id: string;
+    status_core: string;
+    reason: string;
+    recommended_worker_id: string | null;
+    attempt_no: number | null;
+    exclusions: Array<{ option_id: string; reasons: string[] }>;
+  }>;
+}
+
+export interface ContinuityResponse {
+  tenant_id: string;
+  worker_id: string;
+  as_of: string;
+  continuity: Array<{
+    commitment_id: string;
+    current_faena_id: string;
+    routes: Array<{ option_id: string; faena_id: string; start_at: string | null; end_at: string | null }>;
+  }>;
+}
+
+export interface ScenarioResultItem {
+  scenario_id: string;
+  status: string;
+  base_snapshot_hash: string;
+  alternative_snapshot_hash?: string;
+  coverage_delta: number | null;
+  coverage_delta_bounds?: [number, number] | null;
+  affected_workers: string[];
+  assumptions: string[];
+  reasons: string[];
+  cost_minor: number | null;
+  diagnostics: Array<{ code: string; count: number; candidate_ids: string[] }>;
+  baseline?: OptimizationProposal;
+  alternative?: OptimizationProposal;
+}
+
+export interface ScenarioCompareResponse {
+  tenant_id: string;
+  base_snapshot_hash: string;
+  as_of: string;
+  comparisons: ScenarioResultItem[];
+}
+
+export interface EconomicsSensitivityRow {
+  realization_rate_bps: number;
+  expected_journeys: string;
+  expected_contribution_minor: string;
+  net_benefit_minor: string;
+  roi_bps: number | null;
+}
+
+export interface EconomicsResult {
+  scenario_id: string;
+  status: string;
+  currency: string;
+  potential_journeys: number;
+  realization_rate_bps: number;
+  expected_journeys: string | null;
+  expected_contribution_minor: string | null;
+  total_cost_minor: number | null;
+  net_benefit_minor: string | null;
+  roi_bps: number | null;
+  cost_per_expected_journey_minor: string | null;
+  break_even_completed_journeys: number | null;
+  break_even_rate_bps: number | null;
+  reasons: string[];
+  realization_sensitivity?: EconomicsSensitivityRow[];
+  disclaimer?: string;
+}
+
+export interface ScenarioApplyResponse {
+  application_id: string;
+  scenario_id: string;
+  base_snapshot_hash: string;
+  post_snapshot_hash: string;
+  applied_changes: Array<Record<string, unknown>>;
+  reoptimized: OptimizationProposal;
+  dispatched_offer_ids: string[];
+  idempotent_replay: boolean;
+  mutates_state: boolean;
+  note?: string;
+}
+
+export interface EvidenceRecordItem {
+  id: string;
+  subject_type: string;
+  subject_id: string;
+  kind: string;
+  status: string;
+  effective_status: string;
+  purpose: string;
+  summary: string;
+  version: number;
+  limitations: string[];
+  source: { provider: string; title: string; reference: string; provenance: string };
+}
+
+export interface NormativeQueryResponse {
+  provider: string;
+  jurisdiction: string;
+  query: string;
+  status: string;
+  limitations: string[];
+  references: Array<{
+    id: string;
+    title: string;
+    reference: string;
+    summary: string;
+    source: { provider: string; provenance: string; retrieved_at: string };
+  }>;
+  note: string;
+}
+
+export interface ProofSummaryItem {
+  assignment_id: string;
+  tenant_id: string;
+  worker_id: string | null;
+  contractor_id: string | null;
+  faena_id: string | null;
+  status: string;
+  version: number;
+  summary_version: number;
+  checkin_at: string | null;
+  checkout_at: string | null;
+  worker_ack: boolean;
+  contractor_ack: boolean;
+  dispute_reason: string | null;
+  provenance: string;
+}
+
+export interface ProofEventsResponse {
+  assignment_id: string;
+  summary: ProofSummaryItem;
+  events: Array<{
+    id: string;
+    actor: string;
+    kind: string;
+    occurred_at: string;
+    recorded_at: string;
+    summary_version: number | null;
+    reason: string | null;
+  }>;
+}
+
+export interface TrustCardResponse {
+  tenant_id: string;
+  subject_type: string;
+  subject_id: string;
+  as_of: string;
+  version: number;
+  has_global_score: false;
+  claims: Array<{
+    code: string;
+    label: string;
+    status: string;
+    evidence_ids: string[];
+    source_ids: string[];
+    limitations: string[];
+  }>;
+}
+
+export interface EvaluationAggregateResponse {
+  subject_id: string;
+  min_sample: number;
+  aggregates: Array<{ question: string; n: number; yes: number; rate: number | null }>;
+}
+
+export interface ProfileInterviewResponse {
+  session_id: string;
+  worker_id: string;
+  language: string;
+  status: 'DRAFT' | 'AWAITING_CONFIRMATION' | 'CONFIRMED' | 'CANCELLED';
+  assistant_reply: string;
+  proposed_patch: {
+    skills_add?: string[];
+    transport_preferences_add?: string[];
+    availability_windows?: Array<{ start_at: string; end_at: string }>;
+  };
+  missing_fields: string[];
+  mutates_worker_profile: boolean;
+}
+
+export interface ProfileConfirmResponse {
+  session_id: string;
+  status: string;
+  worker_id: string;
+  profile_version: number;
+  skills_declared: string[];
+  transport_preferences: string[];
+  mutates_worker_profile: boolean;
+}
+
+export interface FilterParseResponse {
+  query_id: string;
+  raw_query: string;
+  extraction_mode: string;
+  extracted: {
+    required_skills: string[];
+    capacity: number | null;
+    wage_clp: number | null;
+    transport_provided: boolean;
+    location_hint: string | null;
+    suggested_start_at: string;
+    suggested_end_at: string;
+  };
+  warnings: string[];
+  eligible_count: number;
+  ranked_workers: Array<{
+    worker_id: string;
+    worker_alias: string;
+    language: string;
+    eligible: boolean;
+    compatibility_status: string;
+    matched_skills: string[];
+    missing_skills: string[];
+    transport_compatible: boolean;
+  }>;
+}
+
+export interface EnrichmentPlanResponse {
+  plan_id: string;
+  baseline_coverage: number;
+  gaps: Array<{ worker_id: string; kind: string; impact: string }>;
+  questions: Array<{
+    id: string;
+    worker_id: string;
+    field: string;
+    language: string;
+    prompt: string;
+    suggested_values?: string[];
+  }>;
+  status: string;
+}
+
+export interface EnrichmentAnswerResponse {
+  plan_id: string;
+  status: string;
+  worker_id: string;
+  profile_version: number;
+  coverage_before: number;
+  coverage_after: number;
+  coverage_delta: number;
+  reoptimized: OptimizationProposal;
+}
+
+export interface SimulationPolicyStats {
+  n: number;
+  required_jornadas_total: number;
+  effective_jornadas_total: number;
+  coverage_rate: number | null;
+  coverage_pct: number | null;
+  coverage_median: number | null;
+  coverage_sd: number | null;
+  effective_jornadas_mean: number | null;
+  required_jornadas_mean: number | null;
+  unproductive_trips_mean: number | null;
+  unproductive_trips_total: number;
+  admin_minutes_mean: number | null;
+  gross_value_clp_mean: number | null;
+  net_contribution_clp_mean: number | null;
+  extra_cost_clp_total: number;
+  recovery_rate_pct: number | null;
+  ack_rate_pct: number | null;
+  time_to_fill_min_mean: number | null;
+  invariant_violations: number;
+}
+
+export interface SimulationBootstrapMetric {
+  n: number;
+  mean_diff: number | null;
+  median_diff: number | null;
+  sd: number | null;
+  ci95_low: number | null;
+  ci95_high: number | null;
+  pp_diff: number | null;
+  rel_pct: number | null;
+  inconclusive: boolean;
+}
+
+export interface SimulationComparisonEntry {
+  comparison: string;
+  coverage: SimulationBootstrapMetric;
+  effective_jornadas: SimulationBootstrapMetric;
+}
+
+export interface SimulationResponse {
+  source: string;
+  manifest: {
+    schema_version: number;
+    generated_at: string;
+    base_seed: number;
+    replicates_stochastic: number;
+    bootstrap_resamples: number;
+    config_hash: string;
+    scenarios: string[];
+    policies: string[];
+    scenario_replicates: Record<string, number>;
+    total_runs: number;
+    primary_kpi: string;
+  };
+  summary: {
+    schema_version: number;
+    base_seed: number;
+    config_hash: string;
+    primary_kpi: string;
+    policies_meta: Record<string, { label: string; is_baseline: boolean }>;
+    scenarios_meta: Record<string, { label: string; split: string; description: string }>;
+    policy_summary: Record<string, SimulationPolicyStats>;
+    split_summary: Record<string, Record<string, SimulationPolicyStats>>;
+    scenario_summary: Record<string, Record<string, SimulationPolicyStats>>;
+    comparisons: {
+      overall: Record<string, SimulationComparisonEntry>;
+      tuning: Record<string, SimulationComparisonEntry>;
+      holdout: Record<string, SimulationComparisonEntry>;
+      per_scenario: Record<string, Record<string, SimulationComparisonEntry>>;
+    };
+  };
+}
+
+export interface JobsCycleResponse {
+  expired_offers: number;
+  faenas_checked: number;
+  recovered_vacancies: Array<Record<string, unknown>>;
+  outbox: Record<string, number>;
+}

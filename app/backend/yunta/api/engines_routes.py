@@ -35,8 +35,34 @@ from yunta.engines import (
     recovery_adapter,
     what_if_adapter,
 )
+from yunta.services.common import load_assignment
 
 router = APIRouter(prefix="/api", tags=["engines"])
+
+
+def _require_assignment_access(
+    conn: sqlite3.Connection,
+    session,
+    assignment_id: str,
+) -> sqlite3.Row:
+    """Comprueba que el actor de la sesión pueda operar sobre la asignación.
+
+    Un trabajador solo accede a sus asignaciones; un contratista, solo a las de sus faenas. El tenant
+    se valida siempre. El actor sale de la sesión, nunca del payload (ADR 0006, D16).
+    """
+    asg = load_assignment(conn, assignment_id)
+    if str(asg["tenant_id"]) != session.tenant_id:
+        raise YuntaError(ErrorCode.NOT_FOUND, "Asignación no encontrada")
+    if session.role == "WORKER" and str(asg["worker_id"]) != session.actor_id:
+        raise YuntaError(ErrorCode.FORBIDDEN, "La asignación pertenece a otra persona")
+    if session.role == "CONTRACTOR":
+        faena = conn.execute(
+            "SELECT contractor_id FROM faenas WHERE id = ? AND tenant_id = ?",
+            (asg["faena_id"], session.tenant_id),
+        ).fetchone()
+        if faena is None or str(faena["contractor_id"]) != session.actor_id:
+            raise YuntaError(ErrorCode.FORBIDDEN, "La faena pertenece a otro contratista")
+    return asg
 
 
 # --- F05: Optimizador Multifaena (solo lectura) ---
@@ -275,6 +301,17 @@ def record_proof_event_endpoint(
     clock: Clock = Depends(get_clock),
 ):
     actor = "WORKER" if session.role == "WORKER" else "CONTRACTOR"
+    if body.kind == "WORKER_ACK" and session.role != "WORKER":
+        raise YuntaError(
+            ErrorCode.FORBIDDEN,
+            "El ACK del trabajador solo lo registra la sesión del trabajador",
+        )
+    if body.kind == "CONTRACTOR_ACK" and session.role not in {"CONTRACTOR", "SYSTEM", "REVIEWER"}:
+        raise YuntaError(
+            ErrorCode.FORBIDDEN,
+            "El ACK del contratista no lo registra una sesión de trabajador",
+        )
+    _require_assignment_access(conn, session, assignment_id)
     return confidence_adapter.record_proof_event(
         conn,
         clock,
@@ -296,6 +333,7 @@ def get_proof_summary_endpoint(
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
 ):
+    _require_assignment_access(conn, session, assignment_id)
     return confidence_adapter.get_proof_summary(conn, clock, session.tenant_id, assignment_id)
 
 
@@ -310,6 +348,7 @@ def submit_evaluation_endpoint(
         raise YuntaError(ErrorCode.FORBIDDEN, "Un trabajador solo envía WORKER_TO_CONTRACTOR")
     if session.role == "CONTRACTOR" and body.direction != "CONTRACTOR_TO_WORKER":
         raise YuntaError(ErrorCode.FORBIDDEN, "Un contratista solo envía CONTRACTOR_TO_WORKER")
+    _require_assignment_access(conn, session, body.assignment_id)
     return confidence_adapter.submit_evaluation(
         conn,
         clock,
@@ -417,6 +456,7 @@ def correct_proof_endpoint(
     clock: Clock = Depends(get_clock),
 ):
     actor = "WORKER" if session.role == "WORKER" else "CONTRACTOR"
+    _require_assignment_access(conn, session, assignment_id)
     return confidence_adapter.correct_proof_record(
         conn,
         clock,
@@ -434,6 +474,7 @@ def list_proof_events_endpoint(
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
 ):
+    _require_assignment_access(conn, session, assignment_id)
     return confidence_adapter.list_proof_events(
         conn, clock, tenant_id=session.tenant_id, assignment_id=assignment_id
     )

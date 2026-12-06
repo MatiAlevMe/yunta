@@ -94,6 +94,11 @@ def demo_dashboard(
     )
 
 
+def _worker_view(session) -> str | None:
+    """Acota la proyección al propio trabajador cuando la sesión es de rol WORKER."""
+    return session.actor_id if getattr(session, "role", None) == "WORKER" else None
+
+
 @router.get("/faenas", operation_id="demo_list_faenas")
 def demo_list_faenas(
     request: Request,
@@ -101,7 +106,10 @@ def demo_list_faenas(
     conn: sqlite3.Connection = Depends(get_db),
 ):
     return list_faenas_projection(
-        conn, session.tenant_id, channel_mode=_channel_mode(request)
+        conn,
+        session.tenant_id,
+        channel_mode=_channel_mode(request),
+        worker_view=_worker_view(session),
     )
 
 
@@ -113,7 +121,12 @@ def demo_get_faena(
     conn: sqlite3.Connection = Depends(get_db),
 ):
     row = load_faena(conn, faena_id, session.tenant_id)
-    return faena_detail(conn, row, channel_mode=_channel_mode(request))
+    return faena_detail(
+        conn,
+        row,
+        channel_mode=_channel_mode(request),
+        worker_view=_worker_view(session),
+    )
 
 
 @router.get("/workers/{worker_id}/assignments", operation_id="demo_worker_assignments")

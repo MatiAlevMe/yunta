@@ -9,7 +9,8 @@
 
 Construir el corte vertical de coordinación de cupos aprobado en el ADR 0002: dos faenas, trabajadores
 sintéticos, canal real de texto, aceptación explícita, recuperación de una cancelación y captura local de
-llegada. Entregar además demo de 90 segundos, pitch de 1:30 y despliegue reproducible.
+llegada. Entregar además un prototipo para contratista y trabajador, demo de 90 segundos, pitch de 1:30 y
+despliegue reproducible.
 
 La validación con usuarios continúa en `seleccion-proyecto`; este slug puede avanzar con datos sintéticos
 sin declarar validado el mercado ni el canal.
@@ -32,6 +33,8 @@ sin atribuir resultados de piloto. El despliegue usa solo datos sintéticos y mu
 - Panel operacional mínimo.
 - Captura local de llegada y sincronización idempotente.
 - Pruebas de concurrencia, duplicados, sobrecupo y fallo de canal.
+- Prototipo visual o navegable con vistas de contratista y trabajador.
+- Pantallas futuras de confianza, boletas, liquidaciones, facturas y trámites, marcadas como ficticias.
 - Comparación escenificada del método tradicional frente a Yunta, marcada como simulación.
 - Demo de 90 segundos, pitch de 1:30 y material de respaldo.
 - Despliegue de demo con datos sintéticos, variables de entorno y procedimiento de reinicio.
@@ -40,6 +43,9 @@ sin atribuir resultados de piloto. El despliegue usa solo datos sintéticos y mu
 
 - Piloto con trabajadores, contratistas o pagos reales.
 - Contratos, nómina, liquidaciones, ERP, Mi DT, MiEst, Agrak o Agroprime.
+- Emisión real de boletas, facturas, liquidaciones o documentos con efectos legales.
+- Verificación real de identidad, antecedentes, visas, experiencia o documentos.
+- Matching tipo *swipe* y alcance internacional.
 - Evaluación bidireccional, ranking, scoring o listas negras.
 - Audio, transcripción o voz sintética en el P0.
 - *What-If*, optimización de flota y app móvil nativa.
@@ -71,6 +77,18 @@ Tomás es candidato a Product Owner por su acceso a contactos y contexto de cont
 hasta la reunión. La exploración de redes sociales de Álvaro es insumo para un trabajo posterior, no una
 aprobación de campaña.
 
+## Prototipo de producto
+
+El prototipo explica y prueba comprensión; no simula una plataforma operativa.
+
+- **Contratista:** faenas, cupos, confirmados, espera, ofertas, cancelaciones y reemplazos. Las tarjetas de
+  boletas, liquidaciones, facturas y apoyo legal con Croma son flujo futuro no implementado.
+- **Trabajador:** oportunidad, pago, horario, lugar, transporte, aceptación, estado y “no viajes”. La
+  verificación es futura y no afirma que alguien esté verificado.
+- **Reglas:** datos sintéticos, etiqueta “prototipo, sin validez real”, sin documentos ni Croma; boletas y
+  trámites no emitidos; sin tercer rol “empleador”; sin swipe ni sellos reales; uso en entrevistas y demo,
+  nunca como evidencia de adopción.
+
 ## Decisiones cerradas
 
 1. Abrir este slug ahora y mantener `seleccion-proyecto` activo hasta cerrar su evidencia.
@@ -81,6 +99,8 @@ aprobación de campaña.
 6. No prometer pagos, contratos, nómina, compatibilidad externa ni verificación de contratistas.
 7. El canal será texto; WhatsApp, SMS u otro proveedor se eligen tras prueba real.
 8. La demo de 90 segundos y el pitch de 1:30 son entregables distintos.
+9. El P0 incluye prototipo de contratista y trabajador; boletas, legal y verificación son pantallas futuras
+   con estados ficticios rotulados, sin afirmar identidad, antecedentes, visas ni cumplimiento.
 
 ## Decisiones abiertas
 
@@ -88,6 +108,7 @@ aprobación de campaña.
 - Lenguaje, framework, base de datos, proveedor de canal y hospedaje.
 - Alcance exacto de Croma y si su uso legal requiere revisión externa.
 - Fecha, audiencia y formato de la demo y el pitch.
+- Responsable, herramienta y fidelidad del prototipo.
 - Métricas de la comparación tradicional y límites de su guion.
 - Nombre comercial, cuenta pública y disponibilidad de marca.
 - Contenido y oportunidad del futuro trabajo de lanzamiento y redes.
@@ -212,6 +233,23 @@ aprobación de campaña.
 
 Croma no bloquea M0–M3 ni se usa para decidir cupos, contratación o verificación de contratistas.
 
+### M4 · Prototipo y comprensión
+
+Puede iniciarse después de T0 y usarse en las conversaciones de validación; no necesita esperar al núcleo.
+
+**T15 · Prototipo contratista y trabajador**
+
+- **Qué:** maqueta visual o navegable con los dos roles y el recorrido de cupos.
+- **Cómo:** faena, oferta, aceptación, “no viajes”, reemplazo, estado y módulos futuros rotulados.
+- **Criterio y verificación:** comprensión de hoy vs. futuro, sin documentos reales, Croma ni datos personales.
+
+**T16 · Prueba de comprensión con contratista y trabajador**
+
+- **Qué:** mostrar el prototipo al menos a un contratista y un trabajador disponibles.
+- **Cómo:** guion breve de tareas y preguntas; registrar conclusiones agregadas fuera de Git.
+- **Criterio y verificación:** confusiones y límites registrados sin afirmar representatividad; consentimiento
+  y datos agregados fuera de Git.
+
 ## Criterios de cierre
 
 - [ ] Roles y Product Owner confirmados; nadie tiene dos responsabilidades incompatibles.
@@ -222,6 +260,8 @@ Croma no bloquea M0–M3 ni se usa para decidir cupos, contratación o verificac
 - [ ] Panel y estado persistido coinciden.
 - [ ] Captura offline y sincronización demostradas.
 - [ ] Comparación tradicional etiquetada como simulación.
+- [ ] Prototipo de contratista y trabajador con módulos futuros claramente marcados.
+- [ ] Prototipo mostrado a un contratista y un trabajador, con hallazgos agregados.
 - [ ] Demo de 90 segundos y pitch de 1:30 ensayados.
 - [ ] Despliegue reproducible, sin datos personales ni secretos.
 - [ ] Documentación, índice y handoff actualizados.
@@ -236,6 +276,9 @@ Croma no bloquea M0–M3 ni se usa para decidir cupos, contratación o verificac
 | Canal no disponible | Flujo simulado | Prueba T2 antes de prometer; fallback declarado |
 | La comparación se presenta como impacto | Sobrepromesa | Etiqueta de simulación y métricas separadas |
 | Redes sociales distraen el MVP | Demo incompleta | Trabajo posterior con slug propio |
+| El prototipo se confunde con producto real | Expectativas y promesas falsas | Etiqueta visible, datos sintéticos y guion de límites |
+| La verificación visual simula un sello real | Falsa confianza y daño a trabajadores | Estados ficticios rotulados; verificación real solo con ADR y proveedor |
+| Boletas o liquidaciones simuladas parecen válidas | Riesgo legal y tributario | Pantallas futuras sin emisión ni validez; revisión externa antes de implementar |
 | Croma se presenta como certificación | Riesgo legal y de confianza | T14, fuentes, revisión legal y ningún uso automático |
 | Datos reales entran a la demo | Privacidad | Fixtures sintéticos, revisión y `.gitignore` |
 | Despliegue público sin autorización | Incidente y falsa validación | Puerta de publicación y datos sintéticos |
@@ -250,6 +293,7 @@ Croma no bloquea M0–M3 ni se usa para decidir cupos, contratación o verificac
 - Coordinación: [`../../knowledge/coordinacion-cuadrillas.md`](../../knowledge/coordinacion-cuadrillas.md)
 - Competencia: [`../../knowledge/competencia.md`](../../knowledge/competencia.md)
 - Estrategia comercial: [`../../knowledge/estrategia-comercial.md`](../../knowledge/estrategia-comercial.md)
+- Mentoría y confianza: [`../../knowledge/mentoria-joaquin-lavin-2026-12-05.md`](../../knowledge/mentoria-joaquin-lavin-2026-12-05.md)
 - Offline: [`../../knowledge/offline-internacional.md`](../../knowledge/offline-internacional.md)
 - Demo: [`../../guides/demo.md`](../../guides/demo.md)
 - Publicación segura: [`../../guides/publicacion-segura.md`](../../guides/publicacion-segura.md)

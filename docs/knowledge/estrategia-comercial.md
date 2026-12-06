@@ -182,3 +182,7 @@ No usar este canvas para afirmar:
 Las afirmaciones sobre competencia se limitan a lo declarado por cada producto y registrado con fuente
 y fecha en [`competencia.md`](competencia.md). Las cifras de mercado o territorio siguen sujetas a las
 fuentes primarias pendientes.
+
+La síntesis de confianza, verificación, formalización y la comparativa desde el temporero viven en
+[`mentoria-joaquin-lavin-2026-12-05.md`](mentoria-joaquin-lavin-2026-12-05.md). Son hipótesis de producto,
+no nuevas promesas comerciales.

@@ -42,7 +42,7 @@ retirar los que se archiven.
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
 | [`work/seleccion-proyecto/`](work/seleccion-proyecto/) | Validar la dirección y cerrar la evidencia de coordinación de cuadrillas | Matías — coordinación provisional; Tomás — investigación de campo | Activo; encuestas y validación pendientes; su `HANDOFF.md` es la fuente de verdad |
-| [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, demo, pitch y despliegue de coordinación de cupos | Por definir en reunión; Matías — coordinación documental provisional | Activo; sin código ni stack; depende del arranque y del ADR de arquitectura |
+| [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Por definir en reunión; Matías — coordinación documental provisional | Activo; sin código ni stack; prototipo y ADR pendientes |
 
 Si dos personas necesitan el mismo slug, dividen el trabajo en slugs separados o coordinan para no
 editar el mismo alcance. Un slug sin trabajo real se cierra y se archiva; no se mantiene “activo” por
@@ -71,6 +71,7 @@ inercia.
 | Revisar el track y la rúbrica | `knowledge/track-4.md` |
 | Evaluar coordinación de cuadrillas | `knowledge/coordinacion-cuadrillas.md` |
 | Revisar las hipótesis comerciales | `knowledge/estrategia-comercial.md` |
+| Revisar confianza, verificación y mentoría | `knowledge/mentoria-joaquin-lavin-2026-12-05.md` |
 | Comparar las ideas | `knowledge/candidatos.md` |
 | Revisar evidencia de Chile | `knowledge/investigacion-chile.md` |
 | Ver competidores y sustitutos | `knowledge/competencia.md` |

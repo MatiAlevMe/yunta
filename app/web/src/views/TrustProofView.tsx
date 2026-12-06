@@ -1,11 +1,13 @@
-import { useState } from 'react';
-import { BookOpen, CheckCircle2, FileCheck2, ShieldAlert, Stamp } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BookOpen, CheckCircle2, FileCheck2, QrCode, ShieldAlert, Stamp } from 'lucide-react';
 import { ErrorBanner } from '../components/ErrorBanner';
+import { QrCodeSvg } from '../components/QrCodeSvg';
 import {
   YuntaApiError,
   type ApiErrorDetail,
   type DashboardSnapshot,
   type EvaluationAggregateResponse,
+  type EvaluationQuestionItem,
   type EvidenceRecordItem,
   type NormativeQueryResponse,
   type ProofEventsResponse,
@@ -17,6 +19,8 @@ interface TrustProofViewProps {
   dashboard: DashboardSnapshot;
   isOffline: boolean;
 }
+
+const VALID_ANSWERS = ['SI', 'NO', 'NO_APLICA', 'NO_SE', 'PREFIERO_NO_RESPONDER'] as const;
 
 export function TrustProofView({ api, dashboard, isOffline }: TrustProofViewProps) {
   const allAssignments = dashboard.faenas.flatMap((f) => f.assignments);
@@ -35,10 +39,25 @@ export function TrustProofView({ api, dashboard, isOffline }: TrustProofViewProp
   const [assignmentId, setAssignmentId] = useState(defaultAsg);
   const [proofEvents, setProofEvents] = useState<ProofEventsResponse | null>(null);
   const [disputeReason, setDisputeReason] = useState('Ajuste horario salida efectivo');
+  const [evalQuestions, setEvalQuestions] = useState<EvaluationQuestionItem[]>([]);
+  const [evalAnswers, setEvalAnswers] = useState<Record<string, string>>({});
+  const [showEvalForm, setShowEvalForm] = useState(false);
 
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<ApiErrorDetail | string | null>(null);
+
+  useEffect(() => {
+    if (isOffline || api.mode !== 'http') return;
+    void api
+      .getEvaluationQuestions()
+      .then((res) => {
+        setEvalQuestions(res.directions.CONTRACTOR_TO_WORKER ?? []);
+      })
+      .catch(() => {
+        setEvalQuestions([]);
+      });
+  }, [api, isOffline]);
 
   const runAction = async (key: string, fn: () => Promise<void>) => {
     if (isOffline) {
@@ -106,14 +125,14 @@ export function TrustProofView({ api, dashboard, isOffline }: TrustProofViewProp
       setProofEvents(data);
     });
 
-  const handleProofStep = (kind: string, actorMode: 'contractor' | 'worker') =>
+  const handleProofStep = (kind: string) =>
     runAction(`proof-${kind}`, async () => {
       if (!assignmentId) return;
       await api.recordProofEvent(assignmentId, {
         kind,
         summary_version: proofEvents?.summary.summary_version,
         reason: kind === 'DISPUTE' ? disputeReason : undefined,
-        actorMode,
+        actorMode: 'contractor',
       });
       const updated = await api.getProofEvents(assignmentId);
       setProofEvents(updated);
@@ -129,29 +148,41 @@ export function TrustProofView({ api, dashboard, isOffline }: TrustProofViewProp
       setNotice(`Proof corregido (summary_version=${updated.summary.summary_version}; requiere nuevos ACKs).`);
     });
 
-  const handleSubmitEval = (direction: 'WORKER_TO_CONTRACTOR' | 'CONTRACTOR_TO_WORKER') =>
-    runAction(`eval-${direction}`, async () => {
+  const handleSubmitEval = () =>
+    runAction('eval-contractor', async () => {
       if (!assignmentId) return;
+      const answers = evalQuestions
+        .filter((q) => evalAnswers[q.key])
+        .map((q) => ({ question: q.key, answer: evalAnswers[q.key] }));
+      if (answers.length === 0) {
+        setError('Selecciona al menos una respuesta del catálogo oficial F10 antes de enviar.');
+        return;
+      }
       await api.submitEvaluation({
         assignment_id: assignmentId,
-        direction,
-        answers: [
-          { question: 'pago_puntual', answer: 'SI' },
-          { question: 'trato_respetuoso', answer: 'SI' },
-        ],
+        direction: 'CONTRACTOR_TO_WORKER',
+        answers,
       });
-      setNotice(`Evaluación bilateral (${direction}) guardada en servidor.`);
+      setShowEvalForm(false);
+      setEvalAnswers({});
+      setNotice('Evaluación bilateral (CONTRACTOR_TO_WORKER) guardada en servidor.');
     });
+
+  const selectedAsg = allAssignments.find((a) => a.id === assignmentId) ?? null;
+  const proofCode = selectedAsg
+    ? `YUNTA:PROOF:${selectedAsg.id}:${selectedAsg.acceptance_receipt_id ?? `v${selectedAsg.version}`}`
+    : '';
 
   return (
     <div className="space-y-6">
       <section className="rounded-xl border border-slate-300 bg-white p-4 shadow-xs">
         <h1 className="flex items-center gap-2 text-xl font-extrabold text-slate-950">
           <FileCheck2 className="h-5 w-5 text-emerald-800" aria-hidden="true" />
-          Confianza bilateral, Yunta Proof y referencia normativa Croma (F09 · F10 · F13)
+          Confianza bilateral, Yunta Proof (QR) y referencia normativa Croma (F09 · F10 · F13)
         </h1>
         <p className="mt-1 text-xs text-slate-600">
-          Sin puntajes globales opacos ni verificación de identidad biométrica. La asistencia no equivale a jornada finalizada sin confirmación bilateral.
+          Sin puntajes globales opacos ni verificación biométrica. El ACK del trabajador solo puede registrarse
+          desde la sesión del propio trabajador.
         </p>
       </section>
 
@@ -243,7 +274,7 @@ export function TrustProofView({ api, dashboard, isOffline }: TrustProofViewProp
               ))}
               {evalAggs && (
                 <p className="text-[11px] text-slate-600">
-                  Evaluaciones agregadas: {evalAggs.aggregates.length} preguntas registradas.
+                  Evaluaciones agregadas (mínimo {evalAggs.min_sample}): {evalAggs.aggregates.length} preguntas registradas.
                 </p>
               )}
             </div>
@@ -271,13 +302,13 @@ export function TrustProofView({ api, dashboard, isOffline }: TrustProofViewProp
         )}
       </section>
 
-      {/* Bloque 2: Yunta Proof completo (F13) + Evaluaciones (F10) */}
+      {/* Bloque 2: Yunta Proof completo (F13) + QR + Evaluaciones (F10) */}
       <section className="rounded-xl border border-slate-300 bg-white p-4 shadow-xs space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-950">
               <Stamp className="h-4 w-4 text-blue-800" aria-hidden="true" />
-              Yunta Proof — check-in, check-out, confirmación bilateral, disputa y corrección (F13)
+              Yunta Proof — check-in, check-out, código QR, ACK contratista, disputa y evaluación (F13/F10)
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -312,7 +343,7 @@ export function TrustProofView({ api, dashboard, isOffline }: TrustProofViewProp
           <button
             type="button"
             disabled={!assignmentId || busy !== null}
-            onClick={() => void handleProofStep('CHECKIN', 'contractor')}
+            onClick={() => void handleProofStep('CHECKIN')}
             className="rounded border border-slate-300 bg-white px-2.5 py-1.5 font-bold hover:bg-slate-100 disabled:opacity-40"
           >
             1. Check-in
@@ -320,7 +351,7 @@ export function TrustProofView({ api, dashboard, isOffline }: TrustProofViewProp
           <button
             type="button"
             disabled={!assignmentId || busy !== null}
-            onClick={() => void handleProofStep('CHECKOUT', 'contractor')}
+            onClick={() => void handleProofStep('CHECKOUT')}
             className="rounded border border-slate-300 bg-white px-2.5 py-1.5 font-bold hover:bg-slate-100 disabled:opacity-40"
           >
             2. Check-out
@@ -328,28 +359,84 @@ export function TrustProofView({ api, dashboard, isOffline }: TrustProofViewProp
           <button
             type="button"
             disabled={!assignmentId || busy !== null}
-            onClick={() => void handleProofStep('CONTRACTOR_ACK', 'contractor')}
+            onClick={() => void handleProofStep('CONTRACTOR_ACK')}
             className="rounded border border-emerald-700 bg-emerald-700 px-2.5 py-1.5 font-bold text-white hover:bg-emerald-800 disabled:opacity-40"
           >
-            3a. Confirmar Contratista (ACK)
+            3. Confirmar Contratista (ACK)
           </button>
           <button
             type="button"
             disabled={!assignmentId || busy !== null}
-            onClick={() => void handleProofStep('WORKER_ACK', 'worker')}
-            className="rounded border border-blue-700 bg-blue-700 px-2.5 py-1.5 font-bold text-white hover:bg-blue-800 disabled:opacity-40"
+            onClick={() => setShowEvalForm((prev) => !prev)}
+            className="rounded border border-blue-700 bg-blue-50 px-2.5 py-1.5 font-bold text-blue-950 hover:bg-blue-100 disabled:opacity-40"
           >
-            3b. Confirmar Trabajador (ACK)
-          </button>
-          <button
-            type="button"
-            disabled={!assignmentId || busy !== null}
-            onClick={() => void handleSubmitEval('CONTRACTOR_TO_WORKER')}
-            className="rounded border border-slate-300 bg-slate-100 px-2.5 py-1.5 font-bold hover:bg-slate-200 disabled:opacity-40"
-          >
-            Evaluar Trabajador (F10)
+            {showEvalForm ? 'Ocultar formulario F10' : 'Evaluar Trabajador (F10)'}
           </button>
         </div>
+
+        {/* Código operacional y QR SVG escaneable */}
+        {selectedAsg && (
+          <div className="flex flex-wrap items-center gap-4 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+            <QrCodeSvg value={proofCode} size={116} label={`Código QR operacional ${selectedAsg.id}`} />
+            <div className="space-y-1">
+              <p className="flex items-center gap-1.5 font-extrabold text-slate-950">
+                <QrCode className="h-4 w-4 text-slate-800" aria-hidden="true" />
+                Código operacional Proof (referencia de asignación)
+              </p>
+              <p className="font-mono text-[11px] font-bold text-slate-900 break-all">{proofCode}</p>
+              <p className="text-slate-600">
+                Referencia determinista de la asignación para escaneo en terreno. El cierre bilateral exige
+                confirmación separada desde la sesión del trabajador (<code>WORKER_ACK</code>) y del contratista
+                (<code>CONTRACTOR_ACK</code>).
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Formulario dinámico F10 (catálogo real del backend) */}
+        {showEvalForm && (
+          <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-xs space-y-3">
+            <p className="font-extrabold text-blue-950">
+              Evaluación bilateral Contratista → Trabajador (requiere jornada cerrada en Proof)
+            </p>
+            {evalQuestions.length === 0 ? (
+              <p className="text-slate-700">Catálogo de preguntas F10 no disponible (requiere HTTP).</p>
+            ) : (
+              <div className="space-y-2.5">
+                {evalQuestions.map((q) => (
+                  <div key={q.key} className="rounded border border-blue-100 bg-white p-2.5">
+                    <p className="font-bold text-slate-900">{q.label_es}</p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {VALID_ANSWERS.map((ans) => (
+                        <button
+                          key={ans}
+                          type="button"
+                          aria-pressed={evalAnswers[q.key] === ans}
+                          onClick={() => setEvalAnswers((prev) => ({ ...prev, [q.key]: ans }))}
+                          className={`rounded border px-2 py-1 text-[11px] font-bold ${
+                            evalAnswers[q.key] === ans
+                              ? 'border-slate-900 bg-slate-900 text-white'
+                              : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+                          }`}
+                        >
+                          {ans.replaceAll('_', ' ')}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => void handleSubmitEval()}
+                  className="rounded-md bg-slate-900 px-3 py-2 font-bold text-white hover:bg-slate-800 disabled:opacity-50"
+                >
+                  Guardar evaluación bilateral en servidor
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <input
@@ -361,7 +448,7 @@ export function TrustProofView({ api, dashboard, isOffline }: TrustProofViewProp
           <button
             type="button"
             disabled={!assignmentId || busy !== null}
-            onClick={() => void handleProofStep('DISPUTE', 'contractor')}
+            onClick={() => void handleProofStep('DISPUTE')}
             className="rounded border border-rose-300 bg-rose-50 px-2.5 py-1.5 font-bold text-rose-900 hover:bg-rose-100 disabled:opacity-40"
           >
             Abrir disputa
@@ -389,8 +476,8 @@ export function TrustProofView({ api, dashboard, isOffline }: TrustProofViewProp
               </span>
               <span>
                 v{proofEvents.summary.version} · resumen v{proofEvents.summary.summary_version} ·
-                ACK T:{proofEvents.summary.worker_ack ? 'SI' : 'NO'} / C:
-                {proofEvents.summary.contractor_ack ? 'SI' : 'NO'}
+                ACK Trabajador: {proofEvents.summary.worker_ack ? 'SÍ' : 'Pendiente (sesión trabajador)'} ·
+                ACK Contratista: {proofEvents.summary.contractor_ack ? 'SÍ' : 'NO'}
               </span>
             </div>
             <ul className="space-y-1">

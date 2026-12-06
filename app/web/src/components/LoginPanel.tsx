@@ -5,13 +5,14 @@ interface LoginPanelProps {
   onSubmit: (username: string, password: string) => void;
   busy: boolean;
   error: string | null;
+  notice?: string | null;
 }
 
 /**
  * Login de demo con usuario/contraseña (ADR 0006).
  * La sesión vive en una cookie HttpOnly; este formulario no guarda credenciales en el navegador.
  */
-export function LoginPanel({ onSubmit, busy, error }: LoginPanelProps) {
+export function LoginPanel({ onSubmit, busy, error, notice }: LoginPanelProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
 
@@ -67,6 +68,12 @@ export function LoginPanel({ onSubmit, busy, error }: LoginPanelProps) {
           </label>
         </div>
 
+        {notice && (
+          <p role="status" className="mt-4 rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950">
+            {notice}
+          </p>
+        )}
+
         {error && (
           <p role="alert" className="mt-4 rounded-md border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-950">
             {error}
@@ -94,7 +101,10 @@ export function LoginPanel({ onSubmit, busy, error }: LoginPanelProps) {
             <code>contratista</code> · <code>trabajador</code> · <code>trabajador2</code> ·{' '}
             <code>trabajador3</code> · <code>trabajador4</code> · <code>revisor</code>
           </p>
-          <p className="mt-1">Las contraseñas se entregan fuera de Git y se rotan antes de publicar.</p>
+          <p className="mt-1">
+            Las contraseñas se entregan fuera de Git y se rotan antes de publicar. El autorregistro público
+            no está habilitado en ADR 0006; los contratistas pueden dar de alta trabajadores desde su panel.
+          </p>
         </div>
       </form>
     </div>

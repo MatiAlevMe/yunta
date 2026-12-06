@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Globe2,
   Mic,
@@ -6,6 +6,7 @@ import {
   Send,
   ShieldCheck,
   Square,
+  Upload,
   Volume2,
 } from 'lucide-react';
 import type { YuntaApiClient } from '../api';
@@ -44,6 +45,7 @@ const CHAT_I18N = {
     send: 'Enviar',
     recordStart: 'Nota de voz',
     recordStop: 'Detener y transcribir',
+    uploadAudio: 'Subir audio',
     voiceDisabledTip: 'Voz ElevenLabs apagada en backend (solo texto y botones).',
     pendingEchoBanner:
       'Eco de voz pendiente: confirma con el botón "1 · Confirmar" o escribe "1" para ejecutar en el Core.',
@@ -70,6 +72,7 @@ const CHAT_I18N = {
     send: 'Voye',
     recordStart: 'Nòt vokal',
     recordStop: 'Kanpe epi transkri',
+    uploadAudio: 'Chaje odyo',
     voiceDisabledTip: 'Vwa ElevenLabs dezaktive nan sèvè a (tèks ak bouton sèlman).',
     pendingEchoBanner:
       'Eko vwa ap tann konfimasyon: peze "1 · Konfime" oswa ekri "1" pou konfime nan sistèm lan.',
@@ -84,6 +87,26 @@ const CHAT_I18N = {
     senderSystem: 'Sistèm Yunta',
   },
 } as const;
+
+function inferAudioMimeType(file: File): string {
+  const rawType = (file.type || '').split(';')[0].trim().toLowerCase();
+  if (rawType && rawType !== 'application/octet-stream') {
+    return rawType;
+  }
+  const lowerName = file.name.toLowerCase();
+  const extMap: Record<string, string> = {
+    '.ogg': 'audio/ogg',
+    '.opus': 'audio/opus',
+    '.mp3': 'audio/mpeg',
+    '.wav': 'audio/wav',
+    '.m4a': 'audio/mp4',
+    '.webm': 'audio/webm',
+  };
+  for (const [ext, mime] of Object.entries(extMap)) {
+    if (lowerName.endsWith(ext)) return mime;
+  }
+  return 'audio/webm';
+}
 
 function formatTime(isoStr: string): string {
   try {
@@ -120,6 +143,7 @@ export function LiveChatView({
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   const lang: 'es' | 'ht' = threadData?.language === 'ht' ? 'ht' : 'es';
@@ -223,8 +247,42 @@ export function LiveChatView({
     await handleSendText(nextLang === 'ht' ? 'IDIOMA HT' : 'IDIOMA ES', nextLang);
   };
 
+  const sendAudioBlob = async (audioBlob: Blob, targetWorkerId?: string) => {
+    if (audioBlob.size <= 0 || readOnly || isOffline) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api.sendChatAudio(audioBlob, targetWorkerId);
+      setThreadData(res);
+      if (!isWorker) {
+        const listRes = await api.listChatThreads();
+        setThreads(listRes.threads);
+      }
+    } catch (err) {
+      setError(
+        err instanceof YuntaApiError
+          ? err.detail
+          : 'No se pudo transcribir el audio.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAudioFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || busy || readOnly || isOffline) return;
+    const mimeType = inferAudioMimeType(file);
+    const typedBlob =
+      file.type && file.type.split(';')[0].trim().toLowerCase() === mimeType
+        ? file
+        : new Blob([file], { type: mimeType });
+    await sendAudioBlob(typedBlob, isWorker ? undefined : activeWorkerId);
+  };
+
   const handleToggleRecording = async () => {
-    if (busy || readOnly || isOffline || !isWorker) return;
+    if (busy || readOnly || isOffline) return;
     if (recording && recorderRef.current) {
       recorderRef.current.stop();
       setRecording(false);
@@ -241,6 +299,7 @@ export function LiveChatView({
     }
 
     setError(null);
+    const targetWorkerForRecording = isWorker ? undefined : activeWorkerId;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
@@ -259,23 +318,7 @@ export function LiveChatView({
           type: recorder.mimeType || 'audio/webm',
         });
         chunksRef.current = [];
-        if (blob.size > 0) {
-          void (async () => {
-            setBusy(true);
-            try {
-              const res = await api.sendChatAudio(blob);
-              setThreadData(res);
-            } catch (err) {
-              setError(
-                err instanceof YuntaApiError
-                  ? err.detail
-                  : 'No se pudo transcribir el audio.',
-              );
-            } finally {
-              setBusy(false);
-            }
-          })();
-        }
+        void sendAudioBlob(blob, targetWorkerForRecording);
       };
       recorderRef.current = recorder;
       recorder.start();
@@ -518,33 +561,52 @@ export function LiveChatView({
               }}
               className="space-y-2 border-t border-slate-200 bg-white p-3"
             >
-              {isWorker && !voiceEnabled && (
+              {!voiceEnabled && (
                 <p className="text-[11px] font-medium text-slate-500">{t.voiceDisabledTip}</p>
               )}
               <div className="flex flex-wrap items-center gap-2">
-                {isWorker && voiceEnabled && (
-                  <button
-                    type="button"
-                    disabled={busy || isOffline}
-                    onClick={() => void handleToggleRecording()}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition ${
-                      recording
-                        ? 'bg-rose-700 text-white hover:bg-rose-800'
-                        : 'border border-slate-300 bg-slate-50 text-slate-900 hover:bg-slate-100'
-                    } disabled:opacity-50`}
-                  >
-                    {recording ? (
-                      <>
-                        <Square className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t.recordStop} ({recordSeconds}s)
-                      </>
-                    ) : (
-                      <>
-                        <Mic className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t.recordStart}
-                      </>
-                    )}
-                  </button>
+                {voiceEnabled && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busy || isOffline}
+                      onClick={() => void handleToggleRecording()}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition ${
+                        recording
+                          ? 'bg-rose-700 text-white hover:bg-rose-800'
+                          : 'border border-slate-300 bg-slate-50 text-slate-900 hover:bg-slate-100'
+                      } disabled:opacity-50`}
+                    >
+                      {recording ? (
+                        <>
+                          <Square className="h-3.5 w-3.5" aria-hidden="true" />
+                          {t.recordStop} ({recordSeconds}s)
+                        </>
+                      ) : (
+                        <>
+                          <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+                          {t.recordStart}
+                        </>
+                      )}
+                    </button>
+
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="audio/*,.ogg,.opus,.mp3,.wav,.m4a,.webm"
+                      onChange={(e) => void handleAudioFileChange(e)}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      disabled={busy || isOffline || recording}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900 transition hover:bg-slate-100 disabled:opacity-50"
+                    >
+                      <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t.uploadAudio}
+                    </button>
+                  </>
                 )}
 
                 <input

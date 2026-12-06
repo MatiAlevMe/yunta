@@ -1,0 +1,21 @@
+{
+  "salud_http_status": 200,
+  "salud_croma": "activo",
+  "session_http_status": 200,
+  "session_role": "CONTRACTOR",
+  "query_http_status": 200,
+  "query_status": "OK",
+  "provider_request_id": "req_c37daee9-dccc-4d6e-862c-de88890b50b8",
+  "references": 5,
+  "limitations": [
+    "normative_context_only_not_identity_verification"
+  ],
+  "first_reference": {
+    "title": "Ley 21561",
+    "reference": "Ley 21561, Artículo 1",
+    "source_reference": "LeyChile:1191554:10426155",
+    "data_as_of": "2023-04-26T00:00:00+00:00",
+    "scope": "Ley Chile; norm_id=1191554; part_id=10426155",
+    "excerpt": "\"Artículo 1.- Introdúcense las siguientes modificaciones en el Código del Trabajo: 1. En el artículo 22: a) Sustitúyense los incisos primero y segundo por los siguientes: \"Artículo 22.- La duración de la jornada ordinaria de trabajo no exce"
+  }
+}

@@ -2,8 +2,8 @@
 
 > Máximo ~175 líneas. No es bitácora.
 
-**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06` · **Sesión:** cierre de T0, archivo de slugs y evidencia de demo
-**Rama / base:** `docs/cierre-t0-demo` (local) → `develop`; el código del MVP ya está en `develop` · **Repositorio:** `yunta`
+**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06` · **Sesión:** demo y evidencia (B-129)
+**Rama / base:** `docs/demo-evidencia` (local) → `develop`; el cierre de T0 y el código ya están en `develop` · **Repositorio:** `yunta`
 
 ## Objetivo
 
@@ -14,9 +14,9 @@ dependencia, back office legal y redes sociales quedan fuera.
 
 ## Estado actual
 
-- **Git:** `docs/cierre-t0-demo` es una rama local desde `develop` (`8b2b857`). El código del MVP, Twilio
-  Sandbox y los motores ya están integrados en `develop` y `origin/develop`; esta sesión solo cambia
-  documentación, índices y archivo.
+- **Git:** `docs/demo-evidencia` es una rama local desde `develop` (`6ae4ee5`). El cierre de T0, el archivo
+  de slugs y el código del MVP ya están integrados en `develop`; esta rama empieza B-129 y la evidencia
+  de demo. `origin/develop` no recibe cambios hasta autorización explícita.
 - **T0:** cerrada el 2026-12-06 por coordinación documental con vacíos explícitos, conforme al criterio de
   T0. El P0 congelado se ratifica; los roles nominales no bloquean la demo ni la verificación pendiente.
 - **Slugs archivados:** `acceso-demo` y `competitive-release-90` se movieron a `docs/archive/` porque su
@@ -45,7 +45,7 @@ T0 se declara cerrada por coordinación documental con vacíos explícitos, sin 
 
 ## Siguiente acción
 
-`[manual: usuario]` — Cargar `DEMO_PASSWORD_TRABAJADOR3` y `DEMO_PASSWORD_TRABAJADOR4` en Railway,
+`[manual: usuario]` — **B-129.** Cargar `DEMO_PASSWORD_TRABAJADOR3` y `DEMO_PASSWORD_TRABAJADOR4` en Railway,
 redesplegar `develop`, confirmar el volumen `/data` con `DATABASE_PATH=/data/demo.sqlite` y reiniciar la
 base de demo antes del pitch. Coordinar con el compañero la evidencia fechada de los dos teléfonos.
 

@@ -17,7 +17,23 @@ $env:PYTHONPATH="E:\Hackatones\yunta;E:\Hackatones\yunta\app\backend;E:\Hackaton
 .\.venv\Scripts\python.exe -m uvicorn yunta.main:app --port 8000
 ```
 
-En macOS o Linux, reemplazar `.venv\Scripts\` por `.venv/bin/` y separar `PYTHONPATH` con `:`.
+En macOS o Linux, reemplazar `.venv\Scripts\` por `.venv/bin/`, separar `PYTHONPATH` con `:` y usar la
+raíz del repositorio como primer elemento. Desde `app/backend`:
+
+```bash
+PYTHONPATH=.:../.. .venv/bin/python -m pytest -q tests
+PYTHONPATH=.:../.. .venv/bin/python -m uvicorn yunta.main:app --port 8000
+```
+
+`tests/conftest.py` agrega `app/backend` y la raíz del repositorio a `sys.path`, así que ambos comandos
+funcionan sin exportar `PYTHONPATH`:
+
+```bash
+# desde app/backend
+.venv/bin/python -m pytest -q tests
+# desde la raíz, con el intérprete del backend
+app/backend/.venv/bin/python -m pytest -q app/backend/tests
+```
 
 ## Migraciones
 

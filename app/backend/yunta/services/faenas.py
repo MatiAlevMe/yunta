@@ -144,6 +144,11 @@ def publish_faena(
     snapshot = _terms_snapshot(row)
     terms_hash = _terms_hash(snapshot)
     with write_tx(conn):
+        current = load_faena(conn, faena_id, tenant_id)
+        if int(current["version"]) != expected_version or current["status"] != FaenaStatus.DRAFT:
+            raise YuntaError(ErrorCode.CONFLICT, "El borrador cambió antes de publicarse")
+        if policy.parse(current["start_at"]) <= clock.now() or int(current["capacity"]) < 1:
+            raise YuntaError(ErrorCode.VALIDATION_ERROR, "El borrador ya no cumple condiciones de publicación")
         conn.execute(
             "INSERT INTO faena_terms (id, tenant_id, faena_id, terms_version, terms_hash, snapshot, "
             "reviewed_by, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -232,6 +237,28 @@ def update_faena(
     new_terms_version = row["terms_version"] + (1 if is_material else 0)
     moment = iso(clock.now())
     with write_tx(conn):
+        current = load_faena(conn, faena_id, tenant_id)
+        if int(current["version"]) != expected_version:
+            raise YuntaError(
+                ErrorCode.CONFLICT,
+                "Versión de faena desactualizada",
+                {"actual": current["version"], "esperado": expected_version},
+            )
+        if current["status"] in {FaenaStatus.CLOSED, FaenaStatus.CANCELLED}:
+            raise YuntaError(ErrorCode.INVALID_STATE, "La faena está cerrada", {"estado": current["status"]})
+        current_commitments = int(conn.execute(
+            "SELECT COUNT(*) FROM assignments WHERE faena_id = ? AND state IN "
+            "('CONFIRMADA', 'ASISTIO', 'NO_ASISTIO')",
+            (faena_id,),
+        ).fetchone()[0])
+        if is_material and current_commitments > 0:
+            raise YuntaError(
+                ErrorCode.TERMS_CHANGED,
+                "Cambio material con compromisos: requiere revisión explícita",
+                {"compromisos": current_commitments},
+            )
+        if new_capacity < current_commitments:
+            raise YuntaError(ErrorCode.CAPACITY_EXCEEDED, "La capacidad ya no cubre compromisos")
         conn.execute(
             f"UPDATE faenas SET {', '.join(assignments)}, terms_version = ?, version = version + 1, "
             "updated_at = ? WHERE id = ?",
@@ -254,6 +281,10 @@ def update_faena(
                     moment,
                 ),
             )
+        if is_material:
+            _invalidate_open_terms(
+                conn, clock, tenant_id=tenant_id, faena_id=faena_id, actor_id=actor_id, now_iso=moment
+            )
         emit(
             conn,
             clock,
@@ -267,6 +298,52 @@ def update_faena(
             demo_run_id=demo_run_id,
         )
     return get_faena(conn, faena_id, tenant_id)
+
+
+def _invalidate_open_terms(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    *,
+    tenant_id: str,
+    faena_id: str,
+    actor_id: str,
+    now_iso: str,
+) -> None:
+    """Invalidate offers/queue facts when their material terms version becomes stale."""
+    rows = conn.execute(
+        "SELECT id, version FROM assignments WHERE tenant_id = ? AND faena_id = ? "
+        "AND state IN ('OFERTA_ENVIADA', 'EN_ESPERA') ORDER BY id",
+        (tenant_id, faena_id),
+    ).fetchall()
+    conn.execute(
+        "UPDATE offers SET state = 'SUPERSEDED' WHERE assignment_id IN "
+        "(SELECT id FROM assignments WHERE tenant_id = ? AND faena_id = ? "
+        "AND state IN ('OFERTA_ENVIADA', 'EN_ESPERA')) AND state IN ('PREPARED', 'SENT')",
+        (tenant_id, faena_id),
+    )
+    conn.execute(
+        "UPDATE assignments SET state = 'CANCELADA', reason_code = 'TERMS_CHANGED', "
+        "version = version + 1, updated_at = ? WHERE tenant_id = ? AND faena_id = ? "
+        "AND state IN ('OFERTA_ENVIADA', 'EN_ESPERA')",
+        (now_iso, tenant_id, faena_id),
+    )
+    conn.execute(
+        "UPDATE waitlist SET state = 'EXPIRADA', current_offer_id = NULL "
+        "WHERE tenant_id = ? AND faena_id = ? AND state IN ('EN_ESPERA', 'OFRECIDA')",
+        (tenant_id, faena_id),
+    )
+    for row in rows:
+        emit(
+            conn,
+            clock,
+            tenant_id=tenant_id,
+            event_type=EventType.ASSIGNMENT_CANCELLED,
+            aggregate_id=str(row["id"]),
+            aggregate_version=int(row["version"]) + 1,
+            actor_type=ActorType.SYSTEM,
+            actor_id=actor_id,
+            data={"reason": "TERMS_CHANGED", "faena_id": faena_id},
+        )
 
 
 def get_faena(conn: sqlite3.Connection, faena_id: str, tenant_id: str | None = None) -> dict:
@@ -302,3 +379,134 @@ def list_faenas(conn: sqlite3.Connection, tenant_id: str) -> list[dict]:
         "SELECT id FROM faenas WHERE tenant_id = ? ORDER BY start_at, id", (tenant_id,)
     ).fetchall()
     return [get_faena(conn, row["id"], tenant_id) for row in rows]
+
+
+def _terminate_faena(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    *,
+    faena_id: str,
+    tenant_id: str,
+    expected_version: int,
+    target_status: FaenaStatus,
+    reason: str,
+    actor_id: str,
+) -> dict:
+    if not reason.strip():
+        raise YuntaError(ErrorCode.VALIDATION_ERROR, "Se requiere un motivo")
+    moment = iso(clock.now())
+    with write_tx(conn):
+        row = load_faena(conn, faena_id, tenant_id)
+        if int(row["version"]) != expected_version:
+            raise YuntaError(
+                ErrorCode.CONFLICT,
+                "Versión de faena desactualizada",
+                {"actual": row["version"], "esperado": expected_version},
+            )
+        if row["status"] not in {FaenaStatus.DRAFT, FaenaStatus.PUBLISHED}:
+            raise YuntaError(ErrorCode.INVALID_STATE, "La faena ya está en estado terminal")
+        if target_status == FaenaStatus.CLOSED and row["status"] != FaenaStatus.PUBLISHED:
+            raise YuntaError(ErrorCode.INVALID_STATE, "Solo una faena publicada se puede cerrar")
+
+        commitments = int(conn.execute(
+            "SELECT COUNT(*) FROM assignments WHERE tenant_id = ? AND faena_id = ? "
+            "AND state IN ('CONFIRMADA', 'ASISTIO', 'NO_ASISTIO')",
+            (tenant_id, faena_id),
+        ).fetchone()[0])
+        if target_status == FaenaStatus.CANCELLED and commitments:
+            raise YuntaError(
+                ErrorCode.INVALID_STATE,
+                "No se cancela una faena con compromisos confirmados; resuelve las jornadas primero",
+                {"compromisos": commitments},
+            )
+
+        open_assignments = conn.execute(
+            "SELECT id, version FROM assignments WHERE tenant_id = ? AND faena_id = ? "
+            "AND state IN ('OFERTA_ENVIADA', 'EN_ESPERA') ORDER BY id",
+            (tenant_id, faena_id),
+        ).fetchall()
+        conn.execute(
+            "UPDATE offers SET state = 'SUPERSEDED' WHERE assignment_id IN "
+            "(SELECT id FROM assignments WHERE tenant_id = ? AND faena_id = ? "
+            "AND state IN ('OFERTA_ENVIADA', 'EN_ESPERA')) AND state IN ('PREPARED', 'SENT')",
+            (tenant_id, faena_id),
+        )
+        conn.execute(
+            "UPDATE assignments SET state = 'CANCELADA', reason_code = ?, version = version + 1, updated_at = ? "
+            "WHERE tenant_id = ? AND faena_id = ? AND state IN ('OFERTA_ENVIADA', 'EN_ESPERA')",
+            (target_status.value, moment, tenant_id, faena_id),
+        )
+        conn.execute(
+            "UPDATE waitlist SET state = 'EXPIRADA', current_offer_id = NULL "
+            "WHERE tenant_id = ? AND faena_id = ? AND state IN ('EN_ESPERA', 'OFRECIDA')",
+            (tenant_id, faena_id),
+        )
+        conn.execute(
+            "UPDATE vacancies SET state = 'CLOSED' WHERE tenant_id = ? AND faena_id = ? "
+            "AND state IN ('OPEN', 'OFFERED', 'UNFILLED')",
+            (tenant_id, faena_id),
+        )
+        conn.execute(
+            "UPDATE faenas SET status = ?, version = version + 1, updated_at = ? WHERE id = ? AND tenant_id = ?",
+            (target_status.value, moment, faena_id, tenant_id),
+        )
+        for assignment in open_assignments:
+            emit(
+                conn,
+                clock,
+                tenant_id=tenant_id,
+                event_type=EventType.ASSIGNMENT_CANCELLED,
+                aggregate_id=str(assignment["id"]),
+                aggregate_version=int(assignment["version"]) + 1,
+                actor_type=ActorType.CONTRACTOR,
+                actor_id=actor_id,
+                data={"reason": target_status.value, "faena_id": faena_id},
+            )
+        emit(
+            conn,
+            clock,
+            tenant_id=tenant_id,
+            event_type=EventType.FAENA_CHANGED,
+            aggregate_id=faena_id,
+            aggregate_version=int(row["version"]) + 1,
+            actor_type=ActorType.CONTRACTOR,
+            actor_id=actor_id,
+            data={"status": target_status.value, "reason": reason.strip()},
+        )
+    return get_faena(conn, faena_id, tenant_id)
+
+
+def close_faena(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    *,
+    faena_id: str,
+    tenant_id: str,
+    expected_version: int,
+    reason: str,
+    actor_id: str = "SYSTEM",
+) -> dict:
+    """Cierra una faena publicada y detiene ofertas, sin alterar compromisos confirmados."""
+    return _terminate_faena(
+        conn, clock, faena_id=faena_id, tenant_id=tenant_id,
+        expected_version=expected_version, target_status=FaenaStatus.CLOSED,
+        reason=reason, actor_id=actor_id,
+    )
+
+
+def cancel_faena(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    *,
+    faena_id: str,
+    tenant_id: str,
+    expected_version: int,
+    reason: str,
+    actor_id: str = "SYSTEM",
+) -> dict:
+    """Cancela una faena sin compromisos confirmados y revoca sus ofertas abiertas."""
+    return _terminate_faena(
+        conn, clock, faena_id=faena_id, tenant_id=tenant_id,
+        expected_version=expected_version, target_status=FaenaStatus.CANCELLED,
+        reason=reason, actor_id=actor_id,
+    )

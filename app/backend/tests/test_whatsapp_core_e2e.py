@@ -13,7 +13,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import BASE
+from conftest import BASE, seed_transport
 from voice.client import ElevenLabsClient
 from voice.config import VoiceSettings
 from yunta.api.deps import get_clock
@@ -282,6 +282,7 @@ def test_e2e_3_waitlist_no_viajes_two_step_cancel_and_auto_fifo_recovery(tmp_pat
             faena_id="C",
         )
         faenas_svc.publish_faena(conn, clock, faena_id="C", tenant_id="T01", expected_version=draft["version"])
+        seed_transport(conn, option_id="TR-C", faena_id="C", seats=1, resource_id="BUS1")
         conn.close()
 
         # Ofrecer C a W01 y W02.

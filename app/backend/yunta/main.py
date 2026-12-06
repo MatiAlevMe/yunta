@@ -24,6 +24,7 @@ from yunta.api.demo_routes import router as demo_router
 from yunta.api.engines_routes import router as engines_router
 from yunta.api.passport_routes import router as passport_router
 from yunta.api.routes import router as api_router
+from yunta.api.trust_routes import router as trust_router
 from yunta.auth.rate_limit import LoginRateLimiter
 from yunta.auth.users import ensure_demo_auth, passwords_from_settings
 from yunta.config import Settings, get_settings
@@ -256,6 +257,7 @@ def create_app(
     application.include_router(engines_router)
     application.include_router(agents_router)
     application.include_router(passport_router)
+    application.include_router(trust_router)
     application.include_router(build_channels_router())
 
     @application.exception_handler(YuntaError)

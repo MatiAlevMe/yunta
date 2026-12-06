@@ -28,15 +28,19 @@ from yunta_confianza import (  # noqa: E402
     ProofEvent,
     ProofSummary,
     SourceRef,
-    appeal_evidence,
+    assess_clock,
     apply_proof_event,
     build_trust_card,
-    correct_evidence,
+    codes_match,
     correct_proof,
     evaluation_aggregates,
     evidence_state,
     expiry_alerts,
+    generate_proof_code,
+    hash_event_payload,
     initial_proof,
+    resolve_dispute,
+    summarize_proof,
 )
 
 
@@ -46,259 +50,27 @@ from yunta.engines.evaluation_service import (
     load_evaluations_for_subject as _load_evaluations_for_subject,
     parse_utc as _parse_utc,
     rectify_evaluation,
+    resolve_evaluation_appeal,
     submit_evaluation,
     tech_id as _tech_id,
     withdraw_evaluation,
 )
+from yunta.engines import evidence_service as _evidence
 
 
-def _source_from_dict(data: dict[str, Any]) -> SourceRef:
-    return SourceRef(
-        id=str(data["id"]),
-        provider=str(data["provider"]),
-        title=str(data["title"]),
-        reference=str(data["reference"]),
-        provenance=data["provenance"],
-        retrieved_at=_parse_utc(data["retrieved_at"]),
-        data_as_of=_parse_utc(data.get("data_as_of")),
-        expires_at=_parse_utc(data.get("expires_at")),
-        scope=str(data.get("scope", "")),
-        version=str(data.get("version", "")),
-        limitations=tuple(data.get("limitations", ())),
-    )
+# --- Evidencia F09 delegada a `evidence_service` (tipos, solicitud, revisión, corrección,
+# apelación, revocación, alertas deduplicadas e historial). Se conservan los nombres públicos
+# anteriores para no romper contratos existentes.
 
+create_evidence = _evidence.create_evidence
+request_evidence = _evidence.request_evidence
+review_evidence = _evidence.review_evidence
+list_evidence_with_alerts = _evidence.list_evidence_with_alerts
+correct_evidence_record = _evidence.correct_evidence_record
+appeal_evidence_record = _evidence.appeal_evidence_record
+revoke_evidence_record = _evidence.revoke_evidence_record
+list_evidence_history = _evidence.list_evidence_history
 
-def _source_to_dict(src: SourceRef) -> dict[str, Any]:
-    return {
-        "id": src.id,
-        "provider": src.provider,
-        "title": src.title,
-        "reference": src.reference,
-        "provenance": src.provenance,
-        "retrieved_at": src.retrieved_at.isoformat(),
-        "data_as_of": src.data_as_of.isoformat() if src.data_as_of else None,
-        "expires_at": src.expires_at.isoformat() if src.expires_at else None,
-        "scope": src.scope,
-        "version": src.version,
-        "limitations": list(src.limitations),
-    }
-
-
-def _evidence_from_row(row: sqlite3.Row) -> EvidenceRecord:
-    return EvidenceRecord(
-        id=str(row["id"]),
-        tenant_id=str(row["tenant_id"]),
-        subject_type=row["subject_type"],
-        subject_id=str(row["subject_id"]),
-        kind=row["kind"],
-        status=row["status"],
-        source=_source_from_dict(json.loads(row["source_json"])),
-        purpose=str(row["purpose"]),
-        summary=str(row["summary"]),
-        reviewed_at=_parse_utc(row["reviewed_at"]),
-        valid_from=_parse_utc(row["valid_from"]),
-        valid_until=_parse_utc(row["valid_until"]),
-        reviewer_ref=row["reviewer_ref"],
-        limitations=tuple(json.loads(row["limitations_json"] or "[]")),
-        version=int(row["version"]),
-        supersedes_id=row["supersedes_id"],
-    )
-
-
-def _evidence_to_dict(record: EvidenceRecord, *, as_of: datetime) -> dict[str, Any]:
-    return {
-        "id": record.id,
-        "tenant_id": record.tenant_id,
-        "subject_type": record.subject_type,
-        "subject_id": record.subject_id,
-        "kind": record.kind,
-        "status": record.status,
-        "effective_status": evidence_state(record, as_of=as_of),
-        "source": _source_to_dict(record.source),
-        "purpose": record.purpose,
-        "summary": record.summary,
-        "reviewed_at": record.reviewed_at.isoformat() if record.reviewed_at else None,
-        "valid_from": record.valid_from.isoformat() if record.valid_from else None,
-        "valid_until": record.valid_until.isoformat() if record.valid_until else None,
-        "reviewer_ref": record.reviewer_ref,
-        "limitations": list(record.limitations),
-        "version": record.version,
-        "supersedes_id": record.supersedes_id,
-    }
-
-
-def _insert_evidence_row(conn: sqlite3.Connection, clock: Clock, record: EvidenceRecord) -> None:
-    with write_tx(conn):
-        conn.execute(
-            "INSERT INTO evidence_records (id, tenant_id, subject_type, subject_id, kind, status, "
-            "source_json, purpose, summary, reviewed_at, valid_from, valid_until, reviewer_ref, "
-            "limitations_json, version, supersedes_id, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                record.id,
-                record.tenant_id,
-                record.subject_type,
-                record.subject_id,
-                record.kind,
-                record.status,
-                json.dumps(_source_to_dict(record.source), ensure_ascii=False),
-                record.purpose,
-                record.summary,
-                record.reviewed_at.isoformat() if record.reviewed_at else None,
-                record.valid_from.isoformat() if record.valid_from else None,
-                record.valid_until.isoformat() if record.valid_until else None,
-                record.reviewer_ref,
-                json.dumps(list(record.limitations), ensure_ascii=False),
-                record.version,
-                record.supersedes_id,
-                iso(clock.now()),
-            ),
-        )
-
-
-def create_evidence(
-    conn: sqlite3.Connection,
-    clock: Clock,
-    *,
-    tenant_id: str,
-    actor_id: str,
-    subject_type: str,
-    subject_id: str,
-    kind: str,
-    status: str,
-    purpose: str,
-    summary: str,
-    source_provider: str,
-    source_title: str,
-    source_reference: str,
-    source_provenance: str = "DECLARED",
-    valid_from: datetime | None = None,
-    valid_until: datetime | None = None,
-    limitations: tuple[str, ...] = (),
-) -> dict[str, Any]:
-    now = clock.now().astimezone(timezone.utc)
-    try:
-        source = SourceRef(
-            id=_tech_id("SRC-"),
-            provider=source_provider,
-            title=source_title,
-            reference=source_reference,
-            provenance=source_provenance,  # type: ignore[arg-type]
-            retrieved_at=now,
-            data_as_of=now,
-            scope="",
-            limitations=limitations,
-        )
-        record = EvidenceRecord(
-            id=_tech_id("EV-"),
-            tenant_id=_tech_id("T", tenant_id),
-            subject_type=subject_type,  # type: ignore[arg-type]
-            subject_id=_tech_id("S", subject_id),
-            kind=kind,  # type: ignore[arg-type]
-            status=status,  # type: ignore[arg-type]
-            source=source,
-            purpose=purpose,
-            summary=summary,
-            reviewed_at=now if status == "EVIDENCIA_REVISADA" else None,
-            valid_from=valid_from.astimezone(timezone.utc) if valid_from else None,
-            valid_until=valid_until.astimezone(timezone.utc) if valid_until else None,
-            reviewer_ref=actor_id if status == "EVIDENCIA_REVISADA" else None,
-            limitations=limitations,
-        )
-    except ValueError as exc:
-        raise YuntaError(ErrorCode.VALIDATION_ERROR, "Evidencia inválida", {"detalle": str(exc)}) from exc
-
-    _insert_evidence_row(conn, clock, record)
-    return _evidence_to_dict(record, as_of=now)
-
-
-def list_evidence_with_alerts(
-    conn: sqlite3.Connection,
-    clock: Clock,
-    *,
-    tenant_id: str,
-    subject_type: str,
-    subject_id: str,
-) -> dict[str, Any]:
-    now = clock.now().astimezone(timezone.utc)
-    norm_tenant = _tech_id("T", tenant_id)
-    norm_subject = _tech_id("S", subject_id)
-    rows = conn.execute(
-        "SELECT * FROM evidence_records WHERE tenant_id = ? AND subject_type = ? AND subject_id = ? "
-        "ORDER BY version, created_at",
-        (norm_tenant, subject_type, norm_subject),
-    ).fetchall()
-    records = [_evidence_from_row(r) for r in rows]
-    alerts = expiry_alerts(records, as_of=now)
-    return {
-        "tenant_id": norm_tenant,
-        "subject_type": subject_type,
-        "subject_id": norm_subject,
-        "as_of": now.isoformat(),
-        "records": [_evidence_to_dict(rec, as_of=now) for rec in records],
-        "expiry_alerts": [{"evidence_id": eid, "days_threshold": days} for eid, days in alerts],
-    }
-
-
-def correct_evidence_record(
-    conn: sqlite3.Connection,
-    clock: Clock,
-    *,
-    tenant_id: str,
-    evidence_id: str,
-    new_summary: str,
-    reason: str,
-    reviewer_ref: str,
-) -> dict[str, Any]:
-    norm_tenant = _tech_id("T", tenant_id)
-    row = conn.execute(
-        "SELECT * FROM evidence_records WHERE id = ? AND tenant_id = ?",
-        (evidence_id, norm_tenant),
-    ).fetchone()
-    if row is None:
-        raise YuntaError(ErrorCode.NOT_FOUND, "Evidencia no encontrada", {"evidence_id": evidence_id})
-    existing = _evidence_from_row(row)
-    try:
-        corrected = correct_evidence(
-            existing, new_summary=new_summary, reason=reason, reviewer_ref=reviewer_ref
-        )
-    except ValueError as exc:
-        raise YuntaError(ErrorCode.VALIDATION_ERROR, "Corrección inválida", {"detalle": str(exc)}) from exc
-    _insert_evidence_row(conn, clock, corrected)
-    return _evidence_to_dict(corrected, as_of=clock.now().astimezone(timezone.utc))
-
-
-def appeal_evidence_record(
-    conn: sqlite3.Connection,
-    clock: Clock,
-    *,
-    tenant_id: str,
-    evidence_id: str,
-    reason: str,
-) -> dict[str, Any]:
-    norm_tenant = _tech_id("T", tenant_id)
-    row = conn.execute(
-        "SELECT * FROM evidence_records WHERE id = ? AND tenant_id = ?",
-        (evidence_id, norm_tenant),
-    ).fetchone()
-    if row is None:
-        raise YuntaError(ErrorCode.NOT_FOUND, "Evidencia no encontrada", {"evidence_id": evidence_id})
-    existing = _evidence_from_row(row)
-    try:
-        appealed = appeal_evidence(existing, reason=reason)
-    except ValueError as exc:
-        raise YuntaError(ErrorCode.VALIDATION_ERROR, "Apelación inválida", {"detalle": str(exc)}) from exc
-    with write_tx(conn):
-        conn.execute(
-            "UPDATE evidence_records SET status = ?, limitations_json = ? WHERE id = ? AND tenant_id = ?",
-            (
-                appealed.status,
-                json.dumps(list(appealed.limitations), ensure_ascii=False),
-                appealed.id,
-                norm_tenant,
-            ),
-        )
-    return _evidence_to_dict(appealed, as_of=clock.now().astimezone(timezone.utc))
 
 
 def _proof_from_row(row: sqlite3.Row) -> ProofSummary:
@@ -320,7 +92,7 @@ def _proof_from_row(row: sqlite3.Row) -> ProofSummary:
     )
 
 
-def _proof_to_dict(summary: ProofSummary) -> dict[str, Any]:
+def _proof_to_dict(summary: ProofSummary, *, next_action: str | None = None) -> dict[str, Any]:
     return {
         "assignment_id": summary.assignment_id,
         "tenant_id": summary.tenant_id,
@@ -330,13 +102,56 @@ def _proof_to_dict(summary: ProofSummary) -> dict[str, Any]:
         "status": summary.status,
         "version": summary.version,
         "summary_version": summary.summary_version,
+        "summary_hash": summarize_proof(summary),
         "checkin_at": summary.checkin_at.isoformat() if summary.checkin_at else None,
         "checkout_at": summary.checkout_at.isoformat() if summary.checkout_at else None,
+        "arrived": summary.checkin_at is not None,
+        "completed_bilateral": summary.status == "VERIFIED_BILATERAL",
         "worker_ack": summary.worker_ack,
         "contractor_ack": summary.contractor_ack,
+        "acks_same_version": summary.worker_ack and summary.contractor_ack,
         "dispute_reason": summary.dispute_reason,
         "provenance": summary.provenance,
+        "next_action": next_action or _next_proof_action(summary),
+        "is_journey_completed": summary.status == "VERIFIED_BILATERAL",
+        "arrival_is_not_completion": True,
     }
+
+
+def _next_proof_action(summary: ProofSummary) -> str:
+    if summary.checkin_at is None:
+        return "REGISTER_CHECKIN"
+    if summary.checkout_at is None:
+        return "REGISTER_CHECKOUT"
+    if summary.status == "DISPUTED":
+        return "AWAITING_REVIEW"
+    if summary.worker_ack and summary.contractor_ack:
+        return "DONE"
+    if not summary.worker_ack:
+        return "WORKER_ACK_PENDING"
+    return "CONTRACTOR_ACK_PENDING"
+
+
+# Estados de asignación que permiten abrir un Proof válido (cupo confirmado), además de ASISTIO.
+_PROOF_ELIGIBLE_STATES = frozenset({"CONFIRMADA", "ASISTIO"})
+
+
+def _assert_assignment_allows_proof(asg: sqlite3.Row) -> None:
+    """No existe Proof para asignaciones no confirmadas ni canceladas (F13/Y03)."""
+    state = str(asg["state"])
+    if state in {"CANCELADA", "RECHAZADA", "EXPIRADA", "NO_ASISTIO"}:
+        raise YuntaError(
+            ErrorCode.INVALID_STATE,
+            "No se puede crear un Proof válido para esta asignación",
+            {"assignment_state": state, "reason_code": "ASSIGNMENT_NOT_PROOF_ELIGIBLE"},
+        )
+    if state not in _PROOF_ELIGIBLE_STATES:
+        raise YuntaError(
+            ErrorCode.INVALID_STATE,
+            "Solo una asignación confirmada admite Yunta Proof",
+            {"assignment_state": state, "reason_code": "ASSIGNMENT_NOT_CONFIRMED"},
+        )
+
 
 
 def _load_or_hydrate_proof(conn: sqlite3.Connection, clock: Clock, tenant_id: str, assignment_id: str) -> ProofSummary:
@@ -352,6 +167,7 @@ def _load_or_hydrate_proof(conn: sqlite3.Connection, clock: Clock, tenant_id: st
     asg = load_assignment(conn, assignment_id)
     if str(asg["tenant_id"]) != tenant_id:
         raise YuntaError(ErrorCode.NOT_FOUND, "Asignación no encontrada")
+    _assert_assignment_allows_proof(asg)
     faena_row = conn.execute(
         "SELECT contractor_id FROM faenas WHERE id = ?", (asg["faena_id"],)
     ).fetchone()
@@ -442,6 +258,17 @@ def assert_proof_access(
         raise YuntaError(ErrorCode.FORBIDDEN, "Solo el contratista participante puede consultar esta jornada")
 
 
+def _event_payload(kind: str, occurred_at: datetime | None, summary_version: int | None,
+                   reason: str | None, code_id: str | None) -> dict[str, Any]:
+    return {
+        "kind": kind,
+        "occurred_at": occurred_at.astimezone(timezone.utc).isoformat() if occurred_at else None,
+        "summary_version": summary_version,
+        "reason": reason,
+        "code_id": code_id,
+    }
+
+
 def record_proof_event(
     conn: sqlite3.Connection,
     clock: Clock,
@@ -455,35 +282,82 @@ def record_proof_event(
     summary_version: int | None = None,
     client_event_id: str | None = None,
     reason: str | None = None,
+    code: str | None = None,
+    code_id: str | None = None,
 ) -> dict[str, Any]:
     asg_check = load_assignment(conn, assignment_id)
     if str(asg_check["tenant_id"]) != tenant_id:
         raise YuntaError(ErrorCode.NOT_FOUND, "Asignación no encontrada")
+    _assert_assignment_allows_proof(asg_check)
     faena_owner = conn.execute(
-        "SELECT contractor_id FROM faenas WHERE id = ?", (asg_check["faena_id"],)
+        "SELECT contractor_id, start_at, end_at FROM faenas WHERE id = ?", (asg_check["faena_id"],)
     ).fetchone()
     if actor == "WORKER":
         if actor_id and actor_id != str(asg_check["worker_id"]):
             raise YuntaError(ErrorCode.FORBIDDEN, "Solo el trabajador titular puede registrar este evento Proof")
-        if kind == "CONTRACTOR_ACK":
+        if kind in {"CONTRACTOR_ACK"}:
             raise YuntaError(ErrorCode.FORBIDDEN, "El trabajador no puede confirmar por el contratista")
     elif actor == "CONTRACTOR":
         if actor_id and faena_owner and actor_id != str(faena_owner["contractor_id"]):
             raise YuntaError(ErrorCode.FORBIDDEN, "Solo el contratista dueño de la faena puede registrar este evento")
-        if kind == "WORKER_ACK":
+        if kind in {"WORKER_ACK"}:
             raise YuntaError(ErrorCode.FORBIDDEN, "El contratista no puede confirmar en nombre del trabajador")
+    else:
+        raise YuntaError(ErrorCode.FORBIDDEN, "Actor Proof no permitido")
 
     now = clock.now().astimezone(timezone.utc)
+    payload_hash = hash_event_payload(_event_payload(kind, occurred_at, summary_version, reason, code_id))
+
+    # Replay con ``client_event_id``: mismo payload responde el mismo resultado; payload distinto
+    # es conflicto explícito (F13/Y05). Nunca se sobreescribe un evento existente.
     if client_event_id:
         existing_evt = conn.execute(
-            "SELECT id FROM proof_events WHERE tenant_id = ? AND client_event_id = ?",
+            "SELECT id, payload_hash, assignment_id, kind FROM proof_events WHERE tenant_id = ? AND client_event_id = ?",
             (tenant_id, client_event_id),
         ).fetchone()
         if existing_evt is not None:
+            same_payload = (
+                existing_evt["payload_hash"] == payload_hash
+                and str(existing_evt["assignment_id"]) == assignment_id
+                and str(existing_evt["kind"]) == kind
+            )
+            if not same_payload:
+                raise YuntaError(
+                    ErrorCode.CONFLICT,
+                    "El client_event_id ya fue usado con otro payload",
+                    {"reason_code": "EVENT_ID_PAYLOAD_CONFLICT", "client_event_id": client_event_id},
+                )
             return get_proof_summary(conn, clock, tenant_id, assignment_id)
 
     summary = _load_or_hydrate_proof(conn, clock, tenant_id, assignment_id)
     occ = occurred_at.astimezone(timezone.utc) if occurred_at else now
+
+    # Validación de reloj declarado (F16): nunca bloquea en silencio; marca revisión.
+    clock_check = assess_clock(
+        occurred_at_device=occurred_at,
+        recorded_at_server=now,
+        window_start=_parse_utc(faena_owner["start_at"]) if faena_owner else None,
+        window_end=_parse_utc(faena_owner["end_at"]) if faena_owner else None,
+    )
+    if not clock_check["accepted"]:
+        raise YuntaError(
+            ErrorCode.CONFLICT,
+            "El timestamp del dispositivo es imposible respecto al servidor",
+            {"reason_code": clock_check["reason"]},
+        )
+
+    # Check-in por código: si se exige código y no coincide, rechazo sin filtrar.
+    validated_code_id = code_id
+    if code is not None and kind == "CHECKIN":
+        validated_code_id = _validate_proof_code(conn, clock, tenant_id, assignment_id, code)
+
+    if kind in {"WORKER_ACK", "CONTRACTOR_ACK"} and summary_version is None:
+        raise YuntaError(
+            ErrorCode.VALIDATION_ERROR,
+            "El ACK debe declarar summary_version de la versión aceptada",
+            {"reason_code": "ACK_VERSION_REQUIRED", "current_summary_version": summary.summary_version},
+        )
+
     try:
         event = ProofEvent(
             id=_tech_id("PE-"),
@@ -501,10 +375,12 @@ def record_proof_event(
     except (ConfidenceConflict, ValueError) as exc:
         raise YuntaError(ErrorCode.CONFLICT, "Conflicto de estado en Proof", {"detalle": str(exc)}) from exc
 
+    was_verified = summary.status == "VERIFIED_BILATERAL"
     with write_tx(conn):
         conn.execute(
             "INSERT INTO proof_events (id, tenant_id, assignment_id, actor, kind, occurred_at, recorded_at, "
-            "summary_version, client_event_id, reason, provenance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "summary_version, client_event_id, reason, provenance, payload_hash, actor_id, code_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 event.id,
                 tenant_id,
@@ -517,27 +393,18 @@ def record_proof_event(
                 client_event_id,
                 reason,
                 event.provenance,
+                payload_hash,
+                actor_id,
+                validated_code_id if kind == "CHECKIN" else None,
             ),
         )
-        conn.execute(
-            "UPDATE proof_summaries SET status = ?, version = ?, summary_version = ?, checkin_at = ?, "
-            "checkout_at = ?, worker_ack = ?, contractor_ack = ?, dispute_reason = ?, updated_at = ? "
-            "WHERE assignment_id = ? AND tenant_id = ?",
-            (
-                updated.status,
-                updated.version,
-                updated.summary_version,
-                updated.checkin_at.isoformat() if updated.checkin_at else None,
-                updated.checkout_at.isoformat() if updated.checkout_at else None,
-                int(updated.worker_ack),
-                int(updated.contractor_ack),
-                updated.dispute_reason,
-                iso(now),
-                assignment_id,
-                tenant_id,
-            ),
-        )
-        if updated.status == "VERIFIED_BILATERAL":
+        _persist_proof(conn, clock, tenant_id, assignment_id, updated)
+        if kind == "CHECKIN" and validated_code_id is not None:
+            conn.execute(
+                "UPDATE proof_codes SET redeemed_at = ? WHERE id = ? AND tenant_id = ? AND redeemed_at IS NULL",
+                (iso(now), validated_code_id, tenant_id),
+            )
+        if updated.status == "VERIFIED_BILATERAL" and not was_verified:
             emit(
                 conn,
                 clock,
@@ -547,9 +414,167 @@ def record_proof_event(
                 aggregate_version=updated.version,
                 actor_type=ActorType.WORKER if actor == "WORKER" else ActorType.CONTRACTOR,
                 actor_id=actor_id or actor,
-                data={"summary_version": updated.summary_version},
+                data={"summary_version": updated.summary_version, "summary_hash": summarize_proof(updated)},
             )
-    return _proof_to_dict(updated)
+    return _proof_to_dict(updated) | {"clock_review": clock_check["requires_review"], "clock_reason": clock_check["reason"]}
+
+
+def _persist_proof(conn: sqlite3.Connection, clock: Clock, tenant_id: str, assignment_id: str, summary: ProofSummary) -> None:
+    conn.execute(
+        "UPDATE proof_summaries SET status = ?, version = ?, summary_version = ?, checkin_at = ?, "
+        "checkout_at = ?, worker_ack = ?, contractor_ack = ?, dispute_reason = ?, updated_at = ? "
+        "WHERE assignment_id = ? AND tenant_id = ?",
+        (
+            summary.status,
+            summary.version,
+            summary.summary_version,
+            summary.checkin_at.isoformat() if summary.checkin_at else None,
+            summary.checkout_at.isoformat() if summary.checkout_at else None,
+            int(summary.worker_ack),
+            int(summary.contractor_ack),
+            summary.dispute_reason,
+            iso(clock.now()),
+            assignment_id,
+            tenant_id,
+        ),
+    )
+
+
+def resolve_proof_dispute(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    *,
+    tenant_id: str,
+    assignment_id: str,
+    reviewer_ref: str,
+    reason: str,
+    new_checkin: datetime | None = None,
+    new_checkout: datetime | None = None,
+) -> dict[str, Any]:
+    """Revisor autorizado corrige una jornada disputada; requiere nuevo ACK bilateral."""
+    summary = _load_or_hydrate_proof(conn, clock, tenant_id, assignment_id)
+    now = clock.now().astimezone(timezone.utc)
+    try:
+        resolved = resolve_dispute(
+            summary, reason=reason, new_checkin=new_checkin, new_checkout=new_checkout
+        )
+    except ValueError as exc:
+        raise YuntaError(ErrorCode.INVALID_STATE, "Resolución de disputa inválida", {"detalle": str(exc)}) from exc
+    with write_tx(conn):
+        conn.execute(
+            "INSERT INTO proof_events (id, tenant_id, assignment_id, actor, kind, occurred_at, recorded_at, "
+            "summary_version, client_event_id, reason, provenance, payload_hash, actor_id, code_id) "
+            "VALUES (?, ?, ?, 'CONTRACTOR', 'DISPUTE', ?, ?, ?, NULL, ?, ?, ?, ?, NULL)",
+            (
+                _tech_id("PE-"),
+                tenant_id,
+                assignment_id,
+                now.isoformat(),
+                now.isoformat(),
+                resolved.summary_version,
+                f"[RESOLUCION] {reason.strip()}",
+                resolved.provenance,
+                hash_event_payload({"resolve": reason, "summary_version": resolved.summary_version}),
+                reviewer_ref,
+            ),
+        )
+        _persist_proof(conn, clock, tenant_id, assignment_id, resolved)
+        emit(
+            conn,
+            clock,
+            tenant_id=tenant_id,
+            event_type=EventType.PROOF_DISPUTE_RESOLVED,
+            aggregate_id=assignment_id,
+            aggregate_version=resolved.version,
+            actor_type=ActorType.REVIEWER,
+            actor_id=reviewer_ref,
+            data={"summary_version": resolved.summary_version, "reason": reason.strip()},
+        )
+    return _proof_to_dict(resolved)
+
+
+def issue_proof_code(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    *,
+    tenant_id: str,
+    assignment_id: str,
+    worker_id: str,
+    issued_by: str,
+    ttl_hours: int = 24,
+) -> dict[str, Any]:
+    """Emite un código opaco para el trabajador confirmado; el token se retorna una sola vez."""
+    asg = load_assignment(conn, assignment_id)
+    if str(asg["tenant_id"]) != tenant_id:
+        raise YuntaError(ErrorCode.NOT_FOUND, "Asignación no encontrada")
+    _assert_assignment_allows_proof(asg)
+    if str(asg["worker_id"]) != worker_id:
+        raise YuntaError(ErrorCode.FORBIDDEN, "El código solo se emite al trabajador confirmado")
+    now = clock.now().astimezone(timezone.utc)
+    from datetime import timedelta as _td
+
+    generated = generate_proof_code(now=now, ttl=_td(hours=max(1, min(int(ttl_hours), 72))))
+    with write_tx(conn):
+        # Revoca códigos vigentes anteriores para una sola posesión a la vez.
+        conn.execute(
+            "UPDATE proof_codes SET revoked_at = ? WHERE tenant_id = ? AND assignment_id = ? AND revoked_at IS NULL",
+            (iso(now), tenant_id, assignment_id),
+        )
+        conn.execute(
+            "INSERT INTO proof_codes (id, tenant_id, assignment_id, code_hash, code_prefix, issued_to, "
+            "issued_by, issued_at, expires_at, redeemed_at, attempts, revoked_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 0, NULL)",
+            (
+                _tech_id("PC-"),
+                tenant_id,
+                assignment_id,
+                generated["code_hash"],
+                generated["code_prefix"],
+                worker_id,
+                issued_by,
+                iso(generated["issued_at"]),
+                iso(generated["expires_at"]),
+            ),
+        )
+    return {
+        "assignment_id": assignment_id,
+        "code": generated["token"],
+        "code_prefix": generated["code_prefix"],
+        "expires_at": generated["expires_at"].isoformat(),
+        "note": "Guarda el código solo hasta confirmar la llegada; no se persiste en claro.",
+    }
+
+
+def _validate_proof_code(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    tenant_id: str,
+    assignment_id: str,
+    code: str,
+) -> str:
+    now = clock.now().astimezone(timezone.utc)
+    row = conn.execute(
+        "SELECT * FROM proof_codes WHERE tenant_id = ? AND assignment_id = ? AND revoked_at IS NULL "
+        "ORDER BY issued_at DESC",
+        (tenant_id, assignment_id),
+    ).fetchone()
+    if row is None:
+        raise YuntaError(
+            ErrorCode.INVALID_STATE,
+            "No hay código válido para esta asignación; usa revisión manual autorizada.",
+            {"reason_code": "NO_PROOF_CODE", "manual_review_available": True},
+        )
+    if not codes_match(code, str(row["code_hash"])):
+        with write_tx(conn):
+            conn.execute("UPDATE proof_codes SET attempts = attempts + 1 WHERE id = ?", (row["id"],))
+        raise YuntaError(ErrorCode.FORBIDDEN, "Código de llegada inválido", {"reason_code": "PROOF_CODE_MISMATCH"})
+    if row["redeemed_at"] is not None:
+        raise YuntaError(ErrorCode.CONFLICT, "El código ya fue usado", {"reason_code": "PROOF_CODE_ALREADY_REDEEMED"})
+    expires_at = _parse_utc(str(row["expires_at"]))
+    if expires_at is not None and now >= expires_at:
+        raise YuntaError(ErrorCode.INVALID_STATE, "El código de llegada expiró", {"reason_code": "PROOF_CODE_EXPIRED"})
+    return str(row["id"])
+
 
 
 def correct_proof_record(
@@ -570,22 +595,24 @@ def correct_proof_record(
         raise YuntaError(ErrorCode.VALIDATION_ERROR, "Corrección de Proof inválida", {"detalle": str(exc)}) from exc
 
     evt_id = _tech_id("PE-")
+    was_verified = summary.status == "VERIFIED_BILATERAL"
     with write_tx(conn):
         conn.execute(
             "INSERT INTO proof_events (id, tenant_id, assignment_id, actor, kind, occurred_at, recorded_at, "
-            "summary_version, client_event_id, reason, provenance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "summary_version, client_event_id, reason, provenance, payload_hash, actor_id, code_id) "
+            "VALUES (?, ?, ?, ?, 'DISPUTE', ?, ?, ?, NULL, ?, ?, ?, ?, NULL)",
             (
                 evt_id,
                 tenant_id,
                 assignment_id,
                 actor,
-                "DISPUTE",
                 now.isoformat(),
                 now.isoformat(),
                 corrected.summary_version,
-                None,
                 f"[CORRECCION] {reason.strip()}",
                 corrected.provenance,
+                hash_event_payload({"correct": reason, "summary_version": corrected.summary_version}),
+                None,
             ),
         )
         conn.execute(
@@ -602,6 +629,19 @@ def correct_proof_record(
                 tenant_id,
             ),
         )
+        # Si la jornada estaba verificada, el cambio material emite una reversión proyectada.
+        if was_verified:
+            emit(
+                conn,
+                clock,
+                tenant_id=tenant_id,
+                event_type=EventType.PROOF_CORRECTED,
+                aggregate_id=assignment_id,
+                aggregate_version=corrected.version,
+                actor_type=ActorType.WORKER if actor == "WORKER" else ActorType.CONTRACTOR,
+                actor_id=actor,
+                data={"reverts_verified": True, "summary_version": corrected.summary_version},
+            )
     return _proof_to_dict(corrected)
 
 
@@ -614,29 +654,34 @@ def list_proof_events(
 ) -> dict[str, Any]:
     summary = get_proof_summary(conn, clock, tenant_id, assignment_id)
     rows = conn.execute(
-        "SELECT id, actor, kind, occurred_at, recorded_at, summary_version, client_event_id, reason, provenance "
-        "FROM proof_events WHERE tenant_id = ? AND assignment_id = ? ORDER BY recorded_at, id",
+        "SELECT id, actor, actor_id, kind, occurred_at, recorded_at, summary_version, client_event_id, "
+        "reason, provenance, code_id FROM proof_events WHERE tenant_id = ? AND assignment_id = ? "
+        "ORDER BY recorded_at, id",
         (tenant_id, assignment_id),
     ).fetchall()
     return {
         "tenant_id": tenant_id,
         "assignment_id": assignment_id,
         "summary": summary,
+        "immutable": True,
         "events": [
             {
                 "id": str(r["id"]),
                 "actor": str(r["actor"]),
+                "actor_id": r["actor_id"],
                 "kind": str(r["kind"]),
                 "occurred_at": str(r["occurred_at"]),
                 "recorded_at": str(r["recorded_at"]),
                 "summary_version": r["summary_version"],
                 "client_event_id": r["client_event_id"],
+                "code_id": r["code_id"],
                 "reason": r["reason"],
                 "provenance": str(r["provenance"]),
             }
             for r in rows
         ],
     }
+
 
 
 def get_trust_card(
@@ -658,7 +703,7 @@ def get_trust_card(
         "SELECT * FROM evidence_records WHERE tenant_id = ? AND subject_type = ? AND subject_id = ?",
         (norm_tenant, subject_type, norm_subject),
     ).fetchall()
-    evidence = [_evidence_from_row(r) for r in ev_rows]
+    evidence = [_evidence._evidence_from_row(r) for r in ev_rows]
 
     proof_rows = conn.execute(
         "SELECT * FROM proof_summaries WHERE tenant_id = ?",
@@ -718,4 +763,29 @@ def get_trust_card(
     }
 
 
-__all__ = ["CROMA_MANIFEST", "CromaSourceAdapter"]
+__all__ = [
+    "CROMA_MANIFEST",
+    "CromaSourceAdapter",
+    "assert_proof_access",
+    "create_evidence",
+    "request_evidence",
+    "review_evidence",
+    "list_evidence_with_alerts",
+    "correct_evidence_record",
+    "appeal_evidence_record",
+    "revoke_evidence_record",
+    "list_evidence_history",
+    "get_proof_summary",
+    "record_proof_event",
+    "correct_proof_record",
+    "resolve_proof_dispute",
+    "issue_proof_code",
+    "list_proof_events",
+    "get_trust_card",
+    "submit_evaluation",
+    "rectify_evaluation",
+    "withdraw_evaluation",
+    "appeal_evaluation",
+    "resolve_evaluation_appeal",
+    "get_evaluation_aggregates",
+]

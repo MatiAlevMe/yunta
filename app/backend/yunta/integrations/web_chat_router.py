@@ -40,6 +40,7 @@ def build_web_chat_router() -> APIRouter:
     async def list_web_chat_threads(
         request: Request,
         session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER")),
+        clock: Clock = Depends(get_clock),
     ) -> dict[str, Any]:
         """Lista hilos del chat operativo embebido sincronizados con outbox (solo tenant actual)."""
         settings = request.app.state.settings
@@ -49,6 +50,7 @@ def build_web_chat_router() -> APIRouter:
             settings.database_path,
             chat_store,
             lang_store,
+            clock=clock,
             tenant_id=session.tenant_id,
         )
         return {
@@ -85,6 +87,7 @@ def build_web_chat_router() -> APIRouter:
             settings.database_path,
             chat_store,
             lang_store,
+            clock=clock,
             tenant_id=session.tenant_id,
             worker_id=target_worker,
         )
@@ -132,6 +135,7 @@ def build_web_chat_router() -> APIRouter:
             settings.database_path,
             chat_store,
             lang_store,
+            clock=clock,
             tenant_id=session.tenant_id,
             worker_id=target_worker,
         )
@@ -165,25 +169,37 @@ def build_web_chat_router() -> APIRouter:
     @router.post("/channel/chat/audio", operation_id="send_web_chat_audio")
     async def send_web_chat_audio(
         request: Request,
-        session=Depends(require_role("WORKER")),
+        worker_id: str | None = Query(default=None),
+        session=Depends(require_role("WORKER", "CONTRACTOR", "SYSTEM")),
         clock: Clock = Depends(get_clock),
     ) -> dict[str, Any]:
-        """Transcribe nota de voz en memoria (D23) y genera eco escrito '1'/'2' sin mutar Core."""
+        """Transcribe nota/archivo de voz en memoria (D23): contratista envía texto al hilo; trabajador crea eco."""
         settings = request.app.state.settings
         chat_store: WebChatStore = request.app.state.web_chat_store
         lang_store: LanguagePreferenceStore = request.app.state.lang_store
         echo_store: VoiceEchoStore = request.app.state.echo_store
         voice_adapter: VoicePort = request.app.state.voice_adapter
+        translator: TranslationPort = request.app.state.translator
+
+        if session.role == "WORKER":
+            if worker_id and worker_id.strip() != session.actor_id:
+                raise YuntaError(ErrorCode.FORBIDDEN, "No puedes enviar audio como otro trabajador")
+            target_worker = session.actor_id
+        else:
+            if not worker_id or not worker_id.strip():
+                raise YuntaError(ErrorCode.VALIDATION_ERROR, "worker_id es obligatorio para el contratista")
+            target_worker = worker_id.strip()
 
         target_worker, default_lang = require_worker_in_tenant(
             settings.database_path,
             session.tenant_id,
-            session.actor_id,
+            target_worker,
         )
         sync_outbox_to_web_chat(
             settings.database_path,
             chat_store,
             lang_store,
+            clock=clock,
             tenant_id=session.tenant_id,
             worker_id=target_worker,
         )
@@ -201,6 +217,8 @@ def build_web_chat_router() -> APIRouter:
             default_worker_lang=default_lang,
             audio_bytes=audio_bytes,
             mime_type=mime_type,
+            actor_role=session.role,
+            translator=translator,
         )
         subject_ref = web_subject_ref(session.tenant_id, target_worker)
         lang = lang_store.get_preference(subject_ref, default=default_lang)

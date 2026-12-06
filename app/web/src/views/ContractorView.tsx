@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Activity,
   ArrowRight,
@@ -17,7 +17,7 @@ import { CapacityBar } from '../components/CapacityBar';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ContractorAgentsPanel } from '../components/ContractorAgentsPanel';
 import { ErrorBanner } from '../components/ErrorBanner';
-import { MetricCard } from '../components/MetricCard';
+import { OperationalDashboardPanel } from '../components/OperationalDashboardPanel';
 import { AssignmentStatusChip, DeliveryStatusChip } from '../components/StatusChip';
 import {
   formatDateTimeInZone,
@@ -32,6 +32,8 @@ import {
   type CountryPack,
   type DashboardSnapshot,
   type ContractorWorkerPassport,
+  type RecoveryPlanResponse,
+  type WorkerDirectoryItem,
 } from '../contracts/types';
 import { DEMO_WORKERS } from '../fixtures/demoScenario';
 
@@ -43,6 +45,7 @@ interface ContractorViewProps {
   isOffline: boolean;
   onRefresh: () => Promise<void>;
   onOpenWorker: (workerId: string) => void;
+  onNavigateTab?: (tab: 'intelligence' | 'trust' | 'simulation') => void;
   readOnly: boolean;
 }
 
@@ -61,6 +64,7 @@ export function ContractorView({
   isOffline,
   onRefresh,
   onOpenWorker,
+  onNavigateTab,
   readOnly,
 }: ContractorViewProps) {
   const [selectedFaenaId, setSelectedFaenaId] = useState<string>(
@@ -73,9 +77,37 @@ export function ContractorView({
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [passport, setPassport] = useState<ContractorWorkerPassport | null>(null);
   const [passportBusy, setPassportBusy] = useState(false);
+  const [directoryWorkers, setDirectoryWorkers] = useState<WorkerDirectoryItem[]>([]);
+  const [recoveryPlan, setRecoveryPlan] = useState<RecoveryPlanResponse | null>(null);
 
   const selectedFaena =
     dashboard.faenas.find((f) => f.id === selectedFaenaId) ?? dashboard.faenas[0];
+
+  useEffect(() => {
+    if (isOffline || api.mode !== 'http') return;
+    void api
+      .listWorkers()
+      .then((res) => setDirectoryWorkers(res.workers))
+      .catch(() => {
+        // Fallback silencioso a listado existente
+      });
+  }, [api, dashboard.snapshot_version, isOffline]);
+
+  const handleLoadRecoveryPlan = async (faenaId: string) => {
+    if (isOffline) {
+      setError('Sin conexión: no se puede consultar el plan Smart Recovery offline.');
+      return;
+    }
+    setBusyAction(`plan-${faenaId}`);
+    setError(null);
+    try {
+      setRecoveryPlan(await api.getRecoveryPlan(faenaId));
+    } catch (err) {
+      setError(err instanceof YuntaApiError ? err.detail : 'No se pudo cargar el plan Smart Recovery.');
+    } finally {
+      setBusyAction(null);
+    }
+  };
 
   const openPassport = async (workerId: string) => {
     setPassportBusy(true);
@@ -89,8 +121,18 @@ export function ContractorView({
     }
   };
 
+  const workerSource =
+    directoryWorkers.length > 0
+      ? directoryWorkers.map((w) => ({
+          id: w.id,
+          zone_label: `${w.alias} (${w.skills_declared.join(', ') || 'sin habilidades'})`,
+        }))
+      : api.mode === 'mock'
+        ? DEMO_WORKERS.map((w) => ({ id: w.id, zone_label: w.zone_label }))
+        : [];
+
   const eligibleWorkers = selectedFaena
-    ? DEMO_WORKERS.filter(
+    ? workerSource.filter(
         (worker) =>
           !selectedFaena.assignments.some(
             (assignment) =>
@@ -341,33 +383,13 @@ export function ContractorView({
         </div>
       )}
 
-      {/* KPIs operacionales (sin métricas de impacto inventadas) */}
-      <section aria-label="Indicadores operacionales globales" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <MetricCard
-          title="Cobertura confirmada"
-          value={dashboard.summary.confirmed_total}
-          denominator={`/ ${dashboard.summary.published_total} cupos`}
-          hint={`${dashboard.summary.available_total} disponibles`}
-          tone="emerald"
-        />
-        <MetricCard
-          title="Personas en espera"
-          value={dashboard.summary.waitlist_total}
-          hint="Estado inequívoco: NO VIAJES"
-          tone="amber"
-        />
-        <MetricCard
-          title="Ofertas activas"
-          value={dashboard.summary.active_offers_total}
-          hint="No reservan cupo hasta aceptar (D1)"
-        />
-        <MetricCard
-          title="Cancelaciones / Recuperadas"
-          value={`${dashboard.summary.cancellations_total} / ${dashboard.summary.recovered_vacancies_total}`}
-          hint={`${dashboard.summary.arrivals_synced_total} llegadas sincronizadas`}
-          tone={dashboard.summary.cancellations_total > 0 ? 'rose' : 'neutral'}
-        />
-      </section>
+      {/* Dashboard operacional completo conectado a proyecciones reales + F15 separado */}
+      <OperationalDashboardPanel
+        api={api}
+        dashboard={dashboard}
+        isOffline={isOffline}
+        onNavigateTab={onNavigateTab}
+      />
 
       {/* Tarjetas Faena A y Faena B */}
       <section aria-label="Faenas activas" className="grid gap-4 lg:grid-cols-2">
@@ -676,10 +698,20 @@ export function ContractorView({
             </div>
 
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-              <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-950">
-                <History className="h-4 w-4 text-blue-800" aria-hidden="true" />
-                Vacantes y recuperación (FR-07)
-              </h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-950">
+                  <History className="h-4 w-4 text-blue-800" aria-hidden="true" />
+                  Vacantes y Smart Recovery (F07)
+                </h3>
+                <button
+                  type="button"
+                  disabled={busyAction !== null || isOffline}
+                  onClick={() => void handleLoadRecoveryPlan(selectedFaena.id)}
+                  className="rounded border border-blue-400 bg-blue-50 px-2 py-1 text-[11px] font-bold text-blue-950 hover:bg-blue-100 disabled:opacity-50"
+                >
+                  Ver plan Smart Recovery
+                </button>
+              </div>
               {selectedFaena.vacancies.length === 0 ? (
                 <p className="mt-2 text-xs text-slate-600">
                   Aún no hay cancelaciones ni vacantes abiertas en esta faena. Cancela un cupo
@@ -706,6 +738,17 @@ export function ContractorView({
                     </li>
                   ))}
                 </ul>
+              )}
+              {recoveryPlan && recoveryPlan.faena_id === selectedFaena.id && (
+                <div className="mt-3 rounded border border-blue-200 bg-white p-2.5 text-xs space-y-1">
+                  <p className="font-bold text-blue-950">
+                    Plan F07 ({recoveryPlan.policy}) · {recoveryPlan.ranked_candidates.length} candidato(s) rankeados
+                  </p>
+                  <p className="text-slate-700">
+                    Orden sugerido:{' '}
+                    {recoveryPlan.ranked_candidates.map((c) => c.worker_id).join(' → ') || 'Sin candidatos elegibles'}
+                  </p>
+                </div>
               )}
             </div>
           </div>

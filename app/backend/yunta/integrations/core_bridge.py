@@ -47,6 +47,7 @@ from yunta.integrations.whatsapp import (
     mask_subject_ref,
     normalize_phone,
 )
+from yunta.jobs.outbox import offer_suppression_reason, suppress_outbox
 
 
 def _is_live_channel_adapter(adapter: Any) -> bool:
@@ -197,44 +198,52 @@ class CoreChannelBridge:
                 return CoreCommandExecutionResult(handled_by_core=False)
 
             tenant_id, worker_id = identity
+            resolved_faena_id = parsed.faena_code
+            if parsed.faena_code:
+                frow = conn.execute(
+                    "SELECT id FROM faenas WHERE tenant_id = ? AND LOWER(id) = LOWER(?) LIMIT 1",
+                    (tenant_id, parsed.faena_code),
+                ).fetchone()
+                if frow is not None:
+                    resolved_faena_id = str(frow["id"])
 
-            if parsed.kind == CommandKind.ACCEPT and parsed.faena_code:
+            if parsed.kind == CommandKind.ACCEPT and resolved_faena_id:
                 return self._handle_accept(
                     conn,
                     clock,
                     tenant_id=tenant_id,
                     worker_id=worker_id,
-                    faena_id=parsed.faena_code,
+                    faena_id=resolved_faena_id,
                     provider_event_id=provider_event_id,
                     lang=lang,
                 )
 
-            if parsed.kind == CommandKind.DECLINE and parsed.faena_code:
+            if parsed.kind == CommandKind.DECLINE and resolved_faena_id:
                 return self._handle_decline(
                     conn,
                     clock,
                     tenant_id=tenant_id,
                     worker_id=worker_id,
-                    faena_id=parsed.faena_code,
+                    faena_id=resolved_faena_id,
                     lang=lang,
                 )
 
-            if parsed.kind == CommandKind.CANCEL_REQUEST and parsed.faena_code:
+            if parsed.kind == CommandKind.CANCEL_REQUEST and resolved_faena_id:
                 return self._handle_cancel_request(
                     conn,
                     tenant_id=tenant_id,
                     worker_id=worker_id,
-                    faena_id=parsed.faena_code,
+                    faena_id=resolved_faena_id,
                     lang=lang,
                 )
 
-            if parsed.kind == CommandKind.CANCEL_CONFIRM and parsed.faena_code:
+            if parsed.kind == CommandKind.CANCEL_CONFIRM and resolved_faena_id:
                 return self._handle_cancel_confirm(
                     conn,
                     clock,
                     tenant_id=tenant_id,
                     worker_id=worker_id,
-                    faena_id=parsed.faena_code,
+                    faena_id=resolved_faena_id,
                     lang=lang,
                 )
 
@@ -243,7 +252,7 @@ class CoreChannelBridge:
                     conn,
                     tenant_id=tenant_id,
                     worker_id=worker_id,
-                    faena_id=parsed.faena_code,
+                    faena_id=resolved_faena_id,
                     lang=lang,
                 )
 
@@ -606,6 +615,10 @@ class CoreOutboxDispatcher:
                 template_code = str(row["template_code"])
                 if only_templates is not None and template_code not in only_templates:
                     continue
+                suppression = offer_suppression_reason(conn, row, now=now)
+                if suppression is not None:
+                    suppress_outbox(conn, clock, row, reason=suppression)
+                    continue
                 payload = json.loads(row["payload_minimal"] or "{}")
                 worker_id = str(row["recipient_ref"])
                 phone = self._resolver.resolve_phone_for_worker(worker_id)
@@ -645,6 +658,23 @@ class CoreOutboxDispatcher:
         counts = {"sent": 0, "failed": 0, "unknown": 0, "audio_sent": 0}
         # 2. Despachar HTTP fuera de toda transacción SQLite.
         for item in prepared:
+            if item["template_code"] in {"assignment.offered", "recovery.offered"}:
+                conn_check = connect(database_path)
+                try:
+                    outbox_row = conn_check.execute(
+                        "SELECT * FROM outbox WHERE id = ?", (item["outbox_id"],)
+                    ).fetchone()
+                    suppression = (
+                        offer_suppression_reason(conn_check, outbox_row, now=clock.now())
+                        if outbox_row is not None
+                        else "ASSIGNMENT_NOT_FOUND"
+                    )
+                    if suppression is not None and outbox_row is not None:
+                        suppress_outbox(conn_check, clock, outbox_row, reason=suppression)
+                finally:
+                    conn_check.close()
+                if suppression is not None:
+                    continue
             use_live = bool(item["phone"]) and _is_live_channel_adapter(self._channel)
             target_adapter: ChannelPort = self._channel if use_live else self._simulated_fallback
             recipient = item["phone"] if use_live else item["worker_id"]

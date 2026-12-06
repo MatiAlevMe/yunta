@@ -81,6 +81,39 @@ PROMPT_TEMPLATES: dict[str, dict[str, str]] = {
             "R5. activity_code debe pertenecer al catálogo entregado; si no, usa needs_catalog_review=true.\n"
             "R6. availability_status es informativo; la disponibilidad real solo cuenta si das reglas con horario.\n"
             "R7. Marca ready_for_confirmation=true solo cuando ya no haya aclaraciones pendientes.\n"
+            "R8. Para preferencias de jornada usa preferred_shift_types con valores del conjunto "
+            "{JORNADA_COMPLETA, MEDIA_JORNADA, POR_HORA, TRATO, NOCTURNA, INDIFERENTE}; no lo deduzcas de un "
+            "horario si la persona no lo dijo.\n"
+            "R9. Una negación es un dato: si dice 'no sé', 'nunca he', 'no tengo' o 'no puedo', agrega el "
+            "código o día a negated_activities/negated_weekdays y NO lo agregues como competencia o "
+            "disponibilidad positiva. Ejemplo: 'nunca he manejado maquinaria' => negated_activities=['maquinaria'].\n"
+            "R10. Una corrección explícita ('no, en realidad', 'me equivoqué', 'corrijo', 'perdón') NO es una "
+            "contradicción: usa is_correction=true, reemplaza solo lo corregido y deja contradictions vacío.\n"
+            "R11. Un cultivo o un número de años se asocia solo a la actividad que el relato conecta; si dice "
+            "'cinco años en cerezas' sin otra actividad, es cosecha/cereza con years_declared=5, no poda ni "
+            "maquinaria. No propagues cultivos ni años a otras actividades.\n"
+            "R12. 'Pega', 'trabajo de temporada', 'el campo' o 'trabajador agrícola' sin actividad concreta no "
+            "son una competencia: pide aclaración y no inventes 'cosecha'.\n"
+            "R13. Criollo haitiano: taye/tay=poda; rekòlt/rekòlt rezen=cosecha (crop uva); traktè/machin=maquinaria; "
+            "pakin/anbalaj=packing; wozaj/irigasyon=riego; rale/klèsi=raleo. 'Mikwo/bis'=BUS; 'vin chèche m'=PICKUP; "
+            "'transpò soti X'=PICKUP con pickup_zones=[X].\n"
+            "R14. 'Micro', 'bus' o 'público' son modo BUS; 'que me pasen a buscar', 'me llevan' o 'transporte' "
+            "sin vehículo propio son PICKUP. Pueden coexistir BUS y PICKUP.\n"
+            "R15. Si solo hay una negación de un día de la semana y no hay horas exactas, NO inventes una ventana "
+            "EXACT: usa negated_weekdays y formula una pregunta de horario.\n"
+            "R16. Si declara días de la semana pero no horas, NO inventes start_time/end_time: deja "
+            "availability_rules sin reglas WEEKLY y pide la hora de inicio y fin.\n"
+            "R17. Atribución de cultivo/años: 'Sé podar, ralear y manejar tractor; tengo cinco años en cerezas' "
+            "=> poda, raleo y maquinaria SIN crop_code ni years_declared; cosecha/cereza years_declared=5. Nunca "
+            "copias el cultivo ni los años a cada actividad.\n"
+            "R18. weekday usa 0=lunes, 1=martes, 2=miércoles, 3=jueves, 4=viernes, 5=sábado, 6=domingo. "
+            "No uses 1 para lunes.\n"
+            "R19. Si el turno anterior afirmó una actividad, un día o un vehículo y el turno actual lo niega "
+            "SIN una señal de corrección ('en realidad', 'me equivoqué', 'corrijo', 'perdón'), es una "
+            "contradicción: llena contradictions y no la presentes como dato nuevo.\n"
+            "R20. Chileno: 'no soy nulo/nula pa'l X' o 'soy seco/seca pa'l X' significa que SÍ sabe X; no lo "
+            "marques como negación. 'Micro' o 'liebre' es BUS.\n"
+            "R21. Nombres en criollo: Kouriso/Curicó, Molina, Talca, Los Andes; normalízalos al español.\n"
             + _SECURITY_RULES
         ),
     },
@@ -202,6 +235,20 @@ class LLMCallResult:
     cost_usd: str
     trace_id: str | None = None
     prompt_sha256: str = ""
+    provider_model: str = ""
+
+    def metrics(self) -> dict[str, Any]:
+        """Resumen observable de la llamada: sin contenido, sin credenciales y sin datos personales."""
+        return {
+            "provider": self.provider,
+            "model": self.provider_model or self.model,
+            "input_tokens": self.input_tokens,
+            "output_tokens": self.output_tokens,
+            "latency_ms": self.latency_ms,
+            "cost_usd": self.cost_usd,
+            "trace_id": self.trace_id,
+            "prompt_version": self.prompt_version,
+        }
 
 
 def record_llm_trace(
@@ -313,11 +360,12 @@ class MistralLLMClient:
             )
         prompt_hash = _sha256(json.dumps(messages, ensure_ascii=False, sort_keys=True))
 
+        max_tokens = max(128, int(self.settings.llm_max_tokens))
         payload: dict[str, Any] = {
             "model": self.settings.llm_model,
             "messages": messages,
             "temperature": 0.1,
-            "max_tokens": self.settings.llm_max_tokens,
+            "max_tokens": max_tokens,
             "response_format": {
                 "type": "json_schema",
                 "json_schema": {"name": response_model.__name__, "strict": True, "schema": schema},
@@ -330,12 +378,12 @@ class MistralLLMClient:
             "Accept": "application/json",
         }
 
-        def trace(status: str, error_code: str | None = None, **extra: Any) -> str | None:
+        def trace(status: str, error_code: str | None = None, *, model: str | None = None, **extra: Any) -> str | None:
             if conn is None or clock is None:
                 return None
             return record_llm_trace(
                 conn, clock, tenant_id=tenant_id, agent_name=agent_name, prompt_version=prompt_version,
-                provider=self.settings.llm_provider, model=self.settings.llm_model, status=status,
+                provider=self.settings.llm_provider, model=model or self.settings.llm_model, status=status,
                 error_code=error_code, prompt_sha256=prompt_hash, actor_id=actor_id, subject_id=subject_id, **extra,
             )
 
@@ -359,6 +407,15 @@ class MistralLLMClient:
                             response_data = resp.json()
                         except ValueError:
                             last_error = "INVALID_HTTP_JSON"
+                            break
+                        choice = (response_data.get("choices") or [{}])[0]
+                        choice = choice if isinstance(choice, dict) else {}
+                        if choice.get("finish_reason") == "length" and max_tokens < 4096 and attempt < retries:
+                            # Una respuesta truncada no es un fallo del proveedor: se reintenta con más espacio.
+                            max_tokens = 4096
+                            payload["max_tokens"] = max_tokens
+                            last_error = "TRUNCATED"
+                            continue
                         break
                     last_error = f"HTTP_{resp.status_code}"
                     retryable = resp.status_code in RETRYABLE_STATUS
@@ -375,32 +432,35 @@ class MistralLLMClient:
         choice = choice if isinstance(choice, dict) else {}
         message = choice.get("message") if isinstance(choice.get("message"), dict) else {}
         raw_content = str(message.get("content") or "").strip()
+        provider_model = str(response_data.get("model") or self.settings.llm_model)
         usage = response_data.get("usage") or {}
         in_tok = int(usage.get("prompt_tokens") or 0)
         out_tok = int(usage.get("completion_tokens") or 0)
-        cost = (Decimal(in_tok) * Decimal("0.0000002") + Decimal(out_tok) * Decimal("0.0000006")).quantize(
-            Decimal("0.000001")
-        )
+        cost = (
+            (Decimal(in_tok) * Decimal(str(self.settings.llm_cost_input_per_mtok)))
+            + (Decimal(out_tok) * Decimal(str(self.settings.llm_cost_output_per_mtok)))
+        ) / Decimal(1_000_000)
+        cost = cost.quantize(Decimal("0.000001"))
         if raw_content.startswith("```"):
             raw_content = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_content, flags=re.DOTALL).strip()
         response_hash = _sha256(raw_content)
 
         try:
             if choice.get("finish_reason") == "length":
-                raise ValueError("respuesta truncada por límite de tokens")
+                raise ValueError(f"respuesta truncada: finish_reason=length chars={len(raw_content)}")
             parsed = response_model.model_validate(json.loads(raw_content))
         except (ValueError, ValidationError) as exc:
             trace(
-                "INVALID_OUTPUT", "LLM_INVALID_OUTPUT", input_tokens=in_tok, output_tokens=out_tok,
+                "INVALID_OUTPUT", "LLM_INVALID_OUTPUT", model=provider_model, input_tokens=in_tok, output_tokens=out_tok,
                 latency_ms=latency_ms, cost_usd=str(cost), response_sha256=response_hash,
             )
             raise _unavailable(
-                self.settings, "LLM_INVALID_OUTPUT", detalle=type(exc).__name__, retryable=True
+                self.settings, "LLM_INVALID_OUTPUT", detalle=f"{type(exc).__name__}:{str(exc)[:120]}", retryable=True
             ) from exc
 
         trace_id = trace(
-            "OK", input_tokens=in_tok, output_tokens=out_tok, latency_ms=latency_ms, cost_usd=str(cost),
-            response_sha256=response_hash,
+            "OK", model=provider_model, input_tokens=in_tok, output_tokens=out_tok, latency_ms=latency_ms,
+            cost_usd=str(cost), response_sha256=response_hash,
         )
         return LLMCallResult(
             parsed=parsed,
@@ -415,4 +475,5 @@ class MistralLLMClient:
             cost_usd=str(cost),
             trace_id=trace_id,
             prompt_sha256=prompt_hash,
+            provider_model=provider_model,
         )

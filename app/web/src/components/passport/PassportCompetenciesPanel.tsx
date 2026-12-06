@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react';
-import { Trash2 } from 'lucide-react';
-import type { LaborPassport, PassportCompetencyInput } from '../../contracts/types';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Pencil, Trash2 } from 'lucide-react';
+import type { LaborPassport, PassportCompetency, PassportCompetencyInput } from '../../contracts/types';
 import { BACKING_LABEL, type Lang } from './labels';
 
 interface Props {
@@ -9,28 +9,55 @@ interface Props {
   busy: boolean;
   catalog: Array<{ code: string; label_es: string; label_ht: string }>;
   onAdd: (payload: PassportCompetencyInput) => Promise<void>;
+  onUpdate: (id: string, payload: PassportCompetencyInput) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }
 
-export function PassportCompetenciesPanel({ passport, lang, busy, catalog, onAdd, onDelete }: Props) {
+export function PassportCompetenciesPanel({
+  passport,
+  lang,
+  busy,
+  catalog,
+  onAdd,
+  onUpdate,
+  onDelete,
+}: Props) {
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [code, setCode] = useState(catalog[0]?.code ?? '');
   const [crop, setCrop] = useState('');
   const [seasons, setSeasons] = useState('');
   const [tasks, setTasks] = useState('');
 
+  useEffect(() => {
+    if (!code && catalog.length > 0) setCode(catalog[0].code);
+  }, [catalog, code]);
+
+  const startEdit = (comp: PassportCompetency) => {
+    setEditingId(comp.id);
+    setCode(comp.activity_code);
+    setCrop(comp.crop_code ?? '');
+    setSeasons(comp.seasons_declared !== null ? String(comp.seasons_declared) : '');
+    setTasks(comp.tasks_description ?? '');
+  };
+
+  const resetForm = () => {
+    setEditingId(null);
+    setCrop('');
+    setSeasons('');
+    setTasks('');
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!code) return;
-    void onAdd({
+    const payload: PassportCompetencyInput = {
       activity_code: code,
       crop_code: crop.trim() || null,
       seasons_declared: seasons ? Number(seasons) : null,
       tasks_description: tasks.trim(),
-    }).then(() => {
-      setCrop('');
-      setSeasons('');
-      setTasks('');
-    });
+    };
+    const action = editingId ? onUpdate(editingId, payload) : onAdd(payload);
+    void action.then(() => resetForm());
   };
 
   return (
@@ -64,15 +91,26 @@ export function PassportCompetenciesPanel({ passport, lang, busy, catalog, onAdd
                     {c.tasks_description && <p className="mt-1 text-sm text-slate-600">{c.tasks_description}</p>}
                   </div>
                   {!c.id.startsWith('LEGACY-') && (
-                    <button
-                      type="button"
-                      aria-label={lang === 'ht' ? 'Retire' : 'Quitar'}
-                      disabled={busy}
-                      onClick={() => void onDelete(c.id)}
-                      className="rounded-md border border-slate-300 p-2 text-slate-700 hover:bg-slate-100"
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        aria-label={lang === 'ht' ? 'Modifye' : 'Editar'}
+                        disabled={busy}
+                        onClick={() => startEdit(c)}
+                        className="rounded-md border border-slate-300 p-2 text-slate-700 hover:bg-slate-100"
+                      >
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={lang === 'ht' ? 'Retire' : 'Quitar'}
+                        disabled={busy}
+                        onClick={() => void onDelete(c.id)}
+                        className="rounded-md border border-slate-300 p-2 text-slate-700 hover:bg-slate-100"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
                   )}
                 </div>
                 <span className={`mt-2 inline-block rounded-full border px-2.5 py-1 text-xs font-bold ${badge.tone}`}>
@@ -85,9 +123,22 @@ export function PassportCompetenciesPanel({ passport, lang, busy, catalog, onAdd
       )}
 
       <form onSubmit={submit} className="space-y-3 rounded-xl border border-slate-300 bg-white p-4">
-        <h3 className="text-base font-extrabold text-slate-950">
-          {lang === 'ht' ? 'Ajoute yon konpetans' : 'Agregar una competencia'}
-        </h3>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-base font-extrabold text-slate-950">
+            {editingId
+              ? lang === 'ht'
+                ? 'Modifye konpetans'
+                : 'Editar competencia'
+              : lang === 'ht'
+                ? 'Ajoute yon konpetans'
+                : 'Agregar una competencia'}
+          </h3>
+          {editingId && (
+            <button type="button" onClick={resetForm} className="text-xs font-bold text-slate-700 underline">
+              {lang === 'ht' ? 'Anile' : 'Cancelar edición'}
+            </button>
+          )}
+        </div>
         <select
           value={code}
           onChange={(e) => setCode(e.target.value)}
@@ -124,7 +175,7 @@ export function PassportCompetenciesPanel({ passport, lang, busy, catalog, onAdd
           disabled={busy || !code}
           className="w-full rounded-md bg-slate-900 px-4 py-3 text-base font-bold text-white hover:bg-slate-800 disabled:opacity-50"
         >
-          {lang === 'ht' ? 'Ajoute' : 'Agregar'}
+          {editingId ? (lang === 'ht' ? 'Anrejistre' : 'Guardar cambios') : lang === 'ht' ? 'Ajoute' : 'Agregar'}
         </button>
       </form>
     </section>

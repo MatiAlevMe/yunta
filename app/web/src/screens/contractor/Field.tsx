@@ -4,7 +4,7 @@ import type { AssignmentRecord, DashboardSnapshot, LocalArrivalEvent } from '../
 import { fmtDay, fmtTime, newKey, todayLocal } from '../../app/format';
 import { useTitle } from '../../app/router';
 import { useAction, useRemote } from '../../app/session';
-import { listQueuedArrivals, putQueuedArrival } from '../../offline/arrivalQueue';
+import { listQueuedArrivals, putQueuedArrival } from '../../offline/fieldArrivalQueue';
 import { BackButton, Button, Card, Chip, Notice, SelectField } from '../../ui/primitives';
 import { EmptyState, ErrorState, Loadable } from '../../ui/states';
 

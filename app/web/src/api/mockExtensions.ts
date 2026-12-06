@@ -7,6 +7,7 @@ import {
   type EnrichmentAnswerResponse,
   type EnrichmentPlanResponse,
   type EvaluationAggregateResponse,
+  type EvaluationQuestionCatalogResponse,
   type EvidenceRecordItem,
   type FaenaCreatePayload,
   type FaenaDetail,
@@ -17,6 +18,7 @@ import {
   type PassportAvailabilityInput,
   type PassportCompetencyInput,
   type PassportProfileUpdate,
+  type PassportShareCreated,
   type NormativeQueryResponse,
   type OpportunityCostResult,
   type OptimizationProposal,
@@ -97,6 +99,9 @@ export class MockExtensionsBase {
     return { workers: [] };
   }
   public async createAndPublishFaena(_payload: FaenaCreatePayload): Promise<FaenaDetail> {
+    return mockDisabled();
+  }
+  public async applyToFaena(): Promise<Record<string, unknown>> {
     return mockDisabled();
   }
   public async offerBatchFifo(): Promise<DispatchProposalResult> {
@@ -192,10 +197,15 @@ export class MockExtensionsBase {
   public async runJobsCycle(): Promise<JobsCycleResponse> {
     return { expired_offers: 0, faenas_checked: 0, recovered_vacancies: [], outbox: {} };
   }
+  public async createWorker(): Promise<WorkerDirectoryItem> {
+    return mockDisabled();
+  }
+  public async getEvaluationQuestions(): Promise<EvaluationQuestionCatalogResponse> {
+    return mockDisabled();
+  }
   public async getMyPassport(): Promise<LaborPassport> {
     return mockDisabled();
   }
-
   public async getSkillsCatalog(): Promise<{ catalog: Array<{ code: string; label_es: string; label_ht: string }> }> {
     return { catalog: [] };
   }
@@ -214,7 +224,7 @@ export class MockExtensionsBase {
   public async deletePassportAvailability(_id: string): Promise<LaborPassport> {
     return mockDisabled();
   }
-  public async createPassportShare(): Promise<{ id: string; token: string; expires_at: string; disclaimer: string }> {
+  public async createPassportShare(): Promise<PassportShareCreated> {
     return mockDisabled();
   }
   public async revokePassportShare(): Promise<{ id: string; revoked_at: string }> {

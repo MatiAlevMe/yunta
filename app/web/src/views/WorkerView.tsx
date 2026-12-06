@@ -13,6 +13,7 @@ import {
 import type { YuntaApiClient } from '../api';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorBanner } from '../components/ErrorBanner';
+import { QrCodeSvg } from '../components/QrCodeSvg';
 import { AssignmentStatusChip } from '../components/StatusChip';
 import {
   formatDateTimeInZone,
@@ -23,11 +24,14 @@ import {
   YuntaApiError,
   type ApiErrorDetail,
   type AssignmentRecord,
+  type AuthUser,
   type CountryPack,
   type FaenaSummary,
   type WorkerAssignmentsResponse,
+  type WorkerDirectoryItem,
 } from '../contracts/types';
 import { DEMO_WORKERS } from '../fixtures/demoScenario';
+import { getOfflineCache, putOfflineCache } from '../offline/arrivalQueue';
 
 type WorkerLang = 'es' | 'ht';
 
@@ -96,6 +100,15 @@ const WORKER_I18N = {
     confirmCancelLabel: 'Confirmar cancelación',
     declineReasonDefault: 'Declinado desde vista trabajador',
     cancelReasonDefault: 'Cancelación explícita del trabajador',
+    liveBadge: 'En vivo · 3s',
+    openFaenasTitle: 'Faenas abiertas disponibles para postular',
+    openFaenasSubtitle:
+      'Publicadas en vivo por el contratista. Al postular recibes una oferta formal (regla D1) para confirmar explícitamente.',
+    availableSlotsLabel: 'Cupos disponibles:',
+    applyBtn: 'Postular / Recibir oferta',
+    applySuccess: 'Oferta recibida en Faena',
+    noAssignmentsYet:
+      'Aún no tienes ofertas directas asignadas. Revisa las faenas abiertas abajo o espera una convocatoria en vivo.',
   },
   ht: {
     readOnlyBanner:
@@ -161,11 +174,21 @@ const WORKER_I18N = {
     confirmCancelLabel: 'Konfime anilasyon',
     declineReasonDefault: 'Travayè a refize òf la sou entènèt',
     cancelReasonDefault: 'Travayè a anile plas li eksplisitman',
+    liveBadge: 'An dirèk · 3s',
+    openFaenasTitle: 'Travay ouvè ki disponib pou postile',
+    openFaenasSubtitle:
+      'Pibliye an dirèk pa kontratis la. Lè ou postile ou resevwa yon òf ofisyèl (règ D1) pou konfime.',
+    availableSlotsLabel: 'Plas disponib:',
+    applyBtn: 'Postile / Resevwa òf',
+    applySuccess: 'Òf resevwa pou Travay',
+    noAssignmentsYet:
+      'Ou poko gen òf dirèk. Gade travay ouvè anba yo oswa tann yon òf an dirèk.',
   },
 } as const;
 
 interface WorkerViewProps {
   api: YuntaApiClient;
+  user?: AuthUser | null;
   selectedWorkerId: string;
   onSelectWorkerId: (workerId: string) => void;
   pack: CountryPack;
@@ -183,6 +206,7 @@ type WorkerModalState =
 
 export function WorkerView({
   api,
+  user,
   selectedWorkerId,
   onSelectWorkerId,
   pack,
@@ -192,6 +216,8 @@ export function WorkerView({
   canSelectWorker,
 }: WorkerViewProps) {
   const [data, setData] = useState<WorkerAssignmentsResponse | null>(null);
+  const [cachedSavedAt, setCachedSavedAt] = useState<string | null>(null);
+  const [directoryWorkers, setDirectoryWorkers] = useState<WorkerDirectoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiErrorDetail | string | null>(null);
@@ -202,30 +228,88 @@ export function WorkerView({
   const [lang, setLang] = useState<WorkerLang>('es');
 
   const t = WORKER_I18N[lang];
-
-  const loadWorker = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await api.getWorkerAssignments(selectedWorkerId);
-      setData(res);
-      if (res.worker.language.toLowerCase().startsWith('ht')) {
-        setLang('ht');
-      }
-    } catch (err) {
-      if (err instanceof YuntaApiError) {
-        setError(err.detail);
-      } else {
-        setError(WORKER_I18N.es.loadError);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [api, selectedWorkerId]);
+  const cacheTenant = user?.tenant_id ?? 'T_DEMO';
+  const cacheUser = user?.user_id ?? user?.username ?? selectedWorkerId;
 
   useEffect(() => {
-    void loadWorker();
+    if (!canSelectWorker || isOffline || api.mode !== 'http') return;
+    void api
+      .listWorkers()
+      .then((res) => setDirectoryWorkers(res.workers))
+      .catch(() => {});
+  }, [api, canSelectWorker, isOffline]);
+
+  const loadWorker = useCallback(
+    async (silent = false) => {
+      if (!silent) {
+        setLoading(true);
+        setError(null);
+      }
+      try {
+        const res = await api.getWorkerAssignments(selectedWorkerId);
+        setData(res);
+        setCachedSavedAt(null);
+        await putOfflineCache(cacheTenant, cacheUser, 'worker_assignments', res.demo_run_id, res);
+        if (!silent && res.worker.language.toLowerCase().startsWith('ht')) {
+          setLang('ht');
+        }
+      } catch (err) {
+        if (!silent) {
+          if (err instanceof YuntaApiError) {
+            setError(err.detail);
+          } else {
+            const cached = await getOfflineCache<WorkerAssignmentsResponse>(
+              cacheTenant,
+              cacheUser,
+              'worker_assignments',
+            );
+            if (cached && cached.data.worker.id === selectedWorkerId) {
+              setData(cached.data);
+              setCachedSavedAt(cached.saved_at);
+            } else {
+              setError(WORKER_I18N.es.loadError);
+            }
+          }
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [api, cacheTenant, cacheUser, selectedWorkerId],
+  );
+
+  useEffect(() => {
+    void loadWorker(false);
   }, [loadWorker]);
+
+  useEffect(() => {
+    if (isOffline || busy || modal !== null) return;
+    const timer = window.setInterval(() => {
+      void loadWorker(true);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [isOffline, busy, modal, loadWorker]);
+
+  const handleApplyFaena = async (faena: FaenaSummary) => {
+    if (readOnly || busy) return;
+    if (isOffline) {
+      setError(t.offlineError);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      await api.applyToFaena(faena.id);
+      setFeedback(`${t.applySuccess} ${faena.code}.`);
+      await loadWorker(false);
+      await onMutated();
+    } catch (err) {
+      setError(err instanceof YuntaApiError ? err.detail : t.opError);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const openAcceptModal = (assignment: AssignmentRecord, faena: FaenaSummary) => {
     setSelectedTransportId(
@@ -307,6 +391,10 @@ export function WorkerView({
   };
 
   const faenaById = new Map(data?.faenas.map((f) => [f.id, f]) ?? []);
+  const assignedFaenaIds = new Set(data?.assignments.map((a) => a.faena_id) ?? []);
+  const openFaenas = (data?.faenas ?? []).filter(
+    (f) => f.status === 'PUBLISHED' && f.available_count > 0 && !assignedFaenaIds.has(f.id),
+  );
 
   return (
     <div className="space-y-6">
@@ -327,7 +415,14 @@ export function WorkerView({
               <User className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <h1 className="text-xl font-extrabold text-slate-950">{t.title}</h1>
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl font-extrabold text-slate-950">{t.title}</h1>
+                {!isOffline && (
+                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-900">
+                    {t.liveBadge}
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-slate-600">{t.subtitle}</p>
             </div>
           </div>
@@ -338,7 +433,7 @@ export function WorkerView({
               disabled={loading || busy}
               onClick={() => {
                 setFeedback(null);
-                void loadWorker();
+                void loadWorker(false);
               }}
               className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -371,9 +466,12 @@ export function WorkerView({
                   }}
                   className="rounded-md border border-slate-400 bg-white px-3 py-2 text-sm font-bold text-slate-950"
                 >
-                  {DEMO_WORKERS.map((w) => (
+                  {(directoryWorkers.length > 0
+                    ? directoryWorkers.map((w) => ({ id: w.id, label: `${w.id} — ${w.alias}` }))
+                    : DEMO_WORKERS.map((w) => ({ id: w.id, label: `${w.id} — ${w.zone_label}` }))
+                  ).map((w) => (
                     <option key={w.id} value={w.id}>
-                      {w.id} — {w.zone_label}
+                      {w.label}
                     </option>
                   ))}
                 </select>
@@ -405,7 +503,10 @@ export function WorkerView({
           className="flex items-center gap-2.5 rounded-lg border-2 border-rose-700 bg-rose-50 p-3.5 text-sm font-bold text-rose-950"
         >
           <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
-          <span>{t.offlineBanner}</span>
+          <span>
+            {t.offlineBanner}
+            {cachedSavedAt ? ` (Última lectura guardada: ${formatDateTimeInZone(cachedSavedAt, pack)})` : ''}
+          </span>
         </div>
       )}
 
@@ -463,8 +564,14 @@ export function WorkerView({
       {loading && !data ? (
         <p className="text-sm text-slate-600">{t.loading}</p>
       ) : (
-        <section aria-label="Convocatorias del trabajador" className="grid gap-4 md:grid-cols-2">
-          {data?.assignments.map((asg) => {
+        <div className="space-y-6">
+          {data?.assignments.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-300 bg-white p-5 text-sm font-medium text-slate-700">
+              {t.noAssignmentsYet}
+            </div>
+          ) : (
+            <section aria-label="Convocatorias del trabajador" className="grid gap-4 md:grid-cols-2">
+              {data?.assignments.map((asg) => {
             const faena = faenaById.get(asg.faena_id);
             if (!faena) return null;
 
@@ -533,22 +640,32 @@ export function WorkerView({
                     </div>
                   )}
 
-                  {/* Comprobante operacional si está confirmado */}
+                  {/* Comprobante operacional + código QR Proof si está confirmado */}
                   {asg.acceptance_receipt && (
-                    <div className="mt-3 rounded-md border border-emerald-600 bg-emerald-50 p-3 text-xs text-emerald-950">
-                      <p className="flex items-center gap-1.5 font-bold">
-                        <FileCheck2 className="h-4 w-4" aria-hidden="true" />
-                        {t.receiptLabel} <code>{asg.acceptance_receipt.id}</code>
-                      </p>
-                      <p className="mt-1">
-                        {t.confirmedOnPrefix}{' '}
-                        {formatDateTimeInZone(asg.acceptance_receipt.accepted_at, pack)} ·{' '}
-                        {t.termsLabel}
-                        {asg.acceptance_receipt.terms_version}
-                      </p>
-                      <p className="mt-1 font-semibold">
-                        {lang === 'ht' ? t.operationalNoteModal : asg.acceptance_receipt.operational_note}
-                      </p>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-emerald-600 bg-emerald-50 p-3 text-xs text-emerald-950">
+                      <div className="min-w-0 flex-1">
+                        <p className="flex items-center gap-1.5 font-bold">
+                          <FileCheck2 className="h-4 w-4" aria-hidden="true" />
+                          {t.receiptLabel} <code>{asg.acceptance_receipt.id}</code>
+                        </p>
+                        <p className="mt-1">
+                          {t.confirmedOnPrefix}{' '}
+                          {formatDateTimeInZone(asg.acceptance_receipt.accepted_at, pack)} ·{' '}
+                          {t.termsLabel}
+                          {asg.acceptance_receipt.terms_version}
+                        </p>
+                        <p className="mt-1 font-mono text-[11px] break-all">
+                          Proof: YUNTA:PROOF:{asg.id}:{asg.acceptance_receipt.id}
+                        </p>
+                        <p className="mt-1 font-semibold">
+                          {lang === 'ht' ? t.operationalNoteModal : asg.acceptance_receipt.operational_note}
+                        </p>
+                      </div>
+                      <QrCodeSvg
+                        value={`YUNTA:PROOF:${asg.id}:${asg.acceptance_receipt.id}`}
+                        size={88}
+                        label={`Código QR Proof ${asg.id}`}
+                      />
                     </div>
                   )}
                 </div>
@@ -590,7 +707,81 @@ export function WorkerView({
               </article>
             );
           })}
-        </section>
+            </section>
+          )}
+
+          {openFaenas.length > 0 && (
+            <section aria-label={t.openFaenasTitle} className="space-y-3">
+              <div>
+                <h2 className="text-base font-extrabold text-slate-950">{t.openFaenasTitle}</h2>
+                <p className="text-xs text-slate-600">{t.openFaenasSubtitle}</p>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {openFaenas.map((faena) => (
+                  <article
+                    key={faena.id}
+                    className="flex flex-col justify-between rounded-xl border border-emerald-300 bg-white p-4 shadow-xs"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <span className="rounded bg-emerald-800 px-2 py-0.5 text-xs font-bold text-white">
+                            {t.faenaBadge} {faena.code}
+                          </span>
+                          <h3 className="mt-1.5 text-lg font-extrabold text-slate-950">{faena.title}</h3>
+                        </div>
+                        <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-950">
+                          {t.availableSlotsLabel} {faena.available_count} / {faena.capacity}
+                        </span>
+                      </div>
+
+                      <dl className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
+                        <div className="flex items-center justify-between gap-2">
+                          <dt className="font-semibold text-slate-700">{t.declaredPay}</dt>
+                          <dd className="text-base font-extrabold text-slate-950">
+                            {formatDeclaredPay(
+                              faena.declared_pay_minor,
+                              faena.currency,
+                              faena.pay_unit,
+                              pack,
+                            )}
+                          </dd>
+                        </div>
+                        <div className="flex items-start gap-2 text-xs text-slate-800">
+                          <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+                          <span>
+                            <strong>{t.schedule}</strong>{' '}
+                            {formatHalfOpenInterval(faena.start_at, faena.end_at, pack)}
+                          </span>
+                        </div>
+                        <div className="flex items-start gap-2 text-xs text-slate-800">
+                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+                          <span>
+                            <strong>{t.meetingPoint}</strong> {faena.location_label} ·{' '}
+                            {faena.meeting_point_label}
+                          </span>
+                        </div>
+                      </dl>
+                    </div>
+
+                    {!readOnly && (
+                      <div className="mt-4 border-t border-slate-200 pt-3">
+                        <button
+                          type="button"
+                          disabled={busy || isOffline}
+                          onClick={() => void handleApplyFaena(faena)}
+                          className="rounded-md bg-emerald-800 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {t.applyBtn}
+                        </button>
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
       )}
 
       {/* Diálogo de confirmación explícita */}

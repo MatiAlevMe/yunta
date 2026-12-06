@@ -12,6 +12,7 @@ import {
   type FaenaDetail,
   type HealthResponse,
   type LocalArrivalEvent,
+  type LocalOfflineEvent,
   type OperationalEvent,
   type VacancyRecord,
   type WorkerAssignmentsResponse,
@@ -873,7 +874,7 @@ export class MockYuntaApiClient extends MockExtensionsBase implements YuntaApiCl
   }
 
   public async syncArrivals(
-    events: LocalArrivalEvent[],
+    events: Array<LocalArrivalEvent | LocalOfflineEvent>,
     _idempotencyKey: string,
   ): Promise<ArrivalSyncResponse> {
     await this.simulateLatency(340);

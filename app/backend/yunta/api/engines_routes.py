@@ -215,6 +215,10 @@ def create_evidence_endpoint(
         source_title=body.source_title,
         source_reference=body.source_reference,
         source_provenance=body.source_provenance,
+        source_scope=body.source_scope,
+        source_data_as_of=body.source_data_as_of,
+        source_version=body.source_version,
+        source_expires_at=body.source_expires_at,
         valid_from=body.valid_from,
         valid_until=body.valid_until,
         limitations=tuple(body.limitations),
@@ -301,6 +305,7 @@ def record_proof_event_endpoint(
         summary_version=body.summary_version,
         client_event_id=body.client_event_id,
         reason=body.reason,
+        code=body.code,
     )
 
 
@@ -336,6 +341,8 @@ def submit_evaluation_endpoint(
         answers=[(item.question, item.answer) for item in body.answers],
         actor_role=session.role,
         actor_id=session.actor_id,
+        source_proposal_id=body.source_proposal_id,
+        agent_trace_id=body.agent_trace_id,
     )
 
 
@@ -486,7 +493,11 @@ def query_normative_evidence(
     if adapter is None:
         adapter = confidence_adapter.CromaSourceAdapter(request.app.state.settings)
     return adapter.query_normative(
-        body.query, jurisdiction=body.jurisdiction, per_page=body.per_page
+        body.query,
+        jurisdiction=body.jurisdiction,
+        per_page=body.per_page,
+        source=body.source,
+        norm_id=body.norm_id,
     )
 
 

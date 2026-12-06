@@ -22,7 +22,7 @@ TENANT = "T01"
 START = BASE + timedelta(days=2)
 
 
-def make_worker(conn, clock, worker_id="W01", skills=(), opt_in=False):
+def make_worker(conn, clock, worker_id="W01", skills=(), opt_in=True):
     return workers_svc.create_worker(
         conn,
         clock,
@@ -195,6 +195,7 @@ def test_c08_recuperacion_fifo_una_sola_oferta_y_reemplazo(conn, clock):
     for worker in ("W01", "W02", "W03"):
         make_worker(conn, clock, worker)
     make_faena(conn, clock, "A", capacity=1)
+    seed_transport(conn, "TR-A", "A", seats=1, resource_id="BUS-A")
 
     first = offer(conn, clock, "A", "W01")
     accept(conn, clock, first["id"], "W01")
@@ -238,6 +239,7 @@ def test_recuperacion_vencida_conserva_la_espera_y_no_cierra_la_vacante(conn, cl
     make_worker(conn, clock, "W01")
     make_worker(conn, clock, "W02")
     make_faena(conn, clock, "A", capacity=1)
+    seed_transport(conn, "TR-A", "A", seats=1, resource_id="BUS-A")
 
     first = offer(conn, clock, "A", "W01")
     accept(conn, clock, first["id"], "W01")
@@ -269,6 +271,7 @@ def test_c09_plaza_llenada_por_otra_via_cierra_la_vacante(conn, clock):
     for worker in ("W01", "W02", "W03"):
         make_worker(conn, clock, worker)
     make_faena(conn, clock, "A", capacity=1)
+    seed_transport(conn, "TR-A", "A", seats=1, resource_id="BUS-A")
 
     first = offer(conn, clock, "A", "W01")
     accept(conn, clock, first["id"], "W01")
@@ -353,6 +356,105 @@ def test_c22_cambios_materiales_y_capacidad_con_compromisos(conn, clock):
     terms = conn.execute("SELECT COUNT(*) FROM faena_terms WHERE faena_id = 'F'").fetchone()[0]
     assert terms == 2
 
+
+def test_faena_cambio_material_invalida_ofertas_y_ciclo_terminal(conn, clock):
+    seed_tenant(conn)
+    make_worker(conn, clock, "W01")
+    published = make_faena(conn, clock, "A", capacity=1)
+    offer_row = offer(conn, clock, "A", "W01")
+
+    changed = faenas_svc.update_faena(
+        conn,
+        clock,
+        faena_id="A",
+        tenant_id=TENANT,
+        expected_version=published["version"],
+        changes={"declared_pay_minor": 2_600_000},
+    )
+    assert changed["terms_version"] == published["terms_version"] + 1
+    assert cupos.get_assignment(conn, offer_row["id"])["state"] == "CANCELADA"
+    offer_state = conn.execute("SELECT state FROM offers WHERE assignment_id = ?", (offer_row["id"],)).fetchone()[0]
+    assert offer_state == "SUPERSEDED"
+
+    closed = faenas_svc.close_faena(
+        conn,
+        clock,
+        faena_id="A",
+        tenant_id=TENANT,
+        expected_version=changed["version"],
+        reason="Término operativo",
+    )
+    assert closed["status"] == "CLOSED"
+    with pytest.raises(YuntaError):
+        offer(conn, clock, "A", "W01")
+
+    cancelled_draft = faenas_svc.create_faena(
+        conn,
+        clock,
+        tenant_id=TENANT,
+        contractor_id="C01",
+        title="Borrador cancelable",
+        location_label="Lugar",
+        start_at=START + timedelta(days=4),
+        end_at=START + timedelta(days=4, hours=4),
+        timezone="America/Santiago",
+        capacity=1,
+        currency="CLP",
+        declared_pay_minor=2_500_000,
+        pay_unit="JORNADA",
+        faena_id="DRAFT-CANCEL",
+    )
+    cancelled = faenas_svc.cancel_faena(
+        conn,
+        clock,
+        faena_id="DRAFT-CANCEL",
+        tenant_id=TENANT,
+        expected_version=cancelled_draft["version"],
+        reason="Desistimiento sintético",
+    )
+    assert cancelled["status"] == "CANCELLED"
+
+
+def test_offer_requires_contact_consent_and_binds_transport_choice(conn, clock):
+    seed_tenant(conn)
+    worker = make_worker(conn, clock, "W01", opt_in=False)
+    make_faena(conn, clock, "A", capacity=1)
+
+    with pytest.raises(YuntaError) as exc:
+        offer(conn, clock, "A", "W01")
+    assert exc.value.code is ErrorCode.FORBIDDEN
+
+    # El consentimiento del contratista no debe permitir reutilizar una ruta de otra faena.
+    workers_svc.update_worker(
+        conn,
+        clock,
+        tenant_id=TENANT,
+        worker_id="W01",
+        expected_profile_version=worker["profile_version"],
+        changes={"opt_in": True},
+    )
+    seed_transport(conn, "TR-A", "A", seats=1, resource_id="BUS-A")
+    with pytest.raises(YuntaError) as exc:
+        cupos.offer(
+            conn,
+            clock,
+            tenant_id=TENANT,
+            faena_id="A",
+            worker_id="W01",
+            transport_option_id="NO-ES-TR-A",
+        )
+    assert exc.value.code is ErrorCode.VALIDATION_ERROR
+
+    routed = cupos.offer(
+        conn,
+        clock,
+        tenant_id=TENANT,
+        faena_id="A",
+        worker_id="W01",
+        transport_option_id="TR-A",
+    )
+    confirmed = accept(conn, clock, routed["id"], "W01")
+    assert confirmed["transport_option_id"] == "TR-A"
 
 def test_c23_transporte_compartido_no_excede_recurso(conn, clock):
     seed_tenant(conn)

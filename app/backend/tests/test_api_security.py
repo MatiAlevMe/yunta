@@ -32,7 +32,7 @@ def api(tmp_path, monkeypatch):
         seed_tenant(conn, tenant_id="T02")
         from yunta.services import workers as workers_svc
 
-        workers_svc.create_worker(conn, CLOCK, tenant_id=TENANT, alias="W01", worker_id="W01")
+        workers_svc.create_worker(conn, CLOCK, tenant_id=TENANT, alias="W01", opt_in=True, worker_id="W01")
         draft = faenas_svc.create_faena(
             conn,
             CLOCK,

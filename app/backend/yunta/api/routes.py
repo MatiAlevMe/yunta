@@ -18,6 +18,7 @@ from yunta.api.schemas import (
     CancelRequest,
     DeclineRequest,
     FaenaCreate,
+    FaenaTerminalRequest,
     FaenaUpdate,
     OfferBatchRequest,
     OfferRequest,
@@ -278,6 +279,34 @@ def publish_faena(
     )
 
 
+@router.post("/faenas/{faena_id}/close", operation_id="close_faena")
+def close_faena(
+    faena_id: str,
+    body: FaenaTerminalRequest,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return faenas_svc.close_faena(
+        conn, clock, faena_id=faena_id, tenant_id=session.tenant_id,
+        expected_version=body.expected_version, reason=body.reason, actor_id=session.actor_id,
+    )
+
+
+@router.post("/faenas/{faena_id}/cancel", operation_id="cancel_faena")
+def cancel_faena(
+    faena_id: str,
+    body: FaenaTerminalRequest,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return faenas_svc.cancel_faena(
+        conn, clock, faena_id=faena_id, tenant_id=session.tenant_id,
+        expected_version=body.expected_version, reason=body.reason, actor_id=session.actor_id,
+    )
+
+
 @router.post("/faenas/{faena_id}/recover", operation_id="recover_faena")
 def recover_faena(
     faena_id: str,
@@ -299,6 +328,35 @@ def recover_faena(
             only_templates={"recovery.offered"},
         )
     return {"faena": faena, "recovery_results": results}
+
+
+@router.post("/faenas/{faena_id}/apply", status_code=201, operation_id="apply_to_faena")
+def apply_to_faena(
+    faena_id: str,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    session=Depends(require_role("WORKER")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    """Permite al trabajador postular a una faena publicada creando una oferta D1 (no confirma cupo)."""
+    faenas_svc.get_faena(conn, faena_id, session.tenant_id)
+    result = cupos.offer(
+        conn,
+        clock,
+        tenant_id=session.tenant_id,
+        faena_id=faena_id,
+        worker_id=session.actor_id,
+        actor_id=session.actor_id,
+        idempotency_key=f"apply:{faena_id}:{session.actor_id}",
+    )
+    background_tasks.add_task(
+        schedule_outbox_dispatch,
+        request.app.state,
+        clock,
+        only_templates={"assignment.offered"},
+    )
+    return result
 
 
 def _csv_safe(value: object) -> str:
@@ -401,6 +459,7 @@ def offer(
         worker_id=body.worker_id,
         actor_id=session.actor_id,
         idempotency_key=body.idempotency_key,
+        transport_option_id=body.transport_option_id,
     )
     background_tasks.add_task(
         schedule_outbox_dispatch,

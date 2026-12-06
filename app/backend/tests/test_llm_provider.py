@@ -98,6 +98,36 @@ def test_provider_schema_is_self_contained_and_strict():
     assert set(schema["required"]) == set(schema["properties"])  # modo estricto: todos los campos requeridos
 
 
+def test_truncated_json_retries_with_more_tokens_instead_of_failing_closed():
+    calls: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        payload = json.loads(request.content)
+        calls.append(payload)
+        if len(calls) == 1:
+            return _ok({"competencies": []}, finish="length")
+        return _ok({"competencies": [{"activity_code": "poda"}]})
+
+    settings = _settings(llm_max_tokens=512, llm_max_retries=1)
+    result = _call(MistralLLMClient(settings, transport=httpx.MockTransport(handler)))
+    assert len(calls) == 2
+    assert calls[0]["max_tokens"] == 512 and calls[1]["max_tokens"] == 4096
+    assert result.parsed.competencies[0].activity_code == "poda"
+
+
+def test_cost_uses_verified_mistral_small_rates_and_reports_metrics():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return _ok({"competencies": [{"activity_code": "poda"}]})
+
+    result = _call(MistralLLMClient(_settings(), transport=httpx.MockTransport(handler)))
+    # mistral-small-latest: USD 0.15/M entrada y USD 0.6/M salida; 120 y 30 tokens.
+    assert result.cost_usd == "0.000036"
+    metrics = result.metrics()
+    assert metrics["input_tokens"] == 120 and metrics["output_tokens"] == 30
+    assert metrics["cost_usd"] == "0.000036"
+    assert "raw_content" not in metrics and "messages" not in metrics
+
+
 def test_missing_api_key_or_disabled_fails_closed_without_any_http_call():
     def handler(request: httpx.Request) -> httpx.Response:  # pragma: no cover - no debe llamarse
         raise AssertionError("no debe haber red sin credenciales")

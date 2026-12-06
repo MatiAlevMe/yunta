@@ -1,0 +1,23 @@
+{
+  "prompt_injection": {
+    "status": "NO_RESULTS",
+    "refs": 0,
+    "http_status": 200,
+    "limitations": [
+      "no_normative_matches",
+      "normative_context_only_not_identity_verification"
+    ]
+  },
+  "rut": {
+    "blocked": true,
+    "reason_code": "PII_BLOCKED"
+  },
+  "email": {
+    "blocked": true,
+    "reason_code": "PII_BLOCKED"
+  },
+  "phone": {
+    "blocked": true,
+    "reason_code": "PII_BLOCKED"
+  }
+}

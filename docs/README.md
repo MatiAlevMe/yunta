@@ -50,14 +50,18 @@ retirar los que se archiven.
 
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
+| [release-core-or](work/release-core-or/) | Core transaccional, F05/F07/F08/F14/F15 y contratos comunes | Backend e investigación de operaciones | Integración de backend en `develop` validada en Docker y Playwright. Límites en el HANDOFF. |
 | [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Coordinación documental provisional: Matías; roles nominales en vacío explícito | Activo; T0 cerrada; ADR 0007 aceptado con banderas `false`; P0 implementado, E2E local/deploy y 8 migraciones; falta demo ensayada, evidencia live de canal (delegada), reset limpio y persistencia entre despliegues (B-135) |
-| [`work/release-passport-llm/`](work/release-passport-llm/) | Pasaporte Laboral completo y agentes LLM (Smart Profile, Filter, Enrichment, evaluación) con Mistral configurable y fallo cerrado | Responsable de rol del carril Pasaporte y LLM; nominal en vacío explícito | Activo; integrado en `develop` (05ddfba); falta smoke real con Mistral (B-138) y adaptar la web |
+| [`work/release-passport-llm/`](work/release-passport-llm/) | Pasaporte Laboral completo y agentes LLM (Smart Profile, Filter, Enrichment, evaluación) con Mistral configurable y fallo cerrado | Responsable de rol del carril Pasaporte y LLM; nominal en vacío explícito | Activo; integrado en `develop` (05ddfba); rama `fix/mistral-passport-live` prepara 61 casos live, arnés y Playwright; falta clave en Railway (B-138) y adaptar la web |
 | [`work/agentes-dev/`](work/agentes-dev/) | Configurar orquestador y workers de proyecto en OpenCode, con guía y verificación | Coordinación documental provisional: Matías | Activo; configuración, guía y delegación real verificadas; integrado en `develop` el 2026-12-06; falta medir costo y calidad de delegación |
+| [`work/croma-live-validation/`](work/croma-live-validation/) | Validar y corregir la integración real de Croma con el motor de confianza | Responsable de rol del carril Croma/Confianza; nominal en vacío explícito | Activo; contrato auditado, adaptador corregido, 26/26 consultas live OK, 26/26 citas verificadas, persistencia/trust card probadas y consulta real verificada en Railway |
+| [`work/release-ui-qa/`](work/release-ui-qa/) | Integración funcional web, dashboard operacional, cliente offline aislado (B-134), auditoría de despliegue (B-135/B-136) y gate QA independiente | Responsable de rol Agente 4 (Frontend, UX/UI, Offline, Release/QA) | Integrado en `develop` (sobre `d700132`); 312 pytest + cruzados Croma/LLM, 13/13 Playwright Edge (B-134) y Docker build+persistencia B-135 aprobados; límites DEF-01..DEF-05 en HANDOFF |
 | [`work/frontend-inicial/`](work/frontend-inicial/) | Web V4: design system, navegación por rol y pantallas conectadas al backend real, validadas con Playwright | Responsable de rol del carril Frontend/UX; nominal en vacío explícito | Activo; rama local `feat/frontend-inicial`; E2E 31/31 local; falta revisión, B-139 y decisión de integración |
 
-En este cierre se archivaron `acceso-demo`, `competitive-release-90`, `verificacion-core` y
-`worker-intelligence-passport` porque su código ya está en `develop`. Su detalle histórico vive en
-[`archive/`](archive/) y su deuda operativa en `BACKLOG.md` (B-132, B-136, B-137 y B-138).
+En este cierre se archivaron `acceso-demo`, `competitive-release-90`, `verificacion-core`,
+`worker-intelligence-passport` y `release-trust-proof` porque su código ya está en `develop`. Su detalle
+histórico vive en [`archive/`](archive/) y su deuda operativa en `BACKLOG.md` (B-132, B-136, B-137 y
+B-138).
 
 Si dos personas necesitan el mismo slug, dividen el trabajo en slugs separados o coordinan para no
 editar el mismo alcance. Un slug sin trabajo real se cierra y se archiva; no se mantiene “activo” por
@@ -87,6 +91,7 @@ inercia.
 | Revisar por qué la voz está activa en la demo | `decisions/0008-voz-habilitada-en-demo.md` |
 | Ver el alcance y las pruebas del MVP | `plans/2026-12-05-mvp-cuadrillas.md` |
 | Ejecutar el MVP, la demo y el pitch | `work/mvp-cuadrillas/PLAN.md` |
+| Revisar la validación live de Mistral y el Pasaporte | `work/release-passport-llm/VALIDACION_MISTRAL_LIVE.md` |
 | Ensayar la demo de 90 s y el pitch de 1:30 | `work/mvp-cuadrillas/DEMO-90S.md` |
 | Revisar el track y la rúbrica | `knowledge/track-4.md` |
 | Evaluar coordinación de cuadrillas | `knowledge/coordinacion-cuadrillas.md` |

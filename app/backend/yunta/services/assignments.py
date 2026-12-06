@@ -77,12 +77,19 @@ def offer(
     actor_id: str = "SYSTEM",
     demo_run_id: str | None = None,
     idempotency_key: str | None = None,
+    allow_waitlist_consent: bool = False,
+    transport_option_id: str | None = None,
     epoch: str = "demo",
 ) -> dict:
     scope = (
         IdempotencyScope(tenant_id, actor_id, "offer", idempotency_key, epoch) if idempotency_key else None
     )
-    payload = {"faena_id": faena_id, "worker_id": worker_id}
+    payload = {
+        "faena_id": faena_id,
+        "worker_id": worker_id,
+        "transport_option_id": transport_option_id,
+        "allow_waitlist_consent": allow_waitlist_consent,
+    }
     if scope is not None:
         found = lookup(conn, scope, payload)
         if found is not None:
@@ -93,6 +100,16 @@ def offer(
     if faena["status"] != "PUBLISHED":
         raise YuntaError(ErrorCode.INVALID_STATE, "La faena no está publicada", {"estado": faena["status"]})
     _compatibility(worker, faena)
+
+    if not _contact_allowed(
+        conn, tenant_id=tenant_id, worker_id=worker_id,
+        faena_id=faena_id, allow_waitlist_consent=allow_waitlist_consent,
+    ):
+        raise YuntaError(ErrorCode.FORBIDDEN, "El trabajador no autorizó el contacto para esta faena")
+    if transport_option_id is not None:
+        _validate_transport_option(
+            conn, tenant_id=tenant_id, faena_id=faena_id, transport_option_id=transport_option_id
+        )
 
     existing = conn.execute(
         "SELECT id FROM assignments WHERE worker_id = ? AND faena_id = ? AND state IN "
@@ -110,10 +127,28 @@ def offer(
     assignment_id = new_id("A-")
     offer_id = new_id("O-")
     with write_tx(conn):
+        if scope is not None:
+            replay = lookup(conn, scope, payload)
+            if replay is not None:
+                return replay
+        # Revalidar consentimiento y ruta bajo el mismo bloqueo que crea la oferta.
+        worker = load_worker(conn, worker_id, tenant_id)
+        faena = load_faena(conn, faena_id, tenant_id)
+        _compatibility(worker, faena)
+        if not _contact_allowed(
+            conn, tenant_id=tenant_id, worker_id=worker_id,
+            faena_id=faena_id, allow_waitlist_consent=allow_waitlist_consent,
+        ):
+            raise YuntaError(ErrorCode.FORBIDDEN, "El consentimiento de contacto ya no está vigente")
+        if transport_option_id is not None:
+            _validate_transport_option(
+                conn, tenant_id=tenant_id, faena_id=faena_id, transport_option_id=transport_option_id
+            )
         conn.execute(
-            "INSERT INTO assignments (id, tenant_id, worker_id, faena_id, state, version, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, 'OFERTA_ENVIADA', 1, ?, ?)",
-            (assignment_id, tenant_id, worker_id, faena_id, iso(now), iso(now)),
+            "INSERT INTO assignments (id, tenant_id, worker_id, faena_id, state, version, "
+            "transport_option_id, created_at, updated_at) "
+            "VALUES (?, ?, ?, ?, 'OFERTA_ENVIADA', 1, ?, ?, ?)",
+            (assignment_id, tenant_id, worker_id, faena_id, transport_option_id, iso(now), iso(now)),
         )
         conn.execute(
             "INSERT INTO offers (id, tenant_id, assignment_id, terms_version, prepared_at, sent_at, expires_at, "
@@ -138,6 +173,46 @@ def offer(
         if scope is not None:
             store(conn, scope, payload, result)
     return result
+
+
+def _contact_allowed(
+    conn: sqlite3.Connection,
+    *,
+    tenant_id: str,
+    worker_id: str,
+    faena_id: str,
+    allow_waitlist_consent: bool,
+) -> bool:
+    row = conn.execute(
+        "SELECT opt_in FROM workers WHERE id = ? AND tenant_id = ? AND active = 1",
+        (worker_id, tenant_id),
+    ).fetchone()
+    if row is None:
+        return False
+    if bool(row["opt_in"]):
+        return True
+    if not allow_waitlist_consent:
+        return False
+    return conn.execute(
+        "SELECT 1 FROM waitlist WHERE tenant_id = ? AND worker_id = ? AND faena_id = ? "
+        "AND state = 'EN_ESPERA' LIMIT 1",
+        (tenant_id, worker_id, faena_id),
+    ).fetchone() is not None
+
+
+def _validate_transport_option(
+    conn: sqlite3.Connection,
+    *,
+    tenant_id: str,
+    faena_id: str,
+    transport_option_id: str,
+) -> None:
+    row = conn.execute(
+        "SELECT 1 FROM transport_options WHERE id = ? AND tenant_id = ? AND faena_id = ?",
+        (transport_option_id, tenant_id, faena_id),
+    ).fetchone()
+    if row is None:
+        raise YuntaError(ErrorCode.VALIDATION_ERROR, "La opción de transporte no pertenece a esta faena")
 
 
 def accept(
@@ -194,6 +269,20 @@ def accept(
         )
 
     faena = load_faena(conn, assignment["faena_id"], tenant_id)
+    recommended_transport_id = assignment["transport_option_id"]
+    if recommended_transport_id and transport_option_id and transport_option_id != recommended_transport_id:
+        raise YuntaError(
+            ErrorCode.CONFLICT,
+            "La opción de transporte cambió respecto de la oferta; solicita una oferta actualizada",
+        )
+    effective_transport_id = transport_option_id or recommended_transport_id
+    if effective_transport_id is not None:
+        _validate_transport_option(
+            conn,
+            tenant_id=tenant_id,
+            faena_id=str(assignment["faena_id"]),
+            transport_option_id=str(effective_transport_id),
+        )
     if faena["terms_version"] != terms_version:
         raise YuntaError(
             ErrorCode.TERMS_CHANGED,
@@ -217,6 +306,10 @@ def accept(
     blocked = False
     try:
         with write_tx(conn):
+            if scope is not None:
+                replay = lookup(conn, scope, payload)
+                if replay is not None:
+                    return replay
             current = load_assignment(conn, assignment_id)
             if current["state"] == AssignmentState.CONFIRMADA:
                 result = get_assignment(conn, assignment_id)
@@ -231,6 +324,8 @@ def accept(
                 _block_in_tx(conn, clock, current)
                 blocked = True
             else:
+                if current["transport_option_id"] != recommended_transport_id:
+                    raise YuntaError(ErrorCode.CONFLICT, "La opción de transporte cambió durante la aceptación")
                 capacity = policy.remaining_capacity(conn, faena["id"])
                 if capacity <= 0:
                     result = _without_capacity(
@@ -238,7 +333,7 @@ def accept(
                     )
                 else:
                     receipt_id = _confirm(
-                        conn, clock, current, offer, faena, worker_id, transport_option_id, now
+                        conn, clock, current, offer, faena, worker_id, effective_transport_id, now
                     )
                     emit(
                         conn,
@@ -278,6 +373,13 @@ def _confirm(
     transport_option_id: str | None,
     now,
 ) -> str:
+    if transport_option_id is not None:
+        _validate_transport_option(
+            conn,
+            tenant_id=str(assignment["tenant_id"]),
+            faena_id=str(faena["id"]),
+            transport_option_id=transport_option_id,
+        )
     terms = conn.execute(
         "SELECT terms_hash FROM faena_terms WHERE faena_id = ? AND terms_version = ?",
         (faena["id"], faena["terms_version"]),

@@ -50,6 +50,7 @@ def serialize_plan(plan: Plan, *, candidate_meta: dict[str, dict[str, str]] | No
             "option_id": oid,
             "worker_id": meta.get(oid, {}).get("worker_id"),
             "faena_id": meta.get(oid, {}).get("faena_id"),
+            "transport_option_id": meta.get(oid, {}).get("transport_option_id"),
         }
         for oid in plan.option_ids
     ]
@@ -290,7 +291,7 @@ def offer_batch_fifo(
     residual = max(0, int(faena["capacity"]) - int(confirmed_cnt))
 
     candidate_rows = conn.execute(
-        "SELECT w.*, wl.first_yes_received_at, wl.tie_break_id "
+        "SELECT w.*, wl.id AS waitlist_id, wl.first_yes_received_at, wl.tie_break_id "
         "FROM workers w "
         "LEFT JOIN waitlist wl ON wl.worker_id = w.id AND wl.faena_id = ? AND wl.state = 'EN_ESPERA' "
         "WHERE w.tenant_id = ? AND w.active = 1 "
@@ -307,6 +308,9 @@ def offer_batch_fifo(
 
     for row in candidate_rows:
         wid = str(row["id"])
+        if not bool(row["opt_in"]) and row["waitlist_id"] is None:
+            skipped.append({"worker_id": wid, "reason": "CONTACT_NOT_ALLOWED"})
+            continue
         if requested_set is not None and wid not in requested_set:
             continue
         if max_offers is not None and len(dispatched) >= max_offers:
@@ -350,6 +354,7 @@ def offer_batch_fifo(
                 worker_id=wid,
                 actor_id=actor_id,
                 idempotency_key=item_key,
+                allow_waitlist_consent=row["waitlist_id"] is not None,
             )
             dispatched.append(
                 {
@@ -481,6 +486,7 @@ def dispatch_approved_proposal(
                 worker_id=wid,
                 actor_id=actor_id,
                 idempotency_key=item_key,
+                transport_option_id=meta.get("transport_option_id"),
             )
             dispatched.append(
                 {

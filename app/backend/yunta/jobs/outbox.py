@@ -14,9 +14,87 @@ from yunta.contracts.clock import Clock, iso
 from yunta.contracts.enums import DeliveryState
 from yunta.contracts.ports import ChannelPort, SendResult
 from yunta.db import write_tx
+from yunta.domain import policy
 from yunta.services.common import new_id
 
 _RETRY = timedelta(minutes=1)
+
+
+def offer_suppression_reason(
+    conn: sqlite3.Connection,
+    outbox_row: sqlite3.Row,
+    *,
+    now,
+) -> str | None:
+    """Return why an offer message is no longer authorized or current."""
+    if str(outbox_row["template_code"]) not in {"assignment.offered", "recovery.offered"}:
+        return None
+    event = conn.execute(
+        "SELECT aggregate_id, data_minimal FROM operational_events "
+        "WHERE id = ? AND tenant_id = ?",
+        (outbox_row["event_id"], outbox_row["tenant_id"]),
+    ).fetchone()
+    if event is None:
+        return "ASSIGNMENT_NOT_FOUND"
+    try:
+        event_data = json.loads(str(event["data_minimal"] or "{}"))
+    except (TypeError, ValueError):
+        event_data = {}
+    assignment_id = str(event_data.get("assignment_id") or event["aggregate_id"])
+    assignment = conn.execute(
+        "SELECT a.id, a.tenant_id, a.worker_id, a.faena_id, a.state, "
+        "f.status AS faena_status, f.terms_version, w.opt_in, w.active AS worker_active "
+        "FROM assignments a JOIN faenas f ON f.id = a.faena_id "
+        "JOIN workers w ON w.id = a.worker_id "
+        "WHERE a.id = ?",
+        (assignment_id,),
+    ).fetchone()
+    if assignment is None:
+        return "ASSIGNMENT_NOT_FOUND"
+    if (
+        str(assignment["tenant_id"]) != str(outbox_row["tenant_id"])
+        or str(assignment["worker_id"]) != str(outbox_row["recipient_ref"])
+    ):
+        return "TENANT_MISMATCH"
+    if str(assignment["state"]) != "OFERTA_ENVIADA" or not bool(assignment["worker_active"]):
+        return "ASSIGNMENT_NOT_ACTIVE"
+    if str(assignment["faena_status"]) != "PUBLISHED":
+        return "FAENA_NOT_PUBLISHED"
+    offer = conn.execute(
+        "SELECT terms_version, expires_at FROM offers WHERE assignment_id = ? "
+        "AND state IN ('PREPARED', 'SENT') ORDER BY prepared_at DESC, id DESC LIMIT 1",
+        (assignment_id,),
+    ).fetchone()
+    if offer is None:
+        return "OFFER_NOT_ACTIVE"
+    if policy.parse(str(offer["expires_at"])) <= now:
+        return "OFFER_EXPIRED"
+    if int(offer["terms_version"]) != int(assignment["terms_version"]):
+        return "TERMS_CHANGED"
+    if not bool(assignment["opt_in"]):
+        waitlist = conn.execute(
+            "SELECT 1 FROM waitlist WHERE tenant_id = ? AND worker_id = ? AND faena_id = ? "
+            "AND state IN ('EN_ESPERA', 'OFRECIDA') LIMIT 1",
+            (assignment["tenant_id"], assignment["worker_id"], assignment["faena_id"]),
+        ).fetchone()
+        if waitlist is None:
+            return "CONTACT_NOT_ALLOWED"
+    return None
+
+
+def suppress_outbox(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    outbox_row: sqlite3.Row,
+    *,
+    reason: str,
+) -> None:
+    with write_tx(conn):
+        conn.execute(
+            "INSERT INTO outbox_suppressions (outbox_id, tenant_id, reason, recorded_at) "
+            "VALUES (?, ?, ?, ?) ON CONFLICT (outbox_id) DO NOTHING",
+            (outbox_row["id"], outbox_row["tenant_id"], reason, iso(clock.now())),
+        )
 
 
 def dispatch_pending(
@@ -24,14 +102,19 @@ def dispatch_pending(
 ) -> dict[str, int]:
     now = clock.now()
     rows = conn.execute(
-        "SELECT * FROM outbox WHERE state = 'PENDING' "
-        "OR (state = 'FAILED' AND (next_retry_at IS NULL OR next_retry_at <= ?)) "
+        "SELECT * FROM outbox WHERE (state = 'PENDING' "
+        "OR (state = 'FAILED' AND (next_retry_at IS NULL OR next_retry_at <= ?))) "
+        "AND NOT EXISTS (SELECT 1 FROM outbox_suppressions s WHERE s.outbox_id = outbox.id) "
         "ORDER BY created_at, id LIMIT ?",
         (iso(now), limit),
     ).fetchall()
 
     counts = {"sent": 0, "failed": 0, "unknown": 0}
     for row in rows:
+        reason = offer_suppression_reason(conn, row, now=now)
+        if reason is not None:
+            suppress_outbox(conn, clock, row, reason=reason)
+            continue
         payload = json.loads(row["payload_minimal"] or "{}")
         try:
             result = channel.send(row["recipient_ref"], row["template_code"], payload)

@@ -353,3 +353,58 @@ def test_recovery_arrivals_roster_and_confidence_flow(integrated_client):
     assert card.json()["has_global_score"] is False
     proof_claim = next(c for c in card.json()["claims"] if c["code"] == "PROOF_BILATERAL")
     assert proof_claim["status"] == "SUPPORTED"
+
+
+def test_b130_recovery_falls_back_to_compatible_nonrespondent(integrated_client):
+    client, db_path, _ = integrated_client
+    conn = connect(db_path)
+    try:
+        # W05 is synthetic, opted in, available, and becomes compatible with Faena A.
+        conn.execute("UPDATE workers SET skills_declared = '[\"PODA\"]' WHERE id = 'W05'")
+        conn.commit()
+    finally:
+        conn.close()
+
+    offers = {}
+    for wid in ("W01", "W02", "W03", "W04"):
+        response = client.post(
+            "/api/assignments/offer",
+            headers={"X-Demo-Access": C_CODE},
+            json={"faena_id": "A", "worker_id": wid},
+        )
+        assert response.status_code == 201, response.text
+        offers[wid] = response.json()["id"]
+        accepted = client.post(
+            f"/api/assignments/{offers[wid]}/accept",
+            headers={"X-Demo-Access": f"{SECRET}-{wid}"},
+            json={"terms_version": 1, "explicit_acceptance": True, "opt_in_waitlist": True},
+        )
+        assert accepted.status_code == 200, accepted.text
+
+    cancelled = client.post(
+        f"/api/assignments/{offers['W01']}/cancel",
+        headers={"X-Demo-Access": W1_CODE},
+        json={"reason": "Vacante sintética"},
+    )
+    assert cancelled.status_code == 200, cancelled.text
+    first = client.post("/api/faenas/A/recover", headers={"X-Demo-Access": C_CODE})
+    assert first.status_code == 200, first.text
+    first_offer = first.json()["recovery_results"][0]
+    assert first_offer["worker_id"] == "W04"
+    conn = connect(db_path)
+    try:
+        recovery_assignment_id = conn.execute(
+            "SELECT assignment_id FROM offers WHERE id = ?", (first_offer["offer_id"],)
+        ).fetchone()[0]
+    finally:
+        conn.close()
+
+    declined = client.post(
+        f"/api/assignments/{recovery_assignment_id}/decline",
+        headers={"X-Demo-Access": f"{SECRET}-W04"},
+        json={"reason": "No acepta la propuesta"},
+    )
+    assert declined.status_code == 200, declined.text
+    second = client.post("/api/faenas/A/recover", headers={"X-Demo-Access": C_CODE})
+    assert second.status_code == 200, second.text
+    assert second.json()["recovery_results"][0]["worker_id"] == "W05"

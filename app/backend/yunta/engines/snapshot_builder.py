@@ -43,6 +43,23 @@ def _load_json_list(raw: str | None) -> tuple[str, ...]:
     return ()
 
 
+def subtract_unavailability(windows: list[Window], blocks: list[Window]) -> tuple[Window, ...]:
+    """Recorta bloqueos explícitos de las ventanas positivas declaradas."""
+    result = list(windows)
+    for blk in blocks:
+        next_res: list[Window] = []
+        for win in result:
+            if blk.end <= win.start or blk.start >= win.end:
+                next_res.append(win)
+                continue
+            if blk.start > win.start:
+                next_res.append(Window(win.start, blk.start))
+            if blk.end < win.end:
+                next_res.append(Window(blk.end, win.end))
+        result = next_res
+    return tuple(result)
+
+
 @dataclass(frozen=True)
 class BuiltSnapshot:
     snapshot: Snapshot
@@ -101,7 +118,7 @@ def build_snapshot(
         "SELECT worker_id, start_at, end_at, state FROM worker_availability "
         "WHERE tenant_id = ? AND NOT EXISTS ("
         "SELECT 1 FROM operational_events e WHERE e.id = worker_availability.source_event_id "
-        "AND e.data_minimal LIKE '%passport_availability%' AND e.data_minimal LIKE '%WEEKLY%'"
+        "AND json_extract(e.data_minimal, '$.source') = 'passport_availability'"
         ") ORDER BY worker_id, start_at",
         (tenant_id,),
     ).fetchall()
@@ -117,6 +134,19 @@ def build_snapshot(
             avail_by_worker.setdefault(wid, []).append(Window(s, e))
         elif str(row["state"]) == "UNAVAILABLE":
             unavail_by_worker.setdefault(wid, []).append(Window(s, e))
+
+    exact_rows = conn.execute(
+        "SELECT worker_id, start_at, end_at FROM worker_availability_rules "
+        "WHERE tenant_id = ? AND rule_kind = 'EXACT' AND active = 1 AND is_hard_constraint = 1 "
+        "AND start_at IS NOT NULL AND end_at IS NOT NULL",
+        (tenant_id,),
+    ).fetchall()
+    for row in exact_rows:
+        wid = str(row["worker_id"])
+        start = _utc_dt(str(row["start_at"]))
+        end = _utc_dt(str(row["end_at"]))
+        if end > start:
+            avail_by_worker.setdefault(wid, []).append(Window(start, end))
 
     exc_rows = conn.execute(
         "SELECT worker_id, start_at, end_at FROM worker_availability_rules "
@@ -152,7 +182,7 @@ def build_snapshot(
         "SELECT id, capacity FROM transport_resources WHERE tenant_id = ? ORDER BY id",
         (tenant_id,),
     ).fetchall()
-    resources = tuple(Resource(str(r["id"]), int(r["capacity"])) for r in resource_rows)
+    resource_capacity = {str(r["id"]): int(r["capacity"]) for r in resource_rows}
 
     transport_rows = conn.execute(
         "SELECT id, faena_id, mode, pickup_zone, departure_at, seats, resource_id "
@@ -165,6 +195,20 @@ def build_snapshot(
         transport_by_faena.setdefault(str(row["faena_id"]), []).append(row)
         transport_by_id[str(row["id"])] = row
 
+    # Modela en paralelo los asientos de la opción y el recurso compartido.
+    resource_capacities: dict[str, int] = dict(resource_capacity)
+    resource_key_by_option: dict[str, tuple[str, ...]] = {}
+    for row in transport_rows:
+        option_id = str(row["id"])
+        option_key = f"OPTION:{option_id}"
+        resource_capacities[option_key] = int(row["seats"])
+        keys = [option_key]
+        if row["resource_id"]:
+            resource_id = str(row["resource_id"])
+            keys.append(resource_id)
+        resource_key_by_option[option_id] = tuple(keys)
+    resources = tuple(Resource(key, capacity) for key, capacity in sorted(resource_capacities.items()))
+
     commitment_rows = conn.execute(
         "SELECT a.id, a.worker_id, a.faena_id, a.transport_option_id, f.start_at, f.end_at "
         "FROM assignments a JOIN faenas f ON f.id = a.faena_id "
@@ -175,7 +219,8 @@ def build_snapshot(
 
     waitlist_rows = conn.execute(
         "SELECT worker_id, faena_id, first_yes_received_at, tie_break_id, state "
-        "FROM waitlist WHERE tenant_id = ? ORDER BY first_yes_received_at IS NULL, first_yes_received_at, tie_break_id",
+        "FROM waitlist WHERE tenant_id = ? AND state = 'EN_ESPERA' "
+        "ORDER BY first_yes_received_at IS NULL, first_yes_received_at, tie_break_id",
         (tenant_id,),
     ).fetchall()
 
@@ -223,7 +268,10 @@ def build_snapshot(
         "AND start_time IS NOT NULL AND end_time IS NOT NULL",
         (tenant_id,),
     ).fetchall()
-    tz = ZoneInfo("America/Santiago")
+    tenant_zone_row = conn.execute("SELECT timezone FROM tenants WHERE id = ?", (tenant_id,)).fetchone()
+    if tenant_zone_row is None:
+        raise ValueError("snapshot tenant does not exist")
+    tz = ZoneInfo(str(tenant_zone_row["timezone"]))
     for rule in weekly_rows:
         try:
             sh, sm = (int(part) for part in str(rule["start_time"]).split(":", 1))
@@ -266,37 +314,14 @@ def build_snapshot(
             )
         )
 
-    def _subtract_unavailability(windows: list[Window], blocks: list[Window]) -> tuple[Window, ...]:
-        result = list(windows)
-        for blk in blocks:
-            next_res: list[Window] = []
-            for win in result:
-                if blk.end <= win.start or blk.start >= win.end:
-                    next_res.append(win)
-                    continue
-                if blk.start > win.start:
-                    next_res.append(Window(win.start, blk.start))
-                if blk.end < win.end:
-                    next_res.append(Window(blk.end, win.end))
-            result = next_res
-        return tuple(result)
-
-    waitlist_avail_by_worker: dict[str, list[Window]] = {}
-    for wl in waitlist_rows:
-        if str(wl["state"]) in {"EN_ESPERA", "WAITING"} and str(wl["faena_id"]) in shift_windows:
-            waitlist_avail_by_worker.setdefault(str(wl["worker_id"]), []).append(
-                shift_windows[str(wl["faena_id"])]
-            )
-
     workers: list[Worker] = []
     for wrow in worker_rows:
         wid = str(wrow["id"])
         declared_avail = list(avail_by_worker.get(wid) or [])
-        if not declared_avail and wid in waitlist_avail_by_worker:
-            declared_avail = list(waitlist_avail_by_worker[wid])
         blocks = unavail_by_worker.get(wid) or []
-        # La ausencia de ventanas declaradas (ni opt-in en waitlist de esa faena) nunca equivale a disponibilidad.
-        availability = _subtract_unavailability(declared_avail, blocks) if declared_avail else ()
+        # La disponibilidad del snapshot proviene de reglas declaradas. La lista de espera
+        # autoriza contacto solo para su faena y se aplica en el read model de F07.
+        availability = subtract_unavailability(declared_avail, blocks) if declared_avail else ()
         merged_skills = tuple(
             dict.fromkeys([*_load_json_list(wrow["skills_declared"]), *extra_skills_by_worker.get(wid, [])])
         )
@@ -305,7 +330,7 @@ def build_snapshot(
                 id=wid,
                 availability=availability,
                 skills=merged_skills,
-                allows_contact=bool(wrow["opt_in"]) or wid in waitlist_avail_by_worker,
+                allows_contact=bool(wrow["opt_in"]),
                 wait_minutes=wait_minutes_by_worker.get(wid, 0),
             )
         )
@@ -319,9 +344,7 @@ def build_snapshot(
         res_pairs: tuple[tuple[str, int], ...] = ()
         t_opt_id = crow["transport_option_id"]
         if t_opt_id and str(t_opt_id) in transport_by_id:
-            res_id = transport_by_id[str(t_opt_id)]["resource_id"]
-            if res_id:
-                res_pairs = ((str(res_id), 1),)
+            res_pairs = tuple((key, 1) for key in resource_key_by_option.get(str(t_opt_id), ()))
         commitments.append(
             Commitment(
                 id=str(crow["id"]),
@@ -340,43 +363,68 @@ def build_snapshot(
             continue
         fwin = shift_windows[fid]
         t_options = transport_by_faena.get(fid, [])
-        res_pairs: tuple[tuple[str, int], ...] = ()
-        if t_options:
-            first_res = t_options[0]["resource_id"]
-            if first_res:
-                res_pairs = ((str(first_res), 1),)
         for wrow in worker_rows:
             wid = str(wrow["id"])
-            cid = f"OPT-{wid}-{fid}"
             prefs = pref_by_worker.get(wid)
             min_pay = int(prefs["min_pay_minor"]) if prefs and prefs["min_pay_minor"] is not None else None
             pay_unit = str(prefs["min_pay_unit"] or "") if prefs else ""
-            hard_pay_ok = min_pay is None or pay_unit != str(frow["pay_unit"]) or int(frow["declared_pay_minor"]) >= min_pay
+            actual_pay = int(frow["declared_pay_minor"])
+            actual_unit = str(frow["pay_unit"])
+            duration_seconds = int((_utc_dt(str(frow["end_at"])) - _utc_dt(str(frow["start_at"]))).total_seconds())
+            if min_pay is None:
+                hard_pay_ok = True
+            elif pay_unit == actual_unit:
+                hard_pay_ok = actual_pay >= min_pay
+            elif actual_unit == "HORA" and pay_unit == "JORNADA":
+                hard_pay_ok = duration_seconds > 0 and actual_pay * duration_seconds >= min_pay * 3600
+            elif actual_unit == "JORNADA" and pay_unit == "HORA":
+                hard_pay_ok = duration_seconds > 0 and actual_pay * 3600 >= min_pay * duration_seconds
+            else:
+                # TRATO no se convierte sin una cantidad/productividad verificable.
+                hard_pay_ok = False
             max_travel = int(prefs["max_travel_minutes"]) if prefs and prefs["max_travel_minutes"] is not None else None
-            estimated_travel = 30
-            hard_travel_ok = max_travel is None or estimated_travel <= max_travel
+            # No hay fuente de tiempos/rutas en estos contratos. Nunca sustituirla por un estimado ficticio.
+            estimated_travel = None
+            hard_travel_ok = max_travel is None
             preferred_zones = _load_json_list(prefs["preferred_zones_json"]) if prefs else ()
             zone_preference = 2 if preferred_zones and any(z.lower() in str(frow["location_label"]).lower() for z in preferred_zones) else 0
             pickup_preferences = _load_json_list(prefs["preferred_pickup_zones_json"]) if prefs else ()
             matching_transport = [t for t in t_options if not pickup_preferences or any(z.lower() in str(t["pickup_zone"]).lower() for z in pickup_preferences)]
-            transport_ok = not pickup_preferences or bool(matching_transport)
-            contact_allowed = bool(wrow["opt_in"]) or wid in waitlist_avail_by_worker
-            terms_allowed = hard_pay_ok and hard_travel_ok and transport_ok and contact_allowed
-            preference_score = zone_preference + (1 if matching_transport and t_options else 0)
-            candidates.append(
-                Candidate(
-                    id=cid,
-                    worker_id=wid,
-                    shift_id=fid,
-                    occupancy=fwin,
-                    resources=res_pairs,
-                    preference=preference_score,
-                    travel_minutes=estimated_travel,
-                    continuity=continuity_by_worker.get(wid, False),
-                    terms_allowed=terms_allowed,
+            # Las zonas de recogida son preferencias flexibles, no un veto.
+            modes = [str(value).upper() for value in _load_json_list(wrow["transport_preferences"])]
+            options: list[sqlite3.Row | None] = list(t_options)
+            if not t_options and any(mode in {"SELF", "PROPIO"} for mode in modes):
+                options = [None]
+            if not options:
+                options = [None]
+            for transport in options:
+                transport_id = str(transport["id"]) if transport is not None else None
+                cid = f"OPT-{wid}-{fid}-{transport_id or 'SELF'}"
+                transport_known = transport is not None or any(mode in {"SELF", "PROPIO"} for mode in modes)
+                res_pairs = tuple((key, 1) for key in resource_key_by_option.get(transport_id, ()))
+                route_matches = transport is not None and (
+                    not pickup_preferences
+                    or any(z.lower() in str(transport["pickup_zone"]).lower() for z in pickup_preferences)
                 )
-            )
-            candidate_meta[cid] = {"worker_id": wid, "faena_id": fid}
+                preference_score = zone_preference + (1 if route_matches and pickup_preferences else 0)
+                candidates.append(
+                    Candidate(
+                        id=cid,
+                        worker_id=wid,
+                        shift_id=fid,
+                        occupancy=fwin if transport_known else None,
+                        resources=res_pairs,
+                        preference=preference_score,
+                        travel_minutes=estimated_travel,
+                        continuity=continuity_by_worker.get(wid, False),
+                        terms_allowed=hard_pay_ok and hard_travel_ok and transport_known,
+                    )
+                )
+                candidate_meta[cid] = {
+                    "worker_id": wid,
+                    "faena_id": fid,
+                    **({"transport_option_id": transport_id} if transport_id else {}),
+                }
 
     version_row = conn.execute("SELECT COALESCE(MAX(version), 1) FROM faenas WHERE tenant_id = ?", (tenant_id,)).fetchone()
     snapshot_version = int(version_row[0]) if version_row else 1

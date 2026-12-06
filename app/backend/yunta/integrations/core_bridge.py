@@ -47,6 +47,7 @@ from yunta.integrations.whatsapp import (
     mask_subject_ref,
     normalize_phone,
 )
+from yunta.jobs.outbox import offer_suppression_reason, suppress_outbox
 
 
 def _is_live_channel_adapter(adapter: Any) -> bool:
@@ -606,6 +607,10 @@ class CoreOutboxDispatcher:
                 template_code = str(row["template_code"])
                 if only_templates is not None and template_code not in only_templates:
                     continue
+                suppression = offer_suppression_reason(conn, row, now=now)
+                if suppression is not None:
+                    suppress_outbox(conn, clock, row, reason=suppression)
+                    continue
                 payload = json.loads(row["payload_minimal"] or "{}")
                 worker_id = str(row["recipient_ref"])
                 phone = self._resolver.resolve_phone_for_worker(worker_id)
@@ -645,6 +650,23 @@ class CoreOutboxDispatcher:
         counts = {"sent": 0, "failed": 0, "unknown": 0, "audio_sent": 0}
         # 2. Despachar HTTP fuera de toda transacción SQLite.
         for item in prepared:
+            if item["template_code"] in {"assignment.offered", "recovery.offered"}:
+                conn_check = connect(database_path)
+                try:
+                    outbox_row = conn_check.execute(
+                        "SELECT * FROM outbox WHERE id = ?", (item["outbox_id"],)
+                    ).fetchone()
+                    suppression = (
+                        offer_suppression_reason(conn_check, outbox_row, now=clock.now())
+                        if outbox_row is not None
+                        else "ASSIGNMENT_NOT_FOUND"
+                    )
+                    if suppression is not None and outbox_row is not None:
+                        suppress_outbox(conn_check, clock, outbox_row, reason=suppression)
+                finally:
+                    conn_check.close()
+                if suppression is not None:
+                    continue
             use_live = bool(item["phone"]) and _is_live_channel_adapter(self._channel)
             target_adapter: ChannelPort = self._channel if use_live else self._simulated_fallback
             recipient = item["phone"] if use_live else item["worker_id"]

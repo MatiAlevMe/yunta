@@ -65,8 +65,12 @@ def ensure_demo_sessions(
                 "VALUES (?, ?, ?, ?, ?, ?, ?) "
                 "ON CONFLICT (id) DO UPDATE SET "
                 "expires_at = CASE WHEN excluded.expires_at > sessions.expires_at "
-                "THEN excluded.expires_at ELSE sessions.expires_at END, "
-                "revoked_at = NULL",
+                "THEN excluded.expires_at ELSE sessions.expires_at END "
+                "WHERE sessions.tenant_id = excluded.tenant_id "
+                "AND sessions.actor_type = excluded.actor_type "
+                "AND sessions.actor_id = excluded.actor_id "
+                "AND sessions.role = excluded.role "
+                "AND sessions.revoked_at IS NULL",
                 (code, tenant_id, role, actor_id, role, expires_at, iso(now)),
             )
             written += 1

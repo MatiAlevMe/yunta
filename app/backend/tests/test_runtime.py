@@ -25,7 +25,7 @@ START = BASE + timedelta(days=2)
 
 def make_worker(conn, clock, worker_id="W01"):
     return workers_svc.create_worker(
-        conn, clock, tenant_id=TENANT, alias=worker_id, worker_id=worker_id
+        conn, clock, tenant_id=TENANT, alias=worker_id, opt_in=True, worker_id=worker_id
     )
 
 
@@ -162,12 +162,36 @@ def test_c10_outbox_sobrevive_al_reinicio_y_se_procesa_una_vez(tmp_path, clock):
     channel = SimulatedChannel(DeliveryState.DELIVERED)
     result = dispatch_pending(conn, clock, channel)
     assert result["sent"] >= 1
-    assert conn.execute("SELECT COUNT(*) FROM outbox WHERE state IN ('PENDING', 'FAILED')").fetchone()[0] == 0
-    assert conn.execute("SELECT state FROM outbox ORDER BY created_at DESC LIMIT 1").fetchone()[0] == "SENT"
+    assert conn.execute(
+        "SELECT COUNT(*) FROM outbox o WHERE o.state IN ('PENDING', 'FAILED') "
+        "AND NOT EXISTS (SELECT 1 FROM outbox_suppressions s WHERE s.outbox_id = o.id)"
+    ).fetchone()[0] == 0
+    assert conn.execute("SELECT COUNT(*) FROM outbox WHERE state = 'SENT'").fetchone()[0] >= 1
     assert conn.execute("SELECT COUNT(*) FROM assignments WHERE state = 'CONFIRMADA'").fetchone()[0] == 1
 
     again = dispatch_pending(conn, clock, channel)
     assert again == {"sent": 0, "failed": 0, "unknown": 0}
+
+
+def test_outbox_suppresses_offer_after_contact_consent_is_revoked(conn, clock):
+    setup(conn, clock)
+    cupos.offer(conn, clock, tenant_id=TENANT, faena_id="A", worker_id="W01")
+    workers_svc.update_worker(
+        conn,
+        clock,
+        tenant_id=TENANT,
+        worker_id="W01",
+        expected_profile_version=1,
+        changes={"opt_in": False},
+    )
+    channel = SimulatedChannel(DeliveryState.DELIVERED)
+    result = dispatch_pending(conn, clock, channel)
+    assert result == {"sent": 0, "failed": 0, "unknown": 0}
+    assert channel.calls == 0
+    reason = conn.execute("SELECT reason FROM outbox_suppressions").fetchone()[0]
+    assert reason == "CONTACT_NOT_ALLOWED"
+    assert dispatch_pending(conn, clock, channel) == {"sent": 0, "failed": 0, "unknown": 0}
+    assert channel.calls == 0
     conn.close()
 
 

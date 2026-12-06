@@ -6,5 +6,6 @@
 - No se reescribe sin autorización.
 - Al cerrar el trabajo se archiva en `../archive/`.
 
-Todavía no hay una especificación de producto aprobada. La comparación y selección viven en el slug
-activo; el MVP se especificará después de la decisión.
+| Especificación | Alcance |
+|---|---|
+| [`2026-12-05-mvp-cuadrillas.md`](2026-12-05-mvp-cuadrillas.md) | Coordinación de cupos, recuperación de vacantes y pruebas del corte vertical |

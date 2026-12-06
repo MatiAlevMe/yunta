@@ -2,124 +2,127 @@
 
 > Máximo ~175 líneas. No es bitácora.
 
-**Slug:** `seleccion-proyecto` · **Actualizado:** `2026-12-05` · **Sesión:** creación de la base pública
+**Slug:** `seleccion-proyecto` · **Actualizado:** `2026-12-05` · **Sesión:** encuestas, roles y apertura del MVP
 **Rama / base:** `develop` · **Repositorio:** `yunta`
 
 ## Objetivo
 
-Dejar una base pública verificable y una siguiente acción concreta para validar y elegir una dirección
-de producto Track 4.
+Validar con usuarios la dirección elegida —coordinación de cupos y recuperación de cuadrillas—, decidir su
+continuidad o fallback y transferir una especificación ejecutable al primer slug de implementación.
+AgroRecovery queda como fallback.
 
 ## Estado actual
 
-- **Git:** `main` y `develop` sincronizados; el trabajo nuevo parte desde `develop`. El repositorio
-  público sigue en <https://github.com/MatiAlevMe/yunta>.
-- **Documentación:** README, reglas, contexto, roadmap, track y rúbrica, investigación, ocho
-  candidatos, coordinación de cuadrillas, competencia, capa de ejecución, FireGuard,
-  offline/internacionalización, NFC, patrones de agentes, guías, plantillas y ADR inicial.
-- **Decisiones:** Yunta; MIT; documentación sin aplicación; atribución por roles; comparación abierta;
-  corte vertical para cualquier MVP; WhatsApp no se presenta como offline; Croma no certifica.
-- **Pendiente inmediato:** evaluar la hipótesis de coordinación de cuadrillas y validar con los tres
-  perfiles; comprobar canales y fuentes.
-- **Pendiente de autorización:** push a `main`; push a `develop` no requiere autorización adicional.
+- **Git:** `develop` sincronizada con `origin/develop`. La v6 con nombres de integrantes permanece fuera
+  de Git.
+- **Validación:** dos formularios públicos activos; Tomás coordina su aplicación con compañeros y
+  contactos. No hay respuestas consolidadas todavía.
+- **Equipo:** roles técnicos y Product Owner se confirman en la reunión de arranque de `mvp-cuadrillas`.
+  Tomás es candidato a PO; no está asignado.
+- **Implementación:** nuevo slug [`mvp-cuadrillas`](../mvp-cuadrillas/HANDOFF.md) abierto en paralelo para
+  MVP, demo, pitch y despliegue. Sin código ni stack todavía.
+- **Pendiente inmediato:** revisar privacidad de formularios, obtener respuestas elegibles, conversar con
+  los tres perfiles y probar el canal real entre dos teléfonos.
+- **Pendiente de autorización:** push a `main`. El push a `develop` no requiere autorización adicional.
 
 ### Estado por fase
 
 | Fase | Estado | Nota |
 |---|---|---|
 | Base abierta | Publicada | Repo público con documentación y workflow |
-| Validación | Pendiente | Hay acceso a empleador, trabajadores y agricultor/INDAP |
-| Selección | Pendiente | No hay candidato ganador |
-| MVP | Fuera de alcance | Requiere decisión previa |
+| Validación | Parcial | Formularios activos; sin respuestas ni entrevistas consolidadas |
+| Selección | Elegida, sin validar | ADR 0002; continuidad pendiente de evidencia |
+| MVP | Abierto para implementación | `mvp-cuadrillas`; sin stack, código ni demo todavía |
 
 ### Deudas con fecha
 
 | Deuda | Revisión | Responsable | Criterio de cierre |
 |---|---|---|---|
-| Validar dolor con tres perfiles | 2026-12-06 | Producto e investigación | Una conversación por perfil o limitación registrada |
+| Revisar privacidad y sesgo de formularios | Antes de difusión masiva | Gabriel y Tomás | Sin correos, archivos ni identificadores; respuestas fuera de Git |
+| Aplicar encuestas y consolidar elegibles | 2026-12-06 | Tomás y Álvaro | Respuestas agregadas, denominador y limitaciones registradas |
+| Validar dolor con tres perfiles | 2026-12-06 | Matías y Tomás | Una conversación por perfil, incluido agricultor/INDAP |
+| Probar canal real | 2026-12-06 | Miguel | Oferta, aceptación y cancelación entre dos teléfonos |
 | Validar marca Yunta | 2026-12-12 | Producto e investigación | Resultado INAPI/Markip y alternativa |
-| Confirmar fuentes y ofertas vigentes | 2026-12-19 | Agentes y datos | Fuente primaria y fecha por cada dato usado |
+| Confirmar fuentes y ofertas vigentes | 2026-12-19 | Gabriel | Fuente primaria y fecha por cada dato usado |
 
 ## Completado en esta sesión
 
-- Investigación de Chile separando hechos, observaciones e hipótesis.
-- Comparación de ocho candidatos y matriz de rúbrica.
-- Capa de ejecución rural, AgroReserve, HarvestGuard y AgroRecovery.
-- NFC como interfaz física y sus límites de demo.
-- Análisis de competencia y sustitutos.
-- Cross-check de FireGuard y decisión de no copiar código AGPL.
-- Requisitos de offline y núcleo internacional.
-- Guiones de validación y demo.
-- Workflow documental adaptado de `work-slug-template`.
-- Track 04 y rúbrica transcritos y centralizados.
-- Patrones de procesamiento documental, agentes confiables, publicación segura y pruebas.
-- Propuesta de coordinación de cuadrillas evaluada como hipótesis, sin elegirla.
-- Competencia actualizada con AgroJob, MiEst, Agrik, Yadag y SWARM Engineering, sin tratarla como
-  auditoría.
+- Formularios de trabajadores y contratistas documentados en `docs/guides/validacion-usuarios.md`, con
+  reglas de aplicación, privacidad y análisis agregado.
+- Modelo inicial de cobertura para Matías, Tomás, Miguel, Álvaro y Gabriel; los roles definitivos y el PO
+  se confirman en la reunión de `mvp-cuadrillas`.
+- Criterios de cierre del slug y traspaso al primer slug de implementación añadidos al plan.
+- Backlog actualizado con revisión de formularios y validación comercial.
+- `mvp-cuadrillas` abierto con alcance de MVP, demo, pitch y despliegue; redes en trabajo posterior.
 
-**No se tocó:** FireGuard, código de aplicación, datos personales, credenciales ni configuración global
-de Git.
+**No se añadieron respuestas, nombres de encuestados ni datos personales.** No se implementó producto.
 
 ## Verificación real
 
 | Verificación | Resultado |
 |---|---|
-| Repositorio público | Creado y publicado en <https://github.com/MatiAlevMe/yunta> |
-| Estructura documental | Creada según el mapa de `docs/README.md` |
-| Aplicación/build | No aplica: base documental |
-| Enlaces relativos | 0 destinos rotos |
-| Placeholders | Solo en `docs/templates/` |
-| Datos personales | Sin nombres del equipo, RUT, teléfonos, correos ni rutas locales |
-| `git diff --check` | OK en los commits publicados |
-| `gitleaks` | Ejecutado antes de la publicación final |
+| Formularios públicos | Ambos abren; declaran participación voluntaria, sin nombre ni RUT y uso agregado |
+| Enlaces y documentos | Revisión final del árbol Markdown; 0 destinos rotos |
+| Límites de documentos | `PLAN.md` y `HANDOFF.md` bajo sus máximos |
+| Datos personales | Solo nombres de pila del equipo; sin contactos, respuestas ni identificadores |
+| `gitleaks detect --no-git` | Sin hallazgos |
+| `git diff --check` | OK |
+| Aplicación/build | No aplica: cambio documental |
 
-**No verificado:** funcionamiento de APIs, canales SMS/llamada, NFC en dispositivos, disponibilidad de
-ofertas, marca Yunta, resultados de entrevistas y calidad de los competidores.
+**No verificado:** configuración privada de los formularios, elegibilidad de quienes responderán,
+representatividad, entrevistas, canal, Croma, precios, formatos de ERP, piloto, marca e impacto.
 
 ## Problemas conocidos y bloqueos
 
-1. No hay candidato elegido ni especificación de MVP.
-2. La marca Yunta no está validada y el nombre del producto sigue pendiente.
-3. No se probó todavía ningún canal ni fuente en vivo.
-4. La propuesta de coordinación de cuadrillas usa WhatsApp, que requiere datos y no cubre L1 ni señal.
-5. Las cifras y metas de la propuesta interna requieren fuente primaria y medición propia.
-6. Cualquier prevalidación de contratistas requiere revisión legal y de privacidad.
-7. La demo requerirá datos sintéticos si no hay ofertas o casos reales disponibles.
+1. No hay respuestas ni conclusiones agregadas todavía.
+2. Los compañeros o contactos de Tomás solo cuentan si cumplen el perfil del formulario.
+3. Falta la conversación con agricultor o referente INDAP.
+4. La configuración de privacidad de los formularios no ha sido revisada por el equipo.
+5. El canal real y el fallback SMS o llamada siguen sin prueba.
+6. No existe ADR de arquitectura o stack; será la primera tarea del slug de implementación.
+7. La marca, el piloto, el pagador y la disposición de pago siguen sin validar.
 
 ## Siguiente acción
 
-`[manual: usuario]` — Validar el problema de coordinación de cuadrillas con un empleador, un trabajador
-de temporada y un agricultor o referente INDAP, usando la guía de validación. Guardar notas anónimas
-fuera de Git y traer solo conclusiones agregadas.
+`[equipo]` — Confirmar el reparto de roles y leer los criterios de cierre del `PLAN.md`.
 
-`[agente]` — Con las conclusiones, evaluar la hipótesis de coordinación de cuadrillas, actualizar la
-matriz y proponer un ADR de selección con una dirección recomendada y un fallback. No implementar
-código todavía.
+`[Tomás + Gabriel]` — Revisar configuración y preguntas de ambos formularios antes de difundirlos más.
+`[Tomás + Álvaro]` — Aplicar a personas elegibles y consolidar solo resultados agregados y limitaciones.
 
-## Criterios de aceptación pendientes
+`[Matías]` — Coordinar una conversación con contratista y otra con agricultor/referente INDAP.
 
-- [ ] Al menos una conversación por perfil.
-- [ ] Fuentes y canales clasificados como disponibles, limitados o descartados.
-- [ ] Hipótesis de coordinación de cuadrillas evaluada sin prometer piloto.
-- [ ] Candidato y fallback elegidos con razón documentada.
-- [ ] Especificación del MVP aprobada.
-- [ ] Marca y nombre del producto verificados o reemplazados.
+`[Miguel]` — Probar oferta, aceptación y cancelación entre dos teléfonos; clasificar SMS o llamada.
+
+## Criterios para cerrar y transferir
+
+- [ ] Formularios revisados y aplicados; respuestas elegibles, denominador y limitaciones documentados.
+- [ ] Al menos una conversación por perfil, con evidencia reciente y concreta.
+- [ ] Canal real probado; SMS o llamada clasificados como disponibles, limitados o descartados.
+- [ ] Resultados agregados incorporados a `docs/knowledge/` sin datos personales.
+- [ ] Nuevo ADR de resultado y continuidad: seguir, ajustar o activar AgroRecovery.
+- [ ] Roles y responsable técnico del siguiente slug confirmados por el equipo.
+
+Al completar esas puertas, mover este slug a `docs/archive/`, actualizar índice y `CHANGELOG.md`.
+`docs/work/mvp-cuadrillas/` ya está abierto; recibe el ADR de stack, fixtures, pruebas e implementación. No
+se exige implementar el MVP para cerrar selección, pero tampoco se declara validada sin evidencia.
 
 ## Prompt de continuación
 
 ```text
-Lee AGENTS.md, docs/README.md y docs/work/seleccion-proyecto/HANDOFF.md.
-Acción manual: valida el problema de coordinación de cuadrillas con los tres perfiles y deja notas
-anónimas fuera de Git.
-Acción de agente: con las conclusiones agregadas, evalúa la hipótesis de coordinación de cuadrillas,
-actualiza knowledge/candidatos.md y propone un ADR de selección con una dirección recomendada y un
-fallback; no implementes código todavía.
-Si el prompt y el handoff discrepan, manda el handoff. Confirma la acción manual antes de ejecutar.
+Lee AGENTS.md, docs/README.md, docs/work/seleccion-proyecto/HANDOFF.md,
+docs/work/mvp-cuadrillas/HANDOFF.md, el ADR 0002, la especificación del MVP,
+docs/guides/validacion-usuarios.md y docs/knowledge/estrategia-comercial.md. Retoma la revisión de
+formularios, la validación con los tres perfiles y el canal real. No cierres selección sin evidencia
+agregada; la implementación avanza en mvp-cuadrillas con datos sintéticos.
 ```
 
 ## Referencias
 
-- Plan: `PLAN.md`
+- Plan y roles: `PLAN.md`
+- Implementación activa: `docs/work/mvp-cuadrillas/HANDOFF.md`
+- ADR: `docs/decisions/0002-seleccion-coordinacion-cuadrillas.md`
+- MVP: `docs/plans/2026-12-05-mvp-cuadrillas.md`
+- Instrumentos y privacidad: `docs/guides/validacion-usuarios.md`
+- Canvas e hipótesis: `docs/knowledge/estrategia-comercial.md`
 - Contexto: `docs/PROJECT_CONTEXT.md`
-- Roadmap: `docs/ROADMAP.md`
 - Reglas: `AGENTS.md`

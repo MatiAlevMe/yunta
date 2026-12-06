@@ -1,9 +1,11 @@
 # Candidatos — ocho direcciones para Track 4
 
-> Documento de comparación. Ninguna dirección está elegida. Los puntajes son una hipótesis de trabajo
-> basada en la [rúbrica del track](track-4.md#rúbrica-de-evaluación), no una medición de impacto ni una
-> validación de usuarios. Incorpora las propuestas del equipo recibidas el 2026-12-05, incluidas las
-> variantes AgroReserve, HarvestGuard y AgroRecovery.
+> Documento de comparación. **Coordinación de empleo estacional fue elegida como dirección del MVP**,
+> con AgroRecovery como fallback; la decisión y sus puertas viven en el
+> [`ADR 0002`](../decisions/0002-seleccion-coordinacion-cuadrillas.md). Los puntajes siguen siendo una
+> hipótesis de trabajo basada en la [rúbrica del track](track-4.md#rúbrica-de-evaluación), no una
+> medición de impacto ni una validación de usuarios. Incorpora las propuestas del equipo recibidas el
+> 2026-12-05, incluidas las variantes AgroReserve, HarvestGuard y AgroRecovery.
 
 ## Cómo leer la matriz
 
@@ -14,7 +16,7 @@ criterio y sus preguntas orientadoras están en [`track-4.md`](track-4.md#rúbri
 | Candidato | Impacto /35 | Creatividad /25 | Funcionalidad /25 | Técnica /15 | Total |
 |---|---:|---:|---:|---:|---:|
 | Recuperación agrícola / AgroRecovery | 33 | 23 | 22 | 13 | **91** |
-| Empleo estacional | 35 | 20 | 23 | 13 | **91** |
+| Empleo estacional — **dirección elegida** | 35 | 20 | 23 | 13 | **91** |
 | Prevención con ejecución | 35 | 21 | 18 | 14 | **88** |
 | HarvestGuard | 32 | 22 | 17 | 14 | **85** |
 | AgroReserve | 31 | 19 | 19 | 13 | **82** |
@@ -25,6 +27,28 @@ criterio y sus preguntas orientadoras están en [`track-4.md`](track-4.md#rúbri
 La matriz ordena conversaciones, no reemplaza entrevistas. Un candidato con dolor no validado debe
 bajar, aunque tenga buen puntaje teórico. La observación de Las Cabras/Rapel elevó empleo estacional;
 el corpus de propuestas elevó la capa de ejecución, pero también aumentó su riesgo de sobrepromesa.
+
+## Resultado de selección
+
+Se elige **empleo estacional**, reducido a coordinación de cupos para un contratista con base propia:
+
+> Confirmar quién tiene cupo antes de viajar, impedir dobles compromisos entre faenas y recuperar una
+> vacante cuando alguien cancela.
+
+Razones de la elección:
+
+- el problema tiene una secuencia operativa y una acción final observables;
+- un solo contratista evita el problema de arranque de un marketplace de dos lados;
+- el flujo permite demostrar concurrencia, idempotencia y recuperación en un corte pequeño;
+- la observación territorial existe, aunque no sea una muestra representativa;
+- el alcance puede recortarse sin depender de una integración oficial.
+
+**AgroRecovery** queda como fallback por su impacto, captura offline y acción documental, pero se activa
+solo si falla el acceso al contratista o al canal y su propio usuario confirma el proceso.
+
+La selección **no está validada con usuarios**. El alcance, los descartes y las condiciones están en el
+[`ADR 0002`](../decisions/0002-seleccion-coordinacion-cuadrillas.md); el corte ejecutable, en la
+[`especificación del MVP`](../plans/2026-12-05-mvp-cuadrillas.md).
 
 ## 1. Recuperación agrícola postdesastre
 
@@ -98,8 +122,8 @@ coordinación, aviso y formalización.
 automático, pago ni certificación de identidad.
 
 **Variante de coordinación de cuadrillas:** extiende esta dirección con reservas, lista de espera,
-matching multifaena, recuperación de vacantes y una salida operativa explicable. El nombre comercial
-sigue pendiente y la variante no está elegida. Ver
+matching multifaena, recuperación de vacantes y una salida operativa explicable. Es la variante elegida
+para el MVP; el nombre comercial sigue pendiente. Ver
 [`coordinacion-cuadrillas.md`](coordinacion-cuadrillas.md).
 
 **Por qué puede ganar:** impacto en inclusión, acceso al trabajo y reducción de viajes perdidos; el
@@ -350,7 +374,7 @@ activo; no garantizar precio, comprador ni capacidad; no reemplazar al agrónomo
 
 ## Puertas de decisión
 
-Antes de elegir:
+Para sostener la dirección elegida y cerrar la validación:
 
 - [ ] Dolor confirmado con al menos un usuario del segmento.
 - [ ] Acción final demostrable sin integración oficial inventada.
@@ -364,7 +388,7 @@ Antes de elegir:
 
 Después de elegir:
 
-- [ ] Escribir un ADR de selección con razón y descartes.
-- [ ] Especificar el MVP en `docs/plans/`.
-- [ ] Definir stack solo entonces.
-- [ ] Actualizar el handoff y el roadmap.
+- [x] Escribir un ADR de selección con razón y descartes.
+- [x] Especificar el MVP en `docs/plans/`.
+- [ ] Definir stack mediante un ADR de arquitectura.
+- [ ] Actualizar el handoff y el roadmap cuando cierre la validación.

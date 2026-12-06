@@ -41,7 +41,8 @@ retirar los que se archiven.
 
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
-| [`work/seleccion-proyecto/`](work/seleccion-proyecto/) | Validar y elegir una dirección con un flujo E2E demostrable | Producto e investigación | Activo; la fuente de verdad es su `HANDOFF.md` |
+| [`work/seleccion-proyecto/`](work/seleccion-proyecto/) | Validar la dirección y cerrar la evidencia de coordinación de cuadrillas | Matías — coordinación provisional; Tomás — investigación de campo | Activo; encuestas y validación pendientes; su `HANDOFF.md` es la fuente de verdad |
+| [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Por definir en reunión; Matías — coordinación documental provisional | Activo; P0 congelado y documentación integrada en `develop`; sin código ni stack; T0 y ADR pendientes |
 
 Si dos personas necesitan el mismo slug, dividen el trabajo en slugs separados o coordinan para no
 editar el mismo alcance. Un slug sin trabajo real se cierra y se archiva; no se mantiene “activo” por
@@ -64,8 +65,13 @@ inercia.
 |---|---|
 | Entender qué es Yunta | `PROJECT_CONTEXT.md` |
 | Ver las fases | `ROADMAP.md` |
+| Revisar la decisión de producto | `decisions/0002-seleccion-coordinacion-cuadrillas.md` |
+| Ver el alcance y las pruebas del MVP | `plans/2026-12-05-mvp-cuadrillas.md` |
+| Ejecutar el MVP, la demo y el pitch | `work/mvp-cuadrillas/PLAN.md` |
 | Revisar el track y la rúbrica | `knowledge/track-4.md` |
 | Evaluar coordinación de cuadrillas | `knowledge/coordinacion-cuadrillas.md` |
+| Revisar las hipótesis comerciales | `knowledge/estrategia-comercial.md` |
+| Revisar confianza, verificación y mentoría | `knowledge/mentoria-joaquin-lavin-2026-12-05.md` |
 | Comparar las ideas | `knowledge/candidatos.md` |
 | Revisar evidencia de Chile | `knowledge/investigacion-chile.md` |
 | Ver competidores y sustitutos | `knowledge/competencia.md` |

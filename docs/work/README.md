@@ -11,3 +11,5 @@ rama propios; `docs/README.md` mantiene el índice completo.
 - Si dos personas necesitan el mismo slug, lo dividen o coordinan antes de editar.
 - La investigación reusable se extrae a `../knowledge/`.
 - Al cerrar, el slug se mueve a `../archive/` y se registra en `CHANGELOG.md`.
+- Los blueprints y planes tácticos sueltos en este nivel son propuestas de trabajo no vigentes. No
+  reemplazan el ADR, la especificación ni el `HANDOFF.md` del slug activo; se leen solo como antecedente.

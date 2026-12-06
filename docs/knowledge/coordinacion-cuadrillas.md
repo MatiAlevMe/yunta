@@ -1,9 +1,10 @@
 # Coordinación de cuadrillas agrícolas
 
-> Propuesta de investigación para la dirección de empleo estacional. **No está elegida como producto ni
-> valida un piloto.** El nombre comercial sigue pendiente; este documento describe el problema y el
-> posible flujo, no una marca ni una promesa comercial. Recoge una propuesta del equipo del
-> 2026-12-05 y evita trasladar cifras, clientes, precios o datos internos.
+> Dirección elegida como corte inicial del MVP. **No valida un piloto ni un mercado.** La decisión y sus
+> condiciones viven en el [`ADR 0002`](../decisions/0002-seleccion-coordinacion-cuadrillas.md) y el
+> alcance ejecutable en la
+> [`especificación del MVP`](../plans/2026-12-05-mvp-cuadrillas.md). Este documento conserva el problema,
+> el flujo y los límites reutilizables; el nombre comercial sigue pendiente.
 
 ## Problema
 
@@ -28,7 +29,18 @@ personas, transporte y aceptación explícita.
 | Encargado de operación | Ver cobertura, lista de espera, cancelaciones y bloqueos |
 | Organización de apoyo | Entender brechas agregadas sin acceder a datos personales innecesarios |
 
-El cliente pagador, el piloto y el modelo comercial no están definidos ni validados en esta base.
+El cliente pagador propuesto es un contratista o encargado que ya tiene una base de trabajadores. Es una
+hipótesis comercial, no una disposición a pagar validada. El piloto y el modelo de negocio siguen sin
+definirse.
+
+## Dirección seleccionada
+
+La decisión reduce el alcance a **un contratista, su base existente y dos faenas**. No se construye un
+marketplace abierto ni una bolsa de empleo pública. La promesa es confirmar el cupo antes del viaje,
+impedir dobles compromisos y recuperar una vacante cuando alguien cancela.
+
+La selección es una decisión de producto para el siguiente corte, no una conclusión de las entrevistas.
+Las puertas de validación y el fallback AgroRecovery están en el ADR.
 
 ## Flujo de ciclo cerrado
 
@@ -72,51 +84,66 @@ coordinación posterior al descubrimiento de la oferta:
 - canal sin instalar una aplicación;
 - estado operacional compartido entre quien ofrece y quien trabaja.
 
-El canal puede ser WhatsApp con voz, pero eso no basta como diferenciador. El valor debe estar en el
-cierre del ciclo y en la consistencia de los cupos.
+El canal puede ser WhatsApp con voz, pero eso no basta como diferenciador. La mensajería sin app, la
+reconfirmación por SMS y la reposición de turnos ya existen en productos internacionales. El valor a
+validar está en la **consistencia del ciclo de cupos entre varias faenas**, no en la simpleza del canal.
+
+## Mapa de capacidades propuesto (no vigente)
+
+El equipo aportó una visión de cinco pilares para ordenar la conversación de producto. **No es una
+arquitectura aprobada ni cinco módulos existentes**: no crea carpetas, servicios, slugs ni decisiones por
+anticipado. El alcance ejecutable sigue siendo el del ADR 0002 y el MVP.
+
+| Pilar | Visión propuesta | Subconjunto del P0 | Puerta antes de ampliarlo |
+|---|---|---|---|
+| **Agent** | Agente conversacional por WhatsApp y voz que captura información, identifica competencias y automatiza el contacto. | Adaptador de canal real de texto, oferta, respuesta y distinción de estados. La base de trabajadores ya existe. | Proveedor probado, voz y tratamiento de audio, evaluación de competencias y reglas contra filtros discriminatorios. |
+| **Trust** | Prevalidación de identidad, acreditación de competencias, historial de jornadas y cumplimiento bilateral. | Solo hechos operacionales: aceptación, cancelación, asistencia registrada y bloqueo de doble compromiso. Sin sello ni índice. | ADR de confianza, revisión legal y de privacidad, fuente autorizada, corrección, apelación y evaluación de impacto. |
+| **Optimizer** | Motor que asigna según competencias, disponibilidad, ubicación, transporte, horarios y restricciones. | Compatibilidad determinista y explicable con disponibilidad, horario, transporte y requisitos operacionales declarados. | Evidencia de que hace falta optimización adicional; presupuesto, explicabilidad y pruebas de sesgo. |
+| **Recovery** | Detección de vacantes, cancelaciones e inasistencias con búsqueda automática de reemplazos. | Cancelación explícita, liberación del cupo, oferta al siguiente compatible y confirmación solo con aceptación. | Regla humana para cerrar una inasistencia y medir recuperación real; nunca confirmar a alguien por inferencia. |
+| **Compliance** | Integración con Croma para consultar fuentes y asistir la revisión de requisitos laborales. | Ninguna integración. Solo límites visibles y prohibición de afirmar cumplimiento no verificado. | Memo de cobertura, términos, costo, privacidad, fuente y fecha; revisión legal y decisión posterior. |
+
+Los pilares no reemplazan los requisitos transversales del proyecto: privacidad, accesibilidad, operación
+sin conectividad confiable, `country-pack`, trazabilidad, datos sintéticos y demo honesta. Cualquier pilar
+que pase a implementación necesita problema, usuario, alcance, verificación y responsable propios.
 
 ## Competencia observada
 
-AgroJob anunció el 2026-03-28 una beta abierta para Android. Según su propio blog, permite crear un
-perfil con correo, explorar ofertas por región, recibir un match y postular directamente. Es una
-declaración de producto, no una auditoría independiente.
+AgroJob declara una beta Android desde el 2026-03-28, con perfil, ofertas por región, *match* y
+postulación directa. La página oficial de MiEst declara reclutamiento, contratos y un portal de empleo
+compartible por WhatsApp o QR. Ganaz declara SMS bidireccional traducido y alertas de ausencia, y Crew
+Check declara comunicación y confirmaciones por SMS sin aplicación. SWARM documenta planificación
+laboral y de transporte con escenarios *What-If* para operaciones de gran escala.
 
-Una evaluación aportada por el equipo el 2026-12-05 identifica además a MiEst como amenaza alta en
-Chile, con reclutamiento, gestión de contratistas, asignación de cuadrillas, cumplimiento, pagos y
-ofertas compartidas por WhatsApp. También registra a Agrik y Yadag como referencias internacionales de
-alta similitud conceptual, y a SWARM Engineering por similitud algorítmica alta. Son clasificaciones
-cualitativas, no una auditoría.
+La diferencia que Yunta puede explorar es la coordinación transaccional de cupos y la recuperación
+operativa, no afirmar que ningún competidor tiene mensajería, voz, *matching* o reemplazo de turnos. La
+tabla completa, las fuentes y los límites de cada declaración viven en
+[`competencia.md`](competencia.md).
 
-La diferencia que Yunta puede explorar es la coordinación de cupos y la recuperación operativa, no
-afirmar que AgroJob no tiene match, que MiEst no usa WhatsApp ni que ninguna otra solución existe. La
-tabla completa vive en [`competencia.md`](competencia.md).
+## Corte vertical seleccionado
 
-## Corte vertical propuesto
-
-Si esta dirección se elige, el MVP obligatorio debe ser un recorrido pequeño y verificable:
+El MVP obligatorio debe ser un recorrido pequeño y verificable:
 
 | Pieza | Alcance mínimo |
 |---|---|
-| Faenas | Dos faenas con cupos y condiciones distintas |
+| Faenas | Dos faenas con cupos y condiciones distintas, en horario superpuesto |
 | Personas | 8–10 trabajadores sintéticos con disponibilidad y restricciones |
-| Entrada | Un canal real elegido y probado; texto además de voz si el canal lo permite |
-| Voz | Un idioma validado; no prometer varios idiomas sin prueba |
-| Matching | Compatibilidad explicable y bloqueo de doble compromiso |
-| Cupos | Reserva, aceptación, lista de espera y aviso de no viaje |
-| Contingencia | Una cancelación con recuperación de vacante |
-| Diagnóstico | Una barrera concreta, por ejemplo transporte u horario |
-| Salida | Panel con estados y una exportación preparada, no un contrato |
-| Evidencia | Una fuente citada con fecha y estado honesto |
+| Entrada | Un canal real de texto elegido y probado entre dos teléfonos |
+| Matching | Compatibilidad explicable, orden explícito y bloqueo de doble compromiso |
+| Cupos | Oferta, aceptación, lista de espera, vencimiento y aviso de no viaje |
+| Contingencia | Una cancelación con recuperación de vacante y aceptación explícita |
+| Offline | Una llegada capturada en modo avión y sincronizada una sola vez |
+| Salida | Panel con estados; CSV genérico solo si se implementa |
+| Evidencia | Historial de eventos y límites visibles, sin fuentes inventadas |
 
 Quedan fuera del MVP:
 
 - contrato, pago o liquidación;
 - firma o certificación oficial;
-- OCR avanzado y pasaporte laboral completo;
-- optimización de flota;
+- prevalidación documental, OCR y vencimiento de documentos;
+- voz multilingüe, *What-If* y optimización de flota;
+- integración declarada con Croma, Mi DT, MiEst u otro sistema;
 - app móvil nativa;
-- ranking reputacional;
-- machine learning de inasistencia sin datos históricos;
+- ranking reputacional o predicción de inasistencia;
 - integración institucional no verificada.
 
 ## Límite de conectividad
@@ -134,7 +161,7 @@ Si se elige este flujo:
 
 ## Evidencia y verificación
 
-La propuesta utiliza fuentes y cifras que deben contrastarse con su publicación primaria antes de un
+El flujo utiliza fuentes y cifras que deben contrastarse con su publicación primaria antes de un
 pitch. No se incorporan aquí los valores del documento interno.
 
 Reglas:
@@ -149,6 +176,59 @@ Reglas:
 - No filtrar por nacionalidad, idioma, origen ni atributos sensibles.
 - No crear listas negras por inasistencia.
 - Toda prevalidación laboral requiere revisión legal y de privacidad antes de implementarse.
+
+## Evaluación bidireccional diferida
+
+La propuesta de evaluación bidireccional de los blueprints v6–v8 queda **fuera del P0**. Incluye dos mecanismos
+distintos:
+
+- trabajador → contratista: reporte de pago, horario, transporte y condiciones, agregado como índice de
+  cumplimiento;
+- contratista → trabajador: asistencia y disposición a reconvocar, usadas como prioridad para futuras
+  faenas.
+
+El P0 registra `ASISTIO` y `NO_ASISTIO` como hechos operacionales, igual que una cancelación. No los
+convierte en reputación, índice, historial de confianza ni prioridad de asignación. Tampoco agrega una
+tabla de evaluaciones o un porcentaje de cumplimiento simulado.
+
+### Riesgos
+
+| Dimensión | Riesgo a resolver antes de evaluar |
+|---|---|
+| Legal y laboral | La prioridad histórica puede afectar el acceso al empleo aunque no expulse a nadie. Diferenciar por preferencias, asistencia o reportes sin sustento puede vulnerar reglas de no discriminación e idoneidad. Las afirmaciones sobre pago o condiciones también pueden generar disputas. |
+| Datos y decisiones automatizadas | El régimen de la [Ley 21.719](https://www.bcn.cl/leychile/navegar?idLey=21719), vigente desde el 1 de diciembre de 2026, exige revisar finalidad, base de licitud, transparencia y derechos de los titulares. Si la priorización constituye una decisión automatizada con efecto relevante, también deben existir explicación, oposición, intervención humana y revisión. No se presume que un aviso o consentimiento resuelva el caso. |
+| Sesgo | La respuesta voluntaria puede sobrerrepresentar a quien tiene mejor acceso digital o menos temor a represalias. La inasistencia puede deberse a transporte, salud o decisiones del empleador. Reconvocar solo a quienes ya trabajaron crea un círculo que perjudica a personas nuevas. “Buena evaluación” puede trasladar preferencias personales al motor. |
+| Validez | Pagos parciales, atrasos, condiciones variables y emergencias no caben en respuestas binarias. Una respuesta no verifica un hecho; “avisó a tiempo” y “condiciones básicas” necesitan definiciones y contradicción. |
+| Privacidad | La identidad queda vinculada a contratista, faena y respuesta aunque la vista sea anónima. En cuadrillas pequeñas la agregación puede permitir reidentificación. Audio y transcripción agregan datos, proveedores, retención y superficie de incidentes. |
+| Agregación | Un porcentaje sin denominador, período, tasa de respuesta y número de respuestas es engañoso. Publicaciones sucesivas o filtros pequeños pueden revelar respuestas individuales. |
+| Represalias y poder | El trabajador puede temer perder futuras convocatorias y el contratista puede castigar una respuesta negativa. Que la evaluación sea “positiva” o “sin listas negras” no elimina esa asimetría. |
+
+La Dirección del Trabajo ha objetado el uso de registros para impedir contrataciones
+([ORD. 1782/30](https://www.dt.gob.cl/legislacion/1624/w3-article-105416.html)) y ha exigido que los
+antecedentes usados en selección se relacionen con idoneidad y capacidad
+([ORD. 541/24](https://www.dt.gob.cl/legislacion/1624/w3-article-128171.html)). Son antecedentes para una
+revisión jurídica específica, no una conclusión legal sobre este diseño.
+
+### Puertas post-MVP
+
+1. Validar el problema por separado con trabajadores y contratistas, incluida la posibilidad de
+   represalias y la comprensión de las preguntas.
+2. Decidir qué mecanismo se investiga; no asumir que ambas direcciones tienen el mismo riesgo.
+3. Empezar con retroalimentación privada y operacional, sin índice público, sin prioridad automática y
+   sin compartir historial entre contratistas.
+4. Realizar evaluación de impacto, revisión legal y definición de finalidad, base de licitud,
+   responsables, encargados, acceso, retención, rectificación, supresión, oposición y apelación.
+5. Definir hechos observables, tratamiento de la falta de respuesta, denominadores, ventanas de tiempo y
+   corrección de errores.
+6. Definir agregación con tamaño mínimo de cohorte, supresión de grupos pequeños y protección contra
+   reidentificación por filtros o publicaciones sucesivas. El umbral requiere revisión especializada; no
+   se inventa aquí.
+7. Probar sesgo, seguridad y abuso, y mantener revisión humana antes de cualquier efecto en asignación.
+8. Crear un ADR nuevo antes de diseñar o implementar. Sin esas puertas, la evaluación no entra ni como
+   piloto.
+
+La interpretación comercial y sus demás hipótesis viven en
+[`estrategia-comercial.md`](estrategia-comercial.md).
 
 ## Métricas a validar
 
@@ -177,8 +257,13 @@ No se atribuyen mejoras a la app si provienen de más trabajadores, más vehícu
 
 ## Relación con otros documentos
 
+- [`../decisions/0002-seleccion-coordinacion-cuadrillas.md`](../decisions/0002-seleccion-coordinacion-cuadrillas.md):
+  decisión, descartes, puertas y fallback.
+- [`../plans/2026-12-05-mvp-cuadrillas.md`](../plans/2026-12-05-mvp-cuadrillas.md): requisitos,
+  escenario y pruebas del corte vertical.
+- [`estrategia-comercial.md`](estrategia-comercial.md): canvas, hipótesis de negocio y límites del pitch.
 - [`candidatos.md`](candidatos.md): comparación de las ocho direcciones.
-- [`competencia.md`](competencia.md): AgroJob, portales y sustitutos.
+- [`competencia.md`](competencia.md): AgroJob, MiEst, Ganaz, Crew Check, portales y sustitutos.
 - [`offline-internacional.md`](offline-internacional.md): límites de canales y captura local.
 - [`agentes-confiables.md`](agentes-confiables.md): alcance, costo, evaluación y degradación.
 - [`track-4.md`](track-4.md): rúbrica y encaje con industrias olvidadas.

@@ -120,7 +120,7 @@ def test_get_settings_defaults_y_limite_20_chars_de_meta(monkeypatch) -> None:
 
     monkeypatch.setenv("CHANNEL_MODE", "simulated")
     sim_settings = get_settings()
-    assert sim_settings.whatsapp_interactive_buttons is True
+    assert sim_settings.whatsapp_interactive_buttons is False
     assert sim_settings.whatsapp_auto_dispatch is False
 
     for lang in ("es", "ht"):

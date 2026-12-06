@@ -2,8 +2,8 @@
 
 > Máximo ~175 líneas. No es bitácora.
 
-**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06` · **Sesión:** ADR 0003 de arquitectura aceptado
-**Rama / base:** `docs/adr-0003-arquitectura` → `develop`; código en `feat/mvp-cuadrillas` · **Repositorio:** `yunta`
+**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06` · **Sesión:** backend mínimo y puerta de Railway
+**Rama / base:** `feat/mvp-cuadrillas` → `develop` (integrada en `develop` el 2026-12-06; se sigue trabajando en esta rama) · **Repositorio:** `yunta`
 
 ## Objetivo
 
@@ -14,12 +14,14 @@ dependencia, back office legal y redes sociales quedan fuera.
 
 ## Estado actual
 
-- **Git:** documentación integrada y publicada en `develop`; no hay rama de código ni implementación.
+- **Git:** ADR e higiene en `develop`. `feat/mvp-cuadrillas`, integrada en `develop`, agrega `app/backend`
+  y el `Dockerfile` de la raíz.
 - **Producto:** P0 congelado conforme al ADR 0002 y a la especificación del MVP. No se reabre por los
   blueprints v5–v8.
 - **Selección:** `seleccion-proyecto` sigue activo hasta completar evidencia, formularios y canal.
 - **Implementación:** stack decidido en el ADR 0003 (Python 3.14 + FastAPI, React + Vite, SQLite,
-  WhatsApp, PWA, Railway con respaldo Fly.io). Aún no hay código, dependencias ni despliegue.
+  WhatsApp, PWA, Railway con respaldo Fly.io). Hay un backend mínimo (FastAPI, `GET /api/salud`,
+  contador de arranques en SQLite) desplegado en Railway; aún no hay núcleo de cupos, frontend ni canal.
 - **Roles:** se definen en T0. Tomás es candidato a Product Owner por acceso y contexto; no está confirmado.
 - **Voz:** `develop` contiene `voice/` (Python/ElevenLabs) integrado antes del ADR. Según D23 es un extra
   opcional apagado por defecto, usado solo como biblioteca; su router sin autenticación no se monta.
@@ -27,15 +29,17 @@ dependencia, back office legal y redes sociales quedan fuera.
   fuera. v7 y v8 están rotulados como propuestas no vigentes. Los cinco pilares se documentan como visión.
 - **Prototipo:** requerido para contratista y trabajador; aún no existe. La zona futura de boletas,
   liquidaciones, facturas, trámites y verificación se muestra separada y sin validez.
-- **Pendiente de autorización:** despliegue público y publicación de cuentas o contenidos.
+- **Pendiente de autorización:** publicación de cuentas o contenidos.
 
 ## Completado en esta sesión
 
-- ADR 0003 redactado con D1–D23, fuentes primarias leídas el 2026-12-06 y supuestos separados.
-- Aprobado por Matías; enlazado desde `PROJECT_CONTEXT.md` y el índice de decisiones; B-004 cerrado.
-- Hosting comparado (Railway, Fly.io, Render, Google Cloud, AWS) con páginas oficiales.
+- Backend mínimo con pruebas (`pytest`: 3 pasan) y dependencias fijadas en `app/backend/`, autorizadas.
+- Proyecto de Railway creado por Tomás; Matías instaló la app de Railway de GitHub solo para `yunta`.
+- Servicio desde `feat/mvp-cuadrillas`, volumen en `/data`, dominio público al puerto 8080.
+- Corregido `--host ::` → `0.0.0.0`: con `::` Uvicorn usa `asyncio.create_server`, que fija
+  `IPV6_V6ONLY`, y el dominio público respondía 502.
 
-**No se tocó:** código, dependencias, cuentas de proveedores, canal, despliegue, marca ni validación.
+**No se tocó:** núcleo de cupos, frontend, canal, Meta, Fly.io, marca ni validación.
 
 ## Próxima reunión del equipo
 
@@ -55,8 +59,8 @@ Objetivo: convertir el P0 documentado en responsabilidades y decisiones ejecutab
 insumos del ADR, fecha de demo y responsables. Dejar en este archivo el acta breve con acuerdos, vacíos y
 próxima revisión.
 
-`[agente]` — En `feat/mvp-cuadrillas` desde `develop`: puerta de Railway de 20 min y esqueleto de `app/`
-según el ADR 0003, pidiendo autorización antes de instalar cada grupo de dependencias.
+`[agente]` — En `feat/mvp-cuadrillas`: núcleo de cupos en `app/backend` (esquema SQLite, triggers I1–I7,
+máquina de estados, orden D2, expiración D3 con reloj inyectable) y pruebas T-02 a T-06 y T-11.
 
 ## Decisiones cerradas
 
@@ -90,20 +94,19 @@ según el ADR 0003, pidiendo autorización antes de instalar cada grupo de depen
 
 | Verificación | Resultado |
 |---|---|
-| Alcance | P0 documentado contra ADR 0002, MVP y decisiones confirmadas |
-| Fuente de mentoría | Transcripción completa disponible revisada fuera de Git; sin incorporarla |
-| Blueprints | v7 y v8 rotulados como propuestas no vigentes |
-| Pilares | Documentados como visión acotada, sin arquitectura ni módulos nuevos |
-| Límites de documentos | `PLAN.md` 299/300; `HANDOFF.md` dentro de 175 |
-| Enlaces y rutas Markdown | 10 archivos modificados revisados; 0 destinos relativos rotos |
-| Datos personales | Sin transcripción, contactos, documentos ni respuestas; fuentes privadas no trackeadas |
-| gitleaks 8.30.1 `git` (41 commits) y `dir`, 2026-12-06 | Sin hallazgos |
-| `git diff --check` | OK |
-| Integración | Merge documental en `develop` y publicación en `origin/develop` |
-| Aplicación/build | No aplica: cambio documental; no hay código |
+| `pytest -q tests` local (Python 3.14.6, SQLite 3.50.4) | 3 pasan; aviso de obsolescencia de Starlette |
+| Uvicorn local | `arranques` 1 → 2 con el mismo `primer_arranque`; salida HTTPS a Meta con HTTP 400 |
+| Build Docker local | No verificado (Docker Desktop apagado); la imagen sí compiló en Railway |
+| Railway con `--host ::`, 2026-12-06 04:13–04:19 UTC | `/api/salud` → 502 “Application failed to respond” |
+| Railway con `0.0.0.0` (`8d2138e`), 04:21:56 UTC | 200; Python 3.14.10, SQLite 3.46.1; `arranques` 2 con `primer_arranque` del despliegue de 04:11:46; `salida_https.alcanzable` true (HTTP 400) |
+| Railway tras redesplegar (`b5d3bdc`), 04:24:10 UTC | 200; `arranques` 3, mismo `primer_arranque`; salida HTTPS true (HTTP 400). **Puerta D22 aprobada**; corte breve sin respuesta durante el cambio |
+| gitleaks 8.30.1 (41 commits, árbol y cambios preparados) | Sin hallazgos |
+| Datos personales | Sin contactos, documentos ni respuestas; fuentes privadas no trackeadas |
 
-**No verificado:** roles, stack, canal, prototipo, demo, despliegue, Croma, validación, piloto, marca e
-impacto.
+El valor `arranques = 1` no se pudo leer por HTTP (el primer despliegue daba 502); se infiere del
+`primer_arranque` conservado.
+
+**No verificado:** roles, canal, núcleo, prototipo, demo, Croma, validación, piloto, marca e impacto.
 
 ## Problemas conocidos y bloqueos
 
@@ -111,9 +114,13 @@ impacto.
 2. ADR 0003 aceptado; dependencias y cuentas (Meta, Railway, `cloudflared`) requieren autorización en el momento.
 3. El canal real no está probado.
 4. La validación de selección sigue pendiente y puede ajustar mensajes.
-5. No hay código, fixtures, demo ni entorno desplegado.
+5. No hay núcleo, fixtures ni demo; solo el backend mínimo desplegado.
 6. El alcance legal de Croma no está definido.
 7. Redes sociales no tiene responsable ni slug todavía.
+8. La CLI de Railway (`@railway/cli` 5.77.2, global por npm) la bloquea el Control de aplicaciones de
+   Windows; no se intenta evitar. Se opera desde el panel web. `flyctl` podría chocar igual (no probado).
+9. Railway muestra “Custom domains are not available on the free plan”: la cuenta podría estar en Free,
+   que duerme sin tráfico, y no en Trial como asume D22. No confirmado.
 
 ## Criterios de aceptación pendientes
 
@@ -140,7 +147,7 @@ docs/knowledge/mentoria-joaquin-lavin-2026-12-05.md, docs/guides/demo.md y
 docs/guides/validacion-usuarios.md.
 
 Acción manual: ejecutar T0 y registrar en el handoff PO, roles, acuerdos, vacíos y próxima revisión.
-Acción de agente: según el ADR 0003, puerta de Railway y esqueleto de app/ con autorización de dependencias.
+Acción de agente: según el ADR 0003, núcleo de cupos en app/backend con pruebas T-02 a T-06 y T-11.
 
 Mantén el P0 congelado. No incorpores audio, transcripción, documentos legales, Trust real, Croma,
 evaluación, ranking, What-If, swipe, redes ni alcance internacional operativo. No declares validado el canal,

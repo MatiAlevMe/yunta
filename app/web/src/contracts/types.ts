@@ -61,6 +61,7 @@ export interface TransportOption {
   departure_at: string;
   seats: number;
   occupied_seats: number;
+  resource_id?: string | null;
 }
 
 export interface WorkerProfile {
@@ -935,9 +936,9 @@ export interface PassportProfileUpdate {
   zone_label?: string;
   transport_preferences?: string[];
   preferred_zones?: string[];
-  max_travel_minutes?: number;
-  min_pay_minor?: number;
-  min_pay_unit?: 'JORNADA' | 'HORA' | 'TRATO';
+  max_travel_minutes?: number | null;
+  min_pay_minor?: number | null;
+  min_pay_unit?: 'JORNADA' | 'HORA' | 'TRATO' | null;
   continuity_opt_in?: boolean;
   whatsapp_interview_opt_in?: boolean;
 }
@@ -951,7 +952,7 @@ export interface PassportCompetencyInput {
 }
 
 export interface PassportAvailabilityInput {
-  rule_kind: 'WEEKLY' | 'EXACT' | 'EXCEPTION_UNAVAILABLE';
+  rule_kind: 'WEEKLY' | 'EXACT' | 'EXCEPTION_UNAVAILABLE' | 'PREFERENCE';
   weekday?: number;
   start_time?: string;
   end_time?: string;

@@ -17,9 +17,7 @@ import {
   type LaborPassport,
   type PassportAvailabilityInput,
   type PassportCompetencyInput,
-  type PassportOpportunitiesResponse,
   type PassportProfileUpdate,
-  type PassportRevisionsResponse,
   type PassportShareCreated,
   type NormativeQueryResponse,
   type OpportunityCostResult,
@@ -32,7 +30,6 @@ import {
   type ScenarioApplyResponse,
   type ScenarioCompareResponse,
   type ScenarioResultItem,
-  type SharedPassportViewDTO,
   type SimulationResponse,
   type TrustCardResponse,
   type WebChatThreadResponse,
@@ -203,22 +200,10 @@ export class MockExtensionsBase {
   public async createWorker(): Promise<WorkerDirectoryItem> {
     return mockDisabled();
   }
-  public async updateFaena(): Promise<FaenaDetail> {
-    return mockDisabled();
-  }
   public async getEvaluationQuestions(): Promise<EvaluationQuestionCatalogResponse> {
     return mockDisabled();
   }
   public async getMyPassport(): Promise<LaborPassport> {
-    return mockDisabled();
-  }
-  public async getPassportRevisions(): Promise<PassportRevisionsResponse> {
-    return mockDisabled();
-  }
-  public async getPassportOpportunities(): Promise<PassportOpportunitiesResponse> {
-    return mockDisabled();
-  }
-  public async getSharedPassport(): Promise<SharedPassportViewDTO> {
     return mockDisabled();
   }
   public async getSkillsCatalog(): Promise<{ catalog: Array<{ code: string; label_es: string; label_ht: string }> }> {
@@ -228,9 +213,6 @@ export class MockExtensionsBase {
     return mockDisabled();
   }
   public async addPassportCompetency(_p: PassportCompetencyInput): Promise<LaborPassport> {
-    return mockDisabled();
-  }
-  public async updatePassportCompetency(_id: string, _p: PassportCompetencyInput): Promise<LaborPassport> {
     return mockDisabled();
   }
   public async deletePassportCompetency(_id: string): Promise<LaborPassport> {
@@ -270,6 +252,64 @@ export class MockExtensionsBase {
     return mockDisabled();
   }
   public async sendChatAudio(): Promise<WebChatThreadResponse> {
+    return mockDisabled();
+  }
+  // Capacidades V4: requieren backend HTTP; en mock no se simula éxito.
+  public async getReady(): Promise<never> {
+    return mockDisabled();
+  }
+  public async createFaenaDraft(): Promise<never> {
+    return mockDisabled();
+  }
+  public async publishFaena(): Promise<never> {
+    return mockDisabled();
+  }
+  public async updateFaena(): Promise<never> {
+    return mockDisabled();
+  }
+  public async getPassportRevisions(): Promise<never> {
+    return mockDisabled();
+  }
+  public async getPassportOpportunities(): Promise<never> {
+    return mockDisabled();
+  }
+  public async updatePassportCompetency(): Promise<never> {
+    return mockDisabled();
+  }
+  public async linkCompetencyEvidence(): Promise<never> {
+    return mockDisabled();
+  }
+  public async unlinkCompetencyEvidence(): Promise<never> {
+    return mockDisabled();
+  }
+  public async listPassportShares(): Promise<never> {
+    return mockDisabled();
+  }
+  public async createPassportShareFull(): Promise<never> {
+    return mockDisabled();
+  }
+  public async getSharedPassport(): Promise<never> {
+    return mockDisabled();
+  }
+  public async getProfileInterview(): Promise<never> {
+    return mockDisabled();
+  }
+  public async cancelProfileInterview(): Promise<never> {
+    return mockDisabled();
+  }
+  public async getEvaluationCatalog(): Promise<never> {
+    return mockDisabled();
+  }
+  public async parseEvaluation(): Promise<never> {
+    return mockDisabled();
+  }
+  public async correctEvidence(): Promise<never> {
+    return mockDisabled();
+  }
+  public async reviewCompetency(): Promise<never> {
+    return mockDisabled();
+  }
+  public async answerEnrichment(): Promise<never> {
     return mockDisabled();
   }
 }

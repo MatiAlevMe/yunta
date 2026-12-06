@@ -59,6 +59,9 @@ tareas diarias.
 | B-150 | Ejecutar T-01..T-11 y completar la matriz de evidencia del MVP | verificación | QA / Coordinación | Antes de declarar el MVP cerrado en su totalidad | Cada prueba T-01..T-11 tiene resultado, entorno, fecha y límite; la matriz afirmación–evidencia no tiene filas vacías | abierto; el mínimo crítico está cerrado, falta la suite completa |
 | B-151 | Comparación tradicional vs Yunta etiquetada como simulación | comunicación | Growth / PO | Antes de presentar la comparación | Mismo escenario, sin actores reales, sin cifras de ahorro ni impacto; rótulo visible de simulación | abierto; el guion de demo/pitch está ensayado, falta la comparación T10 |
 | B-152 | Prueba de comprensión con un contratista y un trabajador | investigación | PO / Coordinación | Antes de afirmar comprensión del prototipo | Hallazgos agregados fuera de Git; consentimiento; sin representatividad ni datos personales | abierto; el prototipo existe y la prueba T16 no se ejecutó |
+| B-138 | Smoke live del pasaporte y Playwright independiente | verificación | Pasaporte y QA | Después de la demo | Consulta real a Mistral con clave autorizada y recorrido del pasaporte en navegador; sin secretos en Git ni logs | abierto; rama `fix/mistral-passport-live` con 61 casos, arnés y Playwright; falta cargar la clave en Railway |
+| B-150 | `assignment_id` de Proof en mayúsculas no se acepta en `POST /api/proof/{id}/event` | deuda | Backend | Antes de integrar `frontend-inicial` en `develop` | El POST acepta el id tal como lo devuelve `GET /api/proof/{id}` o la respuesta conserva el id original; prueba de regresión | abierto; la web usa el id original de la asignación |
+| B-151 | Cerrar o cancelar una faena publicada (C15) | deuda | Backend y frontend | Después de la demo | Endpoint con `expected_version`, motivo e idempotencia; botón conectado en la pantalla de condiciones | abierto; la UI explica que la operación no existe |
 
 ## Ideas diferidas
 

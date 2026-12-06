@@ -232,6 +232,8 @@ def _transport_options(
             "departure_at": row["departure_at"],
             "seats": row["seats"],
             "occupied_seats": int(occupied.get(row["id"], 0)),
+            # Recurso físico compartido; lo necesita la UI What-if para `extra_capacity`.
+            "resource_id": row["resource_id"],
         }
         for row in rows
         if row["active"]

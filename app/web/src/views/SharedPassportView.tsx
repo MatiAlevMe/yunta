@@ -24,7 +24,7 @@ export function SharedPassportView({ api, token, onExit }: SharedPassportViewPro
     api
       .getSharedPassport(token)
       .then((res) => {
-        if (!cancelled) setData(res);
+        if (!cancelled) setData(res as unknown as SharedPassportViewDTO);
       })
       .catch((err) => {
         if (cancelled) return;

@@ -42,7 +42,7 @@ retirar los que se archiven.
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
 | [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Por definir en reunión; Matías — coordinación documental provisional | Activo; P0 congelado; ADR 0003 aceptado; Core READY + WhatsApp/Voz integrados (T2 live en B-010/B-124); T0 pendiente; UI HTTP pública con convocatoria en Railway; recorrido interactivo pendiente en B-126 |
-| [`work/acceso-demo/`](work/acceso-demo/) | Login demo con usuarios, contraseñas, roles y sesiones persistidas en SQLite | Por definir; Matías — coordinación documental provisional | Activo; ADR 0006; backend, web y Playwright local/deploy verificados; demo desplegada con `auth_demo: OK`; falta reiniciar la base para una demo limpia |
+| [`work/acceso-demo/`](work/acceso-demo/) | Login demo con usuarios, contraseñas, roles y sesiones persistidas en SQLite | Por definir; Matías — coordinación documental provisional | Activo; ADR 0006; backend, web y Playwright local/deploy verificados; rate limiting en memoria (B-127) y seis usuarios demo (W01–W04); E2E local de 15 pasos OK; falta cargar `DEMO_PASSWORD_TRABAJADOR3/4`, redesplegar y reiniciar la base para una demo limpia |
 
 Si dos personas necesitan el mismo slug, dividen el trabajo en slugs separados o coordinan para no
 editar el mismo alcance. Un slug sin trabajo real se cierra y se archiva; no se mantiene “activo” por
@@ -70,6 +70,7 @@ inercia.
 | Revisar el login demo y sus límites | `decisions/0006-autenticacion-demo.md` |
 | Ver el alcance y las pruebas del MVP | `plans/2026-12-05-mvp-cuadrillas.md` |
 | Ejecutar el MVP, la demo y el pitch | `work/mvp-cuadrillas/PLAN.md` |
+| Ensayar la demo de 90 s y el pitch de 1:30 | `work/mvp-cuadrillas/DEMO-90S.md` |
 | Revisar el track y la rúbrica | `knowledge/track-4.md` |
 | Evaluar coordinación de cuadrillas | `knowledge/coordinacion-cuadrillas.md` |
 | Revisar fundamentación matemática OR y análisis de solvers (insumo T1/T10) | `knowledge/fundamentacion-matematica-motor-optimizacion.md` |

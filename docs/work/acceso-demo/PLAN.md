@@ -25,7 +25,8 @@ la misma API de cupos. Solo cambia cómo se autentica una persona y cómo el nav
   `SameSite=Lax`, `Max-Age` configurable (7 días por defecto).
 - Endpoints `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`.
 - Validación de `Origin` en mutaciones y rechazo de credenciales inválidas.
-- Cuatro usuarios demo: contratista `C01`, trabajador `W03`, trabajador `W01` y revisor.
+- Seis usuarios demo: contratista `C01`, trabajadores `W03`, `W01`, `W02` y `W04`, y revisor `R01`.
+- Mitigación de fuerza bruta en memoria por IP+usuario, con `429` y `Retry-After` (B-127).
 - Seed idempotente para bases existentes y CLI `reset` con credenciales desde entorno o generadas una vez.
 - Login web por usuario/contraseña, pestañas según rol y logout.
 - Pruebas de login, hash, expiración, revocación, permisos y no filtración de secretos.
@@ -60,10 +61,11 @@ la misma API de cupos. Solo cambia cómo se autentica una persona y cómo el nav
 | T3 · Hash y login | scrypt verifica correctamente y rechaza password inválido | pruebas unitarias de `hash_password`/`verify_password` |
 | T4 · Sesión cookie | login crea fila, cookie `HttpOnly`, logout revoca | prueba con `TestClient` y lectura de `Set-Cookie` |
 | T5 · Roles | contratista, trabajador y revisor respetan permisos | pruebas 200/401/403 por rol |
-| T6 · Seed | crea cuatro usuarios y no duplica al reiniciar | prueba de seed idempotente |
+| T6 · Seed | crea seis usuarios y no duplica al reiniciar | prueba de seed idempotente y de actualización sobre base con cuatro |
 | T7 · Web | login, logout y pestañas por rol | `npm run typecheck && npm run build` |
 | T8 · Compatibilidad | `X-Demo-Access` sigue funcionando en tests | suite completa existente |
 | T9 · Documentación | guías y handoff describen credenciales y límites | revisión de enlaces y sin secretos |
+| T10 · Rate limiting | fallos repetidos devuelven `429` con `Retry-After`; otro usuario no se bloquea | seis pruebas de `tests/test_auth_rate_limit.py` |
 
 ## Criterios de cierre
 
@@ -76,6 +78,7 @@ la misma API de cupos. Solo cambia cómo se autentica una persona y cómo el nav
 - [x] `X-Demo-Access` sigue disponible como fallback oculto.
 - [x] Ningún password, hash o cookie queda en Git ni en logs.
 - [x] Guías y handoff actualizados.
+- [x] Login limitado por IP+usuario con `429` y prueba de fuerza bruta (B-127).
 - [ ] Recorrido en navegador con dos perfiles y despliegue en Railway.
 
 ## Riesgos

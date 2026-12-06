@@ -10,17 +10,20 @@ laborales públicas, trazabilidad, persistencia, aislamiento por tenant y degrad
 
 ## Estado actual
 
-- **Git:** `develop` se actualizó por fast-forward a `origin/develop` `f1396b2` sin conflictos. La rama
-  `fix/croma-live-validation` vive en un worktree separado y no se publicó.
+- **Git:** merge local `--no-ff` de `fix/croma-live-validation` sobre `origin/develop` `1f0ae65`,
+  autorizado por el usuario. Push a `origin/develop` en ejecución desde un worktree temporal; el
+  worktree principal de otro chat no se tocó.
 - **Documentación:** `PLAN.md`, este handoff y el informe `VALIDACION_CROMA_LIVE.md` completos.
 - **Código:** adaptador corregido para el sobre `data`, campos reales, URLs, `as_of`, alcance,
   `Idempotency-Key`, reintentos acotados y fuentes DT/SUSESO/PJud. Commits `5c72ac7` (código) y
   `2925f9c` (arneses y evidencia).
 - **Verificación live:** **26/26 consultas OK**, **108 referencias**, **26/26 citas verificadas**,
   **0 PII**, **0 citas inventadas**, **0 cross-tenant**, persistencia **9/9** y trust card `SUPPORTED`.
-- **Pendiente inmediato:** habilitar `CROMA_ENABLED=true` en Railway y redesplegar; el backend público
-  sigue reportando `croma: deshabilitado`.
-- **Pendiente de autorización:** integrar en `develop`, publicar o cambiar la bandera global de Railway.
+- **Pendiente inmediato:** habilitar `CROMA_ENABLED=true` en Railway, redesplegar el `develop` integrado
+  y ejecutar una consulta con la sesión demo temporal; el backend público sigue reportando
+  `croma: deshabilitado`.
+- **Autorización:** integración en `develop` y push otorgados por el usuario en esta sesión. Cambiar la
+  bandera global de Railway sigue siendo una acción manual del usuario.
 
 ### Estado por fase
 
@@ -95,15 +98,13 @@ las citas a una faena concreta.
 
 ## Siguiente acción
 
-`[manual: usuario]` — autorizar el despliegue del adaptador corregido (merge local a `develop` y push
-a `origin/develop`, o despliegue directo de la rama) y, en Railway, confirmar `CROMA_ENABLED=true` y la
-clave. Redesplegar y verificar que `/api/salud` muestre `croma: activo`. Si se quiere una consulta real
-desde Railway, entregar una sesión demo temporal (no una contraseña personal). No pegar la clave en el
-chat.
+`[manual: usuario]` — en Railway, confirmar `CROMA_ENABLED=true` y la clave, redesplegar el `develop`
+integrado y verificar que `/api/salud` muestre `croma: activo`. Entregar el `DEMO_ACCESS_CODE` temporal
+para la consulta desde Railway (no una contraseña personal). No pegar la clave de Croma en el chat.
 
-`[agente]` — con autorización de integración, hacer merge a `develop` y push; luego ejecutar
-`POST /api/evidence/normative-query` con `norm_id=1191554` desde Railway y actualizar la sección Railway
-del informe. Si no hay sesión, dejar la limitación explícita.
+`[agente]` — al confirmar Railway, ejecutar `POST /api/evidence/normative-query` con `norm_id=1191554`
+desde el backend desplegado y actualizar la sección Railway del informe; si no hay sesión, dejar la
+limitación explícita.
 
 ## Criterios de aceptación
 

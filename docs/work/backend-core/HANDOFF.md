@@ -101,6 +101,6 @@ discrepan, manda el handoff. Confirma la acción manual antes de ejecutar.
 - Plan: `PLAN.md`
 - Especificación: `docs/work/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md`
 - Funciones: `docs/work/mvp-cuadrillas/features/00_LEEME.md`
-- Slugs relacionados: `docs/work/mvp-cuadrillas/HANDOFF.md`, `docs/work/frontend-mvp/HANDOFF.md`,
+- Slugs relacionados: `docs/work/mvp-cuadrillas/HANDOFF.md`, `docs/archive/frontend-mvp/HANDOFF.md`,
   `docs/work/optimization-engine/HANDOFF.md`
 - Reglas: `AGENTS.md`

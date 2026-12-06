@@ -19,6 +19,8 @@ tareas diarias.
 | B-010 | Probar canal real de oferta, aceptación y cancelación | técnica | Voz y canales | 2026-12-06 | Dos teléfonos completan el ciclo; entrega y aceptación no se confunden | abierto; selección archivada sin evidencia (ADR 0005) |
 | B-011 | Validar las hipótesis comerciales del canvas | investigación | Producto e investigación | Después de B-002 | Cada hipótesis queda validada, refutada o pendiente con evidencia agregada; OMIL y gremios siguen siendo prospectos y no se inventan precios ni pilotos | abierto |
 | B-012 | Revisar privacidad y sesgo de los formularios activos | privacidad | Gabriel y Tomás | Antes de difusión masiva | Sin correos, archivos ni identificadores; consentimiento y elegibilidad claros; respuestas fuera de Git y conclusiones agregadas | abierto |
+| B-115 | Recorrer manualmente las 4 vistas del prototipo web en navegador | verificación | Frontend y offline | Antes de usar el prototipo en demo | Contratista, trabajador, terreno offline con recarga y zona futura revisados con teclado y en móvil; hallazgos registrados | abierto; prototipo archivado en mock |
+| B-116 | Conectar `HttpYuntaApiClient` a los endpoints reales de dominio | técnica | Backend y frontend | Cuando `app/backend/` publique OpenAPI y rutas | Flujo E2E real con `VITE_API_MODE=http`, sin estado optimista ni sobrecupo; DTO reconciliados | abierto; prototipo archivado en mock |
 
 ## Ideas diferidas
 

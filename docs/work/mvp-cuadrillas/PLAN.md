@@ -3,7 +3,7 @@
 > Máximo ~300 líneas. El estado y la siguiente acción viven en `HANDOFF.md`.
 
 **Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06`
-**Repositorio:** `yunta` · **Rama/base:** `develop`; implementación en `feat/mvp-cuadrillas`; núcleo en `feat/backend-core`
+**Repositorio:** `yunta` · **Rama/base:** `develop`; el núcleo se ejecuta en `feat/backend-core`
 
 ## Objetivo
 
@@ -82,8 +82,10 @@ hasta la reunión. La exploración de redes de Álvaro es insumo posterior, no a
   rótulo “Futuro / no implementado / sin validez”; sin sellos, índices, RUT, montos ni documentos aparentes.
 - Datos sintéticos y etiqueta “prototipo, sin validez real”; nunca evidencia de adopción.
 
-Los pilares Agent/Trust/Optimizer/Recovery/Compliance son un mapa de visión, no módulos aprobados; su
+Los pilares Agent/Trust/Optimizer/Recovery/Compliance son un mapa de visión para el producto; su
 detalle y límites viven en [`coordinacion-cuadrillas.md`](../../knowledge/coordinacion-cuadrillas.md).
+El motor matemático experimental del Optimizer existe en `optimization/`, pero su integración
+operacional requiere autorización de etapa.
 
 ## Decisiones cerradas
 
@@ -293,7 +295,6 @@ Puede iniciarse después de T0 y usarse en validación; no necesita esperar el n
 
 ## Referencias
 
-- Reglas y mapa: [`AGENTS.md`](../../../AGENTS.md), [`docs/README.md`](../../README.md), [selección](../../archive/seleccion-proyecto/HANDOFF.md).
-- Decisión y alcance: [`ADR 0002`](../../decisions/0002-seleccion-coordinacion-cuadrillas.md), [MVP](../../plans/2026-12-05-mvp-cuadrillas.md).
+- Reglas y mapa: [`AGENTS.md`](../../../AGENTS.md), [`docs/README.md`](../../README.md), [selección](../../archive/seleccion-proyecto/HANDOFF.md), [`ADR 0002`](../../decisions/0002-seleccion-coordinacion-cuadrillas.md), [MVP](../../plans/2026-12-05-mvp-cuadrillas.md).
 - Conocimiento: [coordinación y pilares](../../knowledge/coordinacion-cuadrillas.md), [competencia](../../knowledge/competencia.md), [estrategia](../../knowledge/estrategia-comercial.md), [mentoría](../../knowledge/mentoria-joaquin-lavin-2026-12-05.md), [offline](../../knowledge/offline-internacional.md), [agentes](../../knowledge/agentes-confiables.md).
 - Guías: [demo](../../guides/demo.md), [publicación segura](../../guides/publicacion-segura.md), [validación](../../guides/validacion-usuarios.md).

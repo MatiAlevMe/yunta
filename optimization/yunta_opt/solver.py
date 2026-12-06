@@ -1,16 +1,32 @@
-"""Exact backtracking for a small demonstration problem."""
+"""Exact lexicographic branch-and-bound with a time budget."""
 
 import math
 from collections import Counter, defaultdict
+from itertools import accumulate
 from time import monotonic
 
-from .contracts import Plan
+from .contracts import Candidate, Plan
 from .options import Problem
-from .policy import comparison_key, stage_values
+from .policy import certify, comparison_key, option_contributions, stage_values
 from .validator import validate_plan
 
-MAX_OPTIONS = 24
 DEFAULT_TIMEOUT_SECONDS = 2.0
+
+
+def _best_possible_pressure(residual, free, fillable, extra):
+    """Relax compatibility while retaining the total number of places to fill."""
+    low, high = 0, 1000
+    while low < high:
+        pressure = (low + high) // 2
+        required = {shift: max(0, free[shift] - pressure * cap // 1000)
+                    for shift, cap in residual.items()}
+        if sum(required.values()) <= extra and all(
+            count <= fillable[shift] for shift, count in required.items()
+        ):
+            high = pressure
+        else:
+            low = pressure + 1
+    return low
 
 
 def solve(problem: Problem, *, timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS) -> Plan:
@@ -36,72 +52,113 @@ def _solve(problem: Problem, *, timeout_seconds: float, forced: str | None = Non
     for first, second in problem.conflicts:
         conflicts[first].add(second)
         conflicts[second].add(first)
-    selected = [] if forced is None else [indexed[forced]]
-    selected_ids = {row.id for row in selected}
+    fixed = () if forced is None else (indexed[forced],)
+    contributions = {
+        row.id: option_contributions(row, wait, problem.previous, problem.compare_travel)
+        for row in problem.options
+    }
+    demands = {row.id: dict(row.resources) for row in problem.options}
+
+    def branch_order(row: Candidate):
+        return tuple(-value for value in contributions[row.id]), row.id
+
     workers = defaultdict(list)
     for row in problem.options:
-        if not selected or row.worker_id != selected[0].worker_id:
+        if not fixed or row.worker_id != fixed[0].worker_id:
             workers[row.worker_id].append(row)
-    groups = tuple(workers[key] for key in sorted(workers))
-    shift_use = Counter(row.shift_id for row in selected)
-    resource_use = Counter()
-    for row in selected:
-        resource_use.update(dict(row.resources))
-
-    best_ids = tuple(sorted(selected_ids))
-    best_values = stage_values(selected, residual, wait, problem.previous, problem.compare_travel)
+    groups = tuple(
+        tuple(sorted(workers[key], key=branch_order))
+        for key in sorted(workers, key=lambda key: (len(workers[key]), key))
+    )
+    best_ids = tuple(row.id for row in fixed)
+    best_values = stage_values(fixed, residual, wait, problem.previous, problem.compare_travel)
     best_key = comparison_key(best_values)
-    capacity = sum(residual.values())
-    coverage_upper = min(capacity, len(groups) + len(selected))
 
-    def search(index: int) -> bool:
-        nonlocal best_ids, best_values, best_key
-        if min(capacity, len(selected) + len(groups) - index) < best_values[0]:
-            return True
-        if monotonic() >= deadline:
-            return False
-        if index == len(groups):
-            values = stage_values(selected, residual, wait, problem.previous, problem.compare_travel)
-            key = comparison_key(values)
-            ids = tuple(sorted(selected_ids))
-            if key > best_key or (key == best_key and ids < best_ids):
-                best_ids, best_values, best_key = ids, values, key
-            return True
+    # Root bound also covers a zero-budget call. Child nodes inherit their
+    # parent's bound until expanded, so every pending subtree stays bounded.
+    root_upper = (
+        min(sum(residual.values()), len(groups) + len(fixed)), 0,
+        best_key[2] + sum(max(contributions[row.id][0] for row in group) for group in groups),
+        best_key[3] + sum(max(contributions[row.id][1] for row in group) for group in groups),
+        best_key[4], 0, len(groups) + best_key[6],
+    )
+    pending = [(fixed, groups, root_upper)] if groups else []
+    while pending and monotonic() < deadline:
+        selected, remaining, inherited = pending.pop()
+        if inherited < best_key:
+            continue
+        selected_ids = tuple(sorted(row.id for row in selected))
+        values = stage_values(selected, residual, wait, problem.previous, problem.compare_travel)
+        key = comparison_key(values)
+        if key > best_key or (key == best_key and selected_ids < best_ids):
+            best_ids, best_values, best_key = selected_ids, values, key
+        if not remaining:
+            continue
 
-        for row in groups[index]:
-            if (shift_use[row.shift_id] >= residual[row.shift_id]
-                    or conflicts[row.id].intersection(selected_ids)
-                    or any(resource_use[key] + units > resources[key] for key, units in row.resources)):
-                continue
-            selected.append(row)
-            selected_ids.add(row.id)
-            shift_use[row.shift_id] += 1
+        shift_use = Counter(row.shift_id for row in selected)
+        resource_use = Counter()
+        blocked = set()
+        for row in selected:
             resource_use.update(dict(row.resources))
-            finished = search(index + 1)
-            resource_use.subtract(dict(row.resources))
-            shift_use[row.shift_id] -= 1
-            selected_ids.remove(row.id)
-            selected.pop()
-            if not finished:
-                return False
-        return search(index + 1)
+            blocked.update(conflicts.get(row.id, ()))
+        free = {shift: cap - shift_use[shift] for shift, cap in residual.items()}
+        possible = []
+        reachable = Counter()
+        for group in remaining:
+            eligible = tuple(row for row in group if (
+                row.id not in blocked and free[row.shift_id] > 0
+                and all(resource_use[resource] + units <= resources[resource]
+                        for resource, units in row.resources)
+            ))
+            if eligible:
+                possible.append(eligible)
+                reachable.update({row.shift_id for row in eligible})
+        fillable = {shift: min(free[shift], reachable[shift]) for shift in residual}
+        extra = min(len(possible), sum(fillable.values()))
+        # A feasible extension can use at most the workers whose cheapest
+        # demands fit, independently for each constrained resource.
+        active_resources = {resource for group in possible for row in group
+                            for resource in demands[row.id]}
+        for resource in sorted(active_resources):
+            minimum_demands = sorted(min(demands[row.id].get(resource, 0) for row in group)
+                                     for group in possible)
+            capacity_left = resources[resource] - resource_use[resource]
+            extra = min(extra, sum(total <= capacity_left
+                                   for total in accumulate(minimum_demands)))
+        if not extra or len(selected) + extra < best_key[0]:
+            continue
 
-    if not groups:
-        status, reasons = "OPTIMAL", ()
-    elif len(problem.options) > MAX_OPTIONS:
-        status, reasons = "FEASIBLE", ("OPTION_LIMIT",)
-    elif search(0):
-        status, reasons = "OPTIMAL", ()
-    else:
-        status, reasons = "FEASIBLE", ("TIMEOUT",)
+        # Relax clashes between remaining workers. Each shift and each
+        # additive objective gets its own optimistic allocation.
+        pressure = _best_possible_pressure(residual, free, fillable, extra)
+        maxima = [tuple(map(max, zip(*(contributions[row.id] for row in group))))
+                  for group in possible]
+        tail = tuple(current + sum(sorted(column, reverse=True)[:extra])
+                     for current, column in zip(key[2:], zip(*maxima)))
+        upper = min(inherited, (len(selected) + extra, -pressure, *tail))
+        if upper < best_key:
+            continue
+        if upper == best_key:
+            smallest_ids = sorted(min(row.id for row in group) for group in possible)[:extra]
+            if tuple(sorted((*selected_ids, *smallest_ids))) >= best_ids:
+                continue
+
+        group, *later = possible
+        later = tuple(later)
+        pending.append((selected, later, upper))
+        pending.extend(((*selected, row), later, upper) for row in reversed(group))
+
+    pending = [node for node in pending if node[2] >= best_key]
+    status, reasons = ("FEASIBLE", ("TIMEOUT",)) if pending else ("OPTIMAL", ())
+    upper_key = max((node[2] for node in pending), default=best_key)
 
     coverage = len(best_ids)
     used = Counter(indexed[key].shift_id for key in best_ids)
     plan = Plan(
         problem.snapshot_hash, status, best_ids, coverage,
         tuple((key, cap - used[key]) for key, cap in problem.residual),
-        best_values, (coverage, coverage if status == "OPTIMAL" else coverage_upper),
-        reasons, forced, problem.excluded,
+        best_values, (coverage, upper_key[0]), reasons, forced, problem.excluded,
+        certify(best_values, upper_key),
     )
     validate_plan(plan, problem)
     return plan

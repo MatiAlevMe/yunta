@@ -2,8 +2,8 @@
 
 > Máximo ~175 líneas. No es bitácora.
 
-**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06` · **Sesión:** orden documental y apertura de `backend-core`
-**Rama / base:** `feat/mvp-cuadrillas` → `develop` (integrada en `develop` el 2026-12-06; se sigue trabajando en esta rama) · **Repositorio:** `yunta`
+**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06` · **Sesión:** reconciliación de slugs y delegación del núcleo
+**Rama / base:** `develop`; el núcleo vive en la rama local `feat/backend-core` · **Repositorio:** `yunta`
 
 ## Objetivo
 
@@ -20,7 +20,8 @@ dependencia, back office legal y redes sociales quedan fuera.
 - **Selección:** `seleccion-proyecto` archivado el 2026-12-06 sin evidencia consolidada (ADR 0005); B-002 y B-010 abiertos.
 - **Implementación:** stack decidido en el ADR 0003 (Python 3.14 + FastAPI, React + Vite, SQLite,
   WhatsApp, PWA, Railway con respaldo Fly.io). Hay un backend mínimo (FastAPI, `GET /api/salud`,
-  contador de arranques en SQLite) en Railway. El núcleo se construye en el slug `backend-core`; sin frontend ni canal.
+  contador de arranques en SQLite) en Railway; el núcleo se construye en `backend-core` y el frontend en
+  `app/web` (mock); no hay canal.
 - **Documentación:** la propuesta funcional ampliada (`features/`) y la integración de backend
   (`backend/`) viven en este slug; no son ADR ni alcance aprobado (ADR 0004).
 - **Roles:** se definen en T0. Tomás es candidato a Product Owner por acceso y contexto; no está confirmado.
@@ -28,16 +29,19 @@ dependencia, back office legal y redes sociales quedan fuera.
   opcional apagado por defecto, usado solo como biblioteca; su router sin autenticación no se monta.
 - **Fuentes:** la transcripción privada disponible se revisó completa fuera de Git; audio y DOCX quedan
   fuera. v7 y v8 están rotulados como propuestas no vigentes. Los cinco pilares se documentan como visión.
-- **Prototipo:** requerido para ambos roles y aún inexistente; la zona futura se muestra separada y sin validez.
+- **Prototipo:** vistas de contratista, trabajador, terreno y zona futura en `app/web` (modo mock); pendiente
+  recorrido manual y conexión HTTP.
 - **Pendiente de autorización:** publicación de cuentas o contenidos.
 
 ## Completado en esta sesión
 
-- ADR 0004 y reubicación de `features/` y `backend/` en este slug; núcleo delegado al slug `backend-core`.
-- Sesión previa: backend mínimo, Railway con volumen `/data` y corrección `--host ::` → `0.0.0.0` (502).
-- Railway: proyecto creado por Tomás; Matías instaló la app de GitHub solo para `yunta`; dominio al 8080.
+- Backend mínimo con pruebas (`pytest`: 3 pasan) y dependencias fijadas en `app/backend/`, autorizadas.
+- Proyecto de Railway creado por Tomás; Matías instaló la app de Railway de GitHub solo para `yunta`.
+- Servicio desde `feat/mvp-cuadrillas`, volumen en `/data`, dominio público al puerto 8080.
+- Corregido `--host ::` → `0.0.0.0`: con `::` Uvicorn usa `asyncio.create_server`, que fija
+  `IPV6_V6ONLY`, y el dominio público respondía 502.
 
-**No se tocó:** código, frontend, canal, Meta, Fly.io, marca ni validación.
+**No se tocó:** núcleo de cupos, frontend, canal, Meta, Fly.io, marca ni validación.
 
 ## Próxima reunión del equipo
 
@@ -57,7 +61,7 @@ Objetivo: convertir el P0 documentado en responsabilidades y decisiones ejecutab
 insumos del ADR, fecha de demo y responsables. Dejar en este archivo el acta breve con acuerdos, vacíos y
 próxima revisión.
 
-`[agente]` — El núcleo (T3–T5) sigue en `docs/work/backend-core/HANDOFF.md`. En este slug: preparar la
+`[agente]` — El núcleo (T3–T5) vive en `docs/work/backend-core/HANDOFF.md`. En este slug: preparar la
 prueba T2 de WhatsApp (timebox y criterio de fallo) contra el puerto de canal del Core.
 
 ## Decisiones cerradas
@@ -76,7 +80,9 @@ prueba T2 de WhatsApp (timebox y criterio de fallo) contra el puerto de canal de
 - v7 y v8 no amplían el alcance. Se rescatan matriz afirmación–evidencia, congelamiento de funciones no
   probadas, timebox de canal y reinicio determinista seguro.
 - La transcripción cruda, el audio y los datos sensibles no se incorporan a Git.
-- Los pilares Agent/Trust/Optimizer/Recovery/Compliance son mapa de visión, no módulos aprobados.
+- Los pilares Agent/Trust/Optimizer/Recovery/Compliance son mapa de visión para el producto. El motor
+  matemático experimental del Optimizer existe en `optimization/`, pero no está integrado al Core ni
+  habilita convocatorias.
 - Arquitectura, stack, canal, reinicio, voz opcional y hosting: ADR 0003 (D1–D23).
 - La visión ampliada es hoja de ruta por etapas, no alcance: ADR 0004. Sus especificaciones viven en el
   slug y no autorizan implementar fuera del P0.
@@ -113,7 +119,7 @@ El valor `arranques = 1` no se pudo leer por HTTP (502); se infiere del `primer_
 2. ADR 0003 aceptado; dependencias y cuentas (Meta, Railway, `cloudflared`) requieren autorización en el momento.
 3. El canal real no está probado.
 4. La validación de selección sigue pendiente y puede ajustar mensajes.
-5. Núcleo y fixtures en curso en `backend-core`, sin commitear ni probar; no hay demo.
+5. Núcleo y fixtures en `backend-core` (H1 sin iniciar); frontend en `app/web` (mock); no hay demo.
 6. El alcance legal de Croma no está definido.
 7. Redes sociales no tiene responsable ni slug todavía.
 8. La CLI de Railway (`@railway/cli` 5.77.2, global por npm) la bloquea el Control de aplicaciones de
@@ -157,15 +163,11 @@ acción manual antes de ejecutar.
 ## Referencias
 
 - Plan y tareas: `PLAN.md` · Núcleo: `docs/work/backend-core/HANDOFF.md`
-- Arranque y reparto: `ARRANQUE.md`
-- Roles y cobertura: `ROLES.md`
-- Recursos de hackathon: `RECURSOS.md`
+- Reparto, roles y recursos: `ARRANQUE.md`, `ROLES.md`, `RECURSOS.md`
 - Selección archivada: `docs/archive/seleccion-proyecto/HANDOFF.md`
-- Decisión de producto: `docs/decisions/0002-seleccion-coordinacion-cuadrillas.md`
-- MVP y pruebas: `docs/plans/2026-12-05-mvp-cuadrillas.md`
-- Coordinación y pilares: `docs/knowledge/coordinacion-cuadrillas.md`
-- Estrategia comercial: `docs/knowledge/estrategia-comercial.md`
-- Mentoría y comparativa: `docs/knowledge/mentoria-joaquin-lavin-2026-12-05.md`
+- Decisión de producto: `docs/decisions/0002-seleccion-coordinacion-cuadrillas.md` · MVP y pruebas: `docs/plans/2026-12-05-mvp-cuadrillas.md`
+- Coordinación, estrategia y mentoría: `docs/knowledge/coordinacion-cuadrillas.md`,
+  `docs/knowledge/estrategia-comercial.md`, `docs/knowledge/mentoria-joaquin-lavin-2026-12-05.md`
 - ADR 0004: `docs/decisions/0004-alcance-ampliado-por-etapas.md`
 - Propuesta funcional: `docs/work/mvp-cuadrillas/features/00_LEEME.md`
 - Contrato de backend: `docs/work/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md`

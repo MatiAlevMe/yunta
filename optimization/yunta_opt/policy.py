@@ -3,7 +3,7 @@
 from collections import Counter
 from collections.abc import Iterable, Mapping
 
-from .contracts import Candidate
+from .contracts import Candidate, ObjectiveBound
 
 POLICY_ID = "yoe-v1.0-demo"
 STAGES = (
@@ -49,3 +49,28 @@ def stage_values(
 def comparison_key(values: tuple[int, ...]) -> tuple[int, ...]:
     coverage, pressure, preference, wait, travel, changed, continuity = values
     return coverage, -pressure, preference, wait, -travel, -changed, continuity
+
+
+def option_contributions(option, wait, previous, compare_travel):
+    """Contributions in signed maximization order, after coverage and balance."""
+    return (
+        NEUTRAL_PREFERENCE if option.preference is None else option.preference,
+        min(wait[option.worker_id], MAX_WAIT_MINUTES),
+        -option.travel_minutes if compare_travel else 0,
+        int(option.id in previous),
+        int(option.continuity),
+    )
+
+
+def certify(values: tuple[int, ...], upper_key: tuple[int, ...]) -> tuple[ObjectiveBound, ...]:
+    # An optimistic lexicographic bound constrains stages through the first
+    # unresolved stage. Later coordinates only apply at that optimistic prefix.
+    optimistic = comparison_key(upper_key)
+    prefix_proven = True
+    bounds = []
+    for name, value, limit in zip(STAGES, values, optimistic):
+        lower, upper = sorted((value, limit)) if prefix_proven else (None, None)
+        bound = ObjectiveBound(name, value, lower, upper)
+        bounds.append(bound)
+        prefix_proven = bound.proven
+    return tuple(bounds)

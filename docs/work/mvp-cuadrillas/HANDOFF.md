@@ -2,7 +2,7 @@
 
 > Máximo ~175 líneas. No es bitácora.
 
-**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06` · **Sesión:** backend mínimo y puerta de Railway
+**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06` · **Sesión:** backend mínimo, puerta de Railway y orden documental
 **Rama / base:** `feat/mvp-cuadrillas` → `develop` (integrada en `develop` el 2026-12-06; se sigue trabajando en esta rama) · **Repositorio:** `yunta`
 
 ## Objetivo
@@ -14,21 +14,21 @@ dependencia, back office legal y redes sociales quedan fuera.
 
 ## Estado actual
 
-- **Git:** ADR e higiene en `develop`. `feat/mvp-cuadrillas`, integrada en `develop`, agrega `app/backend`
-  y el `Dockerfile` de la raíz.
+- **Git:** ADR e higiene y `feat/mvp-cuadrillas` integrados en `develop`; la rama agrega `app/backend` y el `Dockerfile`.
 - **Producto:** P0 congelado conforme al ADR 0002 y a la especificación del MVP. No se reabre por los
   blueprints v5–v8.
 - **Selección:** `seleccion-proyecto` sigue activo hasta completar evidencia, formularios y canal.
 - **Implementación:** stack decidido en el ADR 0003 (Python 3.14 + FastAPI, React + Vite, SQLite,
   WhatsApp, PWA, Railway con respaldo Fly.io). Hay un backend mínimo (FastAPI, `GET /api/salud`,
   contador de arranques en SQLite) desplegado en Railway; aún no hay núcleo de cupos, frontend ni canal.
+- **Documentación:** la propuesta funcional ampliada (`features/`) y la integración de backend
+  (`backend/`) viven en este slug; no son ADR ni alcance aprobado (ADR 0004).
 - **Roles:** se definen en T0. Tomás es candidato a Product Owner por acceso y contexto; no está confirmado.
 - **Voz:** `develop` contiene `voice/` (Python/ElevenLabs) integrado antes del ADR. Según D23 es un extra
   opcional apagado por defecto, usado solo como biblioteca; su router sin autenticación no se monta.
 - **Fuentes:** la transcripción privada disponible se revisó completa fuera de Git; audio y DOCX quedan
   fuera. v7 y v8 están rotulados como propuestas no vigentes. Los cinco pilares se documentan como visión.
-- **Prototipo:** requerido para contratista y trabajador; aún no existe. La zona futura de boletas,
-  liquidaciones, facturas, trámites y verificación se muestra separada y sin validez.
+- **Prototipo:** requerido para ambos roles y aún inexistente; la zona futura se muestra separada y sin validez.
 - **Pendiente de autorización:** publicación de cuentas o contenidos.
 
 ## Completado en esta sesión
@@ -80,6 +80,8 @@ máquina de estados, orden D2, expiración D3 con reloj inyectable) y pruebas T-
 - La transcripción cruda, el audio y los datos sensibles no se incorporan a Git.
 - Los pilares Agent/Trust/Optimizer/Recovery/Compliance son mapa de visión, no módulos aprobados.
 - Arquitectura, stack, canal, reinicio, voz opcional y hosting: ADR 0003 (D1–D23).
+- La visión ampliada es hoja de ruta por etapas, no alcance: ADR 0004. Sus especificaciones viven en el
+  slug y no autorizan implementar fuera del P0.
 
 ## Decisiones pendientes
 
@@ -103,8 +105,7 @@ máquina de estados, orden D2, expiración D3 con reloj inyectable) y pruebas T-
 | gitleaks 8.30.1 (41 commits, árbol y cambios preparados) | Sin hallazgos |
 | Datos personales | Sin contactos, documentos ni respuestas; fuentes privadas no trackeadas |
 
-El valor `arranques = 1` no se pudo leer por HTTP (el primer despliegue daba 502); se infiere del
-`primer_arranque` conservado.
+El valor `arranques = 1` no se pudo leer por HTTP (502); se infiere del `primer_arranque` conservado.
 
 **No verificado:** roles, canal, núcleo, prototipo, demo, Croma, validación, piloto, marca e impacto.
 
@@ -167,6 +168,8 @@ acción manual antes de ejecutar.
 - Coordinación y pilares: `docs/knowledge/coordinacion-cuadrillas.md`
 - Estrategia comercial: `docs/knowledge/estrategia-comercial.md`
 - Mentoría y comparativa: `docs/knowledge/mentoria-joaquin-lavin-2026-12-05.md`
-- Demo: `docs/guides/demo.md`
-- Publicación: `docs/guides/publicacion-segura.md`
-- Validación: `docs/guides/validacion-usuarios.md`
+- ADR 0004: `docs/decisions/0004-alcance-ampliado-por-etapas.md`
+- Propuesta funcional: `docs/work/mvp-cuadrillas/features/00_LEEME.md`
+- Contrato de backend: `docs/work/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md`
+- Proveedores y extensiones: `docs/work/mvp-cuadrillas/backend/PROVEEDORES_Y_EXTENSIONES.md`
+- Guías: demo, publicación y validación en `docs/guides/`

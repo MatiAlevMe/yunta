@@ -75,6 +75,8 @@ TTS→STT en `es` y `ht` sin exponer rutas HTTP de voz.
 - `POST /api/webhooks/whatsapp`: valida `X-Hub-Signature-256` (401 si falla), deduplica por
   `UNIQUE(provider, provider_event_id)`, soporta `IDIOMA ES`/`LANG HT`, notas de voz con auto-detección y
   **eco escrito obligatorio** (D23), y relay bidireccional `es` ↔ `ht`.
+- `POST /api/jobs/dispatch` (`CONTRACTOR`/`SYSTEM` con `X-Demo-Access`): ejecuta expiración, recuperación
+  FIFO y despacho asíncrono del `outbox` por WhatsApp/simulado (en `es`/`ht` + audio TTS opcional).
 - **Seguridad D23:** `/api/voice/*` y `/static/audio` **no** se montan.
 
 ## Variables de entorno
@@ -100,7 +102,7 @@ TTS→STT en `es` y `ht` sin exponer rutas HTTP de voz.
 | `TRANSLATION_MODEL` | `inkling-2-mini` | Modelo de traducción con guardia anti-A08 |
 | `CHANNEL_MODE` | `simulated` | `simulated` o `whatsapp` (Meta Cloud API) |
 | `WHATSAPP_ACCESS_TOKEN` / `PHONE_NUMBER_ID` / `APP_SECRET` / `VERIFY_TOKEN` | vacío | Credenciales Meta Graph API y firma webhook |
-| `WHATSAPP_ALLOWED_NUMBERS` / `WHATSAPP_CONTRACTOR_NUMBER` | vacío | Teléfonos autorizados de prueba (enmascarados en DB/logs) |
+| `WHATSAPP_ALLOWED_NUMBERS` / `WHATSAPP_WORKER_MAP` / `WHATSAPP_CONTRACTOR_NUMBER` | vacío | Teléfonos autorizados y mapeo runtime `W01:<tel>,...` (enmascarados en DB/logs) |
 
 ## Puerta de Railway (ADR 0003, D22)
 

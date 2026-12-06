@@ -17,9 +17,15 @@ from yunta import __version__
 from yunta.api.routes import router as api_router
 from yunta.config import Settings, get_settings
 from yunta.contracts.errors import YuntaError
+from yunta.contracts.ports import Capability
 from yunta.db import connect, read_runtime, register_boot
 from yunta.integrations.command_parser import VoiceEchoStore
 from yunta.integrations.contracts import ChannelPort, VoicePort
+from yunta.integrations.core_bridge import (
+    ChannelIdentityResolver,
+    CoreChannelPortBridge,
+    CoreVoicePortBridge,
+)
 from yunta.integrations.registry import PortRegistry
 from yunta.integrations.translation import (
     LanguagePreferenceStore,
@@ -28,7 +34,11 @@ from yunta.integrations.translation import (
 )
 from yunta.integrations.voice import build_voice_adapter
 from yunta.integrations.webhook_router import build_channels_router
-from yunta.integrations.whatsapp import ChannelInboxStore, build_channel_adapter
+from yunta.integrations.whatsapp import (
+    ChannelInboxStore,
+    WhatsAppCloudAdapter,
+    build_channel_adapter,
+)
 from yunta.persistence.migrator import migrate_path, migration_status
 
 logger = logging.getLogger("yunta")
@@ -127,7 +137,21 @@ def create_app(
         app_instance.state.inbox_store = ChannelInboxStore(active_settings.database_path)
         app_instance.state.echo_store = VoiceEchoStore(active_settings.database_path)
         app_instance.state.lang_store = LanguagePreferenceStore(active_settings.database_path)
+        app_instance.state.identity_resolver = ChannelIdentityResolver(
+            active_settings.whatsapp_worker_map
+        )
         app_instance.state.voice_capability_cached = None
+
+        if active_settings.voice_enabled:
+            app_instance.state.ports.register(
+                Capability.VOICE,
+                CoreVoicePortBridge(enabled=True),
+            )
+        if isinstance(active_channel, WhatsAppCloudAdapter) and active_channel.is_configured:
+            app_instance.state.ports.register(
+                Capability.CHANNEL,
+                CoreChannelPortBridge(configured=True),
+            )
 
         app_instance.state.egress = {"estado": "no verificado"}
         tasks: list[asyncio.Task[None]] = []

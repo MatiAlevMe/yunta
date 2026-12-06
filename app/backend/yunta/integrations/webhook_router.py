@@ -1,24 +1,29 @@
-"""Router HTTP autorizado de canales y capacidades (GET/POST /api/webhooks/whatsapp y /api/capabilities).
+"""Router HTTP autorizado de canales y despacho (GET/POST /api/webhooks/whatsapp y POST /api/jobs/dispatch).
 
 Invariante ADR 0003 D23:
 - Nunca expone ``/api/voice/*`` ni ``/static/audio``.
 - El webhook valida ``X-Hub-Signature-256`` antes de parsear o descargar multimedia.
 - Ningún audio confirma ni cancela un cupo directamente: siempre responde con eco escrito.
-- Auto-detección de idioma en STT (Scribe v2) y retransmisión bidireccional (es <-> ht).
+- Los comandos confirmados (texto o eco escrito ``"1"``) se ejecutan en ``AssignmentService`` del Core.
 """
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse
 
+from yunta.api.deps import get_clock, require_role
+from yunta.contracts.clock import Clock
+from yunta.db import connect
 from yunta.integrations.command_parser import (
     CommandKind,
+    ParsedCommand,
     VoiceCommandOrchestrator,
     VoiceEchoStore,
     parse_deterministic_command,
@@ -30,6 +35,11 @@ from yunta.integrations.contracts import (
     OutboundMessage,
     TranscribeInput,
     VoicePort,
+)
+from yunta.integrations.core_bridge import (
+    ChannelIdentityResolver,
+    CoreChannelBridge,
+    CoreOutboxDispatcher,
 )
 from yunta.integrations.relay import BidirectionalRelayService
 from yunta.integrations.translation import (
@@ -48,12 +58,56 @@ from yunta.integrations.whatsapp import (
     verify_webhook_challenge,
     verify_webhook_signature,
 )
+from yunta.jobs.outbox import handle_callback
+from yunta.services.assignments import expire_due
+from yunta.services.recovery import recover
 
 logger = logging.getLogger("yunta.integrations.webhook")
 
 
 def build_channels_router() -> APIRouter:
     router = APIRouter(prefix="/api", tags=["channels"])
+
+    @router.post("/jobs/dispatch", operation_id="dispatch_outbox")
+    async def dispatch_outbox_jobs(
+        request: Request,
+        session=Depends(require_role("CONTRACTOR", "SYSTEM")),
+        clock: Clock = Depends(get_clock),
+    ) -> dict[str, Any]:
+        """Ejecuta expiración, recuperación FIFO y despacho de outbox fuera de transacciones SQLite."""
+        settings = request.app.state.settings
+        conn = connect(settings.database_path)
+        try:
+            expired = expire_due(conn, clock)
+            rows = conn.execute(
+                "SELECT DISTINCT tenant_id, faena_id FROM vacancies "
+                "WHERE tenant_id = ? AND state IN ('OPEN', 'OFFERED')",
+                (session.tenant_id,),
+            ).fetchall()
+            recovered: list[dict] = []
+            for row in rows:
+                recovered.extend(
+                    recover(conn, clock, tenant_id=str(row["tenant_id"]), faena_id=str(row["faena_id"]))
+                )
+        finally:
+            conn.close()
+
+        dispatcher = CoreOutboxDispatcher(
+            channel_adapter=request.app.state.channel_adapter,
+            voice_adapter=request.app.state.voice_adapter,
+            lang_store=request.app.state.lang_store,
+            resolver=request.app.state.identity_resolver,
+        )
+        outbox_counts = await dispatcher.dispatch_pending(
+            settings.database_path,
+            clock=clock,
+            include_tts_audio=bool(settings.voice_enabled and settings.voice_tts_reply_enabled),
+        )
+        return {
+            "expired": expired,
+            "recovered_count": len(recovered),
+            "outbox": outbox_counts,
+        }
 
     @router.get("/webhooks/whatsapp", operation_id="whatsapp_webhook_verify")
     async def whatsapp_webhook_verify(
@@ -75,7 +129,10 @@ def build_channels_router() -> APIRouter:
         return PlainTextResponse(content=challenge, status_code=200)
 
     @router.post("/webhooks/whatsapp", operation_id="whatsapp_webhook_receive")
-    async def whatsapp_webhook_receive(request: Request) -> dict[str, Any]:
+    async def whatsapp_webhook_receive(
+        request: Request,
+        clock: Clock = Depends(get_clock),
+    ) -> dict[str, Any]:
         """Recibe eventos firmados de Meta WhatsApp Cloud API (D12, I6, D23)."""
         settings = request.app.state.settings
         raw_body = await request.body()
@@ -97,6 +154,7 @@ def build_channels_router() -> APIRouter:
         inbox_store: ChannelInboxStore = request.app.state.inbox_store
         echo_store: VoiceEchoStore = request.app.state.echo_store
         lang_store: LanguagePreferenceStore = request.app.state.lang_store
+        resolver: ChannelIdentityResolver = request.app.state.identity_resolver
 
         parser_adapter = (
             channel_adapter
@@ -111,7 +169,8 @@ def build_channels_router() -> APIRouter:
             )
         )
 
-        now = datetime.now(UTC)
+        now = clock.now()
+        payload_hash = hashlib.sha256(raw_body).hexdigest()
         envelopes = parser_adapter.parse_webhook(payload, received_at=now, epoch="demo")
         processed = 0
         deduplicated = 0
@@ -124,12 +183,15 @@ def build_channels_router() -> APIRouter:
             await _handle_envelope(
                 env,
                 settings=settings,
+                clock=clock,
                 voice_adapter=voice_adapter,
                 channel_adapter=channel_adapter,
                 translator=translator,
                 media_adapter=parser_adapter,
                 echo_store=echo_store,
                 lang_store=lang_store,
+                resolver=resolver,
+                payload_hash=payload_hash,
                 now=now,
             )
 
@@ -161,14 +223,12 @@ async def _send_reply(
 
 
 def _resolve_counterpart_target(settings: Any, sender_phone: str | None) -> tuple[str, str] | None:
-    """Si hay contratista configurado para demo bidireccional, resuelve (recipient_ref, phone)."""
     contractor_phone = normalize_phone(getattr(settings, "whatsapp_contractor_number", ""))
     clean_sender = normalize_phone(sender_phone or "")
     if not contractor_phone or not clean_sender:
         return None
     if clean_sender != contractor_phone:
         return mask_subject_ref(contractor_phone), contractor_phone
-    # Si quien escribe es el contratista, busca el primer trabajador autorizado distinto en allowlist.
     for candidate in getattr(settings, "whatsapp_allowed_numbers", ()):
         clean_cand = normalize_phone(candidate)
         if clean_cand and clean_cand != contractor_phone:
@@ -188,7 +248,6 @@ async def _try_bidirectional_relay(
     lang_store: LanguagePreferenceStore,
     now: datetime,
 ) -> bool:
-    """Retransmite un mensaje libre traducido a la contraparte si está configurada."""
     counterpart = _resolve_counterpart_target(settings, envelope.reply_target)
     if counterpart is None:
         return False
@@ -228,19 +287,78 @@ async def _try_bidirectional_relay(
     return True
 
 
+async def _execute_core_and_reply(
+    envelope: InboundEnvelope,
+    *,
+    parsed: ParsedCommand,
+    sender_lang: str,
+    settings: Any,
+    clock: Clock,
+    voice_adapter: VoicePort,
+    channel_adapter: ChannelPort,
+    lang_store: LanguagePreferenceStore,
+    resolver: ChannelIdentityResolver,
+) -> bool:
+    """Ejecuta el comando en el Core si el remitente corresponde a un trabajador real."""
+    bridge = CoreChannelBridge(resolver)
+    outcome = bridge.execute_command(
+        settings.database_path,
+        clock=clock,
+        subject_ref=envelope.channel_subject_ref,
+        raw_phone=envelope.reply_target,
+        parsed=parsed,
+        provider_event_id=envelope.provider_event_id,
+        language=sender_lang,
+    )
+    if not outcome.handled_by_core:
+        return False
+
+    await _send_reply(channel_adapter, envelope, outcome.reply_text, locale=sender_lang)
+
+    if outcome.should_dispatch_outbox:
+        dispatcher = CoreOutboxDispatcher(
+            channel_adapter=channel_adapter,
+            voice_adapter=voice_adapter,
+            lang_store=lang_store,
+            resolver=resolver,
+        )
+        await dispatcher.dispatch_pending(
+            settings.database_path,
+            clock=clock,
+            include_tts_audio=bool(settings.voice_enabled and settings.voice_tts_reply_enabled),
+            only_templates={"recovery.offered"},
+        )
+    return True
+
+
 async def _handle_envelope(
     envelope: InboundEnvelope,
     *,
     settings: Any,
+    clock: Clock,
     voice_adapter: VoicePort,
     channel_adapter: ChannelPort,
     translator: TranslationPort,
     media_adapter: WhatsAppCloudAdapter,
     echo_store: VoiceEchoStore,
     lang_store: LanguagePreferenceStore,
+    resolver: ChannelIdentityResolver,
+    payload_hash: str,
     now: datetime,
 ) -> None:
     if envelope.event_kind == InboundEventKind.DELIVERY_STATUS:
+        conn = connect(settings.database_path)
+        try:
+            handle_callback(
+                conn,
+                provider=envelope.provider,
+                provider_event_id=envelope.provider_event_id,
+                tenant_id=None,
+                payload_hash=payload_hash,
+                received_at=now,
+            )
+        finally:
+            conn.close()
         return
 
     default_lang = normalize_language_code(getattr(settings, "whatsapp_worker_default_language", "es")) or "es"
@@ -277,7 +395,6 @@ async def _handle_envelope(
             )
             return
 
-        # locale=None activa la detección automática de idioma en ElevenLabs Scribe v2.
         stt = await voice_adapter.transcribe(
             TranscribeInput(
                 audio_bytes=audio_bytes,
@@ -329,6 +446,7 @@ async def _handle_envelope(
             CommandKind.STATUS,
         }
         if parsed.kind in actionable:
+            # Invariante D23: audio nunca muta el Core directamente; solo crea eco escrito.
             orchestrator = VoiceCommandOrchestrator(
                 echo_store,
                 echo_ttl_seconds=settings.voice_echo_ttl_seconds,
@@ -399,16 +517,34 @@ async def _handle_envelope(
             now=now,
         )
         if resolved and resolved.status == "CONFIRMED":
-            await _send_reply(
-                channel_adapter,
-                envelope,
-                render_system_message(
-                    "echo_confirmed",
-                    language=sender_lang,
-                    summary=resolved.summary_text,
-                ),
-                locale=sender_lang,
+            confirmed_cmd = ParsedCommand(
+                kind=resolved.intent_kind,
+                faena_code=resolved.faena_code,
+                normalized_text=resolved.summary_text,
+                reason_code="voice_echo_confirmed",
             )
+            handled = await _execute_core_and_reply(
+                envelope,
+                parsed=confirmed_cmd,
+                sender_lang=sender_lang,
+                settings=settings,
+                clock=clock,
+                voice_adapter=voice_adapter,
+                channel_adapter=channel_adapter,
+                lang_store=lang_store,
+                resolver=resolver,
+            )
+            if not handled:
+                await _send_reply(
+                    channel_adapter,
+                    envelope,
+                    render_system_message(
+                        "echo_confirmed",
+                        language=sender_lang,
+                        summary=resolved.summary_text,
+                    ),
+                    locale=sender_lang,
+                )
         else:
             await _send_reply(
                 channel_adapter,
@@ -465,13 +601,25 @@ async def _handle_envelope(
         )
         return
 
-    await _send_reply(
-        channel_adapter,
+    handled = await _execute_core_and_reply(
         envelope,
-        render_system_message(
-            "command_received",
-            language=sender_lang,
-            label=parsed.command_label(language=sender_lang),
-        ),
-        locale=sender_lang,
+        parsed=parsed,
+        sender_lang=sender_lang,
+        settings=settings,
+        clock=clock,
+        voice_adapter=voice_adapter,
+        channel_adapter=channel_adapter,
+        lang_store=lang_store,
+        resolver=resolver,
     )
+    if not handled:
+        await _send_reply(
+            channel_adapter,
+            envelope,
+            render_system_message(
+                "command_received",
+                language=sender_lang,
+                label=parsed.command_label(language=sender_lang),
+            ),
+            locale=sender_lang,
+        )

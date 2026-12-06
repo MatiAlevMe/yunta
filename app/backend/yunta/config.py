@@ -30,6 +30,21 @@ def _csv_tuple(name: str) -> tuple[str, ...]:
     return tuple(item.strip() for item in raw.split(",") if item.strip())
 
 
+def parse_worker_map(raw: str) -> tuple[tuple[str, str], ...]:
+    """Parsea WHATSAPP_WORKER_MAP ('W01:56911111111,W02:56922222222') a pares (worker_id, phone)."""
+    pairs: list[tuple[str, str]] = []
+    for entry in (raw or "").split(","):
+        cleaned = entry.strip()
+        if not cleaned or ":" not in cleaned:
+            continue
+        worker_id, phone = cleaned.split(":", 1)
+        w = worker_id.strip()
+        p = phone.strip()
+        if w and p:
+            pairs.append((w, p))
+    return tuple(pairs)
+
+
 @dataclass(frozen=True)
 class Settings:
     database_path: Path
@@ -55,6 +70,7 @@ class Settings:
     whatsapp_verify_token: str = ""
     whatsapp_graph_version: str = "v21.0"
     whatsapp_allowed_numbers: tuple[str, ...] = ()
+    whatsapp_worker_map: tuple[tuple[str, str], ...] = ()
     whatsapp_contractor_number: str = ""
     whatsapp_worker_default_language: str = "es"
     # Acceso demo (D16): los códigos se derivan de este secreto; sin él, la siembra no crea sesiones.
@@ -78,6 +94,11 @@ def get_settings() -> Settings:
         os.getenv("TRANSLATION_MODEL", "").strip()
         or os.getenv("INKLING_MODEL", "inkling-2-mini").strip()
     )
+    worker_map = parse_worker_map(os.getenv("WHATSAPP_WORKER_MAP", ""))
+    allowed_set: list[str] = list(_csv_tuple("WHATSAPP_ALLOWED_NUMBERS"))
+    for _worker_id, mapped_phone in worker_map:
+        if mapped_phone not in allowed_set:
+            allowed_set.append(mapped_phone)
     return Settings(
         database_path=Path(os.getenv("DATABASE_PATH", "data/demo.sqlite")),
         demo_mode=_flag("DEMO_MODE", True),
@@ -99,7 +120,8 @@ def get_settings() -> Settings:
         whatsapp_app_secret=os.getenv("WHATSAPP_APP_SECRET", "").strip(),
         whatsapp_verify_token=os.getenv("WHATSAPP_VERIFY_TOKEN", "").strip(),
         whatsapp_graph_version=os.getenv("WHATSAPP_GRAPH_VERSION", "v21.0").strip() or "v21.0",
-        whatsapp_allowed_numbers=_csv_tuple("WHATSAPP_ALLOWED_NUMBERS"),
+        whatsapp_allowed_numbers=tuple(allowed_set),
+        whatsapp_worker_map=worker_map,
         whatsapp_contractor_number=os.getenv("WHATSAPP_CONTRACTOR_NUMBER", "").strip(),
         whatsapp_worker_default_language=os.getenv("WHATSAPP_WORKER_DEFAULT_LANGUAGE", "es").strip() or "es",
         demo_access_code=_access_code(os.getenv("DEMO_ACCESS_CODE", "")),

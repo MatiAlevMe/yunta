@@ -80,7 +80,7 @@ export function ContractorView({
       setCancelTarget(null);
       await onRefresh();
       setActionNotice(
-        `Cancelación confirmada por servidor para ${updated.worker_alias}. Se actualizó la proyección y se evaluó recuperación automática (1 oferta activa máx.).`,
+        `Cancelación confirmada por servidor para ${updated.worker_alias}. El cupo quedó libre; usa el botón de recuperación de la faena para ofrecerlo al siguiente compatible.`,
       );
     } catch (err) {
       if (err instanceof YuntaApiError) {
@@ -478,7 +478,7 @@ export function ContractorView({
               {selectedFaena.vacancies.length === 0 ? (
                 <p className="mt-2 text-xs text-slate-600">
                   Aún no hay cancelaciones ni vacantes abiertas en esta faena. Cancela un cupo
-                  confirmado para probar la recuperación automática.
+                  confirmado para liberar una vacante y probar la recuperación.
                 </p>
               ) : (
                 <ul className="mt-2 space-y-1.5 text-xs">

@@ -11,6 +11,7 @@ import sqlite3
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
+from yunta.contracts.errors import ErrorCode, YuntaError
 from yunta.domain import policy
 from yunta.domain.compatibility import CompatibilityStatus, evaluate
 from yunta.services.common import load_list
@@ -393,6 +394,33 @@ def _recent_events(conn: sqlite3.Connection, tenant_id: str) -> list[dict]:
     ]
 
 
+def assignment_record(
+    conn: sqlite3.Connection, assignment_id: str, tenant_id: str
+) -> dict:
+    assignment = conn.execute(
+        "SELECT * FROM assignments WHERE id = ? AND tenant_id = ?",
+        (assignment_id, tenant_id),
+    ).fetchone()
+    if assignment is None:
+        raise YuntaError(
+            ErrorCode.NOT_FOUND, "Asignación no encontrada", {"assignment_id": assignment_id}
+        )
+    worker = conn.execute(
+        "SELECT * FROM workers WHERE id = ?", (assignment["worker_id"],)
+    ).fetchone()
+    faena = conn.execute(
+        "SELECT * FROM faenas WHERE id = ?", (assignment["faena_id"],)
+    ).fetchone()
+    if worker is None or faena is None:
+        raise YuntaError(
+            ErrorCode.NOT_FOUND, "Asignación incompleta", {"assignment_id": assignment_id}
+        )
+    _, transports = _transport_options(conn, str(faena["id"]), str(faena["timezone"]))
+    return _assignment_dict(
+        conn, assignment, worker=worker, faena=faena, transports=transports
+    )
+
+
 def worker_assignments(
     conn: sqlite3.Connection, tenant_id: str, worker_id: str
 ) -> dict:
@@ -400,8 +428,6 @@ def worker_assignments(
         "SELECT * FROM workers WHERE id = ? AND tenant_id = ?", (worker_id, tenant_id)
     ).fetchone()
     if worker is None:
-        from yunta.contracts.errors import ErrorCode, YuntaError
-
         raise YuntaError(ErrorCode.NOT_FOUND, "Trabajador no encontrado", {"worker_id": worker_id})
 
     faenas = [faena_detail(conn, row) for row in _faena_rows(conn, tenant_id)]

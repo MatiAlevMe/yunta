@@ -27,6 +27,7 @@ def checkin(
     client_occurred_at,
     demo_run_id: str,
     version: int = 1,
+    actor_type: ActorType = ActorType.WORKER,
 ) -> dict:
     existing = conn.execute("SELECT * FROM arrivals WHERE local_id = ?", (local_id,)).fetchone()
     if existing is not None:
@@ -87,7 +88,7 @@ def checkin(
                 event_type=EventType.PROOF_CHECKIN,
                 aggregate_id=assignment_id,
                 aggregate_version=assignment["version"] + 1,
-                actor_type=ActorType.WORKER,
+                actor_type=actor_type,
                 actor_id=actor_id,
                 data={"local_id": local_id, "arrival_id": arrival_id},
                 demo_run_id=demo_run_id,

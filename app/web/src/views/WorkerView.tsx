@@ -57,6 +57,7 @@ export function WorkerView({
   const [error, setError] = useState<ApiErrorDetail | string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [modal, setModal] = useState<WorkerModalState>(null);
+  const [selectedTransportId, setSelectedTransportId] = useState<string | null>(null);
 
   const loadWorker = useCallback(async () => {
     setLoading(true);
@@ -79,6 +80,13 @@ export function WorkerView({
     void loadWorker();
   }, [loadWorker]);
 
+  const openAcceptModal = (assignment: AssignmentRecord, faena: FaenaSummary) => {
+    setSelectedTransportId(
+      assignment.transport_option_id ?? faena.transport_options[0]?.id ?? null,
+    );
+    setModal({ kind: 'accept', assignment, faena });
+  };
+
   const handleConfirmModal = async (inputText: string) => {
     if (!modal) return;
     if (isOffline) {
@@ -98,6 +106,7 @@ export function WorkerView({
           terms_version: modal.assignment.terms_version,
           expected_version: modal.assignment.version,
           explicit_acceptance: true,
+          transport_option_id: selectedTransportId,
           idempotency_key: idempotencyKey,
         });
         setFeedback(
@@ -355,7 +364,7 @@ export function WorkerView({
                       <button
                         type="button"
                         disabled={busy || isOffline}
-                        onClick={() => setModal({ kind: 'accept', assignment: asg, faena })}
+                        onClick={() => openAcceptModal(asg, faena)}
                         className="rounded-md bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         Aceptar cupo
@@ -421,8 +430,25 @@ export function WorkerView({
                   Horario: {formatHalfOpenInterval(modal.faena.start_at, modal.faena.end_at, pack)}
                 </li>
                 <li>Encuentro: {modal.faena.meeting_point_label}</li>
-                <li>Transporte: {modal.assignment.transport_label}</li>
+                <li>Transporte actual: {modal.assignment.transport_label}</li>
               </ul>
+              <label className="block text-xs font-bold text-slate-800">
+                Transporte para esta aceptación
+                <select
+                  value={selectedTransportId ?? ''}
+                  onChange={(event) => setSelectedTransportId(event.target.value || null)}
+                  className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-900"
+                >
+                  <option value="">Sin transporte declarado</option>
+                  {modal.faena.transport_options.map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {option.mode === 'BUS' ? 'Bus' : 'Movilización propia'} ·{' '}
+                      {option.pickup_zone} ·{' '}
+                      {Math.max(0, option.seats - option.occupied_seats)} asientos
+                    </option>
+                  ))}
+                </select>
+              </label>
               <p className="rounded bg-slate-100 p-2 text-xs font-semibold text-slate-800">
                 La aceptación registrada es un hecho operacional (términos v
                 {modal.assignment.terms_version}), no es un contrato ni consentimiento legal.

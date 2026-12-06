@@ -27,7 +27,7 @@ npm run preview    # Previsualiza el bundle compilado
 ## Modos de API (`VITE_API_MODE`)
 
 - Por defecto (`mock`): usa `MockYuntaApiClient` con fixtures sintéticos (`W01`–`W09`, Faena A y Faena B), latencia asíncrona simulada y sin confirmaciones optimistas.
-- `VITE_API_MODE=http`: usa `HttpYuntaApiClient` contra `/api/demo/*` para lecturas y `/api/assignments/*` para escrituras. La UI pide dos códigos derivados de `DEMO_ACCESS_CODE` (D16): contratista (`<secreto>-C`) para leer y trabajador (`<secreto>-W01`…) para acciones. **Verificado:** dashboard, faenas, vista de trabajador y capacidades. **Pendiente:** payloads y respuestas de aceptar/rechazar/cancelar, recuperación y `/api/arrivals/sync` (T4/T5 en `docs/work/demo-e2e/PLAN.md`).
+- `VITE_API_MODE=http`: usa `HttpYuntaApiClient` contra `/api/demo/*` para lecturas y mutaciones, y `/api/arrivals/sync` para la cola offline. La UI pide dos códigos derivados de `DEMO_ACCESS_CODE` (D16): contratista (`<secreto>-C`) para leer y trabajador (`<secreto>-W01`…) para acciones. **Verificado por API:** lecturas, aceptar/rechazar/cancelar, recuperación y llegadas idempotentes. **Pendiente:** recorrido real en navegador con IndexedDB y despliegue conectado.
 
 ## Vistas incluidas
 

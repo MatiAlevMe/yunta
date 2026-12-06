@@ -78,9 +78,12 @@ TTS→STT en `es` y `ht` sin exponer rutas HTTP de voz.
 - `POST /api/jobs/dispatch` (`CONTRACTOR`/`SYSTEM` con `X-Demo-Access`): ejecuta expiración, recuperación
   FIFO y despacho asíncrono del `outbox` por WhatsApp/simulado (en `es`/`ht` + audio TTS opcional).
 - `GET /api/demo/dashboard`, `/api/demo/faenas`, `/api/demo/faenas/{id}`,
-  `/api/demo/workers/{id}/assignments` y `/api/demo/capabilities`: read model de solo lectura para
-  `app/web`, autenticado con `X-Demo-Access`. No sustituye `/api/*` ni muta estado; las mutaciones
-  siguen en `/api/assignments/*` y se reconcilian en T4 del slug `demo-e2e`.
+  `/api/demo/workers/{id}/assignments` y `/api/demo/capabilities`: read model para `app/web`,
+  autenticado con `X-Demo-Access`.
+- `POST /api/demo/assignments/{id}/accept|decline|cancel` y `/api/demo/faenas/{id}/recover`: mutaciones
+  de la demo con versión esperada, idempotencia, roles y DTO para `app/web`.
+- `POST /api/arrivals/sync`: sincroniza la cola offline por ítem, idempotente por `local_id` y con
+  resultado `SYNCED`/`CONFLICT`/`FAILED`.
 - **Seguridad D23:** `/api/voice/*` y `/static/audio` **no** se montan.
 
 ## Variables de entorno

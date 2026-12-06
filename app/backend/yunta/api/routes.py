@@ -10,6 +10,7 @@ from yunta.api.deps import get_clock, get_db, require_role
 from yunta.api.openapi import FUTURE_FUNCTIONS
 from yunta.api.schemas import (
     AcceptRequest,
+    ArrivalSyncRequest,
     CancelRequest,
     DeclineRequest,
     FaenaCreate,
@@ -18,11 +19,14 @@ from yunta.api.schemas import (
     PublishRequest,
     WorkerCreate,
 )
-from yunta.contracts.clock import Clock
+from yunta.contracts.clock import Clock, iso
+from yunta.contracts.enums import ActorType
 from yunta.contracts.errors import ErrorCode, YuntaError
+from yunta.services import arrivals as arrivals_svc
 from yunta.services import assignments as cupos
 from yunta.services import faenas as faenas_svc
 from yunta.services import workers as workers_svc
+from yunta.services.common import load_assignment
 from yunta.services.dashboard import dashboard as dashboard_projection
 
 router = APIRouter(prefix="/api")
@@ -216,6 +220,71 @@ def cancel(
         tenant_id=session.tenant_id,
         reason=body.reason,
     )
+
+
+@router.post("/arrivals/sync", operation_id="sync_arrivals")
+def sync_arrivals(
+    body: ArrivalSyncRequest,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER", "WORKER")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    """Sincroniza la cola offline por ítem: un conflicto no descarta los demás eventos."""
+    actor_type = ActorType(session.role)
+    results: list[dict] = []
+    for event in body.events:
+        try:
+            assignment = load_assignment(conn, event.assignment_id)
+            if assignment["tenant_id"] != session.tenant_id:
+                raise YuntaError(ErrorCode.FORBIDDEN, "La asignación pertenece a otro tenant")
+            if session.role == "WORKER" and assignment["worker_id"] != session.actor_id:
+                raise YuntaError(ErrorCode.FORBIDDEN, "La asignación pertenece a otra persona")
+            arrival = arrivals_svc.checkin(
+                conn,
+                clock,
+                tenant_id=session.tenant_id,
+                local_id=event.local_id,
+                assignment_id=event.assignment_id,
+                actor_id=session.actor_id,
+                client_occurred_at=event.occurred_at_device,
+                demo_run_id=event.demo_run_id,
+                version=event.expected_assignment_version,
+                actor_type=actor_type,
+            )
+            current = load_assignment(conn, event.assignment_id)
+            results.append(
+                {
+                    "local_id": event.local_id,
+                    "assignment_id": event.assignment_id,
+                    "status": "SYNCED",
+                    "server_recorded_at": arrival["server_recorded_at"],
+                    "current_state": current["state"],
+                    "current_version": current["version"],
+                    "message": "Llegada registrada; no confirma ni reasigna cupos.",
+                }
+            )
+        except YuntaError as exc:
+            current = None
+            try:
+                current = load_assignment(conn, event.assignment_id)
+            except YuntaError:
+                current = None
+            results.append(
+                {
+                    "local_id": event.local_id,
+                    "assignment_id": event.assignment_id,
+                    "status": "CONFLICT" if exc.http_status == 409 else "FAILED",
+                    "server_recorded_at": None,
+                    "current_state": current["state"] if current is not None else None,
+                    "current_version": current["version"] if current is not None else None,
+                    "message": exc.message,
+                }
+            )
+    return {
+        "as_of": iso(clock.now()),
+        "demo_run_id": body.events[0].demo_run_id,
+        "results": results,
+    }
 
 
 @router.get("/dashboard", operation_id="get_dashboard")

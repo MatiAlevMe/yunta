@@ -12,20 +12,57 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Depends, Query, Request
 
 from yunta.api.demo_projections import (
+    assignment_record,
     dashboard_snapshot,
     faena_detail,
     faenas as list_faenas_projection,
     worker_assignments,
 )
-from yunta.api.deps import get_db, require_role
+from yunta.api.deps import get_clock, get_db, require_role
+from yunta.api.schemas import AcceptRequest, CancelRequest, DeclineRequest, RecoverRequest
+from yunta.contracts.clock import Clock
 from yunta.contracts.errors import ErrorCode, YuntaError
+from yunta.services import assignments as cupos
+from yunta.services import recovery as recovery_svc
 from yunta.services.common import load_faena
+from yunta.services.idempotency import IdempotencyScope, lookup, store
 
 router = APIRouter(prefix="/api/demo", tags=["demo"])
 
 
 def _now_iso() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _demo_run_id(conn: sqlite3.Connection) -> str | None:
+    row = conn.execute("SELECT demo_run_id FROM demo_meta WHERE id = 1").fetchone()
+    return row["demo_run_id"] if row else None
+
+
+def _require_assignment(conn: sqlite3.Connection, assignment_id: str, tenant_id: str) -> dict:
+    assignment = cupos.get_assignment(conn, assignment_id)
+    if assignment["tenant_id"] != tenant_id:
+        raise YuntaError(ErrorCode.NOT_FOUND, "Asignación no encontrada")
+    return assignment
+
+
+def _idempotent(
+    conn: sqlite3.Connection,
+    *,
+    tenant_id: str,
+    actor_id: str,
+    command: str,
+    key: str | None,
+    payload: dict,
+    action,
+) -> None:
+    """Ejecuta una mutación una sola vez por clave. El llamador vuelve a proyectar el estado."""
+    scope = IdempotencyScope(tenant_id, actor_id, command, key, "demo") if key else None
+    if scope is not None and lookup(conn, scope, payload) is not None:
+        return
+    action()
+    if scope is not None:
+        store(conn, scope, payload, {"ok": True})
 
 
 def _capability(report) -> dict:
@@ -73,6 +110,173 @@ def demo_worker_assignments(
     if session.role == "WORKER" and session.actor_id != worker_id:
         raise YuntaError(ErrorCode.FORBIDDEN, "La vista pertenece a otra persona")
     return worker_assignments(conn, session.tenant_id, worker_id)
+
+
+@router.post("/assignments/{assignment_id}/accept", operation_id="demo_accept_assignment")
+def demo_accept_assignment(
+    assignment_id: str,
+    body: AcceptRequest,
+    session=Depends(require_role("WORKER")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    cupos.accept(
+        conn,
+        clock,
+        assignment_id=assignment_id,
+        worker_id=session.actor_id,
+        tenant_id=session.tenant_id,
+        terms_version=body.terms_version,
+        expected_version=body.expected_version,
+        opt_in_waitlist=body.opt_in_waitlist,
+        transport_option_id=body.transport_option_id,
+        explicit_acceptance=body.explicit_acceptance,
+        idempotency_key=body.idempotency_key,
+        demo_run_id=_demo_run_id(conn),
+    )
+    return assignment_record(conn, assignment_id, session.tenant_id)
+
+
+@router.post("/assignments/{assignment_id}/decline", operation_id="demo_decline_assignment")
+def demo_decline_assignment(
+    assignment_id: str,
+    body: DeclineRequest,
+    session=Depends(require_role("WORKER")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    _require_assignment(conn, assignment_id, session.tenant_id)
+    payload = {
+        "assignment_id": assignment_id,
+        "expected_version": body.expected_version,
+        "reason": body.reason,
+    }
+    _idempotent(
+        conn,
+        tenant_id=session.tenant_id,
+        actor_id=session.actor_id,
+        command="decline",
+        key=body.idempotency_key,
+        payload=payload,
+        action=lambda: cupos.decline(
+            conn,
+            clock,
+            assignment_id=assignment_id,
+            worker_id=session.actor_id,
+            tenant_id=session.tenant_id,
+            reason=body.reason,
+            expected_version=body.expected_version,
+        ),
+    )
+    return assignment_record(conn, assignment_id, session.tenant_id)
+
+
+@router.post("/assignments/{assignment_id}/cancel", operation_id="demo_cancel_assignment")
+def demo_cancel_assignment(
+    assignment_id: str,
+    body: CancelRequest,
+    session=Depends(require_role("WORKER", "CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    assignment = _require_assignment(conn, assignment_id, session.tenant_id)
+    actor_role = body.actor_role or (
+        "WORKER" if session.role == "WORKER" else "CONTRACTOR"
+    )
+    if actor_role == "WORKER":
+        if session.role != "WORKER":
+            raise YuntaError(ErrorCode.FORBIDDEN, "El rol de la sesión no es trabajador")
+        if body.explicit_confirmation != "SI CANCELO":
+            raise YuntaError(
+                ErrorCode.VALIDATION_ERROR,
+                "Se requiere confirmación explícita 'SI CANCELO'",
+            )
+        action = lambda: cupos.cancel(  # noqa: E731
+            conn,
+            clock,
+            assignment_id=assignment_id,
+            worker_id=session.actor_id,
+            tenant_id=session.tenant_id,
+            reason=body.reason,
+            actor_role="WORKER",
+            expected_version=body.expected_version,
+        )
+    elif actor_role == "CONTRACTOR":
+        if session.role not in {"CONTRACTOR", "SYSTEM"}:
+            raise YuntaError(ErrorCode.FORBIDDEN, "El rol de la sesión no es contratista")
+        if not (body.reason or "").strip():
+            raise YuntaError(
+                ErrorCode.VALIDATION_ERROR,
+                "La cancelación del contratista requiere un motivo",
+            )
+        action = lambda: cupos.cancel(  # noqa: E731
+            conn,
+            clock,
+            assignment_id=assignment_id,
+            tenant_id=session.tenant_id,
+            reason=body.reason,
+            actor_role="CONTRACTOR",
+            actor_id=session.actor_id,
+            expected_version=body.expected_version,
+        )
+    else:
+        raise YuntaError(
+            ErrorCode.VALIDATION_ERROR, "actor_role debe ser CONTRACTOR o WORKER"
+        )
+    payload = {
+        "assignment_id": assignment_id,
+        "worker_id": assignment["worker_id"],
+        "actor_role": actor_role,
+        "reason": body.reason,
+        "expected_version": body.expected_version,
+    }
+    _idempotent(
+        conn,
+        tenant_id=session.tenant_id,
+        actor_id=session.actor_id,
+        command=f"cancel:{actor_role}",
+        key=body.idempotency_key,
+        payload=payload,
+        action=action,
+    )
+    return assignment_record(conn, assignment_id, session.tenant_id)
+
+
+@router.post("/faenas/{faena_id}/recover", operation_id="demo_recover_faena")
+def demo_recover_faena(
+    faena_id: str,
+    body: RecoverRequest,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    faena = load_faena(conn, faena_id, session.tenant_id)
+    if faena["version"] != body.expected_faena_version:
+        raise YuntaError(
+            ErrorCode.CONFLICT,
+            "La faena cambió; recarga antes de recuperar",
+            {"actual": faena["version"], "esperado": body.expected_faena_version},
+        )
+    payload = {
+        "faena_id": faena_id,
+        "expected_faena_version": body.expected_faena_version,
+    }
+    _idempotent(
+        conn,
+        tenant_id=session.tenant_id,
+        actor_id=session.actor_id,
+        command="recover",
+        key=body.idempotency_key,
+        payload=payload,
+        action=lambda: recovery_svc.recover(
+            conn,
+            clock,
+            tenant_id=session.tenant_id,
+            faena_id=faena_id,
+            demo_run_id=_demo_run_id(conn),
+        ),
+    )
+    return faena_detail(conn, load_faena(conn, faena_id, session.tenant_id))
 
 
 @router.get("/capabilities", operation_id="demo_capabilities")

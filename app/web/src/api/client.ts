@@ -15,6 +15,8 @@ export interface AcceptAssignmentPayload {
   terms_version: number;
   expected_version: number;
   explicit_acceptance: true;
+  opt_in_waitlist?: boolean;
+  transport_option_id?: string | null;
   idempotency_key: string;
 }
 
@@ -144,7 +146,7 @@ export class HttpYuntaApiClient implements YuntaApiClient {
     payload: AcceptAssignmentPayload,
   ): Promise<AssignmentRecord> {
     return this.request<AssignmentRecord>(
-      `/api/assignments/${encodeURIComponent(assignmentId)}/accept`,
+      `/api/demo/assignments/${encodeURIComponent(assignmentId)}/accept`,
       {
         method: 'POST',
         body: JSON.stringify(payload),
@@ -159,7 +161,7 @@ export class HttpYuntaApiClient implements YuntaApiClient {
     payload: DeclineAssignmentPayload,
   ): Promise<AssignmentRecord> {
     return this.request<AssignmentRecord>(
-      `/api/assignments/${encodeURIComponent(assignmentId)}/decline`,
+      `/api/demo/assignments/${encodeURIComponent(assignmentId)}/decline`,
       {
         method: 'POST',
         body: JSON.stringify(payload),
@@ -174,7 +176,7 @@ export class HttpYuntaApiClient implements YuntaApiClient {
     payload: CancelAssignmentPayload,
   ): Promise<AssignmentRecord> {
     return this.request<AssignmentRecord>(
-      `/api/assignments/${encodeURIComponent(assignmentId)}/cancel`,
+      `/api/demo/assignments/${encodeURIComponent(assignmentId)}/cancel`,
       {
         method: 'POST',
         body: JSON.stringify(payload),
@@ -200,7 +202,7 @@ export class HttpYuntaApiClient implements YuntaApiClient {
   }
 
   public recoverFaena(faenaId: string, payload: RecoverFaenaPayload): Promise<FaenaDetail> {
-    return this.request<FaenaDetail>(`/api/faenas/${encodeURIComponent(faenaId)}/recover`, {
+    return this.request<FaenaDetail>(`/api/demo/faenas/${encodeURIComponent(faenaId)}/recover`, {
       method: 'POST',
       body: JSON.stringify(payload),
       idempotencyKey: payload.idempotency_key,
@@ -211,9 +213,17 @@ export class HttpYuntaApiClient implements YuntaApiClient {
     events: LocalArrivalEvent[],
     idempotencyKey: string,
   ): Promise<ArrivalSyncResponse> {
+    const payload = events.map((event) => ({
+      local_id: event.local_id,
+      assignment_id: event.assignment_id,
+      occurred_at_device: event.occurred_at_device,
+      device_timezone: event.device_timezone,
+      expected_assignment_version: event.expected_assignment_version,
+      demo_run_id: event.demo_run_id,
+    }));
     return this.request<ArrivalSyncResponse>('/api/arrivals/sync', {
       method: 'POST',
-      body: JSON.stringify({ events }),
+      body: JSON.stringify({ events: payload }),
       idempotencyKey,
     });
   }

@@ -148,6 +148,7 @@ def accept(
     worker_id: str,
     tenant_id: str,
     terms_version: int,
+    expected_version: int | None = None,
     opt_in_waitlist: bool = False,
     transport_option_id: str | None = None,
     explicit_acceptance: bool = True,
@@ -179,6 +180,12 @@ def accept(
     assignment = load_assignment(conn, assignment_id)
     if assignment["tenant_id"] != tenant_id or assignment["worker_id"] != worker_id:
         raise YuntaError(ErrorCode.FORBIDDEN, "La asignación no pertenece al trabajador")
+    if expected_version is not None and assignment["version"] != expected_version:
+        raise YuntaError(
+            ErrorCode.CONFLICT,
+            "La asignación cambió; recarga antes de aceptar",
+            {"actual": assignment["version"], "esperado": expected_version},
+        )
     if assignment["state"] == AssignmentState.CONFIRMADA:
         return get_assignment(conn, assignment_id)
     if assignment["state"] not in _OPEN_STATES:
@@ -488,10 +495,17 @@ def decline(
     worker_id: str,
     tenant_id: str,
     reason: str | None = None,
+    expected_version: int | None = None,
 ) -> dict:
     assignment = load_assignment(conn, assignment_id)
     if assignment["tenant_id"] != tenant_id or assignment["worker_id"] != worker_id:
         raise YuntaError(ErrorCode.FORBIDDEN, "La asignación no pertenece al trabajador")
+    if expected_version is not None and assignment["version"] != expected_version:
+        raise YuntaError(
+            ErrorCode.CONFLICT,
+            "La asignación cambió; recarga antes de rechazar",
+            {"actual": assignment["version"], "esperado": expected_version},
+        )
     if assignment["state"] not in _OPEN_STATES:
         raise YuntaError(ErrorCode.INVALID_STATE, "La asignación no admite rechazo", {"estado": assignment["state"]})
 
@@ -530,13 +544,40 @@ def cancel(
     clock: Clock,
     *,
     assignment_id: str,
-    worker_id: str,
     tenant_id: str,
+    worker_id: str | None = None,
     reason: str | None = None,
+    actor_role: str = "WORKER",
+    actor_id: str | None = None,
+    expected_version: int | None = None,
 ) -> dict:
     assignment = load_assignment(conn, assignment_id)
-    if assignment["tenant_id"] != tenant_id or assignment["worker_id"] != worker_id:
-        raise YuntaError(ErrorCode.FORBIDDEN, "La asignación no pertenece al trabajador")
+    if assignment["tenant_id"] != tenant_id:
+        raise YuntaError(ErrorCode.FORBIDDEN, "La asignación pertenece a otro tenant")
+
+    if actor_role == "WORKER":
+        effective_worker = worker_id or actor_id
+        if effective_worker is None or assignment["worker_id"] != effective_worker:
+            raise YuntaError(ErrorCode.FORBIDDEN, "La asignación no pertenece al trabajador")
+        event_actor_type = ActorType.WORKER
+        event_actor_id = effective_worker
+    elif actor_role == "CONTRACTOR":
+        if not (reason or "").strip():
+            raise YuntaError(
+                ErrorCode.VALIDATION_ERROR,
+                "La cancelación del contratista requiere un motivo",
+            )
+        event_actor_type = ActorType.CONTRACTOR
+        event_actor_id = actor_id or "CONTRACTOR"
+    else:
+        raise YuntaError(ErrorCode.FORBIDDEN, "Rol sin permiso para cancelar")
+
+    if expected_version is not None and assignment["version"] != expected_version:
+        raise YuntaError(
+            ErrorCode.CONFLICT,
+            "La asignación cambió; recarga antes de cancelar",
+            {"actual": assignment["version"], "esperado": expected_version},
+        )
     if assignment["state"] != AssignmentState.CONFIRMADA:
         raise YuntaError(ErrorCode.INVALID_STATE, "Solo se cancela una confirmación", {"estado": assignment["state"]})
     faena = load_faena(conn, assignment["faena_id"], tenant_id)
@@ -559,9 +600,9 @@ def cancel(
             event_type=EventType.ASSIGNMENT_CANCELLED,
             aggregate_id=assignment_id,
             aggregate_version=assignment["version"] + 1,
-            actor_type=ActorType.WORKER,
-            actor_id=worker_id,
-            data={"faena_id": faena["id"]},
+            actor_type=event_actor_type,
+            actor_id=event_actor_id,
+            data={"faena_id": faena["id"], "actor_role": actor_role},
         )
         if now < cutoff:
             vacancy_id = new_id("V-")

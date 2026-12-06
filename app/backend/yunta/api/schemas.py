@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from yunta.contracts.enums import PayUnit
@@ -57,6 +59,7 @@ class OfferRequest(StrictRequest):
 
 class AcceptRequest(StrictRequest):
     terms_version: int = Field(ge=1)
+    expected_version: int | None = Field(default=None, ge=1)
     explicit_acceptance: bool = True
     opt_in_waitlist: bool = False
     transport_option_id: str | None = None
@@ -64,8 +67,32 @@ class AcceptRequest(StrictRequest):
 
 
 class DeclineRequest(StrictRequest):
+    expected_version: int | None = Field(default=None, ge=1)
     reason: str | None = None
+    idempotency_key: str | None = None
 
 
 class CancelRequest(StrictRequest):
+    expected_version: int | None = Field(default=None, ge=1)
+    actor_role: Literal["CONTRACTOR", "WORKER"] | None = None
     reason: str | None = None
+    explicit_confirmation: str | None = None
+    idempotency_key: str | None = None
+
+
+class RecoverRequest(StrictRequest):
+    expected_faena_version: int = Field(ge=1)
+    idempotency_key: str | None = None
+
+
+class ArrivalEventInput(StrictRequest):
+    local_id: str = Field(min_length=1, max_length=128)
+    assignment_id: str = Field(min_length=1, max_length=128)
+    occurred_at_device: AwareDatetime
+    device_timezone: str = Field(min_length=1, max_length=64)
+    expected_assignment_version: int = Field(ge=1)
+    demo_run_id: str = Field(min_length=1, max_length=128)
+
+
+class ArrivalSyncRequest(StrictRequest):
+    events: list[ArrivalEventInput] = Field(min_length=1, max_length=50)

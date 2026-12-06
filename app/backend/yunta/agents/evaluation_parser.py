@@ -148,5 +148,6 @@ def propose_evaluation(
         "requires_confirmation": True,
         "prompt_version": res.prompt_version,
         "llm_trace_id": res.trace_id,
+        "llm_metrics": res.metrics(),
         "mutates_state": False,
     }

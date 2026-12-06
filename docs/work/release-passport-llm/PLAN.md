@@ -1,7 +1,7 @@
 # PLAN — release-passport-llm
 
 **Slug:** `release-passport-llm` · **Actualizado:** 2026-12-06
-**Repositorio:** Yunta · **Rama/base:** `feat/release-passport-llm` sobre `origin/develop` (cc281b6)
+**Repositorio:** Yunta · **Rama/base:** `fix/mistral-passport-live` sobre `develop` (`cdaddba`)
 
 ## Objetivo
 
@@ -9,6 +9,10 @@ Dejar completo el Pasaporte Laboral (consultar, editar, versionar, corregir, com
 autorización) y los agentes LLM (Smart Profile, Smart Filter, Smart Enrichment e interpretación de
 evaluaciones) con Mistral configurable, salidas estructuradas estrictas, confirmación humana antes de
 persistir y fallo cerrado cuando el proveedor no está disponible.
+
+Cerrar además la verificación **real** con Mistral: conectividad, 40+ casos sintéticos, métricas de
+extracción, seguridad, persistencia, integración con el snapshot del optimizador y smoke del despliegue
+con Chromium/Playwright. El informe vive en [`VALIDACION_MISTRAL_LIVE.md`](VALIDACION_MISTRAL_LIVE.md).
 
 ## Alcance
 
@@ -20,12 +24,17 @@ persistir y fallo cerrado cuando el proveedor no está disponible.
 - Contratos hacia el optimizador (Agente 1), la evaluación bilateral (Agente 3) y la web (Agente 4).
 - Pruebas de seguridad, tenant, titularidad, disponibilidad, expiración/revocación, salidas LLM inválidas,
   inyección de instrucciones, idempotencia y regresión.
+- Validación live con Mistral real: conectividad, modelo, latencia, tokens, costo, precisión/recall/F1,
+  alucinaciones, persistencia y snapshot.
+- Arnés reproducible (`tools/live_eval/`) y smoke Chromium/Playwright del despliegue.
 
 **Fuera:**
 
 - Chats, interfaces conversacionales web y cambios de WhatsApp o voz (carril del canal).
 - UI del Pasaporte (Agente 4) y cambios en `engines/`, `integrations/` o `optimization/`.
-- Verificación contra Mistral real sin credenciales autorizadas (queda como B-138).
+- Verificación contra Mistral real sin credenciales autorizadas. Esta rama la cubre con la clave que el
+  usuario carga manualmente en Railway; sin clave el resultado es `BLOQUEADO`, nunca simulado.
+- Cambios en WhatsApp, voz, Croma, Yunta Proof, motores matemáticos o `optimization/`.
 - Datos reales de personas: solo sintéticos, públicos o autorizados.
 
 ## Contexto que hay que leer
@@ -89,11 +98,24 @@ persistir y fallo cerrado cuando el proveedor no está disponible.
 - **Qué:** `CONTRATOS.md` para Agentes 1, 3 y 4. El Pasaporte ya alimenta el snapshot del optimizador.
 - **Pendiente:** que Agente 4 adapte la web a los cambios incompatibles y que Agente 3 consuma el contrato.
 
-### T6 · Verificación en vivo con Mistral — pendiente de credenciales
+### T6 · Verificación en vivo con Mistral — en ejecución
 - **Qué:** una consulta real por agente con clave autorizada (variables `MISTRAL_API_KEY`/`LLM_*`), sin
   secretos en Git ni en logs.
 - **Criterio:** respuesta aceptada por el esquema estricto y trazas con huellas; si el proveedor rechaza el
   esquema (`strict`), ajustar `provider_schema()`.
+- **Estado:** credenciales pendientes de configurar en Railway por el usuario. La rama incluye
+  instrucciones y smoke.
+
+### T7 · Validación integral live del Pasaporte Inteligente — en ejecución
+- **Qué:** conectividad, modelo real, corpus de 61 casos sintéticos (es/ht), métricas, seguridad,
+  persistencia, snapshot y Playwright del despliegue.
+- **Cómo:** `app/backend/tools/live_eval/` (runner + casos) contra `BASE_URL` con `DEMO_ACCESS_CODE`;
+  `npm run e2e:passport:live` para Chromium. Resultados en `VALIDACION_MISTRAL_LIVE.md`.
+- **Criterio:** 100% de respuestas aceptadas por el esquema; 0 mutaciones sin confirmación; 0
+  competencias/certificaciones inventadas; 0 accesos cross-tenant; 100% de persistencia aprobada;
+  F1 de actividades ≥ 0.95; 100% de escenarios críticos de seguridad.
+- **Verificación:** informe con SHA, modelo, casos, métricas, errores, correcciones, evidencia de
+  persistencia y costos verificados con tarifas de Mistral Small 4.
 
 ## Riesgos
 
@@ -104,7 +126,12 @@ persistir y fallo cerrado cuando el proveedor no está disponible.
 | Cambios incompatibles de `answer`/`confirm` rompen la web | Botón demo de enriquecimiento falla | Documentado en `CONTRATOS.md`; Agente 4 lo adapta |
 | `KNOWN_SKILLS` diverge de `competency_catalog` | Compatibilidad distinta en rutas viejas | Smart Filter y oportunidades usan el snapshot; avisar a Agente 1 |
 | La demo mezcla habilidades heredadas en mayúsculas y catálogo en minúsculas | Duplicados cosméticos en el snapshot | Deduplicar en `snapshot_builder` (Agente 1) |
+| Railway no permite salida a `api.mistral.ai` o la clave no se aplica | T6/T7 fallan cerrado | Smoke de `/api/salud` y una llamada real; reportar `LLM_PROVIDER_ERROR` sin inventar |
+| La base del despliegue es compartida y no persiste entre redespliegues | Evidencia de persistencia engañosa | Usar datos sintéticos; distinguir persistencia SQLite de persistencia de volumen (B-135) |
+| El modelo no acepta `json_schema` estricto o devuelve truncado | 0% de respuestas válidas | Probar `provider_schema()` y `max_tokens`; fallar cerrado y corregir el cliente |
 
 ## Registro
 
 - 2026-12-06: núcleo, rutas, agentes y pruebas integrados en la rama local; sin merge ni push.
+- 2026-12-06: abierta `fix/mistral-passport-live` sobre `develop` (`cdaddba`) para T6/T7; arnés live,
+  corrección de tarifas y preferencias de jornada; falta cargar la clave en Railway y ejecutar.

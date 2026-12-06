@@ -98,6 +98,19 @@ def test_provider_schema_is_self_contained_and_strict():
     assert set(schema["required"]) == set(schema["properties"])  # modo estricto: todos los campos requeridos
 
 
+def test_cost_uses_verified_mistral_small_rates_and_reports_metrics():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return _ok({"competencies": [{"activity_code": "poda"}]})
+
+    result = _call(MistralLLMClient(_settings(), transport=httpx.MockTransport(handler)))
+    # mistral-small-latest: USD 0.15/M entrada y USD 0.6/M salida; 120 y 30 tokens.
+    assert result.cost_usd == "0.000036"
+    metrics = result.metrics()
+    assert metrics["input_tokens"] == 120 and metrics["output_tokens"] == 30
+    assert metrics["cost_usd"] == "0.000036"
+    assert "raw_content" not in metrics and "messages" not in metrics
+
+
 def test_missing_api_key_or_disabled_fails_closed_without_any_http_call():
     def handler(request: httpx.Request) -> httpx.Response:  # pragma: no cover - no debe llamarse
         raise AssertionError("no debe haber red sin credenciales")

@@ -106,16 +106,16 @@ con Chromium/Playwright. El informe vive en [`VALIDACION_MISTRAL_LIVE.md`](VALID
 - **Estado:** credenciales pendientes de configurar en Railway por el usuario. La rama incluye
   instrucciones y smoke.
 
-### T7 · Validación integral live del Pasaporte Inteligente — en ejecución
+### T7 · Validación integral live del Pasaporte Inteligente — hecha
 - **Qué:** conectividad, modelo real, corpus de 61 casos sintéticos (es/ht), métricas, seguridad,
   persistencia, snapshot y Playwright del despliegue.
 - **Cómo:** `app/backend/tools/live_eval/` (runner + casos) contra `BASE_URL` con `DEMO_ACCESS_CODE`;
   `npm run e2e:passport:live` para Chromium. Resultados en `VALIDACION_MISTRAL_LIVE.md`.
+- **Resultado:** 61/61 casos, F1 1.00, 0 alucinaciones, 0 accesos indebidos, persistencia 100%,
+  Playwright 9/9; costo medido US$0.28. Verificación en Railway `088a27e` con 11 migraciones.
 - **Criterio:** 100% de respuestas aceptadas por el esquema; 0 mutaciones sin confirmación; 0
   competencias/certificaciones inventadas; 0 accesos cross-tenant; 100% de persistencia aprobada;
   F1 de actividades ≥ 0.95; 100% de escenarios críticos de seguridad.
-- **Verificación:** informe con SHA, modelo, casos, métricas, errores, correcciones, evidencia de
-  persistencia y costos verificados con tarifas de Mistral Small 4.
 
 ## Riesgos
 
@@ -135,3 +135,5 @@ con Chromium/Playwright. El informe vive en [`VALIDACION_MISTRAL_LIVE.md`](VALID
 - 2026-12-06: núcleo, rutas, agentes y pruebas integrados en la rama local; sin merge ni push.
 - 2026-12-06: abierta `fix/mistral-passport-live` sobre `develop` (`cdaddba`) para T6/T7; arnés live,
   corrección de tarifas y preferencias de jornada; falta cargar la clave en Railway y ejecutar.
+- 2026-12-06: T6/T7 cerradas; 61/61 casos, F1 1.00, Playwright 9/9 y US$0.28 medidos. Slug cerrado y
+  archivado; la deuda de web/contratos, Agente 3 y disponibilidad semanal negativa pasa a `BACKLOG.md`.

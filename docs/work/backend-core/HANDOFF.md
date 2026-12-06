@@ -2,7 +2,7 @@
 
 > Máximo ~175 líneas. No es bitácora.
 
-**Slug:** `backend-core` · **Actualizado:** `2026-12-06` · **Sesión:** reconciliación con `develop` y baseline
+**Slug:** `backend-core` · **Actualizado:** `2026-12-06` · **Sesión:** H1, contratos, migraciones e invariantes
 **Rama / base:** `feat/backend-core` local → `develop` · **Repositorio:** `yunta`
 
 ## Objetivo
@@ -13,17 +13,16 @@ vertical del P0 con canal simulado, puerta C01–C24 y contratos tipados para co
 
 ## Estado actual
 
-- **Git:** el slug quedó registrado en `develop` y la rama remota se eliminó según la regla de `AGENTS.md`.
-  La rama local `feat/backend-core` conserva el trabajo y ya contiene `develop`.
-- **Código:** no hay código del Core en la rama. `app/backend/` sigue con el backend mínimo
-  (`config.py`, `db.py`, `main.py`, `tests/test_salud.py`). La versión anterior decía que había
-  `contracts/`, `domain/` y `persistence/` en el árbol de trabajo, pero esos archivos no existen en la
-  rama, no están en `develop` y no se pudieron recuperar en esta sesión.
+- **Git:** la rama local `feat/backend-core` contiene `develop` y el commit de H1; su rama remota se
+  eliminó según la regla de `AGENTS.md`.
+- **Código H1:** `yunta/contracts/` (enums, DTO estrictos, errores, eventos, reloj y puertos),
+  `yunta/persistence/` (migrador con checksum y migraciones 001–004), `yunta/country_packs/` (`cl` y
+  `lab`) y `db.write_tx` con rollback ante fallo de `COMMIT`. `GET /api/salud` informa migraciones.
 - **Documentación:** la especificación técnica vive en `docs/work/mvp-cuadrillas/backend/` (ADR 0004 D3).
   Este slug la ejecuta y no la duplica.
 - **Decisiones:** el Core implementa el P0 de los ADR 0002 y 0003; las funciones F02–F16 quedan como
   contratos y capacidades deshabilitadas. La ratificación del Core como etapa autorizada queda para T0.
-- **Pendiente inmediato:** ejecutar H1 (contratos, migración y triggers) con C01, C05 y C16.
+- **Pendiente inmediato:** H2, servicios de dominio sobre los contratos de H1.
 - **Autorizado:** `tzdata==2026.6` para `zoneinfo` en los *country packs* (2026-12-06).
 
 ### Estado por hito
@@ -31,7 +30,7 @@ vertical del P0 con canal simulado, puerta C01–C24 y contratos tipados para co
 | Hito | Estado | Nota |
 |---|---|---|
 | H0 Inventario | Completado | Baseline de salud ejecutado y registrado |
-| H1 Contratos y esquema | No iniciado | Sin archivos ni pruebas del Core |
+| H1 Contratos y esquema | Verificado | C01, C05 y C16 pasan; triggers I1–I8 |
 | H2 Núcleo de dominio | No iniciado | — |
 | H3 Runtime | No iniciado | — |
 | H4 Recorrido vertical | No iniciado | — |
@@ -40,10 +39,10 @@ vertical del P0 con canal simulado, puerta C01–C24 y contratos tipados para co
 
 ## Completado en esta sesión
 
-- `feat/backend-core` actualizada con `origin/develop` (`3e45b7c`) sin conflictos.
-- Baseline en `app/backend`: venv con Python 3.14.6 y `pytest -q tests` → 3 pasan.
-- Slug `backend-core` indexado en `develop`; `mvp-cuadrillas` delega el núcleo en este slug.
-- Ramas remotas de trabajo eliminadas; `origin` conserva `main` y `develop`.
+- `feat/backend-core` reconciliada con `origin/develop` (`eadb21c`).
+- H1: contratos, migraciones 001–004, triggers I1–I8, country packs, reloj inyectable y pruebas.
+- `tzdata==2026.6` agregado a `app/backend/requirements.txt` con autorización registrada.
+- `app/backend/README.md` documenta migraciones, country packs y las pruebas del Core.
 
 **No se tocó:** `app/web/`, `optimization/`, `voice/`, `Dockerfile`, Railway, Meta ni datos.
 
@@ -51,33 +50,36 @@ vertical del P0 con canal simulado, puerta C01–C24 y contratos tipados para co
 
 | Verificación | Resultado |
 |---|---|
-| `pytest -q tests` en `app/backend` (Python 3.14.6, SQLite 3.50.4) | 3 pasan; aviso de obsolescencia de Starlette |
-| Merge de `origin/develop` en `feat/backend-core` | Sin conflictos |
-| `git status` tras la reconciliación | Árbol limpio |
-| Límites de línea de este slug | `PLAN.md` 161 y `HANDOFF.md` bajo 175 |
+| `pytest -q tests` en `app/backend` (Python 3.14.6, SQLite 3.50.4) | **28 pasan**; aviso de obsolescencia de Starlette |
+| C01 · migraciones aplicadas y repetidas | 4 migraciones; segunda aplicación devuelve `[]`; checksum alterado aborta |
+| C05 · SQL inválido por triggers I1–I8 | Rechazado con `IntegrityError`; rollback completo sin filas huérfanas |
+| C16 · country pack `lab` | Auckland con DST (+13/+12), `XTS` y `en-US`; `cl` no está hardcodeado |
+| `git status` tras H1 | Árbol limpio antes del commit |
 
-**No verificado:** contratos, migraciones, triggers, C01–C24, OpenAPI y build Docker de esta rama.
+**No verificado:** C02–C04, C06–C15, C17–C24, OpenAPI, servicio de dominio, build Docker de esta rama
+ni ejecución contra `app/web/`.
 
 ## Problemas conocidos y bloqueos
 
 1. Sin responsable confirmado ni ratificación del Core: T0 de `mvp-cuadrillas` sigue pendiente.
-2. El código del Core que el handoff anterior daba por existente no está en la rama; H1 se reconstruye
-   desde `INTEGRACION_BACKEND.md`.
-3. `app/web/` define tipos en `src/contracts/types.ts`; los DTO del Core deben reconciliarse con ellos
-   antes de conectar HTTP.
-4. `optimization/` ya está en `develop`; el puerto del optimizador debe respetar que el motor no escribe
+2. `app/web/` define tipos en `src/contracts/types.ts`; los DTO del Core deben reconciliarse con ellos
+   antes de conectar HTTP (C17/C19).
+3. `optimization/` ya está en `develop`; el puerto del optimizador debe respetar que el motor no escribe
    estado.
+4. Los triggers I8 validan asientos por opción y capacidad del recurso por tramo con la misma
+   `departure_at`; la asignación por intervalos con traslados variables queda para el servicio de H2.
 
 ## Siguiente acción
 
 `[manual: usuario]` — En T0, confirmar responsable del slug y ratificar el Core como etapa autorizada.
 
-`[agente]` — En `feat/backend-core`: implementar H1 con `contracts/`, `persistence/migrations/` y
-triggers I1–I8; cubrir C01, C05 y C16 y commitear de forma atómica.
+`[agente]` — En `feat/backend-core`: H2 con servicios de trabajadores, faenas, asignaciones FIFO,
+recuperación y llegadas sobre los contratos de H1; cubrir C02–C04, C07–C09, C13, C22 y C23.
 
 ## Criterios de aceptación pendientes
 
-- [ ] C01–C24 ejecutados y registrados con SHA y comandos.
+- [x] H1: C01, C05 y C16 ejecutados y registrados.
+- [ ] C02–C24 ejecutados y registrados con SHA y comandos.
 - [ ] Comando de *smoke* falla con código no cero si se viola una invariante.
 - [ ] OpenAPI real, contrato de extensiones y guía de integración en la rama.
 - [ ] Sin secretos ni datos personales.
@@ -89,7 +91,7 @@ triggers I1–I8; cubrir C01, C05 y C16 y commitear de forma atómica.
 Lee AGENTS.md, docs/README.md y docs/work/backend-core/HANDOFF.md y PLAN.md. Después lee
 docs/work/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md y los ADR 0002, 0003 y 0004.
 Acción manual: en T0, responsable y ratificación del Core.
-Acción de agente: H1 en feat/backend-core con C01/C05/C16 y commit atómico.
+Acción de agente: H2 en feat/backend-core (servicios de dominio) con C02–C04, C07–C09, C13, C22 y C23.
 F02–F16 son propuesta: solo contratos y capacidades deshabilitadas. Si el prompt y el handoff
 discrepan, manda el handoff. Confirma la acción manual antes de ejecutar.
 ```

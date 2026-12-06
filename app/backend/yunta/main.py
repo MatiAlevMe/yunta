@@ -14,9 +14,18 @@ from fastapi import FastAPI
 
 from yunta import __version__
 from yunta.config import Settings, get_settings
-from yunta.db import read_runtime, register_boot
+from yunta.db import connect, read_runtime, register_boot
+from yunta.persistence.migrator import migrate_path, migration_status
 
 logger = logging.getLogger("yunta")
+
+
+def _migration_status(path):
+    conn = connect(path)
+    try:
+        return migration_status(conn)
+    finally:
+        conn.close()
 
 
 async def check_egress(settings: Settings) -> dict:
@@ -37,6 +46,8 @@ async def check_egress(settings: Settings) -> dict:
 async def lifespan(app: FastAPI):
     settings = get_settings()
     app.state.settings = settings
+    migrate_path(settings.database_path)
+    app.state.migrations = _migration_status(settings.database_path)
     register_boot(settings.database_path)
     app.state.egress = {"estado": "no verificado"}
     task = None
@@ -68,5 +79,6 @@ def salud() -> dict:
             "primer_arranque": runtime["first_boot_at"] if runtime else None,
             "ultimo_arranque": runtime["last_boot_at"] if runtime else None,
         },
+        "migraciones": app.state.migrations,
         "salida_https": app.state.egress,
     }

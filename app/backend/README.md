@@ -1,9 +1,12 @@
 # app/backend — backend del MVP
 
 Python 3.14 + FastAPI + SQLite (`sqlite3` estándar), según el ADR 0003. Datos sintéticos de demo.
-Hoy solo expone `GET /api/salud`, usado en la puerta de hosting de Railway (D22).
 
-## Ejecutar en local (Windows, desde `app/backend`)
+Estado actual: contratos del Core (`yunta/contracts/`), migraciones con checksum
+(`yunta/persistence/migrations/`), invariantes I1–I8 por triggers, *country packs* `cl` y `lab`, y
+`GET /api/salud`. El recorrido vertical de cupos (H2–H4) aún no está implementado.
+
+## Ejecutar en local (desde `app/backend`)
 
 ```powershell
 python -m venv .venv
@@ -11,6 +14,23 @@ python -m venv .venv
 .venv\Scripts\python -m pytest -q tests
 .venv\Scripts\python -m uvicorn yunta.main:app --port 8000
 ```
+
+En macOS o Linux, reemplazar `.venv\Scripts\` por `.venv/bin/`.
+
+## Migraciones
+
+Al arrancar la aplicación se aplican las migraciones pendientes de
+`yunta/persistence/migrations/` en una transacción cada una. `schema_migrations` guarda versión,
+checksum y fecha; si el checksum de una migración aplicada cambia, el arranque falla. Reaplicar es
+seguro y no reejecuta ni resembra datos.
+
+## Pruebas del Core
+
+- C01: arranque, reinicio y migraciones aplicadas y repetidas.
+- C05: SQL directo inválido rechazado por los triggers I1–I8, con rollback completo.
+- C16: *country pack* `lab` (UTC, DST, `XTS`) y `cl`, sin hardcode de Chile.
+
+`pytest -q tests` cubre además `/api/salud` y la persistencia entre arranques.
 
 ## Variables de entorno
 

@@ -59,6 +59,10 @@ python -m yunta.integrations.voice_smoke --live --bilingual
 ```
 
 `reset` exige `DEMO_MODE=true`, una base llamada `demo.sqlite` y `--yes`; no hay endpoint HTTP de reinicio.
+Los códigos de `X-Demo-Access` se derivan de `DEMO_ACCESS_CODE` (D16): `<secreto>-C` para el contratista
+`C01` y `<secreto>-W01`…`<secreto>-W09` para los trabajadores. Sin un secreto de 16 o más caracteres,
+`reset` siembra el escenario sin sesiones y la API queda cerrada (401). La salida de `reset` informa la
+cantidad de sesiones, nunca los códigos.
 `voice_smoke` valida configuración/capacidades y con `--live --bilingual` ejecuta un roundtrip en memoria
 TTS→STT en `es` y `ht` sin exponer rutas HTTP de voz.
 
@@ -81,6 +85,8 @@ TTS→STT en `es` y `ht` sin exponer rutas HTTP de voz.
 |---|---|---|
 | `DATABASE_PATH` | `data/demo.sqlite` (`/data/demo.sqlite` en Docker) | Base SQLite; en Railway va en `/data` |
 | `DEMO_MODE` | `true` | Habilita operaciones exclusivas de demo |
+| `DEMO_ACCESS_CODE` | vacío | Secreto (≥ 16 caracteres) del que se derivan los códigos demo; más corto equivale a vacío. Solo en entorno / Railway, nunca en Git |
+| `DEMO_SEED_IF_EMPTY` | `false` | Al arrancar, siembra el escenario sintético solo si la base no tiene tenants; nunca reinicia una base con datos. `/api/salud` informa `siembra_demo` |
 | `VERIFY_EGRESS` | `true` | Al arrancar, comprueba salida HTTPS |
 | `EGRESS_CHECK_URL` | `https://graph.facebook.com/` | Destino de la comprobación, sin token |
 | `VOICE_ENABLED` | `false` | Interruptor D23; si es `false`, voz degradada a texto |
@@ -102,5 +108,7 @@ TTS→STT en `es` y `ht` sin exponer rutas HTTP de voz.
 
 1. Desplegar este repositorio en Railway desde `develop`; Railway detecta el `Dockerfile` (`COPY voice ./voice`).
 2. Montar un volumen persistente en `/data`.
-3. Configurar variables en el panel web de Railway y verificar `GET /api/salud`, `GET /api/capabilities`
-   (con `X-Demo-Access`) y `404` en `/api/voice/health`.
+3. Configurar variables en el panel web de Railway, incluidos `DEMO_ACCESS_CODE` y `DEMO_SEED_IF_EMPTY=true`
+   para sembrar la demo en el volumen vacío, y verificar `GET /api/salud` (`siembra_demo`: `SEMBRADA` en el
+   primer arranque, `BASE_CON_DATOS` después), `GET /api/capabilities` (con `X-Demo-Access`) y `404` en
+   `/api/voice/health`.

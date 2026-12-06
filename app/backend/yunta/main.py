@@ -74,6 +74,41 @@ async def check_egress(settings: Settings) -> dict:
         }
 
 
+def seed_if_empty(settings: Settings) -> str:
+    """Siembra el escenario sintético solo si se pidió, la base está vacía y hay secreto de acceso.
+
+    Pensado para un hosting sin CLI (Railway). Nunca reinicia una base con datos.
+    """
+    if not settings.demo_seed_if_empty:
+        return "DESACTIVADA"
+    conn = connect(settings.database_path)
+    try:
+        tenants = conn.execute("SELECT COUNT(*) FROM tenants").fetchone()[0]
+    finally:
+        conn.close()
+    if tenants:
+        return "BASE_CON_DATOS"
+    if not settings.demo_access_code:
+        logger.warning("DEMO_SEED_IF_EMPTY sin DEMO_ACCESS_CODE válido: no se siembra la demo")
+        return "SIN_SECRETO"
+    from yunta.contracts.clock import SystemClock
+    from yunta.demo.reset import ResetRefused, reset_demo
+
+    try:
+        reset_demo(
+            settings.database_path,
+            SystemClock(),
+            demo_mode=settings.demo_mode,
+            force=True,
+            access_code=settings.demo_access_code,
+        )
+    except ResetRefused as exc:
+        logger.warning("Siembra de demo rechazada: %s", exc)
+        return "RECHAZADA"
+    logger.info("Escenario sintético sembrado en una base vacía")
+    return "SEMBRADA"
+
+
 def create_app(
     *,
     settings: Settings | None = None,
@@ -90,6 +125,7 @@ def create_app(
         app_instance.state.ports = PortRegistry()
         migrate_path(active_settings.database_path)
         app_instance.state.migrations = _migration_status(active_settings.database_path)
+        app_instance.state.demo_seed = seed_if_empty(active_settings)
         register_boot(active_settings.database_path)
 
         active_voice = voice_adapter or build_voice_adapter(active_settings)
@@ -186,6 +222,7 @@ def create_app(
                 "ultimo_arranque": runtime["last_boot_at"] if runtime else None,
             },
             "migraciones": application.state.migrations,
+            "siembra_demo": getattr(application.state, "demo_seed", "DESACTIVADA"),
             "salida_https": application.state.egress,
             "capacidades": {
                 "voz": {

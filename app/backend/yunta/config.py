@@ -73,6 +73,10 @@ class Settings:
     whatsapp_worker_map: tuple[tuple[str, str], ...] = ()
     whatsapp_contractor_number: str = ""
     whatsapp_worker_default_language: str = "es"
+    # Acceso demo (D16): los códigos se derivan de este secreto; sin él, la siembra no crea sesiones.
+    demo_access_code: str = ""
+    # Siembra el escenario sintético al arrancar si la base está vacía (hosting sin CLI).
+    demo_seed_if_empty: bool = False
 
 
 def get_settings() -> Settings:
@@ -120,4 +124,15 @@ def get_settings() -> Settings:
         whatsapp_worker_map=worker_map,
         whatsapp_contractor_number=os.getenv("WHATSAPP_CONTRACTOR_NUMBER", "").strip(),
         whatsapp_worker_default_language=os.getenv("WHATSAPP_WORKER_DEFAULT_LANGUAGE", "es").strip() or "es",
+        demo_access_code=_access_code(os.getenv("DEMO_ACCESS_CODE", "")),
+        demo_seed_if_empty=_flag("DEMO_SEED_IF_EMPTY", False),
     )
+
+
+MIN_ACCESS_CODE_LENGTH = 16
+
+
+def _access_code(value: str) -> str:
+    """Un secreto corto o ausente equivale a no tener acceso: nunca hay un valor por defecto."""
+    value = value.strip()
+    return value if len(value) >= MIN_ACCESS_CODE_LENGTH else ""

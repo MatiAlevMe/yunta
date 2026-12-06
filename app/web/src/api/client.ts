@@ -3,6 +3,8 @@ import {
   type ApiErrorEnvelope,
   type ArrivalSyncResponse,
   type AssignmentRecord,
+  type AuthMeResponse,
+  type AuthSessionResponse,
   type CapabilitiesResponse,
   type DashboardSnapshot,
   type FaenaDetail,
@@ -46,6 +48,9 @@ export interface RecoverFaenaPayload {
 
 export interface YuntaApiClient {
   readonly mode: 'mock' | 'http';
+  login(username: string, password: string): Promise<AuthSessionResponse>;
+  logout(): Promise<void>;
+  me(): Promise<AuthMeResponse>;
   getSalud(): Promise<HealthResponse>;
   getCapabilities(): Promise<CapabilitiesResponse>;
   getDashboard(date: string): Promise<DashboardSnapshot>;
@@ -66,22 +71,14 @@ export interface YuntaApiClient {
 export class HttpYuntaApiClient implements YuntaApiClient {
   public readonly mode = 'http' as const;
 
-  constructor(
-    private readonly contractorAccess: string,
-    private readonly workerAccess: string = '',
-    private readonly baseUrl: string = '',
-  ) {}
+  constructor(private readonly baseUrl: string = '') {}
 
   private async request<T>(
     path: string,
-    init?: RequestInit & { idempotencyKey?: string; access?: 'contractor' | 'worker' },
+    init?: RequestInit & { idempotencyKey?: string },
   ): Promise<T> {
     const headers = new Headers(init?.headers);
     headers.set('Accept', 'application/json');
-    const access = init?.access === 'worker' ? this.workerAccess : this.contractorAccess;
-    if (access) {
-      headers.set('X-Demo-Access', access);
-    }
     if (init?.body) {
       headers.set('Content-Type', 'application/json');
     }
@@ -91,6 +88,7 @@ export class HttpYuntaApiClient implements YuntaApiClient {
 
     const response = await fetch(`${this.baseUrl}${path}`, {
       ...init,
+      credentials: 'same-origin',
       headers,
     });
 
@@ -112,6 +110,21 @@ export class HttpYuntaApiClient implements YuntaApiClient {
     }
 
     return (await response.json()) as T;
+  }
+
+  public async login(username: string, password: string): Promise<AuthSessionResponse> {
+    return this.request<AuthSessionResponse>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    });
+  }
+
+  public async logout(): Promise<void> {
+    await this.request<unknown>('/api/auth/logout', { method: 'POST' });
+  }
+
+  public me(): Promise<AuthMeResponse> {
+    return this.request<AuthMeResponse>('/api/auth/me');
   }
 
   public async getSalud(): Promise<HealthResponse> {
@@ -163,7 +176,6 @@ export class HttpYuntaApiClient implements YuntaApiClient {
         method: 'POST',
         body: JSON.stringify(payload),
         idempotencyKey: payload.idempotency_key,
-        access: 'worker',
       },
     );
   }
@@ -178,7 +190,6 @@ export class HttpYuntaApiClient implements YuntaApiClient {
         method: 'POST',
         body: JSON.stringify(payload),
         idempotencyKey: payload.idempotency_key,
-        access: 'worker',
       },
     );
   }
@@ -193,7 +204,6 @@ export class HttpYuntaApiClient implements YuntaApiClient {
         method: 'POST',
         body: JSON.stringify(payload),
         idempotencyKey: payload.idempotency_key,
-        access: 'worker',
       },
     );
   }
@@ -208,7 +218,6 @@ export class HttpYuntaApiClient implements YuntaApiClient {
         method: 'POST',
         body: JSON.stringify(payload),
         idempotencyKey: payload.idempotency_key,
-        access: 'worker',
       },
     );
   }

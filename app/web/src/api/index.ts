@@ -1,13 +1,10 @@
 import { HttpYuntaApiClient, type YuntaApiClient } from './client';
 import { MockYuntaApiClient } from './mockAdapter';
 
-export function createYuntaApiClient(
-  contractorAccess: string = '',
-  workerAccess: string = '',
-): YuntaApiClient {
+export function createYuntaApiClient(): YuntaApiClient {
   const mode = import.meta.env.VITE_API_MODE;
   if (mode === 'http') {
-    return new HttpYuntaApiClient(contractorAccess, workerAccess);
+    return new HttpYuntaApiClient();
   }
   return new MockYuntaApiClient();
 }

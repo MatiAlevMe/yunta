@@ -40,6 +40,7 @@ interface ContractorViewProps {
   isOffline: boolean;
   onRefresh: () => Promise<void>;
   onOpenWorker: (workerId: string) => void;
+  readOnly: boolean;
 }
 
 export function ContractorView({
@@ -50,6 +51,7 @@ export function ContractorView({
   isOffline,
   onRefresh,
   onOpenWorker,
+  readOnly,
 }: ContractorViewProps) {
   const [selectedFaenaId, setSelectedFaenaId] = useState<string>(
     dashboard.faenas[0]?.id ?? 'FAENA-A',
@@ -184,6 +186,15 @@ export function ContractorView({
 
   return (
     <div className="space-y-6">
+      {readOnly && (
+        <div
+          role="status"
+          className="rounded-lg border border-slate-400 bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-800"
+        >
+          Modo solo lectura: el rol REVIEWER puede consultar el panel, pero no convocar, cancelar ni
+          recuperar cupos.
+        </div>
+      )}
       {/* Encabezado operacional */}
       <section className="rounded-xl border border-slate-300 bg-white p-4 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -374,7 +385,7 @@ export function ContractorView({
                   {isSelected ? 'Viendo detalle' : 'Ver detalle de faena'}
                 </button>
 
-                {hasOpenVacancy && (
+                {!readOnly && hasOpenVacancy && (
                   <button
                     type="button"
                     disabled={busyAction !== null}
@@ -409,47 +420,49 @@ export function ContractorView({
             </div>
           </div>
 
-          <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
-            <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-950">
-              <Send className="h-4 w-4 text-blue-800" aria-hidden="true" />
-              Convocar trabajador
-            </h3>
-            <p className="mt-1 text-xs text-slate-600">
-              La oferta no reserva cupo. El servidor valida compatibilidad, transporte y doble
-              compromiso; la persona debe aceptar explícitamente.
-            </p>
-            <div className="mt-2 flex flex-wrap items-end gap-2">
-              <label className="text-xs font-bold text-slate-800">
-                Trabajador sintético
-                <select
-                  value={offerWorkerId}
-                  onChange={(event) => setOfferWorkerId(event.target.value)}
-                  className="mt-1 block rounded border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-900"
+          {!readOnly && (
+            <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-950">
+                <Send className="h-4 w-4 text-blue-800" aria-hidden="true" />
+                Convocar trabajador
+              </h3>
+              <p className="mt-1 text-xs text-slate-600">
+                La oferta no reserva cupo. El servidor valida compatibilidad, transporte y doble
+                compromiso; la persona debe aceptar explícitamente.
+              </p>
+              <div className="mt-2 flex flex-wrap items-end gap-2">
+                <label className="text-xs font-bold text-slate-800">
+                  Trabajador sintético
+                  <select
+                    value={offerWorkerId}
+                    onChange={(event) => setOfferWorkerId(event.target.value)}
+                    className="mt-1 block rounded border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-900"
+                  >
+                    <option value="">Selecciona un trabajador</option>
+                    {eligibleWorkers.map((worker) => (
+                      <option key={worker.id} value={worker.id}>
+                        {worker.id} — {worker.zone_label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  disabled={!offerWorkerId || busyAction !== null || isOffline}
+                  onClick={() => void handleOfferWorker()}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-blue-700 px-3 py-2 text-xs font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <option value="">Selecciona un trabajador</option>
-                  {eligibleWorkers.map((worker) => (
-                    <option key={worker.id} value={worker.id}>
-                      {worker.id} — {worker.zone_label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                type="button"
-                disabled={!offerWorkerId || busyAction !== null || isOffline}
-                onClick={() => void handleOfferWorker()}
-                className="inline-flex items-center gap-1.5 rounded-md bg-blue-700 px-3 py-2 text-xs font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                Enviar oferta
-              </button>
-              {eligibleWorkers.length === 0 && (
-                <span className="text-xs font-semibold text-slate-600">
-                  Todos los trabajadores sintéticos ya tienen una asignación activa en esta faena.
-                </span>
-              )}
+                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                  Enviar oferta
+                </button>
+                {eligibleWorkers.length === 0 && (
+                  <span className="text-xs font-semibold text-slate-600">
+                    Todos los trabajadores sintéticos ya tienen una asignación activa en esta faena.
+                  </span>
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="mt-4 overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
@@ -506,7 +519,7 @@ export function ContractorView({
                       <p className="mt-0.5">{asg.reason_label ?? asg.compatibility_explanation}</p>
                     </td>
                     <td className="py-3 text-right">
-                      {asg.state === 'CONFIRMADA' ? (
+                      {!readOnly && asg.state === 'CONFIRMADA' ? (
                         <button
                           type="button"
                           disabled={busyAction !== null || isOffline}
@@ -517,7 +530,9 @@ export function ContractorView({
                           Cancelar cupo
                         </button>
                       ) : (
-                        <span className="text-xs text-slate-400">—</span>
+                        <span className="text-xs text-slate-400">
+                          {asg.state === 'CONFIRMADA' ? 'Solo lectura' : '—'}
+                        </span>
                       )}
                     </td>
                   </tr>

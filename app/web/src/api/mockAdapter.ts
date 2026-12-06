@@ -4,6 +4,9 @@ import {
   type ArrivalSyncItemResult,
   type ArrivalSyncResponse,
   type AssignmentRecord,
+  type AuthMeResponse,
+  type AuthSessionResponse,
+  type AuthUser,
   type CapabilitiesResponse,
   type DashboardSnapshot,
   type FaenaDetail,
@@ -46,6 +49,50 @@ export class MockYuntaApiClient implements YuntaApiClient {
   private eventSeq = 100;
   private idempotencyStore = new Map<string, { payloadHash: string; result: unknown }>();
   private processedArrivals = new Set<string>();
+  private authUser: AuthUser = {
+    username: 'contratista',
+    display_name: 'Contratista demo (mock)',
+    role: 'CONTRACTOR',
+    actor_id: 'C01',
+  };
+
+  public async login(username: string, password: string): Promise<AuthSessionResponse> {
+    await this.simulateLatency(120);
+    if (!username.trim() || !password.trim()) {
+      throw new YuntaApiError(401, {
+        code: 'UNAUTHORIZED',
+        message: 'Usuario o contraseña incorrectos',
+        retryable: false,
+      });
+    }
+    this.authUser = {
+      ...this.authUser,
+      username: username.trim(),
+    };
+    return {
+      authenticated: true,
+      user: this.authUser,
+      expires_at: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString(),
+    };
+  }
+
+  public async logout(): Promise<void> {
+    await this.simulateLatency(80);
+  }
+
+  public async me(): Promise<AuthMeResponse> {
+    await this.simulateLatency(80);
+    return {
+      authenticated: true,
+      user_id: 'usr-mock',
+      username: this.authUser.username,
+      display_name: this.authUser.display_name,
+      tenant_id: 'T01',
+      actor_type: this.authUser.role,
+      actor_id: this.authUser.actor_id,
+      role: this.authUser.role,
+    };
+  }
 
   private async simulateLatency(ms = 280): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, ms));

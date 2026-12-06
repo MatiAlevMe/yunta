@@ -41,8 +41,7 @@ retirar los que se archiven.
 
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
-| [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Por definir en reunión; Matías — coordinación documental provisional | Activo; P0 congelado; ADR 0003 aceptado; Core READY + WhatsApp/Voz integrados (T2 live en B-010/B-124); T0 pendiente; frontend mock en `app/web` (`frontend-mvp` archivado); demo E2E en `demo-e2e` |
-| [`work/demo-e2e/`](work/demo-e2e/) | Integrar frontend↔Core por HTTP, fixtures/reset de demo y servir UI + API en un solo contenedor | Responsable de integración y demo | Activo; Docker multi-stage con UI estática en `develop`; lecturas HTTP `/api/demo/*` con D16 implementadas; mutaciones, llegadas y recorrido E2E pendientes |
+| [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Por definir en reunión; Matías — coordinación documental provisional | Activo; P0 congelado; ADR 0003 aceptado; Core READY + WhatsApp/Voz integrados (T2 live en B-010/B-124); T0 pendiente; UI HTTP pública con convocatoria en Railway; recorrido interactivo pendiente en B-126 |
 
 Si dos personas necesitan el mismo slug, dividen el trabajo en slugs separados o coordinan para no
 editar el mismo alcance. Un slug sin trabajo real se cierra y se archiva; no se mantiene “activo” por
@@ -71,6 +70,7 @@ inercia.
 | Ejecutar el MVP, la demo y el pitch | `work/mvp-cuadrillas/PLAN.md` |
 | Revisar el track y la rúbrica | `knowledge/track-4.md` |
 | Evaluar coordinación de cuadrillas | `knowledge/coordinacion-cuadrillas.md` |
+| Revisar fundamentación matemática OR y análisis de solvers (insumo T1/T10) | `knowledge/fundamentacion-matematica-motor-optimizacion.md` |
 | Revisar las hipótesis comerciales | `knowledge/estrategia-comercial.md` |
 | Revisar confianza, verificación y mentoría | `knowledge/mentoria-joaquin-lavin-2026-12-05.md` |
 | Comparar las ideas | `knowledge/candidatos.md` |
@@ -84,6 +84,8 @@ inercia.
 | Preparar entrevistas | `guides/validacion-usuarios.md` |
 | Preparar una demo honesta | `guides/demo.md` |
 | Conectar una función o el frontend al Core | `guides/integracion-backend.md` |
+| Validar el contrato HTTP y ver todas las rutas | `guides/verificacion-api.md` |
+| Comparar herramientas gratuitas de documentación y validación de API | `knowledge/validacion-contratos-api.md` |
 | Publicar un repo o artefacto | `guides/publicacion-segura.md` |
 | Probar errores, permisos y canales de un agente | `guides/pruebas-agentes.md` |
 | Retomar un trabajo activo | `work/` |

@@ -57,18 +57,8 @@ export function WorkerView({
   const [error, setError] = useState<ApiErrorDetail | string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [modal, setModal] = useState<WorkerModalState>(null);
-  const [selectedTransportId, setSelectedTransportId] = useState<string>('');
+  const [selectedTransportId, setSelectedTransportId] = useState<string | null>(null);
   const [optInWaitlist, setOptInWaitlist] = useState<boolean>(true);
-
-  const openAcceptModal = (assignment: AssignmentRecord, faena: FaenaSummary) => {
-    const defaultTransport =
-      assignment.transport_option_id ??
-      faena.transport_options.find((opt) => opt.occupied_seats < opt.seats)?.id ??
-      '';
-    setSelectedTransportId(defaultTransport);
-    setOptInWaitlist(true);
-    setModal({ kind: 'accept', assignment, faena });
-  };
 
   const loadWorker = useCallback(async () => {
     setLoading(true);
@@ -91,6 +81,14 @@ export function WorkerView({
     void loadWorker();
   }, [loadWorker]);
 
+  const openAcceptModal = (assignment: AssignmentRecord, faena: FaenaSummary) => {
+    setSelectedTransportId(
+      assignment.transport_option_id ?? faena.transport_options[0]?.id ?? null,
+    );
+    setOptInWaitlist(true);
+    setModal({ kind: 'accept', assignment, faena });
+  };
+
   const handleConfirmModal = async (inputText: string) => {
     if (!modal) return;
     if (isOffline) {
@@ -111,7 +109,7 @@ export function WorkerView({
           expected_version: modal.assignment.version,
           explicit_acceptance: true,
           opt_in_waitlist: optInWaitlist,
-          transport_option_id: selectedTransportId || null,
+          transport_option_id: selectedTransportId,
           idempotency_key: idempotencyKey,
         });
         setFeedback(
@@ -437,29 +435,28 @@ export function WorkerView({
                 <li>Encuentro: {modal.faena.meeting_point_label}</li>
                 <li>Transporte actual: {modal.assignment.transport_label}</li>
               </ul>
-              {modal.faena.transport_options.length > 0 && (
-                <label className="block text-xs font-bold text-slate-900">
-                  <span>Opción de transporte</span>
-                  <select
-                    value={selectedTransportId}
-                    onChange={(e) => setSelectedTransportId(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-slate-400 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-950"
-                  >
-                    <option value="">Sin transporte asignado</option>
-                    {modal.faena.transport_options.map((opt) => (
-                      <option key={opt.id} value={opt.id}>
-                        {opt.mode === 'SELF' ? 'Movilización propia' : `${opt.mode} ${opt.pickup_zone}`} (
-                        {opt.occupied_seats}/{opt.seats} asientos)
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
+              <label className="block text-xs font-bold text-slate-800">
+                Transporte para esta aceptación
+                <select
+                  value={selectedTransportId ?? ''}
+                  onChange={(event) => setSelectedTransportId(event.target.value || null)}
+                  className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-900"
+                >
+                  <option value="">Sin transporte declarado</option>
+                  {modal.faena.transport_options.map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {option.mode === 'BUS' ? 'Bus' : 'Movilización propia'} ·{' '}
+                      {option.pickup_zone} ·{' '}
+                      {Math.max(0, option.seats - option.occupied_seats)} asientos
+                    </option>
+                  ))}
+                </select>
+              </label>
               <label className="flex items-start gap-2 rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-950">
                 <input
                   type="checkbox"
                   checked={optInWaitlist}
-                  onChange={(e) => setOptInWaitlist(e.target.checked)}
+                  onChange={(event) => setOptInWaitlist(event.target.checked)}
                   className="mt-0.5"
                 />
                 <span>

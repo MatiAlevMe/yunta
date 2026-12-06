@@ -2,16 +2,17 @@
 # Imagen del MVP (ADR 0003, D22 y D23): un solo contenedor sirve la API y la UI compilada.
 # `voice/` viaja como biblioteca interna; /api/voice/* y /static/audio no se montan.
 #
-# La UI se compila en un stage Node y se copia a /srv/web. `VITE_API_MODE` se fija en build:
-#   docker build --build-arg VITE_API_MODE=http -t yunta .
-# Por defecto `mock` hasta que el E2E HTTP esté verificado (slug demo-e2e).
+# La UI se compila en un stage Node y se copia a /srv/web. `VITE_API_MODE` se fija en build.
+# Por defecto `http` para la demo conectada al Core; para el prototipo mock:
+#   docker build --build-arg VITE_API_MODE=mock -t yunta .
+# En Railway, una variable de servicio `VITE_API_MODE` se inyecta como build arg si está declarada.
 
 FROM node:22-slim AS web
 WORKDIR /web
 COPY app/web/package.json app/web/package-lock.json ./
 RUN npm ci
 COPY app/web/ ./
-ARG VITE_API_MODE=mock
+ARG VITE_API_MODE=http
 ENV VITE_API_MODE=$VITE_API_MODE
 RUN npm run build
 
@@ -23,6 +24,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     DEMO_MODE=true \
     VOICE_ENABLED=false \
     CHANNEL_MODE=simulated \
+    TRANSLATION_ENABLED=false \
+    CROMA_ENABLED=false \
+    PYTHONPATH=/srv:/srv/optimization \
     WEB_DIST=/srv/web
 
 WORKDIR /srv
@@ -30,6 +34,7 @@ COPY app/backend/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app/backend/yunta ./yunta
 COPY voice ./voice
+COPY optimization ./optimization
 COPY --from=web /web/dist ./web
 
 # Railway define PORT. IPv4: con "::" Uvicorn llama a asyncio.create_server, que fija IPV6_V6ONLY,

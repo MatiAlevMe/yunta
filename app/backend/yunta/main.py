@@ -16,11 +16,15 @@ from fastapi.staticfiles import StaticFiles
 
 from yunta import __version__
 from yunta.api.demo_routes import router as demo_router
+from yunta.api.engines_routes import router as engines_router
 from yunta.api.routes import router as api_router
 from yunta.config import Settings, get_settings
 from yunta.contracts.errors import YuntaError
+from yunta.contracts.extensions import register_extension
 from yunta.contracts.ports import Capability
 from yunta.db import connect, read_runtime, register_boot
+from yunta.engines.confidence_adapter import CROMA_MANIFEST, CromaSourceAdapter
+from yunta.engines.optimizer_adapter import OPTIMIZER_MANIFEST, YoeOptimizerAdapter
 from yunta.integrations.command_parser import VoiceEchoStore
 from yunta.integrations.contracts import ChannelPort, VoicePort
 from yunta.integrations.core_bridge import (
@@ -154,6 +158,15 @@ def create_app(
                 Capability.CHANNEL,
                 CoreChannelPortBridge(configured=True),
             )
+        register_extension(app_instance.state.ports, OPTIMIZER_MANIFEST, YoeOptimizerAdapter())
+        croma_adapter = CromaSourceAdapter(active_settings)
+        if croma_adapter.available():
+            register_extension(
+                app_instance.state.ports,
+                CROMA_MANIFEST.model_copy(update={"enabled": True}),
+                croma_adapter,
+            )
+        app_instance.state.croma_adapter = croma_adapter
 
         app_instance.state.egress = {"estado": "no verificado"}
         tasks: list[asyncio.Task[None]] = []
@@ -193,6 +206,7 @@ def create_app(
     application.openapi = custom_openapi
     application.include_router(api_router)
     application.include_router(demo_router)
+    application.include_router(engines_router)
     application.include_router(build_channels_router())
 
     @application.exception_handler(YuntaError)
@@ -212,6 +226,8 @@ def create_app(
         )
         channel_cap = application.state.channel_adapter.capability_report()
         translation_cap = application.state.translator.capability_report()
+        croma_adapter = getattr(application.state, "croma_adapter", None)
+        web_dist_dir = getattr(active_settings, "web_dist", None)
         return {
             "estado": "ok",
             "version": __version__,
@@ -244,9 +260,17 @@ def create_app(
                     "motivo": translation_cap.reason_code,
                 },
             },
+            "motores": {
+                "optimizador": "activo_solo_lectura",
+                "recuperacion": "fifo_activo",
+                "what_if": "activo_solo_lectura",
+                "confianza": "activo",
+                "croma": "activo" if (croma_adapter and croma_adapter.available()) else "deshabilitado",
+                "frontend_spa": bool(web_dist_dir and (web_dist_dir / "index.html").is_file()),
+            },
         }
 
-    # UI compilada de `app/web` (Docker multi-stage). Se registra al final para no capturar la API.
+    # UI compilada de `app/web` (Docker multi-stage). Middleware 404 para GET evita 405 en POST /api/*.
     # En local/tests `WEB_DIST` queda vacío y no se monta.
     web_dist = (settings or get_settings()).web_dist
     if web_dist is not None and (web_dist / "index.html").is_file():
@@ -254,28 +278,24 @@ def create_app(
         if assets.is_dir():
             application.mount("/assets", StaticFiles(directory=assets), name="web-assets")
 
-        @application.get("/", include_in_schema=False)
-        async def web_index() -> FileResponse:
-            return FileResponse(web_dist / "index.html")
-
-        @application.get("/{full_path:path}", include_in_schema=False)
-        async def web_spa(full_path: str) -> FileResponse:
-            # La API y la documentación tienen prioridad; el resto cae en el index de la SPA.
+        @application.middleware("http")
+        async def spa_fallback_middleware(request: Request, call_next):
+            response = await call_next(request)
+            if response.status_code != 404 or request.method != "GET":
+                return response
+            full_path = request.url.path.lstrip("/")
             if (
                 full_path == "api"
-                or full_path.startswith("api/")
-                or full_path == "static/audio"
-                or full_path.startswith("static/audio/")
+                or full_path.startswith(("api/", "static/"))
                 or full_path in {"openapi.json", "docs", "redoc"}
             ):
-                raise HTTPException(status_code=404, detail="Not Found")
-            candidate = (web_dist / full_path).resolve()
+                return response
             root = web_dist.resolve()
-            if not candidate.is_relative_to(root):
-                raise HTTPException(status_code=404, detail="Not Found")
-            if candidate.is_file():
-                return FileResponse(candidate)
-            return FileResponse(web_dist / "index.html")
+            if full_path:
+                candidate = (root / full_path).resolve()
+                if candidate.is_relative_to(root) and candidate.is_file():
+                    return FileResponse(candidate)
+            return FileResponse(root / "index.html")
     elif web_dist is not None:
         logger.warning("WEB_DIST=%s no contiene index.html; no se sirve la UI", web_dist)
 

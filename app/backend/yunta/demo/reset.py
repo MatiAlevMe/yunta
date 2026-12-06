@@ -16,6 +16,11 @@ from yunta.demo.fixtures import demo_epoch, logical_state_hash, seed_demo
 from yunta.persistence.migrator import apply_migrations
 
 _DELETE_ORDER = (
+    "scenarios",
+    "evaluations",
+    "proof_events",
+    "proof_summaries",
+    "evidence_records",
     "outbox",
     "provider_inbox",
     "processed_events",

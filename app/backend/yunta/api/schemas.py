@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from yunta.contracts.enums import PayUnit
@@ -57,43 +59,146 @@ class OfferRequest(StrictRequest):
 
 class AcceptRequest(StrictRequest):
     terms_version: int = Field(ge=1)
+    expected_version: int | None = Field(default=None, ge=1)
     explicit_acceptance: bool = True
     opt_in_waitlist: bool = False
     transport_option_id: str | None = None
-    expected_version: int | None = Field(default=None, ge=1)
     idempotency_key: str | None = None
 
 
 class DeclineRequest(StrictRequest):
-    reason: str | None = None
     expected_version: int | None = Field(default=None, ge=1)
+    reason: str | None = None
     idempotency_key: str | None = None
 
 
 class CancelRequest(StrictRequest):
+    expected_version: int | None = Field(default=None, ge=1)
+    actor_role: Literal["CONTRACTOR", "WORKER"] | None = None
     reason: str | None = None
-    expected_version: int | None = Field(default=None, ge=1)
-    explicit_confirmation: bool | str | None = None
-    idempotency_key: str | None = None
-
-
-class WaitlistRequest(StrictRequest):
-    expected_version: int | None = Field(default=None, ge=1)
+    explicit_confirmation: str | None = None
     idempotency_key: str | None = None
 
 
 class RecoverRequest(StrictRequest):
-    expected_faena_version: int | None = Field(default=None, ge=1)
+    expected_faena_version: int = Field(ge=1)
     idempotency_key: str | None = None
 
 
-class ArrivalSyncItem(StrictRequest):
-    local_id: str = Field(min_length=1)
-    assignment_id: str = Field(min_length=1)
-    client_occurred_at: AwareDatetime
-    demo_run_id: str = Field(min_length=1)
-    expected_assignment_version: int | None = Field(default=None, ge=1)
+class ArrivalEventInput(StrictRequest):
+    local_id: str = Field(min_length=1, max_length=128)
+    assignment_id: str = Field(min_length=1, max_length=128)
+    occurred_at_device: AwareDatetime
+    device_timezone: str = Field(min_length=1, max_length=64)
+    expected_assignment_version: int = Field(ge=1)
+    demo_run_id: str = Field(min_length=1, max_length=128)
 
 
 class ArrivalSyncRequest(StrictRequest):
-    events: list[ArrivalSyncItem] = Field(min_length=1, max_length=200)
+    events: list[ArrivalEventInput] = Field(min_length=1, max_length=50)
+
+
+class WorkerUpdate(StrictRequest):
+    expected_profile_version: int = Field(ge=1)
+    alias: str | None = Field(default=None, min_length=1)
+    language: str | None = Field(default=None, min_length=2)
+    skills_declared: tuple[str, ...] | None = None
+    transport_preferences: tuple[str, ...] | None = None
+    opt_in: bool | None = None
+
+
+class WaitlistOptInRequest(StrictRequest):
+    idempotency_key: str | None = None
+
+
+class OptimizationProposeRequest(StrictRequest):
+    timeout_seconds: float = Field(default=2.0, ge=0.0, le=10.0)
+
+
+class OpportunityCostRequest(StrictRequest):
+    option_id: str = Field(min_length=1)
+    timeout_seconds: float = Field(default=2.0, ge=0.0, le=10.0)
+
+
+class ScenarioCandidateInput(StrictRequest):
+    id: str | None = None
+    worker_id: str = Field(min_length=1)
+    faena_id: str = Field(min_length=1)
+    start_at: AwareDatetime | None = None
+    end_at: AwareDatetime | None = None
+    resources: list[tuple[str, int]] = Field(default_factory=list)
+    preference: int | None = None
+    travel_minutes: int | None = None
+    continuity: bool = False
+    terms_allowed: bool = True
+
+
+class ScenarioInterventionInput(StrictRequest):
+    id: str | None = None
+    kind: str = "ADD_PICKUP"
+    candidates: list[ScenarioCandidateInput] = Field(default_factory=list)
+    extra_capacity: list[tuple[str, int]] = Field(default_factory=list)
+    cost_minor: int | None = Field(default=None, ge=0)
+    assumptions: list[str] = Field(default_factory=list)
+
+
+class ScenarioCreateRequest(StrictRequest):
+    scenario_id: str | None = None
+    interventions: list[ScenarioInterventionInput] = Field(default_factory=list)
+    expected_snapshot_hash: str | None = None
+    timeout_seconds: float = Field(default=2.0, ge=0.0, le=10.0)
+
+
+class ScenarioEconomicsRequest(StrictRequest):
+    currency: str = Field(default="CLP", min_length=3, max_length=3)
+    contribution_per_journey_minor: int
+    incremental_action_cost_minor: int = Field(ge=0)
+    realization_rate_bps: int = Field(ge=0, le=10000)
+    assumptions_source: str = Field(default="SYNTHETIC")
+    note: str = Field(min_length=1)
+    existing_cost_minor: int = Field(default=0, ge=0)
+    additional_journeys_override: int | None = None
+
+
+class EvidenceCreateRequest(StrictRequest):
+    subject_type: str
+    subject_id: str = Field(min_length=1)
+    kind: str
+    status: str = "PENDIENTE"
+    purpose: str = Field(min_length=1)
+    summary: str = Field(min_length=1)
+    source_provider: str = Field(min_length=1)
+    source_title: str = Field(min_length=1)
+    source_reference: str = Field(min_length=1)
+    source_provenance: str = "DECLARED"
+    valid_from: AwareDatetime | None = None
+    valid_until: AwareDatetime | None = None
+    limitations: list[str] = Field(default_factory=list)
+
+
+class EvidenceCorrectRequest(StrictRequest):
+    new_summary: str = Field(min_length=1)
+    reason: str = Field(min_length=1)
+
+
+class EvidenceAppealRequest(StrictRequest):
+    reason: str = Field(min_length=1)
+
+
+class ProofEventRequest(StrictRequest):
+    kind: str
+    occurred_at: AwareDatetime | None = None
+    summary_version: int | None = Field(default=None, ge=1)
+    client_event_id: str | None = None
+    reason: str | None = None
+
+
+class EvaluationAnswerItem(StrictRequest):
+    question: str = Field(min_length=1)
+    answer: str = Field(min_length=1)
+
+
+class EvaluationCreateRequest(StrictRequest):
+    assignment_id: str = Field(min_length=1)
+    direction: str
+    answers: list[EvaluationAnswerItem] = Field(min_length=1)

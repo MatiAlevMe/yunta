@@ -46,28 +46,28 @@ coincide con el estado persistido. Si el canal real no está probado, la demo lo
 
 | Componente | Estado real | Límite |
 |---|---|---|
-| `app/backend` | Core READY + read model `/api/demo/*` + mutaciones T4 + `/api/arrivals/sync` T5; 106 pruebas | Reset sigue CLI; prueba en navegador y despliegue pendientes |
+| `app/backend` | Core READY + read model y mutaciones `/api/demo/*`, más `/api/arrivals/sync`; 105 pruebas | Recorrido en navegador sin verificar |
 | Fixtures | `yunta.demo` con W01–W09, faenas A/B, reset protegido y smoke | Reset es CLI; `DEMO_SEED_IF_EMPTY` solo siembra una base vacía |
-| `app/web` | 4 vistas conectadas a HTTP (ofertas, mutaciones T4, llegadas T5); `mock` sigue por defecto | Recorrido interactivo en navegador pendiente (T7) |
-| `HttpYuntaApiClient` | Envía `X-Demo-Access`, lee `/api/demo/*` y muta en `/api/*` con payloads estrictos | El código del trabajador sigue atado al worker seleccionado |
-| Acceso demo D16 | Panel pide códigos derivados de `DEMO_ACCESS_CODE` | El código del trabajador está atado al worker seleccionado |
-| `Dockerfile` | Multi-stage; compila `app/web` y sirve `/srv/web` | Build local y despliegue todavía no verificados |
-| Railway | Core responde `/api/salud` | La URL pública no muestra la UI hasta desplegar esta rama |
+| `app/web` | 4 vistas; cliente HTTP con D16 y mutaciones; `mock` sigue por defecto | Recorrido en navegador e IndexedDB pendientes |
+| `HttpYuntaApiClient` | Envía `X-Demo-Access`, usa `/api/demo/*` y `/api/arrivals/sync` | El código del trabajador está atado al worker seleccionado |
+| Acceso demo D16 | Panel pide códigos derivados de `DEMO_ACCESS_CODE` | Sin autenticación real; códigos en `sessionStorage` |
+| `Dockerfile` | Multi-stage; compila `app/web` y sirve `/srv/web` | Build local con `VITE_API_MODE=http` verificado; despliegue en Railway pendiente |
+| Railway | `/` y `/api/salud` responden en la URL pública | La UI publicada sigue en `mock` |
 
 ## Brecha de integración identificada
 
 Esto es lectura del código actual, no una promesa. T1–T5 están implementados en
-`feat/demo-e2e-http`; el detalle y la evidencia viven en `HANDOFF.md`.
+`feat/demo-e2e-http`; el detalle y la evidencia viven en `HANDOFF.md`. T6–T8 siguen pendientes.
 
 | Brecha | Evidencia | Tarea | Estado |
 |---|---|---|---|
 | Falta sesión en el cliente HTTP | `HttpYuntaApiClient` no enviaba `X-Demo-Access` | T2 | Hecho |
 | `/api/dashboard` no tiene el DTO de `DashboardSnapshot` | El servicio devuelve `{tenant_id, faenas:[resumen]}` | T3 | Hecho con `/api/demo/dashboard` |
 | No existe lectura por trabajador | `routes.py` solo expone `/api/assignments/{id}` | T3 | Hecho con `/api/demo/workers/{id}/assignments` |
-| No existe `/api/arrivals/sync` | `arrivals.sync_batch` expuesto en `/api/arrivals/sync` | T5 | Hecho |
-| No existe `/api/faenas/{id}/recover` | `recovery.recover` expuesto en `/api/faenas/{id}/recover` | T4 | Hecho |
-| No existe cancelación por contratista | `cancel` soporta `CONTRACTOR`/`SYSTEM` con motivo y confirmación | T4 | Hecho |
-| Payloads y respuestas no coinciden | `HttpYuntaApiClient` alinea payloads estrictos y normaliza `AssignmentRecord` | T4 | Hecho |
+| No existe `/api/arrivals/sync` | `arrivals.checkin` existe, pero no hay ruta | T5 | Hecho con `/api/arrivals/sync` |
+| No existe `/api/faenas/{id}/recover` | `recovery.recover` existe, pero no hay ruta | T4 | Hecho con `/api/demo/faenas/{id}/recover` |
+| No existe cancelación por contratista | `cancel` exige rol `WORKER` y `worker_id` | T4 | Hecho con motivo y actor de sesión |
+| Payloads y respuestas no coinciden | `AcceptRequest`/`CancelRequest` y el DTO de retorno del Core | T4 | Hecho con rutas `/api/demo/*` y DTO |
 | `PayUnit` distinto | Frontend `JOURNEY/HOUR/UNIT`; Core `JORNADA/HORA/TRATO` | T3 | Hecho en la proyección |
 | Campos de perfil no persistidos | `zone_label`, `declared_restrictions`, `availability_interval` | T3 | Parcial: restricciones vacías y ventana derivada |
 | Reinicio de demo no es HTTP | El reset es CLI protegido | T6 | Pendiente |
@@ -168,14 +168,14 @@ Esto es lectura del código actual, no una promesa. T1–T5 están implementados
 
 ## Criterios de cierre
 
-- [ ] Un contenedor sirve `/` y `/api/salud`; la UI se abre desde la URL pública.
-- [ ] El cliente HTTP usa sesión de demo y no hay DTO inventados.
-- [ ] Contratista y trabajador leen datos del Core.
-- [ ] Aceptación, cancelación y recuperación funcionan sin doble confirmación.
-- [ ] Llegada offline se sincroniza una vez y conserva conflictos.
-- [ ] Reset determinista desde dos estados sucios.
-- [ ] Recorrido E2E registrado con evidencia y límites.
-- [ ] Despliegue reproducible y autorizado, sin secretos ni datos personales.
+- [x] Un contenedor sirve `/` y `/api/salud`; la UI se abre desde el contenedor local.
+- [x] El cliente HTTP usa sesión de demo y no hay DTO inventados.
+- [x] Contratista y trabajador leen datos del Core.
+- [x] Aceptación, cancelación y recuperación funcionan sin doble confirmación por API.
+- [x] Llegada offline se sincroniza una vez y conserva conflictos por API.
+- [x] Reset determinista desde dos estados sucios.
+- [ ] Recorrido E2E interactivo en navegador (B-126).
+- [ ] Despliegue de la UI HTTP en la URL pública (B-125).
 
 ## Referencias
 

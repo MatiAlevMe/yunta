@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import sqlite3
+from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, Header, Request
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import Response
 
-from yunta.api.demo_projections import faena_detail
-from yunta.api.deps import get_clock, get_db, require_role
+from yunta.api.deps import get_clock, get_db, get_session, require_role
 from yunta.api.openapi import FUTURE_FUNCTIONS
 from yunta.api.schemas import (
     AcceptRequest,
@@ -19,28 +22,62 @@ from yunta.api.schemas import (
     OfferRequest,
     PublishRequest,
     RecoverRequest,
-    WaitlistRequest,
+    WaitlistOptInRequest,
     WorkerCreate,
+    WorkerUpdate,
 )
-from yunta.contracts.clock import Clock
+from yunta.contracts.clock import Clock, iso
 from yunta.contracts.enums import ActorType
 from yunta.contracts.errors import ErrorCode, YuntaError
+from yunta.contracts.events import EventType
 from yunta.db import write_tx
 from yunta.services import arrivals as arrivals_svc
 from yunta.services import assignments as cupos
 from yunta.services import faenas as faenas_svc
 from yunta.services import recovery as recovery_svc
 from yunta.services import workers as workers_svc
-from yunta.services.common import load_faena
+from yunta.services.common import emit, load_assignment, new_id
 from yunta.services.dashboard import dashboard as dashboard_projection
-from yunta.services.idempotency import IdempotencyScope, lookup, store
 
 router = APIRouter(prefix="/api")
 
 
-def _demo_epoch(conn: sqlite3.Connection) -> str:
-    row = conn.execute("SELECT demo_run_id FROM demo_meta WHERE id = 1").fetchone()
-    return str(row["demo_run_id"]) if row is not None and row["demo_run_id"] else "demo"
+@router.get("/ready", operation_id="get_ready")
+def ready(
+    request: Request,
+    conn: sqlite3.Connection = Depends(get_db),
+):
+    """Comprueba disponibilidad real de SQLite y migraciones aplicadas."""
+    migrations = getattr(request.app.state, "migrations", {})
+    tenants_count = int(conn.execute("SELECT COUNT(*) FROM tenants").fetchone()[0])
+    workers_count = int(conn.execute("SELECT COUNT(*) FROM workers").fetchone()[0])
+    faenas_count = int(conn.execute("SELECT COUNT(*) FROM faenas").fetchone()[0])
+    return {
+        "estado": "ready",
+        "migraciones": migrations,
+        "conteos": {
+            "tenants": tenants_count,
+            "workers": workers_count,
+            "faenas": faenas_count,
+        },
+    }
+
+
+@router.get("/session", operation_id="get_session_info")
+def session_info(
+    session=Depends(get_session),
+    conn: sqlite3.Connection = Depends(get_db),
+):
+    """Devuelve el contexto autenticado de la sesión actual (D16)."""
+    meta = conn.execute("SELECT demo_run_id, reset_epoch FROM demo_meta WHERE id = 1").fetchone()
+    return {
+        "tenant_id": session.tenant_id,
+        "actor_type": session.actor_type,
+        "actor_id": session.actor_id,
+        "role": session.role,
+        "demo_run_id": str(meta["demo_run_id"]) if meta else None,
+        "reset_epoch": str(meta["reset_epoch"]) if meta else None,
+    }
 
 
 @router.post("/workers", status_code=201, operation_id="create_worker")
@@ -60,6 +97,97 @@ def create_worker(
         transport_preferences=body.transport_preferences,
         opt_in=body.opt_in,
     )
+
+
+@router.get("/workers", operation_id="list_workers")
+def list_workers(
+    session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER")),
+    conn: sqlite3.Connection = Depends(get_db),
+):
+    rows = conn.execute(
+        "SELECT id FROM workers WHERE tenant_id = ? ORDER BY id",
+        (session.tenant_id,),
+    ).fetchall()
+    return {"workers": [workers_svc.get_worker(conn, str(r["id"]), session.tenant_id) for r in rows]}
+
+
+@router.get("/workers/me", operation_id="get_my_worker")
+def get_my_worker(
+    session=Depends(require_role("WORKER")),
+    conn: sqlite3.Connection = Depends(get_db),
+):
+    return workers_svc.get_worker(conn, session.actor_id, session.tenant_id)
+
+
+@router.patch("/workers/{worker_id}", operation_id="update_worker")
+def update_worker(
+    worker_id: str,
+    body: WorkerUpdate,
+    session=Depends(require_role("WORKER", "CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    if session.role == "WORKER" and worker_id != session.actor_id:
+        raise YuntaError(ErrorCode.FORBIDDEN, "Solo puedes editar tu propio perfil")
+    changes = body.model_dump(exclude_none=True)
+    expected_version = changes.pop("expected_profile_version")
+    return workers_svc.update_worker(
+        conn,
+        clock,
+        worker_id=worker_id,
+        tenant_id=session.tenant_id,
+        expected_profile_version=expected_version,
+        changes=changes,
+    )
+
+
+@router.get("/workers/me/assignments", operation_id="get_worker_assignments")
+def get_worker_assignments(
+    worker_id: str | None = Query(default=None),
+    session=Depends(require_role("WORKER", "CONTRACTOR", "SYSTEM", "REVIEWER")),
+    conn: sqlite3.Connection = Depends(get_db),
+):
+    target_worker = session.actor_id if session.role == "WORKER" else (worker_id or session.actor_id)
+    if session.role == "WORKER" and worker_id and worker_id != session.actor_id:
+        raise YuntaError(ErrorCode.FORBIDDEN, "No puedes consultar asignaciones de otra persona")
+
+    worker = workers_svc.get_worker(conn, target_worker, session.tenant_id)
+    meta = conn.execute("SELECT demo_run_id FROM demo_meta WHERE id = 1").fetchone()
+    demo_run_id = str(meta["demo_run_id"]) if meta else "local"
+    faenas = faenas_svc.list_faenas(conn, session.tenant_id)
+    rows = conn.execute(
+        "SELECT id FROM assignments WHERE tenant_id = ? AND worker_id = ? ORDER BY created_at, id",
+        (session.tenant_id, target_worker),
+    ).fetchall()
+    assignments = [cupos.get_assignment(conn, str(r["id"])) for r in rows]
+
+    has_confirmed = any(a["state"] in {"CONFIRMADA", "ASISTIO"} for a in assignments)
+    has_wait_or_offer = any(a["state"] in {"EN_ESPERA", "OFERTA_ENVIADA"} for a in assignments)
+    if has_confirmed:
+        notice = (
+            "Solo debes viajar a la faena donde apareces como CONFIRMADA. "
+            "Si otra dice EN_ESPERA u OFERTA_ENVIADA, no viajes por esa otra convocatoria."
+        )
+    elif has_wait_or_offer:
+        notice = (
+            "NO VIAJES todavía: no tienes un cupo confirmado en ninguna faena. "
+            "Te avisaremos si se libera y confirmas una vacante."
+        )
+    else:
+        notice = "NO VIAJES: no tienes cupos confirmados ni ofertas activas vigentes."
+
+    return {
+        "as_of": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "demo_run_id": demo_run_id,
+        "provenance": "synthetic",
+        "worker": worker,
+        "faenas": faenas,
+        "assignments": assignments,
+        "no_travel_notice": {
+            "active": not has_confirmed,
+            "message": notice,
+        },
+    }
 
 
 @router.post("/faenas", status_code=201, operation_id="create_faena")
@@ -143,15 +271,84 @@ def publish_faena(
     )
 
 
+@router.post("/faenas/{faena_id}/recover", operation_id="recover_faena")
+def recover_faena(
+    faena_id: str,
+    body: RecoverRequest | None = None,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    """Ejecuta la recuperación FIFO determinista (F07/Core) sobre vacantes abiertas de la faena."""
+    results = recovery_svc.recover(conn, clock, tenant_id=session.tenant_id, faena_id=faena_id)
+    faena = faenas_svc.get_faena(conn, faena_id, session.tenant_id)
+    return {"faena": faena, "recovery_results": results}
+
+
+@router.get("/faenas/{faena_id}/roster.csv", operation_id="export_faena_roster_csv")
+def export_faena_roster_csv(
+    faena_id: str,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER")),
+    conn: sqlite3.Connection = Depends(get_db),
+):
+    """Exportación operacional CSV (F12) sin PII ni validez de nómina/ERP."""
+    faena = faenas_svc.get_faena(conn, faena_id, session.tenant_id)
+    rows = conn.execute(
+        "SELECT a.id AS assignment_id, a.worker_id, w.alias AS worker_alias, a.state, "
+        "a.confirmed_at, a.acceptance_receipt_id, ar.server_recorded_at AS arrival_at "
+        "FROM assignments a "
+        "JOIN workers w ON w.id = a.worker_id "
+        "LEFT JOIN arrivals ar ON ar.assignment_id = a.id "
+        "WHERE a.tenant_id = ? AND a.faena_id = ? ORDER BY a.created_at, a.id",
+        (session.tenant_id, faena_id),
+    ).fetchall()
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["# Exportación operacional Yunta (no es nómina oficial ni contrato)"])
+    writer.writerow(
+        [
+            "faena_id",
+            "faena_title",
+            "terms_version",
+            "assignment_id",
+            "worker_id",
+            "worker_alias",
+            "state",
+            "confirmed_at",
+            "acceptance_receipt_id",
+            "arrival_server_recorded_at",
+        ]
+    )
+    for row in rows:
+        writer.writerow(
+            [
+                faena["id"],
+                faena["title"],
+                faena["terms_version"],
+                row["assignment_id"],
+                row["worker_id"],
+                row["worker_alias"],
+                row["state"],
+                row["confirmed_at"] or "",
+                row["acceptance_receipt_id"] or "",
+                row["arrival_at"] or "",
+            ]
+        )
+    return Response(
+        content=buf.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="roster-{faena_id}.csv"'},
+    )
+
+
 @router.post("/assignments/offer", status_code=201, operation_id="offer_assignment")
 def offer(
     body: OfferRequest,
     session=Depends(require_role("CONTRACTOR", "SYSTEM")),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
-    idempotency_header: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    epoch = _demo_epoch(conn)
     return cupos.offer(
         conn,
         clock,
@@ -159,9 +356,7 @@ def offer(
         faena_id=body.faena_id,
         worker_id=body.worker_id,
         actor_id=session.actor_id,
-        demo_run_id=epoch,
-        idempotency_key=body.idempotency_key or idempotency_header,
-        epoch=epoch,
+        idempotency_key=body.idempotency_key,
     )
 
 
@@ -186,9 +381,7 @@ def accept(
     session=Depends(require_role("WORKER")),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
-    idempotency_header: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    epoch = _demo_epoch(conn)
     return cupos.accept(
         conn,
         clock,
@@ -199,10 +392,7 @@ def accept(
         opt_in_waitlist=body.opt_in_waitlist,
         transport_option_id=body.transport_option_id,
         explicit_acceptance=body.explicit_acceptance,
-        expected_version=body.expected_version,
-        demo_run_id=epoch,
-        idempotency_key=body.idempotency_key or idempotency_header,
-        epoch=epoch,
+        idempotency_key=body.idempotency_key,
     )
 
 
@@ -213,9 +403,7 @@ def decline(
     session=Depends(require_role("WORKER")),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
-    idempotency_header: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    epoch = _demo_epoch(conn)
     return cupos.decline(
         conn,
         clock,
@@ -223,10 +411,6 @@ def decline(
         worker_id=session.actor_id,
         tenant_id=session.tenant_id,
         reason=body.reason,
-        expected_version=body.expected_version,
-        idempotency_key=body.idempotency_key or idempotency_header,
-        epoch=epoch,
-        demo_run_id=epoch,
     )
 
 
@@ -234,148 +418,148 @@ def decline(
 def cancel(
     assignment_id: str,
     body: CancelRequest,
-    session=Depends(require_role("WORKER", "CONTRACTOR", "SYSTEM")),
+    session=Depends(require_role("WORKER")),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
-    idempotency_header: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    epoch = _demo_epoch(conn)
-    effective_key = body.idempotency_key or idempotency_header
-    if session.role == "WORKER":
-        if body.explicit_confirmation != "SI CANCELO":
-            raise YuntaError(
-                ErrorCode.VALIDATION_ERROR,
-                'Se requiere confirmación explícita "SI CANCELO" (D4)',
-            )
-        return cupos.cancel(
-            conn,
-            clock,
-            assignment_id=assignment_id,
-            worker_id=session.actor_id,
-            tenant_id=session.tenant_id,
-            reason=body.reason,
-            actor_type=ActorType.WORKER,
-            actor_id=session.actor_id,
-            expected_version=body.expected_version,
-            idempotency_key=effective_key,
-            epoch=epoch,
-            demo_run_id=epoch,
-        )
-
-    clean_reason = (body.reason or "").strip()
-    if len(clean_reason) < 3:
-        raise YuntaError(
-            ErrorCode.VALIDATION_ERROR,
-            "El contratista debe registrar un motivo obligatorio de al menos 3 caracteres",
-        )
-    if body.explicit_confirmation not in (True, "SI CANCELO"):
-        raise YuntaError(
-            ErrorCode.VALIDATION_ERROR,
-            "Se requiere confirmación explícita del contratista para cancelar",
-        )
-    actor_type = ActorType.CONTRACTOR if session.role == "CONTRACTOR" else ActorType.SYSTEM
     return cupos.cancel(
         conn,
         clock,
         assignment_id=assignment_id,
-        worker_id=None,
+        worker_id=session.actor_id,
         tenant_id=session.tenant_id,
-        reason=clean_reason,
-        actor_type=actor_type,
-        actor_id=session.actor_id,
-        expected_version=body.expected_version,
-        idempotency_key=effective_key,
-        epoch=epoch,
-        demo_run_id=epoch,
+        reason=body.reason,
     )
 
 
 @router.post("/assignments/{assignment_id}/waitlist", operation_id="join_waitlist")
 def join_waitlist(
     assignment_id: str,
-    body: WaitlistRequest,
+    body: WaitlistOptInRequest | None = None,
     session=Depends(require_role("WORKER")),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
-    idempotency_header: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    epoch = _demo_epoch(conn)
-    return cupos.join_waitlist(
-        conn,
-        clock,
-        assignment_id=assignment_id,
-        worker_id=session.actor_id,
-        tenant_id=session.tenant_id,
-        expected_version=body.expected_version,
-        idempotency_key=body.idempotency_key or idempotency_header,
-        epoch=epoch,
-        demo_run_id=epoch,
-    )
-
-
-@router.post("/faenas/{faena_id}/recover", operation_id="recover_faena")
-def recover_faena(
-    faena_id: str,
-    body: RecoverRequest,
-    session=Depends(require_role("CONTRACTOR", "SYSTEM")),
-    conn: sqlite3.Connection = Depends(get_db),
-    clock: Clock = Depends(get_clock),
-    idempotency_header: str | None = Header(default=None, alias="Idempotency-Key"),
-):
-    epoch = _demo_epoch(conn)
-    effective_key = body.idempotency_key or idempotency_header
-    scope = (
-        IdempotencyScope(session.tenant_id, session.actor_id, "recover", effective_key, epoch)
-        if effective_key
-        else None
-    )
-    payload: dict[str, object] = {
-        "faena_id": faena_id,
-        "expected_faena_version": body.expected_faena_version,
-    }
-    if scope is not None:
-        found = lookup(conn, scope, payload)
-        if found is not None:
-            return found
-
-    faena = load_faena(conn, faena_id, session.tenant_id)
-    if body.expected_faena_version is not None and faena["version"] != body.expected_faena_version:
+    """Ingreso explícito voluntario del trabajador a lista de espera (EN_ESPERA, no viaja)."""
+    assignment = cupos.get_assignment(conn, assignment_id)
+    if assignment["tenant_id"] != session.tenant_id or assignment["worker_id"] != session.actor_id:
+        raise YuntaError(ErrorCode.FORBIDDEN, "La asignación no pertenece al trabajador")
+    if assignment["state"] == "EN_ESPERA":
+        return assignment
+    if assignment["state"] != "OFERTA_ENVIADA":
         raise YuntaError(
-            ErrorCode.CONFLICT,
-            "La faena cambió en el servidor; recarga antes de ejecutar recuperación",
-            {"actual": faena["version"], "esperada": body.expected_faena_version},
+            ErrorCode.INVALID_STATE,
+            "Solo una oferta activa puede pasar a lista de espera",
+            {"estado": assignment["state"]},
         )
-
-    results = recovery_svc.recover(
-        conn,
-        clock,
-        tenant_id=session.tenant_id,
-        faena_id=faena_id,
-        demo_run_id=epoch,
-    )
-    detail = faena_detail(conn, load_faena(conn, faena_id, session.tenant_id))
-    detail["recovery_results"] = results
-    if scope is not None:
-        with write_tx(conn):
-            store(conn, scope, payload, detail)
-    return detail
+    now = iso(clock.now())
+    with write_tx(conn):
+        conn.execute(
+            "UPDATE assignments SET state = 'EN_ESPERA', reason_code = 'USER_WAITLIST_OPTIN', "
+            "version = version + 1, updated_at = ? WHERE id = ?",
+            (now, assignment_id),
+        )
+        conn.execute(
+            "INSERT INTO waitlist (id, tenant_id, worker_id, faena_id, first_yes_received_at, state, tie_break_id) "
+            "VALUES (?, ?, ?, ?, ?, 'EN_ESPERA', ?) "
+            "ON CONFLICT (worker_id, faena_id) DO UPDATE SET state = 'EN_ESPERA', "
+            "first_yes_received_at = COALESCE(waitlist.first_yes_received_at, excluded.first_yes_received_at)",
+            (new_id("WL-"), session.tenant_id, session.actor_id, assignment["faena_id"], now, new_id()),
+        )
+        emit(
+            conn,
+            clock,
+            tenant_id=session.tenant_id,
+            event_type=EventType.ASSIGNMENT_WAITLISTED,
+            aggregate_id=assignment_id,
+            aggregate_version=int(assignment["version"]) + 1,
+            actor_type=ActorType.WORKER,
+            actor_id=session.actor_id,
+            data={"faena_id": assignment["faena_id"]},
+            recipient_ref=session.actor_id,
+            template_code="assignment.waitlisted",
+        )
+    return cupos.get_assignment(conn, assignment_id)
 
 
 @router.post("/arrivals/sync", operation_id="sync_arrivals")
 def sync_arrivals(
     body: ArrivalSyncRequest,
-    session=Depends(require_role("CONTRACTOR", "SYSTEM", "WORKER")),
+    session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER", "WORKER")),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
 ):
-    return arrivals_svc.sync_batch(
-        conn,
-        clock,
-        tenant_id=session.tenant_id,
-        actor_id=session.actor_id,
-        actor_role=session.role,
-        events=[item.model_dump() for item in body.events],
-    )
+    """Sincroniza la cola offline por ítem: un conflicto no descarta los demás eventos."""
+    actor_type = ActorType(session.role)
+    results: list[dict] = []
+    for event in body.events:
+        try:
+            assignment = load_assignment(conn, event.assignment_id)
+            if assignment["tenant_id"] != session.tenant_id:
+                raise YuntaError(ErrorCode.FORBIDDEN, "La asignación pertenece a otro tenant")
+            if session.role == "WORKER" and assignment["worker_id"] != session.actor_id:
+                raise YuntaError(ErrorCode.FORBIDDEN, "La asignación pertenece a otra persona")
+            arrival = arrivals_svc.checkin(
+                conn,
+                clock,
+                tenant_id=session.tenant_id,
+                local_id=event.local_id,
+                assignment_id=event.assignment_id,
+                actor_id=session.actor_id,
+                client_occurred_at=event.occurred_at_device,
+                demo_run_id=event.demo_run_id,
+                version=event.expected_assignment_version,
+                actor_type=actor_type,
+            )
+            current = load_assignment(conn, event.assignment_id)
+            results.append(
+                {
+                    "local_id": event.local_id,
+                    "assignment_id": event.assignment_id,
+                    "status": "SYNCED",
+                    "server_recorded_at": arrival["server_recorded_at"],
+                    "current_state": current["state"],
+                    "current_version": current["version"],
+                    "message": "Llegada registrada; no confirma ni reasigna cupos.",
+                }
+            )
+        except YuntaError as exc:
+            current = None
+            try:
+                candidate = load_assignment(conn, event.assignment_id)
+                same_tenant = candidate["tenant_id"] == session.tenant_id
+                same_worker = session.role != "WORKER" or candidate["worker_id"] == session.actor_id
+                if same_tenant and same_worker:
+                    current = candidate
+            except YuntaError:
+                current = None
+            results.append(
+                {
+                    "local_id": event.local_id,
+                    "assignment_id": event.assignment_id,
+                    "status": "CONFLICT" if exc.http_status == 409 else "FAILED",
+                    "server_recorded_at": None,
+                    "current_state": current["state"] if current is not None else None,
+                    "current_version": current["version"] if current is not None else None,
+                    "message": exc.message,
+                }
+            )
+    meta = conn.execute("SELECT demo_run_id FROM demo_meta WHERE id = 1").fetchone()
+    server_demo_run_id = str(meta["demo_run_id"]) if meta is not None else body.events[0].demo_run_id
+    return {
+        "as_of": iso(clock.now()),
+        "demo_run_id": server_demo_run_id,
+        "results": results,
+    }
+
+
+@router.get("/arrivals", operation_id="list_arrivals")
+def list_arrivals(
+    demo_run_id: str | None = Query(default=None),
+    session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER")),
+    conn: sqlite3.Connection = Depends(get_db),
+):
+    return {"arrivals": arrivals_svc.list_arrivals(conn, session.tenant_id, demo_run_id=demo_run_id)}
 
 
 @router.get("/dashboard", operation_id="get_dashboard")
@@ -391,11 +575,24 @@ async def capabilities(
     request: Request,
     session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER")),
 ):
-    """Capacidades reales de esta instancia; las funciones futuras no se anuncian como disponibles."""
+    """Capacidades reales de esta instancia; distingue motores activos y proveedores externos."""
     registry = getattr(request.app.state, "ports", None)
+    settings = request.app.state.settings
     payload: dict = {
         "capabilities": registry.capabilities() if registry is not None else {},
         "future_functions": list(FUTURE_FUNCTIONS),
+        "engines": {
+            "optimizer_f05": {"available": True, "mode": "read_only", "policy": "yoe-v1.0-demo"},
+            "smart_recovery_f07": {"available": True, "mode": "fifo_compatible"},
+            "what_if_f08_f14": {"available": True, "mode": "read_only_simulation"},
+            "confidence_f09_f10_f13_f03": {"available": True, "mode": "explicit_evidence"},
+            "arrivals_f16": {"available": True, "mode": "offline_explicit_sync"},
+            "roster_export_f12": {"available": True, "mode": "operational_csv"},
+            "croma_source": {
+                "available": bool(settings.croma_enabled and settings.croma_api_key),
+                "mode": "live" if (settings.croma_enabled and settings.croma_api_key) else "disabled",
+            },
+        },
     }
     voice_adapter = getattr(request.app.state, "voice_adapter", None)
     channel_adapter = getattr(request.app.state, "channel_adapter", None)

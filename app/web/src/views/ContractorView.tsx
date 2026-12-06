@@ -7,6 +7,7 @@ import {
   MapPin,
   RefreshCw,
   RotateCcw,
+  Send,
   Users,
   XCircle,
 } from 'lucide-react';
@@ -54,13 +55,26 @@ export function ContractorView({
     dashboard.faenas[0]?.id ?? 'FAENA-A',
   );
   const [cancelTarget, setCancelTarget] = useState<AssignmentRecord | null>(null);
-  const [offerWorkerId, setOfferWorkerId] = useState<string>('W01');
+  const [offerWorkerId, setOfferWorkerId] = useState<string>('');
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [error, setError] = useState<ApiErrorDetail | string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   const selectedFaena =
     dashboard.faenas.find((f) => f.id === selectedFaenaId) ?? dashboard.faenas[0];
+
+  const eligibleWorkers = selectedFaena
+    ? DEMO_WORKERS.filter(
+        (worker) =>
+          !selectedFaena.assignments.some(
+            (assignment) =>
+              assignment.worker_id === worker.id &&
+              ['OFERTA_ENVIADA', 'EN_ESPERA', 'CONFIRMADA', 'ASISTIO'].includes(
+                assignment.state,
+              ),
+          ),
+      )
+    : [];
 
   const handleConfirmCancel = async (reason: string) => {
     if (!cancelTarget) return;
@@ -82,43 +96,13 @@ export function ContractorView({
       setCancelTarget(null);
       await onRefresh();
       setActionNotice(
-        `Cancelación confirmada por servidor para ${updated.worker_alias}. Se abrió una vacante recuperable; usa "Ejecutar recuperación" para ofrecerla (máx. 1 oferta activa).`,
+        `Cancelación confirmada por servidor para ${updated.worker_alias}. El cupo quedó libre; usa el botón de recuperación de la faena para ofrecerlo al siguiente compatible.`,
       );
     } catch (err) {
       if (err instanceof YuntaApiError) {
         setError(err.detail);
       } else {
         setError('No se pudo completar la cancelación.');
-      }
-    } finally {
-      setBusyAction(null);
-    }
-  };
-
-  const handleOfferWorker = async (faenaId: string) => {
-    if (!api.offerAssignment) return;
-    if (isOffline) {
-      setError('Sin conexión: no se pueden enviar ofertas en modo offline.');
-      return;
-    }
-    setBusyAction(`offer-${faenaId}-${offerWorkerId}`);
-    setError(null);
-    setActionNotice(null);
-    try {
-      const created = await api.offerAssignment({
-        faena_id: faenaId,
-        worker_id: offerWorkerId,
-        idempotency_key: crypto.randomUUID(),
-      });
-      await onRefresh();
-      setActionNotice(
-        `Oferta enviada a ${created.worker_alias} en Faena ${created.faena_code} (estado ${created.state}; no reserva cupo hasta aceptación explícita).`,
-      );
-    } catch (err) {
-      if (err instanceof YuntaApiError) {
-        setError(err.detail);
-      } else {
-        setError('No se pudo enviar la oferta en el servidor.');
       }
     } finally {
       setBusyAction(null);
@@ -147,6 +131,33 @@ export function ContractorView({
         setError(err.detail);
       } else {
         setError('Error al ejecutar recuperación en servidor.');
+      }
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleOfferWorker = async () => {
+    if (!selectedFaena || !offerWorkerId) return;
+    if (isOffline) {
+      setError('Sin conexión: no se puede convocar sin respuesta del servidor.');
+      return;
+    }
+    setBusyAction(`offer-${selectedFaena.id}`);
+    setError(null);
+    setActionNotice(null);
+    try {
+      await api.offerAssignment(selectedFaena.id, offerWorkerId);
+      await onRefresh();
+      setActionNotice(
+        `Oferta enviada a ${offerWorkerId} en Faena ${selectedFaena.code}. No reserva cupo hasta que la persona acepte explícitamente.`,
+      );
+      setOfferWorkerId('');
+    } catch (err) {
+      if (err instanceof YuntaApiError) {
+        setError(err.detail);
+      } else {
+        setError('No se pudo enviar la oferta.');
       }
     } finally {
       setBusyAction(null);
@@ -350,7 +361,10 @@ export function ContractorView({
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
-                  onClick={() => setSelectedFaenaId(faena.id)}
+                  onClick={() => {
+                    setSelectedFaenaId(faena.id);
+                    setOfferWorkerId('');
+                  }}
                   className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
                     isSelected
                       ? 'bg-blue-700 text-white'
@@ -368,7 +382,7 @@ export function ContractorView({
                     className="inline-flex items-center gap-1 rounded-md border border-blue-700 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-950 hover:bg-blue-100 disabled:opacity-50"
                   >
                     <Activity className="h-3.5 w-3.5" aria-hidden="true" />
-                    Ejecutar recuperación
+                    Reintentar recuperación
                   </button>
                 )}
               </div>
@@ -393,33 +407,48 @@ export function ContractorView({
                 X={selectedFaena.offer_ttl_minutes_demo} min / Y={selectedFaena.travel_cutoff_minutes_demo} min antes del inicio.
               </p>
             </div>
-            {api.offerAssignment && (
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="sr-only" htmlFor="offer-worker-select">
-                  Trabajador para enviar oferta
-                </label>
+          </div>
+
+          <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-950">
+              <Send className="h-4 w-4 text-blue-800" aria-hidden="true" />
+              Convocar trabajador
+            </h3>
+            <p className="mt-1 text-xs text-slate-600">
+              La oferta no reserva cupo. El servidor valida compatibilidad, transporte y doble
+              compromiso; la persona debe aceptar explícitamente.
+            </p>
+            <div className="mt-2 flex flex-wrap items-end gap-2">
+              <label className="text-xs font-bold text-slate-800">
+                Trabajador sintético
                 <select
-                  id="offer-worker-select"
                   value={offerWorkerId}
-                  onChange={(e) => setOfferWorkerId(e.target.value)}
-                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-950"
+                  onChange={(event) => setOfferWorkerId(event.target.value)}
+                  className="mt-1 block rounded border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-900"
                 >
-                  {DEMO_WORKERS.map((worker) => (
+                  <option value="">Selecciona un trabajador</option>
+                  {eligibleWorkers.map((worker) => (
                     <option key={worker.id} value={worker.id}>
-                      {worker.id} — {worker.alias}
+                      {worker.id} — {worker.zone_label}
                     </option>
                   ))}
                 </select>
-                <button
-                  type="button"
-                  disabled={busyAction !== null || isOffline}
-                  onClick={() => void handleOfferWorker(selectedFaena.id)}
-                  className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Enviar oferta (D1)
-                </button>
-              </div>
-            )}
+              </label>
+              <button
+                type="button"
+                disabled={!offerWorkerId || busyAction !== null || isOffline}
+                onClick={() => void handleOfferWorker()}
+                className="inline-flex items-center gap-1.5 rounded-md bg-blue-700 px-3 py-2 text-xs font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                Enviar oferta
+              </button>
+              {eligibleWorkers.length === 0 && (
+                <span className="text-xs font-semibold text-slate-600">
+                  Todos los trabajadores sintéticos ya tienen una asignación activa en esta faena.
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="mt-4 overflow-x-auto">
@@ -537,7 +566,7 @@ export function ContractorView({
               {selectedFaena.vacancies.length === 0 ? (
                 <p className="mt-2 text-xs text-slate-600">
                   Aún no hay cancelaciones ni vacantes abiertas en esta faena. Cancela un cupo
-                  confirmado para probar la recuperación automática.
+                  confirmado para liberar una vacante y probar la recuperación.
                 </p>
               ) : (
                 <ul className="mt-2 space-y-1.5 text-xs">
@@ -596,9 +625,9 @@ export function ContractorView({
           <div className="space-y-2">
             <p>
               Vas a cancelar una asignación <strong>CONFIRMADA</strong> en Faena{' '}
-              {cancelTarget?.faena_code}. El servidor liberará el cupo una sola vez y abrirá una
-              vacante recuperable para enviar <strong>como máximo 1 oferta de recuperación</strong>{' '}
-              al siguiente trabajador compatible en lista de espera (sin autoconfirmar).
+              {cancelTarget?.faena_code}. El servidor liberará el cupo una sola vez y enviará{' '}
+              <strong>como máximo 1 oferta de recuperación</strong> al siguiente trabajador compatible
+              en lista de espera (sin autoconfirmar).
             </p>
             <p className="text-xs text-slate-600">
               Regla D4: el contratista debe registrar un motivo obligatorio.

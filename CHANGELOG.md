@@ -3,6 +3,81 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
 
+## Pendiente de publicación — 2026-12-06 · convocatoria desde la UI
+
+### Added
+
+- `ContractorView`: botón y selector “Convocar trabajador” por faena. Llama a
+  `POST /api/assignments/offer` con la sesión de contratista; la oferta no reserva cupo y el servidor
+  valida compatibilidad, transporte y doble compromiso.
+- `MockYuntaApiClient`: `offerAssignment` para que el modo mock también permita crear ofertas.
+
+### Changed
+
+- `HttpYuntaApiClient` y el contrato `YuntaApiClient`: nueva operación `offerAssignment`.
+- `app/web/README.md`, `BACKLOG.md` (B-126) y `docs/README.md`: convocatoria y estado del recorrido.
+
+### Verification
+
+- `npm run typecheck`, `npm run build` y `VITE_API_MODE=http npm run build`: exit 0.
+- `pytest -q tests` en `app/backend`: **105 pasan**.
+- No verificado: clic real en la URL pública con códigos válidos; queda en B-126.
+
+## Pendiente de publicación — 2026-12-06 · archivo de demo-e2e y build HTTP
+
+### Changed
+
+- `docs/work/demo-e2e/` → `docs/archive/demo-e2e/`: T1–T6 verificados; el recorrido interactivo y el
+  despliegue de la UI HTTP quedan en `BACKLOG.md` (B-125, B-126).
+- `Dockerfile`: la UI compila `VITE_API_MODE=http` por defecto; `--build-arg VITE_API_MODE=mock`
+  conserva el prototipo mock. Una variable de servicio `VITE_API_MODE` de Railway se inyecta como
+  build arg porque el Dockerfile la declara.
+- `docs/README.md` y `BACKLOG.md`: `demo-e2e` sale del índice activo; B-117 se cierra y B-125/B-126
+  registran despliegue y recorrido pendientes.
+- `app/backend/README.md` y `app/web/README.md`: build HTTP por defecto y modo mock explícito.
+
+### Verification
+
+- `pytest -q tests` en `app/backend`: **105 pasan**; `npm run typecheck` y `npm run build`: exit 0.
+- `https://yunta-production.up.railway.app/` y `/api/salud`: 200; `siembra_demo: SEMBRADA`.
+- Bundle público en modo HTTP: contiene `/api/demo` y ya no contiene `fixtures-locales`;
+  `/api/demo/dashboard` responde 401 sin código.
+- El handoff archivado registra build Docker con `VITE_API_MODE=http`, E2E por API en contenedor,
+  Chrome headless y reset T6; no se re-ejecutaron en esta sesión.
+- Pendiente: login con códigos válidos y recorrido interactivo en navegador (B-126).
+
+## Pendiente de publicación — 2026-12-06 · demo-e2e T4+T5 y URL pública
+
+### Added
+
+- `app/backend/yunta/api/demo_routes.py`: aceptar, rechazar, cancelar y recuperar bajo `/api/demo/*`,
+  con versión esperada, idempotencia, roles y DTO de la UI.
+- `app/backend/yunta/api/routes.py`: `POST /api/arrivals/sync` con resultado por ítem e idempotencia
+  por `local_id`.
+- `app/backend/yunta/services/assignments.py`: versión esperada y cancelación por contratista con
+  actor y motivo.
+- `app/backend/yunta/services/arrivals.py`: actor configurable para registrar la llegada.
+- `app/backend/tests/test_demo_http_mutations.py`: mutaciones, cancelación por rol, recuperación y
+  sincronización con conflicto.
+- `app/web/src/views/WorkerView.tsx`: elección de `transport_option_id` al aceptar.
+
+### Changed
+
+- `HttpYuntaApiClient`: usa `/api/demo/*` para mutaciones y envía solo los campos del contrato de
+  llegadas.
+- `ContractorView.tsx`: textos de recuperación coherentes con la acción manual.
+- `docs/README.md`, `BACKLOG.md` (B-116), `docs/work/demo-e2e/`, `app/web/README.md`,
+  `app/backend/README.md` y este changelog: estado de T4/T5 y de la URL pública.
+
+### Verification
+
+- `pytest -q tests` en `app/backend`: **105 pasan**.
+- `npm run typecheck` y `npm run build`: exit 0.
+- `https://yunta-production.up.railway.app/`: `/` 200 y `/api/salud` 200 (Python 3.14.10, SQLite
+  3.46.1, 4 migraciones).
+- No verificado: recorrido en navegador con IndexedDB, build Docker local, UI de Railway conectada al
+  Core y reset determinista.
+
 ## Pendiente de publicación — 2026-12-06 · demo-e2e T2+T3
 
 ### Added

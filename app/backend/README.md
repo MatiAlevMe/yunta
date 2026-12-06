@@ -78,9 +78,12 @@ TTS→STT en `es` y `ht` sin exponer rutas HTTP de voz.
 - `POST /api/jobs/dispatch` (`CONTRACTOR`/`SYSTEM` con `X-Demo-Access`): ejecuta expiración, recuperación
   FIFO y despacho asíncrono del `outbox` por WhatsApp/simulado (en `es`/`ht` + audio TTS opcional).
 - `GET /api/demo/dashboard`, `/api/demo/faenas`, `/api/demo/faenas/{id}`,
-  `/api/demo/workers/{id}/assignments` y `/api/demo/capabilities`: read model de solo lectura para
-  `app/web`, autenticado con `X-Demo-Access`. No sustituye `/api/*` ni muta estado; las mutaciones
-  siguen en `/api/assignments/*` y se reconcilian en T4 del slug `demo-e2e`.
+  `/api/demo/workers/{id}/assignments` y `/api/demo/capabilities`: read model para `app/web`,
+  autenticado con `X-Demo-Access`.
+- `POST /api/demo/assignments/{id}/accept|decline|cancel` y `/api/demo/faenas/{id}/recover`: mutaciones
+  de la demo con versión esperada, idempotencia, roles y DTO para `app/web`.
+- `POST /api/arrivals/sync`: sincroniza la cola offline por ítem, idempotente por `local_id` y con
+  resultado `SYNCED`/`CONFLICT`/`FAILED`.
 - **Seguridad D23:** `/api/voice/*` y `/static/audio` **no** se montan.
 
 ## Variables de entorno
@@ -112,8 +115,9 @@ TTS→STT en `es` y `ht` sin exponer rutas HTTP de voz.
 ## Puerta de Railway (ADR 0003, D22)
 
 1. Desplegar este repositorio en Railway desde `develop`; Railway detecta el `Dockerfile`, compila
-   `app/web` en un stage Node y lo copia a `/srv/web` (`VITE_API_MODE=mock` por defecto hasta cerrar
-   el E2E HTTP).
+   `app/web` en un stage Node y lo copia a `/srv/web`. La imagen compila `VITE_API_MODE=http` por
+   defecto; para el prototipo mock usar `--build-arg VITE_API_MODE=mock` o la variable de servicio
+   `VITE_API_MODE=mock`.
 2. Montar un volumen persistente en `/data`.
 3. Configurar variables en el panel web de Railway, incluidos `DEMO_ACCESS_CODE` y `DEMO_SEED_IF_EMPTY=true`
    para sembrar la demo en el volumen vacío, y verificar `GET /`, `GET /api/salud` (`siembra_demo`:

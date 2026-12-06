@@ -31,6 +31,7 @@ import {
   type CapabilitiesResponse,
   type CountryPack,
   type DashboardSnapshot,
+  type ContractorWorkerPassport,
 } from '../contracts/types';
 import { DEMO_WORKERS } from '../fixtures/demoScenario';
 
@@ -70,9 +71,23 @@ export function ContractorView({
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [error, setError] = useState<ApiErrorDetail | string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [passport, setPassport] = useState<ContractorWorkerPassport | null>(null);
+  const [passportBusy, setPassportBusy] = useState(false);
 
   const selectedFaena =
     dashboard.faenas.find((f) => f.id === selectedFaenaId) ?? dashboard.faenas[0];
+
+  const openPassport = async (workerId: string) => {
+    setPassportBusy(true);
+    setError(null);
+    try {
+      setPassport(await api.getContractorWorkerPassport(workerId));
+    } catch (err) {
+      setError(err instanceof YuntaApiError ? err.detail : 'No se pudo consultar el Pasaporte Laboral.');
+    } finally {
+      setPassportBusy(false);
+    }
+  };
 
   const eligibleWorkers = selectedFaena
     ? DEMO_WORKERS.filter(
@@ -551,6 +566,14 @@ export function ContractorView({
                         Abrir vista trabajador
                         <ArrowRight className="h-3 w-3" aria-hidden="true" />
                       </button>
+                      <button
+                        type="button"
+                        disabled={passportBusy}
+                        onClick={() => void openPassport(asg.worker_id)}
+                        className="ml-3 mt-1 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline disabled:opacity-50"
+                      >
+                        Consultar Pasaporte
+                      </button>
                     </td>
                     <td className="py-3 pr-3">
                       <AssignmentStatusChip state={asg.state} />
@@ -602,6 +625,23 @@ export function ContractorView({
               </tbody>
             </table>
           </div>
+
+          {passport && (
+            <section className="mt-5 rounded-xl border border-emerald-300 bg-emerald-50 p-4" aria-label="Pasaporte Laboral compartido">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-extrabold text-emerald-950">Pasaporte Laboral · {passport.basic_info.alias}</h3>
+                  <p className="text-xs text-emerald-900">{passport.disclaimer}</p>
+                </div>
+                <button type="button" onClick={() => setPassport(null)} className="text-xs font-bold text-emerald-900 underline">Cerrar</button>
+              </div>
+              <div className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
+                <span>Disponibilidad: <strong>{passport.basic_info.availability_status}</strong></span>
+                <span>Competencias: <strong>{passport.competencies.length}</strong></span>
+                <span>Jornadas verificadas: <strong>{passport.labor_history.indicators.bilaterally_verified_shifts}</strong></span>
+              </div>
+            </section>
+          )}
 
           {/* Lista de espera FIFO y vacantes */}
           <div className="mt-5 grid gap-4 md:grid-cols-2">

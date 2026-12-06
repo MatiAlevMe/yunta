@@ -237,6 +237,12 @@ def build_channels_router() -> APIRouter:
             verify_twilio_signature(url, form_params, signature, settings.twilio_auth_token)
             for url in candidates
         ):
+            logger.warning(
+                "Firma Twilio inválida (sig_present=%s, token_configured=%s, candidates=%s)",
+                bool(signature),
+                bool(settings.twilio_auth_token),
+                candidates,
+            )
             raise HTTPException(status_code=401, detail="Invalid Twilio signature")
 
         channel_adapter: ChannelPort = request.app.state.channel_adapter
@@ -246,6 +252,7 @@ def build_channels_router() -> APIRouter:
         echo_store: VoiceEchoStore = request.app.state.echo_store
         lang_store: LanguagePreferenceStore = request.app.state.lang_store
         resolver: ChannelIdentityResolver = request.app.state.identity_resolver
+        llm_client = getattr(request.app.state, "llm_client", None)
 
         twilio_adapter = (
             channel_adapter
@@ -278,9 +285,14 @@ def build_channels_router() -> APIRouter:
                 resolver=resolver,
                 payload_hash=payload_hash,
                 now=now,
+                llm_client=llm_client,
             )
 
-        return Response(content="<Response></Response>", media_type="application/xml", status_code=200)
+        return Response(
+            content='<?xml version="1.0" encoding="UTF-8"?><Response></Response>',
+            media_type="text/xml",
+            status_code=200,
+        )
 
     return router
 
@@ -307,7 +319,13 @@ async def _send_reply(
         correlation_id=envelope.correlation_id,
         epoch=envelope.epoch,
     )
-    await channel_adapter.send(outbound)
+    result = await channel_adapter.send(outbound)
+    if result.status != "SUBMITTED":
+        logger.warning(
+            "Fallo enviando respuesta por canal (status=%s, error_code=%s)",
+            result.status,
+            result.error_code,
+        )
 
 
 def _resolve_counterpart_target(settings: Any, sender_phone: str | None) -> tuple[str, str] | None:

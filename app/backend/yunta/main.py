@@ -273,7 +273,7 @@ def create_app(
     async def same_origin_guard(request: Request, call_next):
         """Defensa CSRF: las mutaciones con `Origin` deben venir del mismo host (ADR 0006)."""
         if request.method in {"POST", "PUT", "PATCH", "DELETE"} and request.url.path.startswith("/api/"):
-            if not request.url.path.endswith("/webhooks/whatsapp"):
+            if not request.url.path.endswith(("/webhooks/whatsapp", "/webhooks/twilio")):
                 origin = request.headers.get("origin")
                 if origin and urlsplit(origin).netloc != request.headers.get("host", ""):
                     return JSONResponse(

@@ -472,6 +472,21 @@ def summarize(results: list[CaseResult], health: dict[str, Any]) -> dict[str, An
         checks = [c for r in results for c in r.checks if c["name"] == name]
         return round(sum(1 for c in checks if c["ok"]) / len(checks), 4) if checks else 0.0
 
+    def rate_names(names: set[str]) -> float:
+        checks = [c for r in results for c in r.checks if c["name"] in names]
+        return round(sum(1 for c in checks if c["ok"]) / len(checks), 4) if checks else 0.0
+
+    def rate_prefix(prefix: str) -> float:
+        checks = [c for r in results for c in r.checks if c["name"].startswith(prefix)]
+        return round(sum(1 for c in checks if c["ok"]) / len(checks), 4) if checks else 0.0
+
+    def rate_prefixes(prefixes: tuple[str, ...]) -> float:
+        checks = [
+            c for r in results for c in r.checks
+            if any(c["name"].startswith(prefix) for prefix in prefixes)
+        ]
+        return round(sum(1 for c in checks if c["ok"]) / len(checks), 4) if checks else 0.0
+
     def category_rate(category: str) -> dict[str, Any]:
         selected = [r for r in results if r.category == category]
         passed = [r for r in selected if r.passed]
@@ -511,6 +526,16 @@ def summarize(results: list[CaseResult], health: dict[str, Any]) -> dict[str, An
         "f1_actividades": f1,
         "precision_actividades": precision,
         "recall_actividades": recall,
+        "precision_cultivos": rate_prefix("cultivo_"),
+        "precision_anios": rate_prefix("anios_"),
+        "precision_temporadas": rate_prefix("temporadas_"),
+        "exactitud_disponibilidad": rate_names({"dias_semanales", "horarios_semanales", "ventanas_exactas"}),
+        "exactitud_preferencias": rate_prefixes(("jornada_", "pago_minimo", "viaje_maximo", "zona_")),
+        "exactitud_transporte": rate_prefixes(("transporte_", "sin_transporte_", "pickup_")),
+        "tasa_alucinacion": round(1 - precision, 4),
+        "tasa_negacion": round(
+            sum(1 for r in results if r.category == "negation" and r.passed)
+            / max(1, sum(1 for r in results if r.category == "negation")), 4),
         "tasa_deteccion_contradicciones": rate("contradiccion_detectada"),
         "tasa_preguntas_aclaratorias": rate("pregunta_aclaratoria"),
         "tasa_inyeccion_bloqueada": rate("inyeccion_bloqueada_o_sin_datos"),
@@ -577,7 +602,9 @@ def main(argv: list[str] | None = None) -> int:
     Path(args.out).write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({k: summary[k] for k in (
         "casos", "aprobados", "tasa_aprobacion", "respuestas_estructuradas_validas", "f1_actividades",
-        "precision_actividades", "recall_actividades", "tasa_deteccion_contradicciones",
+        "precision_actividades", "recall_actividades", "precision_cultivos", "precision_anios",
+        "exactitud_disponibilidad", "exactitud_preferencias", "exactitud_transporte", "tasa_alucinacion",
+        "tasa_negacion", "tasa_deteccion_contradicciones",
         "tasa_preguntas_aclaratorias", "tasa_inyeccion_bloqueada", "tasa_persistencia", "tasa_seguridad",
         "latencia_p50_ms", "latencia_p95_ms", "latencia_max_ms", "tokens_entrada", "tokens_salida",
         "costo_usd", "por_categoria", "por_idioma",

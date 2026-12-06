@@ -15,6 +15,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from yunta import __version__
+from yunta.api.demo_routes import router as demo_router
 from yunta.api.routes import router as api_router
 from yunta.config import Settings, get_settings
 from yunta.contracts.errors import YuntaError
@@ -191,6 +192,7 @@ def create_app(
 
     application.openapi = custom_openapi
     application.include_router(api_router)
+    application.include_router(demo_router)
     application.include_router(build_channels_router())
 
     @application.exception_handler(YuntaError)

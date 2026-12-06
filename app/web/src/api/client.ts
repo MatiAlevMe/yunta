@@ -63,12 +63,22 @@ export interface YuntaApiClient {
 export class HttpYuntaApiClient implements YuntaApiClient {
   public readonly mode = 'http' as const;
 
+  constructor(
+    private readonly contractorAccess: string,
+    private readonly workerAccess: string = '',
+    private readonly baseUrl: string = '',
+  ) {}
+
   private async request<T>(
     path: string,
-    init?: RequestInit & { idempotencyKey?: string },
+    init?: RequestInit & { idempotencyKey?: string; access?: 'contractor' | 'worker' },
   ): Promise<T> {
     const headers = new Headers(init?.headers);
     headers.set('Accept', 'application/json');
+    const access = init?.access === 'worker' ? this.workerAccess : this.contractorAccess;
+    if (access) {
+      headers.set('X-Demo-Access', access);
+    }
     if (init?.body) {
       headers.set('Content-Type', 'application/json');
     }
@@ -76,7 +86,7 @@ export class HttpYuntaApiClient implements YuntaApiClient {
       headers.set('Idempotency-Key', init.idempotencyKey);
     }
 
-    const response = await fetch(path, {
+    const response = await fetch(`${this.baseUrl}${path}`, {
       ...init,
       headers,
     });
@@ -107,25 +117,26 @@ export class HttpYuntaApiClient implements YuntaApiClient {
   }
 
   public getCapabilities(): Promise<CapabilitiesResponse> {
-    return this.request<CapabilitiesResponse>('/api/capabilities');
+    return this.request<CapabilitiesResponse>('/api/demo/capabilities');
   }
 
   public getDashboard(date: string): Promise<DashboardSnapshot> {
     const params = new URLSearchParams({ date });
-    return this.request<DashboardSnapshot>(`/api/dashboard?${params.toString()}`);
+    return this.request<DashboardSnapshot>(`/api/demo/dashboard?${params.toString()}`);
   }
 
   public getFaenas(): Promise<FaenaDetail[]> {
-    return this.request<FaenaDetail[]>('/api/faenas');
+    return this.request<FaenaDetail[]>('/api/demo/faenas');
   }
 
   public getFaena(faenaId: string): Promise<FaenaDetail> {
-    return this.request<FaenaDetail>(`/api/faenas/${encodeURIComponent(faenaId)}`);
+    return this.request<FaenaDetail>(`/api/demo/faenas/${encodeURIComponent(faenaId)}`);
   }
 
   public getWorkerAssignments(workerId: string): Promise<WorkerAssignmentsResponse> {
-    const params = new URLSearchParams({ worker_id: workerId });
-    return this.request<WorkerAssignmentsResponse>(`/api/workers/me/assignments?${params.toString()}`);
+    return this.request<WorkerAssignmentsResponse>(
+      `/api/demo/workers/${encodeURIComponent(workerId)}/assignments`,
+    );
   }
 
   public acceptAssignment(
@@ -138,6 +149,7 @@ export class HttpYuntaApiClient implements YuntaApiClient {
         method: 'POST',
         body: JSON.stringify(payload),
         idempotencyKey: payload.idempotency_key,
+        access: 'worker',
       },
     );
   }
@@ -152,6 +164,7 @@ export class HttpYuntaApiClient implements YuntaApiClient {
         method: 'POST',
         body: JSON.stringify(payload),
         idempotencyKey: payload.idempotency_key,
+        access: 'worker',
       },
     );
   }
@@ -166,6 +179,7 @@ export class HttpYuntaApiClient implements YuntaApiClient {
         method: 'POST',
         body: JSON.stringify(payload),
         idempotencyKey: payload.idempotency_key,
+        access: 'worker',
       },
     );
   }
@@ -180,6 +194,7 @@ export class HttpYuntaApiClient implements YuntaApiClient {
         method: 'POST',
         body: JSON.stringify(payload),
         idempotencyKey: payload.idempotency_key,
+        access: 'worker',
       },
     );
   }

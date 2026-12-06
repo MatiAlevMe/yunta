@@ -3,6 +3,32 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
 
+## Pendiente de publicación — 2026-12-06 · demo-e2e T2+T3
+
+### Added
+
+- `app/backend/yunta/api/demo_projections.py` y `demo_routes.py`: read model de solo lectura
+  `/api/demo/dashboard`, `/api/demo/faenas`, `/api/demo/faenas/{id}`,
+  `/api/demo/workers/{id}/assignments` y `/api/demo/capabilities`, con roles, tenant y D16.
+- `app/backend/tests/test_demo_read_model.py`: oferta + aceptación reales, dashboard, trabajador,
+  capacidades, 401 y 403.
+- `app/web/src/components/DemoAccessPanel.tsx`: entrada de códigos de contratista y trabajador.
+
+### Changed
+
+- `HttpYuntaApiClient`: envía `X-Demo-Access` y usa `/api/demo/*` para lecturas.
+- `App.tsx`, `api/index.ts`, `contracts/types.ts`, `ContractorView.tsx` y `mockAdapter.ts`: sesión por
+  rol, panel de acceso y espera con hora nula.
+- README de frontend/backend, `docs/README.md`, `BACKLOG.md` (B-116) y `docs/work/demo-e2e/`.
+
+### Verification
+
+- `pytest -q tests` en `app/backend`: **102 pasan**.
+- `npm run typecheck`, `npm run build` y `VITE_API_MODE=http npm run build`: exit 0.
+- Uvicorn con DB sembrada: `/` 200; dashboard 200; sin código 401; código worker 403; oferta 201;
+  aceptación 200; dashboard con `confirmed_total=1`; vista W01 200; capacidades 200.
+- No verificado: build Docker, navegador real con HTTP y despliegue en Railway.
+
 ## Pendiente de publicación — 2026-12-06 · archivo de motor de confianza y canal/voz
 
 ### Changed

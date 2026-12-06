@@ -42,7 +42,7 @@ retirar los que se archiven.
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
 | [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Por definir en reunión; Matías — coordinación documental provisional | Activo; P0 congelado; ADR 0003 aceptado; Core READY + WhatsApp/Voz integrados (T2 live en B-010/B-124); T0 pendiente; frontend mock en `app/web` (`frontend-mvp` archivado); demo E2E en `demo-e2e` |
-| [`work/demo-e2e/`](work/demo-e2e/) | Integrar frontend↔Core por HTTP, fixtures/reset de demo y servir UI + API en un solo contenedor | Responsable de integración y demo | Activo; Docker multi-stage con UI estática integrado en `develop`; E2E HTTP pendiente por sesión D16, DTO y rutas de dominio |
+| [`work/demo-e2e/`](work/demo-e2e/) | Integrar frontend↔Core por HTTP, fixtures/reset de demo y servir UI + API en un solo contenedor | Responsable de integración y demo | Activo; Docker multi-stage con UI estática en `develop`; lecturas HTTP `/api/demo/*` con D16 implementadas; mutaciones, llegadas y recorrido E2E pendientes |
 
 Si dos personas necesitan el mismo slug, dividen el trabajo en slugs separados o coordinan para no
 editar el mismo alcance. Un slug sin trabajo real se cierra y se archiva; no se mantiene “activo” por

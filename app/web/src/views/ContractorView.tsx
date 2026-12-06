@@ -458,8 +458,11 @@ export function ContractorView({
                         <strong>#{idx + 1}</strong> {entry.worker_alias} (<code>{entry.tie_break_id}</code>)
                       </span>
                       <span className="text-slate-600">
-                        1er SÍ: {formatDateTimeInZone(entry.first_yes_received_at, pack)} ·{' '}
-                        <strong>{entry.state}</strong>
+                        1er SÍ:{' '}
+                        {entry.first_yes_received_at
+                          ? formatDateTimeInZone(entry.first_yes_received_at, pack)
+                          : 'sin hora declarada'}{' '}
+                        · <strong>{entry.state}</strong>
                       </span>
                     </li>
                   ))}

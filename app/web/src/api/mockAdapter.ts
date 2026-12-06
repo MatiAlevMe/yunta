@@ -194,7 +194,13 @@ export class MockYuntaApiClient implements YuntaApiClient {
     const sortedWaitlist = [...faena.waitlist]
       .filter((w) => w.state === 'WAITING')
       .sort((a, b) => {
-        const tDiff = Date.parse(a.first_yes_received_at) - Date.parse(b.first_yes_received_at);
+        const aTime = a.first_yes_received_at
+          ? Date.parse(a.first_yes_received_at)
+          : Number.POSITIVE_INFINITY;
+        const bTime = b.first_yes_received_at
+          ? Date.parse(b.first_yes_received_at)
+          : Number.POSITIVE_INFINITY;
+        const tDiff = aTime - bTime;
         if (tDiff !== 0) return tDiff;
         return a.tie_break_id.localeCompare(b.tie_break_id);
       });

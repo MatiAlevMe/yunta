@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ClipboardList, HardHat, ShieldOff, WifiOff } from 'lucide-react';
+import { ClipboardList, HardHat, KeyRound, ShieldOff, WifiOff } from 'lucide-react';
 import { createYuntaApiClient } from './api';
+import { DemoAccessPanel } from './components/DemoAccessPanel';
 import { ErrorBanner } from './components/ErrorBanner';
 import { ProvenanceBanner } from './components/ProvenanceBanner';
 import { COUNTRY_PACKS } from './contracts/formatters';
@@ -19,8 +20,32 @@ import { WorkerView } from './views/WorkerView';
 
 type ActiveTab = 'contractor' | 'worker' | 'terreno' | 'future';
 
+const HTTP_MODE = import.meta.env.VITE_API_MODE === 'http';
+const CONTRACTOR_ACCESS_KEY = 'yunta.demo.contractor';
+const WORKER_ACCESS_KEY = 'yunta.demo.worker';
+
+function readSessionValue(key: string): string {
+  try {
+    return window.sessionStorage.getItem(key) ?? '';
+  } catch {
+    return '';
+  }
+}
+
 export function App() {
-  const api = useMemo(() => createYuntaApiClient(), []);
+  const [contractorAccess, setContractorAccess] = useState(() =>
+    readSessionValue(CONTRACTOR_ACCESS_KEY),
+  );
+  const [workerAccess, setWorkerAccess] = useState(() =>
+    readSessionValue(WORKER_ACCESS_KEY),
+  );
+  const [showAccessPanel, setShowAccessPanel] = useState(
+    HTTP_MODE && !readSessionValue(CONTRACTOR_ACCESS_KEY),
+  );
+  const api = useMemo(
+    () => createYuntaApiClient(contractorAccess, workerAccess),
+    [contractorAccess, workerAccess],
+  );
   const [activeTab, setActiveTab] = useState<ActiveTab>('contractor');
   const [countryPackId, setCountryPackId] = useState<CountryPackId>('cl');
   const [selectedWorkerId, setSelectedWorkerId] = useState<string>('W03');
@@ -48,6 +73,10 @@ export function App() {
   }, []);
 
   const refreshAll = useCallback(async () => {
+    if (HTTP_MODE && !contractorAccess) {
+      setLoading(false);
+      return;
+    }
     setError(null);
     try {
       const [dash, caps] = await Promise.all([
@@ -65,7 +94,7 @@ export function App() {
     } finally {
       setLoading(false);
     }
-  }, [api]);
+  }, [api, contractorAccess]);
 
   useEffect(() => {
     void refreshAll();
@@ -77,6 +106,29 @@ export function App() {
     setSelectedWorkerId(workerId);
     setActiveTab('worker');
   };
+
+  const handleAccessSubmit = (contractor: string, worker: string) => {
+    setContractorAccess(contractor);
+    setWorkerAccess(worker);
+    try {
+      window.sessionStorage.setItem(CONTRACTOR_ACCESS_KEY, contractor);
+      window.sessionStorage.setItem(WORKER_ACCESS_KEY, worker);
+    } catch {
+      // sessionStorage puede estar bloqueado; la sesión sigue en memoria.
+    }
+    setShowAccessPanel(false);
+  };
+
+  if (showAccessPanel || (HTTP_MODE && !contractorAccess)) {
+    return (
+      <DemoAccessPanel
+        contractorAccess={contractorAccess}
+        workerAccess={workerAccess}
+        onSubmit={handleAccessSubmit}
+        onCancel={contractorAccess ? () => setShowAccessPanel(false) : undefined}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -102,6 +154,17 @@ export function App() {
               Acceso demo simulado (D16) · Sin autenticación real de producción
             </p>
           </div>
+
+          {HTTP_MODE && (
+            <button
+              type="button"
+              onClick={() => setShowAccessPanel(true)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 hover:bg-slate-100"
+            >
+              <KeyRound className="h-4 w-4" aria-hidden="true" />
+              Acceso demo
+            </button>
+          )}
 
           <nav aria-label="Vistas del prototipo" className="flex flex-wrap gap-1.5" role="tablist">
             <button

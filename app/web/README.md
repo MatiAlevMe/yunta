@@ -3,9 +3,10 @@
 Frontend del MVP de coordinación de cupos y recuperación de cuadrillas agrícolas (`ADR 0003 D9`).
 
 > **Estado actual:** Opera por defecto en modo **mock local con datos sintéticos**
-> (`MockYuntaApiClient`). El Core expone rutas de dominio, pero el DTO que consume este frontend y
-> varias rutas de escritura todavía no están reconciliados; el E2E HTTP es el trabajo del slug
-> `demo-e2e`. El `Dockerfile` ya compila `app/web` y sirve la UI en el mismo origen que `/api`.
+> (`MockYuntaApiClient`). En `VITE_API_MODE=http` las **lecturas** ya usan el read model
+> `/api/demo/*` con `X-Demo-Access`; las mutaciones (aceptar, rechazar, cancelar, recuperar y
+> llegadas) siguen pendientes de reconciliación en el slug `demo-e2e`. El `Dockerfile` compila
+> `app/web` y sirve la UI en el mismo origen que `/api`.
 
 ## Requisitos
 
@@ -26,7 +27,7 @@ npm run preview    # Previsualiza el bundle compilado
 ## Modos de API (`VITE_API_MODE`)
 
 - Por defecto (`mock`): usa `MockYuntaApiClient` con fixtures sintéticos (`W01`–`W09`, Faena A y Faena B), latencia asíncrona simulada y sin confirmaciones optimistas.
-- `VITE_API_MODE=http`: usa `HttpYuntaApiClient` sobre el mismo origen (`/api/*` con proxy en desarrollo hacia `http://127.0.0.1:8000`). **No verificado todavía:** el cliente no envía `X-Demo-Access`, el DTO del Core no coincide con `DashboardSnapshot`/`FaenaDetail` y faltan rutas como `/api/workers/me/assignments`, `/api/arrivals/sync`, `/api/faenas/{id}/recover` y la cancelación por contratista. La brecha y su plan viven en `docs/work/demo-e2e/PLAN.md`.
+- `VITE_API_MODE=http`: usa `HttpYuntaApiClient` contra `/api/demo/*` para lecturas y `/api/assignments/*` para escrituras. La UI pide dos códigos derivados de `DEMO_ACCESS_CODE` (D16): contratista (`<secreto>-C`) para leer y trabajador (`<secreto>-W01`…) para acciones. **Verificado:** dashboard, faenas, vista de trabajador y capacidades. **Pendiente:** payloads y respuestas de aceptar/rechazar/cancelar, recuperación y `/api/arrivals/sync` (T4/T5 en `docs/work/demo-e2e/PLAN.md`).
 
 ## Vistas incluidas
 

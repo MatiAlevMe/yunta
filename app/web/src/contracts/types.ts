@@ -131,9 +131,9 @@ export interface WaitlistEntry {
   worker_id: string;
   worker_alias: string;
   faena_id: string;
-  first_yes_received_at: string;
+  first_yes_received_at: string | null;
   tie_break_id: string;
-  state: 'WAITING' | 'OFFERED' | 'FILLED_OTHER' | 'PROMOTED';
+  state: 'WAITING' | 'OFFERED' | 'FILLED_OTHER' | 'PROMOTED' | 'RETIRADA' | 'EXPIRADA';
   current_offer_id: string | null;
 }
 

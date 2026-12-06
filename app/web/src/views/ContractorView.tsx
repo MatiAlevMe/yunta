@@ -47,6 +47,7 @@ interface ContractorViewProps {
 
 function channelLabel(mode: string): string {
   if (mode === 'whatsapp') return 'WhatsApp Cloud API';
+  if (mode === 'twilio_whatsapp') return 'WhatsApp (Twilio Sandbox)';
   if (mode === 'simulated') return 'canal simulado';
   return mode;
 }

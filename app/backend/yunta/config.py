@@ -82,6 +82,14 @@ class Settings:
     web_dist: Path | None = None
     # Acceso demo (D16): los códigos se derivan de este secreto; sin él, la siembra no crea sesiones.
     demo_access_code: str = ""
+    # Login demo (ADR 0006): usuarios sembrados y sesión persistida en SQLite.
+    demo_password_contratista: str = ""
+    demo_password_trabajador: str = ""
+    demo_password_trabajador2: str = ""
+    demo_password_revisor: str = ""
+    session_ttl_hours: int = 168
+    session_cookie_name: str = "yunta_session"
+    session_cookie_secure: bool = True
     # Siembra el escenario sintético al arrancar si la base está vacía (hosting sin CLI).
     demo_seed_if_empty: bool = False
     # Croma normativo contextual (F09): fail-closed por defecto.
@@ -137,6 +145,13 @@ def get_settings() -> Settings:
         whatsapp_worker_default_language=os.getenv("WHATSAPP_WORKER_DEFAULT_LANGUAGE", "es").strip() or "es",
         web_dist=_path_env("WEB_DIST"),
         demo_access_code=_access_code(os.getenv("DEMO_ACCESS_CODE", "")),
+        demo_password_contratista=os.getenv("DEMO_PASSWORD_CONTRATISTA", "").strip(),
+        demo_password_trabajador=os.getenv("DEMO_PASSWORD_TRABAJADOR", "").strip(),
+        demo_password_trabajador2=os.getenv("DEMO_PASSWORD_TRABAJADOR2", "").strip(),
+        demo_password_revisor=os.getenv("DEMO_PASSWORD_REVISOR", "").strip(),
+        session_ttl_hours=_int_env("SESSION_TTL_HOURS", 168, minimum=1),
+        session_cookie_name=os.getenv("SESSION_COOKIE_NAME", "yunta_session").strip() or "yunta_session",
+        session_cookie_secure=_flag("SESSION_COOKIE_SECURE", True),
         demo_seed_if_empty=_flag("DEMO_SEED_IF_EMPTY", False),
         croma_enabled=_flag("CROMA_ENABLED", False),
         croma_api_key=os.getenv("CROMA_API_KEY", "").strip(),

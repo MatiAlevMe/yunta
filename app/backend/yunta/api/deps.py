@@ -1,8 +1,8 @@
-"""Dependencias de la API demo: conexión, reloj, sesión y roles (D16, C12).
+"""Dependencias de la API demo: conexión, reloj, sesión y roles (ADR 0006, D16, C12).
 
-No hay autenticación de producción. El código de demo se guarda como fila en `sessions`
-y se envía en `X-Demo-Access`; sin fila vigente no hay acceso. El actor se deriva de la
-sesión, nunca de un campo del payload.
+La sesión web vive en la cookie `HttpOnly` y también se acepta `Authorization: Bearer` para
+clientes de prueba. `X-Demo-Access` se conserva como fallback oculto cuando `DEMO_MODE` está
+activo. El actor siempre se deriva de la sesión, nunca de un campo del payload.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from datetime import datetime
 
 from fastapi import Depends, Header, Request
 
+from yunta.auth.sessions import find_session
 from yunta.config import Settings, get_settings
 from yunta.contracts.clock import Clock, SystemClock
 from yunta.contracts.errors import ErrorCode, YuntaError
@@ -27,6 +28,9 @@ class Session:
     actor_type: str
     actor_id: str
     role: str
+    user_id: str | None = None
+    username: str | None = None
+    display_name: str | None = None
 
 
 def get_clock() -> Clock:
@@ -42,25 +46,53 @@ def get_db(request: Request) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+def _bearer(request: Request) -> str | None:
+    header = request.headers.get("Authorization", "")
+    scheme, _, value = header.partition(" ")
+    if scheme.lower() != "bearer":
+        return None
+    value = value.strip()
+    return value or None
+
+
 def get_session(
+    request: Request,
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
     access: str | None = Header(default=None, alias="X-Demo-Access"),
 ) -> Session:
-    if not access:
-        raise YuntaError(ErrorCode.UNAUTHORIZED, "Falta el código de acceso de demo")
-    row = conn.execute("SELECT * FROM sessions WHERE id = ?", (access,)).fetchone()
-    if row is None:
-        raise YuntaError(ErrorCode.UNAUTHORIZED, "Código de acceso inválido")
-    if datetime.fromisoformat(row["expires_at"]) <= clock.now():
-        raise YuntaError(ErrorCode.UNAUTHORIZED, "Sesión de demo expirada")
-    return Session(
-        id=row["id"],
-        tenant_id=row["tenant_id"],
-        actor_type=row["actor_type"],
-        actor_id=row["actor_id"],
-        role=row["role"],
-    )
+    candidates: list[tuple[str, bool]] = []
+    settings: Settings = getattr(request.app.state, "settings", None) or get_settings()
+    cookie_token = request.cookies.get(settings.session_cookie_name)
+    if cookie_token:
+        candidates.append((cookie_token, False))
+    bearer = _bearer(request)
+    if bearer:
+        candidates.append((bearer, False))
+    if access:
+        candidates.append((access, True))
+    if not candidates:
+        raise YuntaError(ErrorCode.UNAUTHORIZED, "Falta la sesión o el código de acceso de demo")
+
+    for token, legacy in candidates:
+        row = find_session(conn, token, legacy=legacy)
+        if row is None:
+            continue
+        if row["revoked_at"] is not None:
+            continue
+        if datetime.fromisoformat(row["expires_at"]) <= clock.now():
+            continue
+        return Session(
+            id=str(row["id"]),
+            tenant_id=str(row["tenant_id"]),
+            actor_type=str(row["actor_type"]),
+            actor_id=str(row["actor_id"]),
+            role=str(row["role"]),
+            user_id=str(row["user_id"]) if row["user_id"] else None,
+            username=str(row["username"]) if row["username"] else None,
+            display_name=str(row["display_name"]) if row["display_name"] else None,
+        )
+    raise YuntaError(ErrorCode.UNAUTHORIZED, "Sesión inválida o expirada")
 
 
 def require_role(*roles: str):

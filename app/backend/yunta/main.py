@@ -8,6 +8,7 @@ import platform
 import sqlite3
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from urllib.parse import urlsplit
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
@@ -15,9 +16,11 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from yunta import __version__
+from yunta.api.auth_routes import router as auth_router
 from yunta.api.demo_routes import router as demo_router
 from yunta.api.engines_routes import router as engines_router
 from yunta.api.routes import router as api_router
+from yunta.auth.users import ensure_demo_auth, passwords_from_settings
 from yunta.config import Settings, get_settings
 from yunta.contracts.errors import YuntaError
 from yunta.contracts.extensions import register_extension
@@ -107,6 +110,7 @@ def seed_if_empty(settings: Settings) -> str:
             demo_mode=settings.demo_mode,
             force=True,
             access_code=settings.demo_access_code,
+            passwords=passwords_from_settings(settings),
         )
     except ResetRefused as exc:
         logger.warning("Siembra de demo rechazada: %s", exc)
@@ -132,6 +136,7 @@ def create_app(
         migrate_path(active_settings.database_path)
         app_instance.state.migrations = _migration_status(active_settings.database_path)
         app_instance.state.demo_seed = seed_if_empty(active_settings)
+        app_instance.state.auth_seed = ensure_demo_auth(active_settings)
         register_boot(active_settings.database_path)
 
         active_voice = voice_adapter or build_voice_adapter(active_settings)
@@ -204,6 +209,7 @@ def create_app(
         return build_openapi(application)
 
     application.openapi = custom_openapi
+    application.include_router(auth_router)
     application.include_router(api_router)
     application.include_router(demo_router)
     application.include_router(engines_router)
@@ -215,6 +221,27 @@ def create_app(
             status_code=exc.http_status,
             content=exc.to_body(request.headers.get("X-Request-ID")),
         )
+
+    @application.middleware("http")
+    async def same_origin_guard(request: Request, call_next):
+        """Defensa CSRF: las mutaciones con `Origin` deben venir del mismo host (ADR 0006)."""
+        if request.method in {"POST", "PUT", "PATCH", "DELETE"} and request.url.path.startswith("/api/"):
+            if not request.url.path.endswith("/webhooks/whatsapp"):
+                origin = request.headers.get("origin")
+                if origin and urlsplit(origin).netloc != request.headers.get("host", ""):
+                    return JSONResponse(
+                        status_code=403,
+                        content={
+                            "error": {
+                                "code": "FORBIDDEN",
+                                "message": "Origen no permitido",
+                                "details": {},
+                                "request_id": request.headers.get("X-Request-ID"),
+                                "retryable": False,
+                            }
+                        },
+                    )
+        return await call_next(request)
 
     @application.get("/api/salud", operation_id="get_salud")
     async def salud() -> dict:
@@ -242,6 +269,7 @@ def create_app(
             },
             "migraciones": application.state.migrations,
             "siembra_demo": getattr(application.state, "demo_seed", "DESACTIVADA"),
+            "auth_demo": getattr(application.state, "auth_seed", "DESACTIVADA"),
             "salida_https": application.state.egress,
             "capacidades": {
                 "voz": {

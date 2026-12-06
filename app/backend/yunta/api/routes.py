@@ -75,6 +75,9 @@ def session_info(
         "actor_type": session.actor_type,
         "actor_id": session.actor_id,
         "role": session.role,
+        "user_id": session.user_id,
+        "username": session.username,
+        "display_name": session.display_name,
         "demo_run_id": str(meta["demo_run_id"]) if meta else None,
         "reset_epoch": str(meta["reset_epoch"]) if meta else None,
     }

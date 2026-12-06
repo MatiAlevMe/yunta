@@ -27,6 +27,12 @@ build/
 coverage/
 *.log
 
+# Bases de datos locales (SQLite de demo y pruebas; ADR 0003)
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+
 # Python y entorno virtual
 .venv/
 venv/

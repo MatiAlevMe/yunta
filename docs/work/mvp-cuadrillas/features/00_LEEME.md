@@ -49,8 +49,9 @@ El plan táctico interno usa Impacto 35%, Funcionalidad 25%, Creatividad 25%, Co
 ## Fuentes del repositorio
 
 - `AGENTS.md`, `docs/PROJECT_CONTEXT.md`, `docs/decisions/0002-seleccion-coordinacion-cuadrillas.md`, `docs/plans/2026-12-05-mvp-cuadrillas.md` (reglas y alcance autorizado).
-- `docs/work/blueprint_maestro_completo_yunta_cuadrilla_ai_v5_0.md`, `...v6_0.md`, `...v7_0.md`, `docs/work/blueprint_ejecutivo_cero_humo_yunta_v8_0.md` (propuestas no vigentes, visión integral).
-- `docs/work/Reclutadaor potenciado/Cuadrilla_AI_Ficha_Proyecto_Final.md`, `docs/work/plan-tactico-puntaje-cuadrillas.md`, `docs/knowledge/coordinacion-cuadrillas.md`, `docs/knowledge/mentoria-joaquin-lavin-2026-12-05.md`, `docs/knowledge/estrategia-comercial.md`.
+- `docs/archive/hackathon-2026-12/`: blueprints v5–v8, plan táctico de puntaje y ficha «Cuadrilla AI»
+  (antecedentes archivados, no vigentes; no se leen por defecto).
+- `docs/knowledge/coordinacion-cuadrillas.md`, `docs/knowledge/mentoria-joaquin-lavin-2026-12-05.md`, `docs/knowledge/estrategia-comercial.md`.
 - `voice/router.py`, `voice/schemas.py`, `voice/config.py`, `voice/service.py`, `requirements.txt`, `tests/test_voice.py` (código existente a reutilizar).
 - Yunta Proof y What-If económico: propuestas posteriores solicitadas en la conversación; no se encontraron implementadas ni aprobadas por ADR.
 

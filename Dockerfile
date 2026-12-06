@@ -24,6 +24,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     DEMO_MODE=true \
     VOICE_ENABLED=false \
     CHANNEL_MODE=simulated \
+    TRANSLATION_ENABLED=false \
+    CROMA_ENABLED=false \
+    PYTHONPATH=/srv:/srv/optimization \
     WEB_DIST=/srv/web
 
 WORKDIR /srv
@@ -31,6 +34,7 @@ COPY app/backend/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app/backend/yunta ./yunta
 COPY voice ./voice
+COPY optimization ./optimization
 COPY --from=web /web/dist ./web
 
 # Railway define PORT. IPv4: con "::" Uvicorn llama a asyncio.create_server, que fija IPV6_V6ONLY,

@@ -2,8 +2,8 @@
 
 > Máximo ~175 líneas. No es bitácora.
 
-**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06` · **Sesión:** arreglo C04, acceso demo D16 y siembra en Railway
-**Rama / base:** `fix/core-acceso-c04` y `docs/verificacion-siembra-railway` (locales) → `develop`; Railway despliega `develop` · **Repositorio:** `yunta`
+**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06` · **Sesión:** integración de motores y full-stack HTTP en Railway
+**Rama / base:** `feat/engines-railway-integration` → `develop`; Railway despliega `develop` · **Repositorio:** `yunta`
 
 ## Objetivo
 
@@ -14,38 +14,11 @@ dependencia, back office legal y redes sociales quedan fuera.
 
 ## Estado actual
 
-- **Git:** `fix/core-acceso-c04` integrada en `develop` con `merge --no-ff`. `origin/feat/backend-core` ya no
-  existe. `origin/fix/core-acceso-c04` sigue publicada en `ad97666`, sin contenido propio: borrarla requiere autorización.
-- **Producto:** P0 congelado conforme al ADR 0002 y a la especificación del MVP. No se reabre por los
-  blueprints v5–v8.
-- **Selección:** `seleccion-proyecto` archivado el 2026-12-06 sin evidencia consolidada (ADR 0005); B-002 y B-010 abiertos.
-- **Implementación:** stack decidido en el ADR 0003 (Python 3.14 + FastAPI, React + Vite, SQLite,
-  WhatsApp, PWA, Railway con respaldo Fly.io). Railway sirve el Core de `develop` (cerrado READY en
-  `backend-core`); demo sembrada con `DEMO_ACCESS_CODE` (D16); el frontend sigue en `app/web` (mock); no hay canal.
-- **Documentación:** la propuesta funcional ampliada (`features/`) y la integración de backend
-  (`backend/`) viven en este slug; no son ADR ni alcance aprobado (ADR 0004).
-- **Roles:** se definen en T0. Tomás es candidato a Product Owner por acceso y contexto; no está confirmado.
-- **Voz:** `develop` contiene `voice/` (Python/ElevenLabs) integrado antes del ADR. Según D23 es un extra
-  opcional apagado por defecto, usado solo como biblioteca; su router sin autenticación no se monta.
-- **Fuentes:** la transcripción privada disponible se revisó completa fuera de Git; audio y DOCX quedan
-  fuera. v7 y v8 están rotulados como propuestas no vigentes. Los cinco pilares se documentan como visión.
-- **Prototipo:** vistas de contratista, trabajador, terreno y zona futura en `app/web` (modo mock); pendiente
-  recorrido manual y conexión HTTP.
-- **Pendiente de autorización:** publicación de cuentas o contenidos.
-
-## Completado en esta sesión
-
-- Revisión del Core frente al slug archivado `backend-core`; se corrigen dos brechas:
-  - **C04** (`870fdb5`): dos aceptaciones simultáneas de faenas superpuestas ya no se confirman ambas;
-    `accept()` revisa el solape dentro de `write_tx` y deja la oferta en `SUPERSEDED`.
-  - **D16** (`ae61dcf`): códigos `X-Demo-Access` derivados de `DEMO_ACCESS_CODE` (≥ 16 caracteres, sin
-    defecto); sin `DEMO-C`/`DEMO-W0x`. `DEMO_SEED_IF_EMPTY` siembra solo base vacía (`siembra_demo`).
-- No se integra `backup/docs-backend-core-5c58946`: mueve `features/` a `knowledge/` y crea un plan en
-  `plans/` (contra ADR 0004 D3 y la decisión 2 del PLAN archivado), reabre `work/backend-core/` y
-  `git merge-tree` contra `develop` da 24 conflictos.
-
-**Variables de Railway:** `DEMO_ACCESS_CODE` y `DEMO_SEED_IF_EMPTY=true`, configuradas por el usuario.
-**No se tocó:** frontend, canal, Meta, Fly.io ni marca.
+- **Git:** `feat/engines-railway-integration` integrada en `develop` sobre `82f1672` (`demo-e2e`). `origin/fix/core-acceso-c04` sigue en `ad97666`.
+- **Producto:** P0 congelado conforme al ADR 0002 y a la especificación del MVP. Motores F05/F07/F08/F14/F09/F13/F10 integrados en solo lectura sobre cupos.
+- **Implementación:** stack ADR 0003. `Dockerfile` multi-stage (`VITE_API_MODE=http`, `optimization/` copiado, `WEB_DIST=/srv/web`) sirve API, motores, `/api/demo/*` y SPA.
+- **Completado en esta sesión:** migración `005_extensions.sql`, adaptadores `yunta/engines/`, rutas `/api/ready`, `/api/session`, `/api/workers*`, `/api/faenas/{id}/recover`, `/api/faenas/{id}/roster.csv`, `/api/assignments/{id}/waitlist`, `/api/arrivals`, `/api/optimization/*`, `/api/scenarios*`, `/api/evidence*`, `/api/proof*`, `/api/evaluations*`, `/api/trust-card*`.
+- **Pendiente de autorización:** push a `main`, borrado de ramas remotas, publicación de cuentas o contenidos.
 
 ## Próxima reunión del equipo
 
@@ -103,14 +76,11 @@ Objetivo: convertir el P0 documentado en responsabilidades y decisiones ejecutab
 
 | Verificación | Resultado |
 |---|---|
-| `pytest -q` en `app/backend`, rama y `develop` integrada (Python 3.14.6, SQLite 3.50.4) | 92 pasan; aviso de obsolescencia de Starlette; OpenAPI local con 13 rutas |
-| `yunta.demo reset --yes` y `smoke` en `demo.sqlite` temporal | Con secreto: 10 sesiones, smoke OK y el código no aparece en la salida; sin secreto: aviso, 0 sesiones, smoke OK |
-| Uvicorn y Docker locales | Uvicorn: `arranques` 1 → 2, mismo `primer_arranque`, salida HTTPS a Meta (HTTP 400). Docker local no verificado (apagado); la imagen compila en Railway |
-| Railway, puerta D22, 2026-12-06 04:13–04:24 UTC | `--host ::` daba 502; con `0.0.0.0` (`8d2138e`, `b5d3bdc`) 200, Python 3.14.10, SQLite 3.46.1, `arranques` conservados y salida HTTPS true. **Puerta D22 aprobada** |
-| Railway desde `develop` (cabeza `03b87dc` al verificar), 06:53:03 UTC | `/api/salud` 200; 4 migraciones aplicadas sobre el volumen; `arranques` 7 con el mismo `primer_arranque` (04:11:46); salida HTTPS true (HTTP 400); `/openapi.json` 12 rutas y `/docs` 200; `/api/faenas` 401 sin código y con `DEMO-C`; `/api/voice/x` y `/api/ready` 404 |
-| Railway con `c9eb64c`, 07:24 UTC, sin variables demo | `/api/salud` 200, `siembra_demo` `DESACTIVADA`, `arranques` 12 con `primer_arranque` 04:11:46; `/openapi.json` 13 rutas; `/docs` 200 |
-| Railway con variables demo, 07:34 UTC | `siembra_demo` `SEMBRADA`; `/docs` 200; `/` 404 (sin ruta raíz). `arranques` 1 y migraciones aplicadas a las 07:34:28: arrancó con una base nueva; causa no confirmada (volumen o `DATABASE_PATH`) |
-| gitleaks 8.30.1 y datos personales | Sin hallazgos (una constante de prueba pasó a baja entropía); sin contactos ni documentos |
+| `pytest -q` completo (`app/backend/tests`, `optimization/tests`, `tests/test_voice.py -k "not live"`, Python 3.14.5) | **164 passed**, 3 deselected (live), 29 subtests passed |
+| `pytest -q tests` desde `app/backend` con `PYTHONPATH=""` | **108 passed** (`ensure_optimization_on_path()` verificado) |
+| `app/web` (`npm run typecheck && VITE_API_MODE=http npm run build`) | Exit 0 |
+| `yunta.demo reset --yes`, `smoke` e `inspect` + `voice_smoke` + `compileall` | Exit 0 (`{"estado": "OK", "violaciones": []}`) |
+| Railway previo a esta integración (`https://yunta-production.up.railway.app/`) | `/api/salud` 200 (Python 3.14.10, SQLite 3.46.1, 4 migraciones, `SEMBRADA`, egress OK), `/api/voice/health` 404, `/` 200 |
 
 **No verificado:** roles, canal, recorrido del núcleo en Railway, prototipo, demo, Croma, validación, piloto, marca e impacto.
 

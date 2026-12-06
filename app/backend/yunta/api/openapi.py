@@ -45,7 +45,7 @@ def build_openapi(app: FastAPI) -> dict[str, Any]:
         "description": "Código de acceso de demo (D16). No es autenticación de producción.",
     }
     for path, operation in schema.get("paths", {}).items():
-        if path.endswith("/salud"):
+        if path.endswith("/salud") or path.endswith("/ready") or path.endswith("/webhooks/whatsapp"):
             continue
         for method in operation.values():
             if isinstance(method, dict) and "operationId" in method:

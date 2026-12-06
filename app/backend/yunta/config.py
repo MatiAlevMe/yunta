@@ -9,9 +9,9 @@ from pathlib import Path
 
 def _load_local_env() -> None:
     """Carga `.env` local sin dependencia externa; el entorno del proceso siempre prevalece."""
-    root = Path(__file__).resolve().parents[3]
-    env_path = root / ".env"
-    if not env_path.is_file():
+    here = Path(__file__).resolve()
+    env_path = next((parent / ".env" for parent in here.parents if (parent / ".env").is_file()), None)
+    if env_path is None:
         return
     try:
         lines = env_path.read_text(encoding="utf-8").splitlines()

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 from typing import Any
@@ -13,12 +14,14 @@ from fastapi.testclient import TestClient
 from conftest import BASE
 from voice.client import ElevenLabsClient
 from voice.config import VoiceSettings
+from yunta import config as yunta_config
 from yunta.api.deps import get_clock
 from yunta.api.openapi import operation_ids
 from yunta.config import Settings, get_settings
 from yunta.contracts.clock import FrozenClock
 from yunta.db import connect
 from yunta.demo.fixtures import seed_demo
+from yunta.integrations.contracts import OutboundMessage
 from yunta.integrations.twilio_whatsapp import (
     TwilioWhatsAppAdapter,
     compute_twilio_signature,
@@ -191,7 +194,10 @@ def test_twilio_signature_dedupe_voice_ht_and_core_e2e(tmp_path: Path) -> None:
 
         # 2. Configurar idioma ht por texto + dedupe I6 de MessageSid repetido.
         lang_params = {"MessageSid": "SM_LANG_1", "From": f"whatsapp:+{W02_PHONE}", "Body": "LANG HT"}
-        assert _post_twilio(client, lang_params).status_code == 200
+        lang_resp = _post_twilio(client, lang_params)
+        assert lang_resp.status_code == 200
+        assert lang_resp.headers.get("content-type", "").startswith("text/xml")
+        assert "<Response></Response>" in lang_resp.text
         assert _post_twilio(client, lang_params).status_code == 200
         assert len(sent_forms) == 1
         assert "kreyòl ayisyen" in sent_forms[0]["Body"]
@@ -298,3 +304,40 @@ def test_twilio_cancelacion_d4_recuperacion_y_status_callback(tmp_path: Path) ->
         assert rows == 1
     finally:
         conn.close()
+
+
+def test_twilio_send_extracts_error_code_and_shallow_config_path_safe(monkeypatch) -> None:
+    monkeypatch.setattr(yunta_config, "__file__", "/srv/yunta/config.py")
+    yunta_config._load_local_env()
+
+    async def err_handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            400,
+            json={"code": 63007, "message": "Channel not found"},
+            request=request,
+        )
+
+    adapter = TwilioWhatsAppAdapter(
+        account_sid=ACCOUNT_SID,
+        auth_token=AUTH_TOKEN,
+        whatsapp_from=SANDBOX_FROM,
+        allowed_numbers=(W01_PHONE,),
+        async_transport=httpx.MockTransport(err_handler),
+    )
+    res = asyncio.run(
+        adapter.send(
+            OutboundMessage(
+                outbox_id="out_err_1",
+                dedupe_key="dedupe_err_1",
+                recipient_ref=W01_PHONE,
+                kind="TEXT",
+                text="Hola",
+                locale="es",
+                correlation_id="corr_1",
+                epoch="demo",
+            )
+        )
+    )
+    assert res.status == "FAILED"
+    assert res.retryable is False
+    assert res.error_code == "http_400:63007"

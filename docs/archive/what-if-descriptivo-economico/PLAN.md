@@ -1,5 +1,8 @@
 # PLAN - what-if-descriptivo-economico
 
+> **Archivado el 2026-12-06.** Paquete puro F08/F14 verificado; la integración al Core se retoma solo
+> con contrato transaccional aprobado (B-122 en `BACKLOG.md`).
+>
 > Plan de F08 What-If prescriptivo y F14 What-If económico. No sustituye al plan del MVP ni al del motor F05.
 
 **Slug:** `what-if-descriptivo-economico` · **Actualizado:** `2026-12-06`

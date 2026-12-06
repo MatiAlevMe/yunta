@@ -1,5 +1,8 @@
 # HANDOFF - what-if-descriptivo-economico
 
+> **Archivado el 2026-12-06.** BUILD verificado; la integración al Core y la persistencia quedan
+> diferidas en `BACKLOG.md` (B-122). No se mantiene activo sin contrato transaccional aprobado.
+
 **Slug:** `what-if-descriptivo-economico` · **Actualizado:** `2026-12-06` · **Sesión:** BUILD
 **Rama / base:** `feat/what-if-descriptivo-economico` / `develop` · **Repositorio:** Yunta
 

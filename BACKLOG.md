@@ -26,6 +26,7 @@ tareas diarias.
 | B-119 | Integrar el motor de optimización (`optimization/`) al Core | técnica | Backend y optimización | Solo con ADR de etapa aprobado | Contrato de snapshot, transacción, revalidación de capacidad y compromisos; convocatorias `OPTIMIZED_WAVES` requieren ADR complementario | diferido; slug `optimization-engine` archivado con BUILD verificado |
 | B-120 | Integrar Smart Recovery F07 al flujo H2 del Core | técnica | Backend y recuperación | Solo con autorización de cambio en `services/recovery.py` | Adaptador sobre el read model de vacante, un intento activo, TTL y dead-letter definidos por el backend; pruebas de concurrencia y outbox | diferido; slug `smart-recovery-engine` archivado con BUILD verificado |
 | B-121 | Simulación dinámica F15 con B0/B1/B2 y semillas reproducibles | investigación | Optimización y QA | Después de la demo del P0 | CLI aislada, parámetros explícitos, pares de réplicas e intervalos; resultados negativos o cero también se reportan; sin datos de terreno no se afirma calibración | abierto; motor y recuperación verificados, simulación no ejecutada |
+| B-122 | Integrar F08/F14 What-If al Core con contrato transaccional | técnica | Backend y optimización | Solo con autorización de etapa | Snapshot consistente, persistencia de escenario, apply con hash/versión y revalidación; sin mutar cupos ni confirmar trabajadores | diferido; slug `what-if-descriptivo-economico` archivado con BUILD verificado |
 
 ## Ideas diferidas
 

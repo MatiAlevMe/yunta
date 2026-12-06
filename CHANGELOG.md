@@ -20,6 +20,8 @@ en los handoffs de los slugs activos y lo histórico en este archivo.
   y F15 diferidas a `BACKLOG.md` (B-119, B-121).
 - `docs/work/smart-recovery-engine/` → `docs/archive/smart-recovery-engine/`: BUILD verificado;
   integración con H2 y F15 diferidas a `BACKLOG.md` (B-120, B-121).
+- `docs/work/what-if-descriptivo-economico/` → `docs/archive/what-if-descriptivo-economico/`:
+  BUILD verificado; integración al Core diferida a `BACKLOG.md` (B-122).
 - `docs/README.md`, `BACKLOG.md`, `app/web/README.md` y `app/backend/README.md`: índices, deuda y
   estado real de la UI/Docker.
 - Rama actualizada con `origin/develop` (WhatsApp E2E, acceso demo D16 y What-If); conflictos de

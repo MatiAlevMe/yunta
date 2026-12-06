@@ -44,6 +44,12 @@ interface ContractorViewProps {
   readOnly: boolean;
 }
 
+function channelLabel(mode: string): string {
+  if (mode === 'whatsapp') return 'WhatsApp Cloud API';
+  if (mode === 'simulated') return 'canal simulado';
+  return mode;
+}
+
 export function ContractorView({
   api,
   dashboard,
@@ -514,13 +520,15 @@ export function ContractorView({
                     </td>
                     <td className="py-3 pr-3">
                       <div className="space-y-1">
-                        <span className="inline-block rounded border border-slate-300 bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-800">
-                          canal simulado
-                        </span>
                         {asg.offer ? (
-                          <div>
-                            <DeliveryStatusChip state={asg.offer.delivery_state} />
-                          </div>
+                          <>
+                            <span className="inline-block rounded border border-slate-300 bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-800">
+                              {channelLabel(asg.offer.channel_mode)}
+                            </span>
+                            <div>
+                              <DeliveryStatusChip state={asg.offer.delivery_state} />
+                            </div>
+                          </>
                         ) : (
                           <p className="text-xs text-slate-500">Sin oferta activa</p>
                         )}
@@ -634,7 +642,7 @@ export function ContractorView({
                 <span className="font-bold text-slate-950">{evt.summary}</span>
                 <span className="ml-2 text-slate-500">
                   (<code>{evt.type}</code> · actor: {evt.actor.type}:{evt.actor.id} ·{' '}
-                  {evt.channel_mode === 'simulated' ? 'canal simulado' : evt.channel_mode})
+                  {channelLabel(evt.channel_mode)})
                 </span>
               </div>
               <span className="text-slate-600 tabular-nums">

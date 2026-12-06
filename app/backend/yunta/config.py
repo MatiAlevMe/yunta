@@ -86,10 +86,18 @@ class Settings:
     demo_password_contratista: str = ""
     demo_password_trabajador: str = ""
     demo_password_trabajador2: str = ""
+    demo_password_trabajador3: str = ""
+    demo_password_trabajador4: str = ""
     demo_password_revisor: str = ""
     session_ttl_hours: int = 168
     session_cookie_name: str = "yunta_session"
     session_cookie_secure: bool = True
+    # Mitigación de fuerza bruta en memoria (B-127): no es distribuida ni de producción.
+    login_rate_limit_max_failures: int = 5
+    login_rate_limit_window_seconds: int = 300
+    login_rate_limit_ip_max_failures: int = 50
+    # Detrás de un proxy (Railway), confiar en X-Forwarded-For solo si se habilita explícitamente.
+    trust_proxy_headers: bool = False
     # Siembra el escenario sintético al arrancar si la base está vacía (hosting sin CLI).
     demo_seed_if_empty: bool = False
     # Croma normativo contextual (F09): fail-closed por defecto.
@@ -106,8 +114,6 @@ class Settings:
     background_jobs_enabled: bool = False
     jobs_poll_seconds: int = 30
     simulation_artifacts_dir: Path | None = None
-    login_rate_limit_max: int = 10
-    login_rate_limit_window_seconds: int = 60
 
 
 def get_settings() -> Settings:
@@ -160,10 +166,24 @@ def get_settings() -> Settings:
         demo_password_contratista=os.getenv("DEMO_PASSWORD_CONTRATISTA", "").strip(),
         demo_password_trabajador=os.getenv("DEMO_PASSWORD_TRABAJADOR", "").strip(),
         demo_password_trabajador2=os.getenv("DEMO_PASSWORD_TRABAJADOR2", "").strip(),
+        demo_password_trabajador3=os.getenv("DEMO_PASSWORD_TRABAJADOR3", "").strip(),
+        demo_password_trabajador4=os.getenv("DEMO_PASSWORD_TRABAJADOR4", "").strip(),
         demo_password_revisor=os.getenv("DEMO_PASSWORD_REVISOR", "").strip(),
         session_ttl_hours=_int_env("SESSION_TTL_HOURS", 168, minimum=1),
         session_cookie_name=os.getenv("SESSION_COOKIE_NAME", "yunta_session").strip() or "yunta_session",
         session_cookie_secure=_flag("SESSION_COOKIE_SECURE", True),
+        login_rate_limit_max_failures=_int_env(
+            "LOGIN_RATE_LIMIT_MAX_FAILURES",
+            _int_env("LOGIN_RATE_LIMIT_MAX", 5, minimum=1),
+            minimum=1,
+        ),
+        login_rate_limit_window_seconds=_int_env(
+            "LOGIN_RATE_LIMIT_WINDOW_SECONDS", 300, minimum=1
+        ),
+        login_rate_limit_ip_max_failures=_int_env(
+            "LOGIN_RATE_LIMIT_IP_MAX_FAILURES", 50, minimum=1
+        ),
+        trust_proxy_headers=_flag("TRUST_PROXY_HEADERS", False),
         demo_seed_if_empty=_flag("DEMO_SEED_IF_EMPTY", False),
         croma_enabled=_flag("CROMA_ENABLED", False),
         croma_api_key=os.getenv("CROMA_API_KEY", "").strip(),
@@ -177,8 +197,6 @@ def get_settings() -> Settings:
         background_jobs_enabled=_flag("BACKGROUND_JOBS_ENABLED", False),
         jobs_poll_seconds=_int_env("JOBS_POLL_SECONDS", 30, minimum=5),
         simulation_artifacts_dir=_path_env("SIMULATION_ARTIFACTS_DIR"),
-        login_rate_limit_max=_int_env("LOGIN_RATE_LIMIT_MAX", 10, minimum=2),
-        login_rate_limit_window_seconds=_int_env("LOGIN_RATE_LIMIT_WINDOW_SECONDS", 60, minimum=10),
     )
 
 

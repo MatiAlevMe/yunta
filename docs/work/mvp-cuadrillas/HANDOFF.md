@@ -17,6 +17,9 @@ dependencia, back office legal y redes sociales quedan fuera.
 - **Git:** `feat/engines-railway-integration` integrada en `develop` sobre `82f1672` (`demo-e2e`). `origin/fix/core-acceso-c04` sigue en `ad97666`.
 - **Producto:** P0 congelado conforme al ADR 0002 y a la especificación del MVP. Motores F05/F07/F08/F14/F09/F13/F10 integrados en solo lectura sobre cupos.
 - **Implementación:** stack ADR 0003. `Dockerfile` multi-stage (`VITE_API_MODE=http`, `optimization/` copiado, `WEB_DIST=/srv/web`) sirve API, motores, `/api/demo/*` y SPA.
+- **Recorrido demostrable:** seis usuarios demo permiten completar Faena A (3 cupos), dejar a W04 en
+  espera, cancelar, recuperar y aceptar la vacante solo con la UI. El E2E local recorre además offline
+  con IndexedDB, revisor y el `429` del login.
 - **Completado en esta sesión:** migración `005_extensions.sql`, adaptadores `yunta/engines/`, rutas `/api/ready`, `/api/session`, `/api/workers*`, `/api/faenas/{id}/recover`, `/api/faenas/{id}/roster.csv`, `/api/assignments/{id}/waitlist`, `/api/arrivals`, `/api/optimization/*`, `/api/scenarios*`, `/api/evidence*`, `/api/proof*`, `/api/evaluations*`, `/api/trust-card*`.
 - **Pendiente de autorización:** push a `main`, borrado de ramas remotas, publicación de cuentas o contenidos.
 
@@ -81,6 +84,9 @@ Objetivo: convertir el P0 documentado en responsabilidades y decisiones ejecutab
 | `app/web` (`npm run typecheck && VITE_API_MODE=http npm run build`) | Exit 0 |
 | `yunta.demo reset --yes`, `smoke` e `inspect` + `voice_smoke` + `compileall` | Exit 0 (`{"estado": "OK", "violaciones": []}`) |
 | Railway previo a esta integración (`https://yunta-production.up.railway.app/`) | `/api/salud` 200 (Python 3.14.10, SQLite 3.46.1, 4 migraciones, `SEMBRADA`, egress OK), `/api/voice/health` 404, `/` 200 |
+| Playwright local 2026-12-06 (build HTTP + Uvicorn) | **15 pasos OK**: login, dos faenas, cuatro ofertas, tres confirmaciones, W04 en espera, cancelación, recuperación, aceptación de W04, offline/IndexedDB, sync única, revisor y `429` |
+| Smoke del deploy 2026-12-06 | `/`, `/api/salud` y `/api/ready` 200; `/api/auth/me` y `/api/demo/dashboard` 401; reset y voz 404; formulario de login renderiza sin errores JS |
+| Docker build + contenedor 2026-12-06 (volumen `/data`) | Build `VITE_API_MODE=http` OK; siembra y 6 migraciones; `/` 200; E2E de 15 pasos OK contra el contenedor |
 
 **No verificado:** roles, canal, recorrido del núcleo en Railway, prototipo, demo, Croma, validación, piloto, marca e impacto.
 
@@ -103,9 +109,9 @@ Objetivo: convertir el P0 documentado en responsabilidades y decisiones ejecutab
 - [ ] Roles y Product Owner confirmados y registrados.
 - [x] ADR de stack, canal, reinicio y despliegue aprobado (ADR 0003, 2026-12-06).
 - [ ] Canal real probado entre dos teléfonos y fallback declarado.
-- [ ] Flujo de dos faenas y recuperación implementado.
+- [x] Flujo de dos faenas y recuperación implementado (dominio, HTTP y E2E de UI local).
 - [ ] T-01 a T-11 ejecutadas o limitación registrada.
-- [ ] Offline y sincronización demostrados.
+- [x] Offline y sincronización demostrados en local (deploy pendiente de redespliegue).
 - [ ] Reinicio determinista probado desde dos estados distintos.
 - [ ] Prototipo de contratista y trabajador con límites visibles.
 - [ ] Prototipo mostrado a un contratista y un trabajador, con hallazgos agregados.
@@ -143,3 +149,4 @@ acción manual antes de ejecutar.
 - Contrato de backend: `docs/work/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md`
 - Proveedores y extensiones: `docs/work/mvp-cuadrillas/backend/PROVEEDORES_Y_EXTENSIONES.md`
 - Guías: demo, integración de backend, publicación y validación en `docs/guides/`
+- Guion de demo y pitch: [`DEMO-90S.md`](DEMO-90S.md)

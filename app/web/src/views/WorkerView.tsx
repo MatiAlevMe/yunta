@@ -6,6 +6,7 @@ import {
   Clock,
   FileCheck2,
   MapPin,
+  RefreshCw,
   ShieldAlert,
   User,
 } from 'lucide-react';
@@ -186,26 +187,41 @@ export function WorkerView({
             </div>
           </div>
 
-          {canSelectWorker && (
-            <label className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              <span>Trabajador:</span>
-              <select
-                aria-label="Seleccionar trabajador sintético"
-                value={selectedWorkerId}
-                onChange={(e) => {
-                  setFeedback(null);
-                  onSelectWorkerId(e.target.value);
-                }}
-                className="rounded-md border border-slate-400 bg-white px-3 py-2 text-sm font-bold text-slate-950"
-              >
-                {DEMO_WORKERS.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.id} — {w.zone_label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={loading || busy}
+              onClick={() => {
+                setFeedback(null);
+                void loadWorker();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              Actualizar estado
+            </button>
+
+            {canSelectWorker && (
+              <label className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                <span>Trabajador:</span>
+                <select
+                  aria-label="Seleccionar trabajador sintético"
+                  value={selectedWorkerId}
+                  onChange={(e) => {
+                    setFeedback(null);
+                    onSelectWorkerId(e.target.value);
+                  }}
+                  className="rounded-md border border-slate-400 bg-white px-3 py-2 text-sm font-bold text-slate-950"
+                >
+                  {DEMO_WORKERS.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.id} — {w.zone_label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
         </div>
 
         {data && (

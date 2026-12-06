@@ -93,6 +93,10 @@ TTS→STT en `es` y `ht` sin exponer rutas HTTP de voz.
 | `DATABASE_PATH` | `data/demo.sqlite` (`/data/demo.sqlite` en Docker) | Base SQLite; en Railway va en `/data` |
 | `DEMO_MODE` | `true` | Habilita operaciones exclusivas de demo |
 | `DEMO_ACCESS_CODE` | vacío | Secreto (≥ 16 caracteres) del que se derivan los códigos demo; más corto equivale a vacío. Solo en entorno / Railway, nunca en Git |
+| `DEMO_PASSWORD_CONTRATISTA` / `..._TRABAJADOR` / `..._TRABAJADOR2` / `..._TRABAJADOR3` / `..._TRABAJADOR4` / `..._REVISOR` | vacío | Credenciales de los seis usuarios demo (ADR 0006). Nunca en Git; sin valor, ese usuario no se crea |
+| `SESSION_TTL_HOURS` / `SESSION_COOKIE_NAME` / `SESSION_COOKIE_SECURE` | `168` / `yunta_session` / `true` | Duración, nombre y flag `Secure` de la cookie de sesión |
+| `LOGIN_RATE_LIMIT_MAX_FAILURES` / `..._WINDOW_SECONDS` / `..._IP_MAX_FAILURES` | `5` / `300` / `50` | Mitigación de fuerza bruta en memoria (B-127): fallos por IP+usuario, ventana y tope por IP. `429` con `Retry-After` |
+| `TRUST_PROXY_HEADERS` | `false` | Usar `X-Forwarded-For` para el límite de login; activar solo detrás de un proxy que lo reescriba (Railway) |
 | `DEMO_SEED_IF_EMPTY` | `false` | Al arrancar, siembra el escenario sintético solo si la base no tiene tenants; nunca reinicia una base con datos. `/api/salud` informa `siembra_demo` |
 | `VERIFY_EGRESS` | `true` | Al arrancar, comprueba salida HTTPS |
 | `EGRESS_CHECK_URL` | `https://graph.facebook.com/` | Destino de la comprobación, sin token |

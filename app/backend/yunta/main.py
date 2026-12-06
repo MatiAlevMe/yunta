@@ -22,6 +22,7 @@ from yunta.api.auth_routes import router as auth_router
 from yunta.api.demo_routes import router as demo_router
 from yunta.api.engines_routes import router as engines_router
 from yunta.api.routes import router as api_router
+from yunta.auth.rate_limit import LoginRateLimiter
 from yunta.auth.users import ensure_demo_auth, passwords_from_settings
 from yunta.config import Settings, get_settings
 from yunta.contracts.errors import YuntaError
@@ -141,6 +142,11 @@ def create_app(
         app_instance.state.migrations = _migration_status(active_settings.database_path)
         app_instance.state.demo_seed = seed_if_empty(active_settings)
         app_instance.state.auth_seed = ensure_demo_auth(active_settings)
+        app_instance.state.login_limiter = LoginRateLimiter(
+            max_failures=active_settings.login_rate_limit_max_failures,
+            window_seconds=active_settings.login_rate_limit_window_seconds,
+            ip_max_failures=active_settings.login_rate_limit_ip_max_failures,
+        )
         register_boot(active_settings.database_path)
 
         active_voice = voice_adapter or build_voice_adapter(active_settings)
@@ -245,9 +251,15 @@ def create_app(
 
     @application.exception_handler(YuntaError)
     async def yunta_error_handler(request: Request, exc: YuntaError) -> JSONResponse:
+        headers = (
+            {"Retry-After": str(exc.retry_after_seconds)}
+            if exc.retry_after_seconds is not None
+            else None
+        )
         return JSONResponse(
             status_code=exc.http_status,
             content=exc.to_body(request.headers.get("X-Request-ID")),
+            headers=headers,
         )
 
     @application.middleware("http")
@@ -342,7 +354,7 @@ def create_app(
             full_path = request.url.path.lstrip("/")
             if (
                 full_path == "api"
-                or full_path.startswith(("api/", "static/"))
+                or full_path.startswith(("api/", "static/", "assets/"))
                 or full_path in {"openapi.json", "docs", "redoc"}
             ):
                 return response

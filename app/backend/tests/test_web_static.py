@@ -35,6 +35,10 @@ def test_ui_y_api_comparten_origen(tmp_path: Path) -> None:
         assert "Yunta" in home.text
 
         assert client.get("/assets/app.js").status_code == 200
+        # Un asset ausente no debe devolver el index HTML con 200.
+        missing_asset = client.get("/assets/no-existe.js")
+        assert missing_asset.status_code == 404
+        assert "Yunta" not in missing_asset.text
         assert client.get("/api/salud").status_code == 200
         assert client.get("/api/noexiste").status_code == 404
 

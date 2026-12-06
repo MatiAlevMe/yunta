@@ -24,6 +24,8 @@ PASSWORDS = {
     "contratista": "Demo-Contratista-2026!",
     "trabajador": "Demo-Trabajador-2026!",
     "trabajador2": "Demo-Trabajador2-2026!",
+    "trabajador3": "Demo-Trabajador3-2026!",
+    "trabajador4": "Demo-Trabajador4-2026!",
     "revisor": "Demo-Revisor-2026!",
 }
 COOKIE = "yunta_session"
@@ -41,6 +43,8 @@ def _settings(path: Path) -> Settings:
         demo_password_contratista=PASSWORDS["contratista"],
         demo_password_trabajador=PASSWORDS["trabajador"],
         demo_password_trabajador2=PASSWORDS["trabajador2"],
+        demo_password_trabajador3=PASSWORDS["trabajador3"],
+        demo_password_trabajador4=PASSWORDS["trabajador4"],
         demo_password_revisor=PASSWORDS["revisor"],
         session_ttl_hours=168,
         session_cookie_secure=False,
@@ -222,5 +226,53 @@ def test_ensure_demo_auth_es_idempotente(app_and_path):
         assert before == len(DEMO_USER_SPECS)
         assert ensure_demo_auth(_settings(path)) == "OK"
         assert conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == before
+    finally:
+        conn.close()
+
+
+@pytest.mark.parametrize("username", sorted(PASSWORDS))
+def test_todos_los_usuarios_demo_pueden_iniciar_sesion(app_and_path, username):
+    _, client, _ = app_and_path
+    response = _login(client, username)
+    assert response.status_code == 200, response.text
+    assert response.json()["user"]["username"] == username
+
+
+def test_ensure_demo_auth_agrega_usuarios_nuevos_sin_borrar_fixtures(tmp_path):
+    """Una base existente con cuatro usuarios gana los nuevos sin perder datos ni sesiones."""
+    path = tmp_path / "demo.sqlite"
+    clock = FrozenClock(BASE)
+    four = {
+        key: PASSWORDS[key]
+        for key in ("contratista", "trabajador", "trabajador2", "revisor")
+    }
+    reset_demo(
+        path,
+        clock,
+        demo_mode=True,
+        force=True,
+        access_code=SECRET,
+        passwords=four,
+    )
+    conn = connect(path)
+    try:
+        assert conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 4
+        faenas = conn.execute("SELECT COUNT(*) FROM faenas").fetchone()[0]
+        workers = conn.execute("SELECT COUNT(*) FROM workers").fetchone()[0]
+    finally:
+        conn.close()
+
+    assert ensure_demo_auth(_settings(path)) == "OK"
+
+    conn = connect(path)
+    try:
+        assert conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == len(DEMO_USER_SPECS)
+        assert conn.execute("SELECT COUNT(*) FROM faenas").fetchone()[0] == faenas
+        assert conn.execute("SELECT COUNT(*) FROM workers").fetchone()[0] == workers
+        usernames = {
+            row["username"]
+            for row in conn.execute("SELECT username FROM users").fetchall()
+        }
+        assert {"trabajador3", "trabajador4"} <= usernames
     finally:
         conn.close()

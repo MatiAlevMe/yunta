@@ -65,10 +65,14 @@ Restricciones:
 | `contratista` | `CONTRACTOR` | `C01` | Panel, faenas, convocatoria, cancelación y recuperación |
 | `trabajador` | `WORKER` | `W03` (PODA) | Aceptar, rechazar, cancelar y lista de espera en Faena A |
 | `trabajador2` | `WORKER` | `W01` (PODA) | Reemplazo y recuperación en Faena A |
+| `trabajador3` | `WORKER` | `W02` (PODA) | Segunda confirmación para completar cupos de Faena A |
+| `trabajador4` | `WORKER` | `W04` (PODA) | Lista de espera y reemplazo tras una cancelación |
 | `revisor` | `REVIEWER` | `R01` | Lectura del panel y auditoría; sin mutaciones |
 
 Los usuarios se siembran sobre los fixtures existentes. No se agregan nombres reales, RUT, teléfonos ni
-documentos. El revisor es solo lectura.
+documentos. El revisor es solo lectura. `trabajador3` y `trabajador4` se agregaron para que el recorrido
+de recuperación (cancelar una confirmación y ofrecer el cupo a la lista de espera) pueda demostrarse
+solo con la UI, sin códigos ocultos.
 
 ### D4 · Recorrido con dos roles
 
@@ -87,8 +91,9 @@ suplantación ni un selector que cambie de rol dentro de la misma sesión.
 
 ### D6 · Provisionamiento
 
-- Passwords en `DEMO_PASSWORD_CONTRATISTA`, `DEMO_PASSWORD_TRABAJADOR`, `DEMO_PASSWORD_TRABAJADOR2` y
-  `DEMO_PASSWORD_REVISOR`. Nunca se commitean.
+- Passwords en `DEMO_PASSWORD_CONTRATISTA`, `DEMO_PASSWORD_TRABAJADOR`, `DEMO_PASSWORD_TRABAJADOR2`,
+  `DEMO_PASSWORD_TRABAJADOR3`, `DEMO_PASSWORD_TRABAJADOR4` y `DEMO_PASSWORD_REVISOR`. Nunca se
+  commitean.
 - `ensure_demo_auth` corre al arrancar y crea o actualiza los usuarios demo sin borrar tenants, faenas ni
   asignaciones. Esto permite desplegar sobre una base existente.
 - `yunta.demo reset` en local puede generar passwords aleatorios para los roles sin variable y mostrarlos
@@ -105,7 +110,8 @@ suplantación ni un selector que cambie de rol dentro de la misma sesión.
   rol.
 - El build web y la suite backend deben verificar el flujo; no se declara integrado hasta ejecutarlos.
 - La demo no es autenticación productiva: no hay registro, recuperación, MFA, verificación de identidad,
-  rate limiting distribuido ni auditoría legal. Esos puntos requieren otro ADR.
+  rate limiting distribuido ni auditoría legal. Esos puntos requieren otro ADR. El login sí tiene una
+  mitigación en memoria por IP/usuario (B-127) con respuesta `429`; no es un control distribuido.
 - Si la URL y las credenciales se publican, deben rotarse. La rotación se hace por variable de entorno y
   redespliegue; las sesiones existentes siguen válidas hasta expirar o revocarse.
 

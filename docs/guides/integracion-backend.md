@@ -23,7 +23,8 @@
 
 1. Levantar el backend: `cd app/backend && python -m uvicorn yunta.main:app --port 8000`.
 2. Definir `DEMO_PASSWORD_CONTRATISTA`, `DEMO_PASSWORD_TRABAJADOR`,
-   `DEMO_PASSWORD_TRABAJADOR2` y `DEMO_PASSWORD_REVISOR` (nunca en Git) y crear la base demo:
+   `DEMO_PASSWORD_TRABAJADOR2`, `DEMO_PASSWORD_TRABAJADOR3`, `DEMO_PASSWORD_TRABAJADOR4` y
+   `DEMO_PASSWORD_REVISOR` (nunca en Git) y crear la base demo:
    `python -m yunta.demo --db data/demo.sqlite reset --yes`. Si falta un password, la CLI genera uno
    aleatorio y lo muestra **una vez**.
 3. Iniciar sesión con `POST /api/auth/login` usando `{username, password}`. La respuesta crea una cookie
@@ -32,7 +33,8 @@
 4. Enviar las peticiones con `credentials: 'same-origin'`; el navegador adjunta la cookie. `GET
    /api/auth/me` devuelve el rol y el actor. `POST /api/auth/logout` revoca la sesión.
 5. En Railway, `DEMO_SEED_IF_EMPTY=true` siembra la base vacía al arrancar y `ensure_demo_auth` crea o
-   actualiza los cuatro usuarios demo sin borrar tenants, faenas ni asignaciones.
+   actualiza los seis usuarios demo sin borrar tenants, faenas ni asignaciones. Si habilitas
+   `TRUST_PROXY_HEADERS=true`, el límite de login usa la IP real de `X-Forwarded-For`.
 6. Consumir `/openapi.json` como contrato; no calcular la verdad operacional en el cliente.
 
 **Compatibilidad:** `X-Demo-Access` sigue aceptándose cuando `DEMO_MODE=true`, pero es un fallback oculto

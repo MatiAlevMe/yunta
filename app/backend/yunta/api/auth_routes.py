@@ -6,14 +6,13 @@ identidad. Los usuarios se siembran en el entorno de demo y el actor sale de la 
 
 from __future__ import annotations
 
-from collections import defaultdict, deque
 import sqlite3
-import time
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 
 from yunta.api.deps import Session, get_clock, get_db, get_session
+from yunta.auth.rate_limit import UNKNOWN_CLIENT, LoginRateLimiter
 from yunta.auth.sessions import create_session, revoke_session
 from yunta.auth.users import authenticate
 from yunta.config import Settings
@@ -44,45 +43,18 @@ def _user_payload(row: sqlite3.Row) -> dict[str, object]:
     }
 
 
-class _LoginRateLimiter:
-    """Limita intentos fallidos consecutivos de login por IP + usuario (en memoria)."""
-
-    def __init__(self) -> None:
-        self._failures: dict[str, deque[float]] = defaultdict(deque)
-
-    def _prune(self, key: str, now_ts: float, window_s: int) -> deque[float]:
-        bucket = self._failures[key]
-        cutoff = now_ts - window_s
-        while bucket and bucket[0] < cutoff:
-            bucket.popleft()
-        return bucket
-
-    def check(self, key: str, *, max_attempts: int, window_s: int) -> None:
-        now_ts = time.monotonic()
-        bucket = self._prune(key, now_ts, window_s)
-        if len(bucket) >= max_attempts:
-            raise YuntaError(
-                ErrorCode.RATE_LIMITED,
-                "Demasiados intentos de inicio de sesión; espera unos segundos antes de reintentar.",
-                {"retry_after_seconds": window_s},
-                retryable=True,
-            )
-
-    def record_failure(self, key: str, *, window_s: int) -> None:
-        now_ts = time.monotonic()
-        bucket = self._prune(key, now_ts, window_s)
-        bucket.append(now_ts)
-
-    def clear(self, key: str) -> None:
-        self._failures.pop(key, None)
+def _login_limiter(request: Request) -> LoginRateLimiter | None:
+    return getattr(request.app.state, "login_limiter", None)
 
 
-def _limiter(request: Request) -> _LoginRateLimiter:
-    limiter = getattr(request.app.state, "login_rate_limiter", None)
-    if limiter is None:
-        limiter = _LoginRateLimiter()
-        request.app.state.login_rate_limiter = limiter
-    return limiter
+def _client_ip(request: Request, settings: Settings) -> str:
+    """IP para el límite de intentos. X-Forwarded-For solo se usa si se confía en el proxy."""
+    if settings.trust_proxy_headers:
+        forwarded = request.headers.get("x-forwarded-for", "")
+        candidate = forwarded.split(",", 1)[0].strip()
+        if candidate:
+            return candidate
+    return request.client.host if request.client else UNKNOWN_CLIENT
 
 
 @router.post("/login", operation_id="auth_login")
@@ -95,19 +67,27 @@ def login(
 ):
     """Valida usuario/contraseña y crea una sesión en la base."""
     settings = _settings(request)
-    client_host = request.client.host if request.client else "unknown"
-    rate_key = f"{client_host}:{body.username.strip().lower()}"
-    limiter = _limiter(request)
-    limiter.check(
-        rate_key,
-        max_attempts=settings.login_rate_limit_max,
-        window_s=settings.login_rate_limit_window_seconds,
+    now = clock.now()
+    limiter = _login_limiter(request)
+    client_ip = _client_ip(request, settings)
+    retry_after = (
+        limiter.blocked_for(client_ip, body.username, now) if limiter is not None else None
     )
+    if retry_after is not None:
+        raise YuntaError(
+            ErrorCode.RATE_LIMITED,
+            "Demasiados intentos fallidos. Espera antes de reintentar.",
+            {"retry_after_seconds": retry_after},
+            retryable=True,
+            retry_after_seconds=retry_after,
+        )
     user = authenticate(conn, body.username, body.password)
     if user is None:
-        limiter.record_failure(rate_key, window_s=settings.login_rate_limit_window_seconds)
+        if limiter is not None:
+            limiter.register_failure(client_ip, body.username, now)
         raise YuntaError(ErrorCode.UNAUTHORIZED, "Usuario o contraseña incorrectos")
-    limiter.clear(rate_key)
+    if limiter is not None:
+        limiter.register_success(client_ip, body.username)
     token, expires_at = create_session(
         conn,
         clock,

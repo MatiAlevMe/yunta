@@ -4,10 +4,10 @@ Frontend del MVP de coordinación de cupos y recuperación de cuadrillas agríco
 
 > **Estado actual:** Opera por defecto en modo **mock local con datos sintéticos**
 > (`MockYuntaApiClient`). En `VITE_API_MODE=http` usa el read model y las mutaciones
-> `/api/demo/*` con `X-Demo-Access`, y `/api/arrivals/sync` para la cola offline. El `Dockerfile`
+> `/api/demo/*` con la cookie de sesión y `/api/arrivals/sync` para la cola offline. El `Dockerfile`
 > compila `app/web` y sirve la UI en el mismo origen que `/api`; la imagen compila por defecto
-> `VITE_API_MODE=http` (mock con `--build-arg VITE_API_MODE=mock`). El despliegue de esa UI en
-> Railway y el recorrido interactivo quedan en `BACKLOG.md` B-125/B-126.
+> `VITE_API_MODE=http` (mock con `--build-arg VITE_API_MODE=mock`). El recorrido E2E por la UI está
+> automatizado en `scripts/e2e-demo.cjs` y verificado contra la build HTTP local.
 
 ## Requisitos
 
@@ -28,7 +28,29 @@ npm run preview    # Previsualiza el bundle compilado
 ## Modos de API (`VITE_API_MODE`)
 
 - Por defecto (`mock`): usa `MockYuntaApiClient` con fixtures sintéticos (`W01`–`W09`, Faena A y Faena B), latencia asíncrona simulada y sin confirmaciones optimistas.
-- `VITE_API_MODE=http`: usa `HttpYuntaApiClient` contra `/api/demo/*` para lecturas y mutaciones, y `/api/arrivals/sync` para la cola offline. La UI pide dos códigos derivados de `DEMO_ACCESS_CODE` (D16): contratista (`<secreto>-C`) para leer y trabajador (`<secreto>-W01`…) para acciones. **Verificado por API:** lecturas, aceptar/rechazar/cancelar, recuperación y llegadas idempotentes. **Pendiente:** recorrido real en navegador con IndexedDB y despliegue conectado.
+- `VITE_API_MODE=http`: usa `HttpYuntaApiClient` contra `/api/demo/*` para lecturas y mutaciones, y `/api/arrivals/sync` para la cola offline. La UI inicia sesión con los usuarios demo de ADR 0006 y la cookie `HttpOnly` guarda la sesión. **Verificado por API y Playwright:** lecturas, aceptar/rechazar/cancelar, recuperación, llegadas idempotentes y recorrido completo en navegador.
+
+## E2E por la UI (`npm run e2e:demo`)
+
+Automatiza el recorrido P0 con Chrome y Playwright: login, dos faenas, cuatro ofertas, tres confirmaciones, lista de espera, cancelación, recuperación, aceptación del reemplazo, offline con IndexedDB, revisor y `429` del login. Requiere una base demo recién reiniciada y un servidor con la build HTTP:
+
+```bash
+# 1. Reiniciar la base con passwords sintéticos definidos en el entorno
+python -m yunta.demo --db data/demo.sqlite reset --yes
+
+# 2. Servir la UI + API en un origen (desde la raíz)
+VITE_API_MODE=http npm --prefix app/web run build
+WEB_DIST=app/web/dist python -m uvicorn yunta.main:app --port 8791
+
+# 3. Ejecutar el recorrido (otra terminal)
+cd app/web
+DEMO_PASSWORD_CONTRATISTA=... DEMO_PASSWORD_TRABAJADOR=... \
+DEMO_PASSWORD_TRABAJADOR2=... DEMO_PASSWORD_TRABAJADOR3=... \
+DEMO_PASSWORD_TRABAJADOR4=... DEMO_PASSWORD_REVISOR=... \
+BASE_URL=http://127.0.0.1:8791 npm run e2e:demo
+```
+
+`E2E_OUT` cambia la carpeta de reporte y capturas (por defecto `app/web/e2e-artifacts/`, ignorada por Git). `PLAYWRIGHT_CHANNEL` cambia el navegador; por defecto usa Chrome instalado. El script no commitea credenciales ni artefactos y exige `DEMO_PASSWORD_*` en el entorno.
 
 ## Vistas incluidas
 

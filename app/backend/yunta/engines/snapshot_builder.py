@@ -1,0 +1,335 @@
+"""Construcción consistente de ``Snapshot`` y ``Vacancy`` desde SQLite para los motores."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+
+from yunta.contracts.clock import Clock
+from yunta.domain import policy
+from yunta.engines import ensure_optimization_on_path
+
+ensure_optimization_on_path()
+
+from yunta_opt.contracts import (  # noqa: E402
+    Candidate,
+    Commitment,
+    Resource,
+    Shift,
+    Snapshot,
+    Window,
+    Worker,
+)
+from yunta_opt.recovery import RecoveryAttempt, Vacancy  # noqa: E402
+
+
+def _utc_dt(raw: str) -> datetime:
+    dt = policy.parse(raw)
+    return dt.astimezone(timezone.utc)
+
+
+def _load_json_list(raw: str | None) -> tuple[str, ...]:
+    if not raw:
+        return ()
+    try:
+        parsed = json.loads(raw)
+        if isinstance(parsed, list):
+            return tuple(str(item) for item in parsed)
+    except ValueError:
+        pass
+    return ()
+
+
+@dataclass(frozen=True)
+class BuiltSnapshot:
+    snapshot: Snapshot
+    first_yes: dict[str, datetime]
+    tie_break_ids: dict[str, str]
+    faena_ids: tuple[str, ...]
+    candidate_meta: dict[str, dict[str, str]]
+
+
+def build_snapshot(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    tenant_id: str,
+    *,
+    horizon_hours: int = 168,
+    faena_ids_filter: set[str] | None = None,
+) -> BuiltSnapshot:
+    """Lee estado consistente de SQLite y construye el ``Snapshot`` inmutable de YOE."""
+    now = clock.now().astimezone(timezone.utc)
+    faena_rows = conn.execute(
+        "SELECT * FROM faenas WHERE tenant_id = ? AND status = 'PUBLISHED' ORDER BY start_at, id",
+        (tenant_id,),
+    ).fetchall()
+    if faena_ids_filter is not None:
+        faena_rows = [row for row in faena_rows if str(row["id"]) in faena_ids_filter]
+
+    worker_rows = conn.execute(
+        "SELECT * FROM workers WHERE tenant_id = ? AND active = 1 ORDER BY id",
+        (tenant_id,),
+    ).fetchall()
+
+    availability_rows = conn.execute(
+        "SELECT worker_id, start_at, end_at, state FROM worker_availability "
+        "WHERE tenant_id = ? AND state = 'AVAILABLE' ORDER BY worker_id, start_at",
+        (tenant_id,),
+    ).fetchall()
+    avail_by_worker: dict[str, list[Window]] = {}
+    for row in availability_rows:
+        wid = str(row["worker_id"])
+        s = _utc_dt(str(row["start_at"]))
+        e = _utc_dt(str(row["end_at"]))
+        if e > s:
+            avail_by_worker.setdefault(wid, []).append(Window(s, e))
+
+    resource_rows = conn.execute(
+        "SELECT id, capacity FROM transport_resources WHERE tenant_id = ? ORDER BY id",
+        (tenant_id,),
+    ).fetchall()
+    resources = tuple(Resource(str(r["id"]), int(r["capacity"])) for r in resource_rows)
+
+    transport_rows = conn.execute(
+        "SELECT id, faena_id, mode, pickup_zone, departure_at, seats, resource_id "
+        "FROM transport_options WHERE tenant_id = ? ORDER BY faena_id, id",
+        (tenant_id,),
+    ).fetchall()
+    transport_by_faena: dict[str, list[sqlite3.Row]] = {}
+    transport_by_id: dict[str, sqlite3.Row] = {}
+    for row in transport_rows:
+        transport_by_faena.setdefault(str(row["faena_id"]), []).append(row)
+        transport_by_id[str(row["id"])] = row
+
+    commitment_rows = conn.execute(
+        "SELECT a.id, a.worker_id, a.faena_id, a.transport_option_id, f.start_at, f.end_at "
+        "FROM assignments a JOIN faenas f ON f.id = a.faena_id "
+        "WHERE a.tenant_id = ? AND a.state IN ('CONFIRMADA', 'ASISTIO', 'NO_ASISTIO') "
+        "ORDER BY f.start_at, a.id",
+        (tenant_id,),
+    ).fetchall()
+
+    waitlist_rows = conn.execute(
+        "SELECT worker_id, faena_id, first_yes_received_at, tie_break_id, state "
+        "FROM waitlist WHERE tenant_id = ? ORDER BY first_yes_received_at IS NULL, first_yes_received_at, tie_break_id",
+        (tenant_id,),
+    ).fetchall()
+
+    first_yes: dict[str, datetime] = {}
+    tie_break_ids: dict[str, str] = {}
+    wait_minutes_by_worker: dict[str, int] = {}
+    for wrow in waitlist_rows:
+        wid = str(wrow["worker_id"])
+        tie_break_ids[wid] = str(wrow["tie_break_id"])
+        if wrow["first_yes_received_at"]:
+            ts = _utc_dt(str(wrow["first_yes_received_at"]))
+            if wid not in first_yes or ts < first_yes[wid]:
+                first_yes[wid] = ts
+            if ts <= now:
+                wait_minutes_by_worker[wid] = max(
+                    wait_minutes_by_worker.get(wid, 0),
+                    int((now - ts).total_seconds() // 60),
+                )
+
+    horizon_start = now - timedelta(hours=1)
+    horizon_end = now + timedelta(hours=horizon_hours)
+    for row in faena_rows:
+        fs = _utc_dt(str(row["start_at"]))
+        fe = _utc_dt(str(row["end_at"]))
+        if fs < horizon_start:
+            horizon_start = fs
+        if fe > horizon_end:
+            horizon_end = fe
+    for crow in commitment_rows:
+        cs = _utc_dt(str(crow["start_at"]))
+        ce = _utc_dt(str(crow["end_at"]))
+        if cs < horizon_start:
+            horizon_start = cs
+        if ce > horizon_end:
+            horizon_end = ce
+    if horizon_end <= horizon_start:
+        horizon_end = horizon_start + timedelta(hours=24)
+    horizon = Window(horizon_start, horizon_end)
+
+    shifts: list[Shift] = []
+    shift_windows: dict[str, Window] = {}
+    for row in faena_rows:
+        fid = str(row["id"])
+        start_dt = _utc_dt(str(row["start_at"]))
+        end_dt = _utc_dt(str(row["end_at"]))
+        if end_dt <= start_dt:
+            continue
+        cutoff_dt = start_dt - policy.CUTOFF_BEFORE_START
+        if cutoff_dt > start_dt:
+            cutoff_dt = start_dt
+        win = Window(start_dt, end_dt)
+        shift_windows[fid] = win
+        shifts.append(
+            Shift(
+                id=fid,
+                window=win,
+                capacity=int(row["capacity"]),
+                cutoff=cutoff_dt,
+                skills=_load_json_list(row["required_skills"]),
+                published=True,
+            )
+        )
+
+    workers: list[Worker] = []
+    for wrow in worker_rows:
+        wid = str(wrow["id"])
+        declared_avail = avail_by_worker.get(wid)
+        # En demo sintético sin filas de disponibilidad explícita, los trabajadores activos
+        # se consideran disponibles dentro del horizonte del snapshot.
+        availability = tuple(declared_avail) if declared_avail else (horizon,)
+        workers.append(
+            Worker(
+                id=wid,
+                availability=availability,
+                skills=_load_json_list(wrow["skills_declared"]),
+                allows_contact=True,
+                wait_minutes=wait_minutes_by_worker.get(wid, 0),
+            )
+        )
+
+    commitments: list[Commitment] = []
+    for crow in commitment_rows:
+        cs = _utc_dt(str(crow["start_at"]))
+        ce = _utc_dt(str(crow["end_at"]))
+        if ce <= cs:
+            continue
+        res_pairs: tuple[tuple[str, int], ...] = ()
+        t_opt_id = crow["transport_option_id"]
+        if t_opt_id and str(t_opt_id) in transport_by_id:
+            res_id = transport_by_id[str(t_opt_id)]["resource_id"]
+            if res_id:
+                res_pairs = ((str(res_id), 1),)
+        commitments.append(
+            Commitment(
+                id=str(crow["id"]),
+                worker_id=str(crow["worker_id"]),
+                shift_id=str(crow["faena_id"]),
+                occupancy=Window(cs, ce),
+                resources=res_pairs,
+            )
+        )
+
+    candidates: list[Candidate] = []
+    candidate_meta: dict[str, dict[str, str]] = {}
+    for frow in faena_rows:
+        fid = str(frow["id"])
+        if fid not in shift_windows:
+            continue
+        fwin = shift_windows[fid]
+        t_options = transport_by_faena.get(fid, [])
+        res_pairs: tuple[tuple[str, int], ...] = ()
+        if t_options:
+            first_res = t_options[0]["resource_id"]
+            if first_res:
+                res_pairs = ((str(first_res), 1),)
+        for wrow in worker_rows:
+            wid = str(wrow["id"])
+            cid = f"OPT-{wid}-{fid}"
+            candidates.append(
+                Candidate(
+                    id=cid,
+                    worker_id=wid,
+                    shift_id=fid,
+                    occupancy=fwin,
+                    resources=res_pairs,
+                    preference=1 if t_options else 0,
+                    travel_minutes=30 if t_options else 0,
+                    continuity=False,
+                    terms_allowed=True,
+                )
+            )
+            candidate_meta[cid] = {"worker_id": wid, "faena_id": fid}
+
+    version_row = conn.execute("SELECT COALESCE(MAX(version), 1) FROM faenas WHERE tenant_id = ?", (tenant_id,)).fetchone()
+    snapshot_version = int(version_row[0]) if version_row else 1
+
+    snapshot = Snapshot(
+        tenant_id=tenant_id,
+        version=max(1, snapshot_version),
+        as_of=now,
+        horizon=horizon,
+        workers=tuple(workers),
+        shifts=tuple(shifts),
+        resources=resources,
+        candidates=tuple(candidates),
+        commitments=tuple(commitments),
+    )
+    return BuiltSnapshot(
+        snapshot=snapshot,
+        first_yes=first_yes,
+        tie_break_ids=tie_break_ids,
+        faena_ids=tuple(str(r["id"]) for r in faena_rows),
+        candidate_meta=candidate_meta,
+    )
+
+
+def build_vacancy_model(
+    conn: sqlite3.Connection,
+    vacancy_row: sqlite3.Row,
+) -> Vacancy:
+    """Mapea una fila ``vacancies`` + ``recovery_attempts`` del Core a ``yunta_opt.recovery.Vacancy``."""
+    vacancy_id = str(vacancy_row["id"])
+    attempts_rows = conn.execute(
+        "SELECT worker_id, attempt_no, outcome, created_at, expires_at "
+        "FROM recovery_attempts WHERE vacancy_id = ? ORDER BY attempt_no",
+        (vacancy_id,),
+    ).fetchall()
+
+    outcome_map = {
+        "PENDING": "OFFERED",
+        "ACCEPTED": "ACCEPTED",
+        "DECLINED": "DECLINED",
+        "EXPIRED": "EXPIRED",
+        "CLOSED": "FAILED",
+    }
+    attempts: list[RecoveryAttempt] = []
+    active_worker: str | None = None
+    for row in attempts_rows:
+        mapped_outcome = outcome_map.get(str(row["outcome"]), "FAILED")
+        offered_at = _utc_dt(str(row["created_at"])) if row["created_at"] else None
+        expires_at = _utc_dt(str(row["expires_at"])) if row["expires_at"] else None
+        if offered_at is not None and expires_at is not None and offered_at >= expires_at:
+            expires_at = offered_at + timedelta(seconds=1)
+        if mapped_outcome == "OFFERED":
+            active_worker = str(row["worker_id"])
+        attempts.append(
+            RecoveryAttempt(
+                worker_id=str(row["worker_id"]),
+                attempt_no=int(row["attempt_no"]),
+                outcome=mapped_outcome,
+                expires_at=expires_at,
+                offered_at=offered_at,
+            )
+        )
+
+    status_map = {
+        "OPEN": "OPEN",
+        "OFFERED": "OFFERING",
+        "FILLED": "RECOVERED",
+        "UNFILLED": "UNFILLED",
+        "CLOSED": "CLOSED",
+    }
+    raw_state = str(vacancy_row["state"])
+    mapped_state = status_map.get(raw_state, "OPEN")
+    # Invariante del read-model: OFFERING exige un intento OFFERED activo.
+    if mapped_state == "OFFERING" and active_worker is None:
+        mapped_state = "OPEN"
+    elif mapped_state != "OFFERING" and active_worker is not None:
+        mapped_state = "OFFERING"
+
+    return Vacancy(
+        id=vacancy_id,
+        shift_id=str(vacancy_row["faena_id"]),
+        cutoff_at=_utc_dt(str(vacancy_row["cutoff_at"])),
+        status=mapped_state,
+        attempts=tuple(attempts),
+        max_attempts=5,
+        active_offer_worker_id=active_worker,
+    )

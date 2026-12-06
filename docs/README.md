@@ -51,7 +51,7 @@ retirar los que se archiven.
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
 | [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Coordinación documental provisional: Matías; roles nominales en vacío explícito | Activo; T0 cerrada; ADR 0007 aceptado con banderas `false`; P0 implementado, E2E local/deploy y 8 migraciones; falta demo ensayada, evidencia live de canal (delegada), reset limpio y persistencia entre despliegues (B-135) |
-| [`work/release-passport-llm/`](work/release-passport-llm/) | Pasaporte Laboral completo y agentes LLM (Smart Profile, Filter, Enrichment, evaluación) con Mistral configurable y fallo cerrado | Responsable de rol del carril Pasaporte y LLM; nominal en vacío explícito | Activo; código y pruebas en rama local `feat/release-passport-llm`, sin integrar; falta smoke real con Mistral (B-138) y adaptar la web |
+| [`work/release-passport-llm/`](work/release-passport-llm/) | Pasaporte Laboral completo y agentes LLM (Smart Profile, Filter, Enrichment, evaluación) con Mistral configurable y fallo cerrado | Responsable de rol del carril Pasaporte y LLM; nominal en vacío explícito | Activo; integrado en `develop` (05ddfba); falta smoke real con Mistral (B-138) y adaptar la web |
 
 En este cierre se archivaron `acceso-demo`, `competitive-release-90`, `verificacion-core` y
 `worker-intelligence-passport` porque su código ya está en `develop`. Su detalle histórico vive en

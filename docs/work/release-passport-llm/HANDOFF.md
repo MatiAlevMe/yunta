@@ -1,7 +1,7 @@
 # HANDOFF — release-passport-llm
 
 **Slug:** `release-passport-llm` · **Actualizado:** 2026-12-06 · **Sesión:** Pasaporte Laboral y agentes LLM
-**Rama / base:** `feat/release-passport-llm` (local) sobre `origin/develop` cc281b6 · **Repositorio:** Yunta
+**Rama / base:** `feat/release-passport-llm` (local) integrada en `develop` por merge `05ddfba`; base previa `origin/develop` cc281b6 · **Repositorio:** Yunta
 
 ## Objetivo
 
@@ -10,12 +10,13 @@ humana antes de persistir y fallo cerrado. Contratos para Agentes 1, 3 y 4 en `C
 
 ## Estado actual
 
-- **Git:** el código y sus pruebas están en `679ad46` (`feat(passport): …`). La documentación va en el commit
-  siguiente de la misma rama. **Nada se integró en `develop` ni se publicó en `origin`.** La rama es local.
+- **Git:** código y pruebas en `679ad46`, documentación en `caef54e`, merge `--no-ff` en `develop` `05ddfba`
+  (autorizado por el usuario en el momento; antes se avanzó `develop` a `origin/develop` 431714e por fast-forward).
+  La rama de trabajo sigue local y no se publicó en `origin`.
 - **Documentación:** `PLAN.md`, este handoff y `CONTRATOS.md`; índice en `docs/README.md`.
 - **Decisiones:** ver `PLAN.md` (D1–D8). 009 queda reservada para otro slug; el migrador tolera el hueco.
 - **Pendiente inmediato:** verificación en vivo con Mistral (T6) y adaptación de la web a los cambios incompatibles.
-- **Pendiente de autorización:** integrar en `develop` (merge y push). Requiere autorización explícita (AGENTS.md §5).
+- **Pendiente de autorización:** promover a `main` (pull request revisado por otra persona).
 
 ### Estado por fase
 
@@ -60,7 +61,7 @@ humana antes de persistir y fallo cerrado. Contratos para Agentes 1, 3 y 4 en `C
 
 | Verificación | Resultado |
 |---|---|
-| `pytest app/backend/tests` | 224 pasan (159 previas + 65 nuevas) |
+| `pytest app/backend/tests` | 224 pasan (159 previas + 65 nuevas); tras el merge con Twilio (431714e), backend + optimización: 289 pasan |
 | `pytest optimization/tests` | 65 pasan |
 | `pytest tests` (raíz) | 6 pasan; 1 falla: `test_live_tts_to_stt_roundtrip` exige clave de ElevenLabs (ajeno a este slug) |
 | Cliente Mistral | Contrato HTTP, reintentos, salidas inválidas y trazas con `httpx.MockTransport` |
@@ -84,8 +85,7 @@ proveedor acepte `response_format: json_schema` estricto ni que interprete bien.
 
 ## Siguiente acción
 
-`[manual: usuario]` — Decidir si autoriza integrar la rama en `develop` (merge local y push) y, antes de la demo,
-exportar una clave de Mistral autorizada en su terminal para el smoke (T6).
+`[manual: usuario]` — Antes de la demo, exportar una clave de Mistral autorizada en su terminal para el smoke (T6).
 
 `[agente]` — Con la clave exportada, ejecutar una llamada real por agente contra datos sintéticos y registrar el
 resultado (aceptado/rechazado por el esquema, latencia, trazas) en este handoff; si Mistral rechaza el esquema,
@@ -95,14 +95,14 @@ ajustar `provider_schema()`.
 
 - [ ] Smoke real de Smart Profile, Smart Filter, Smart Enrichment y evaluación con Mistral.
 - [ ] Web adaptada a los cambios incompatibles y a la página de enlace compartido.
-- [ ] Integración en `develop` autorizada y registrada (actualizar este handoff con el SHA del merge).
+- [x] Integración en `develop` autorizada y registrada (`05ddfba`).
 - [ ] Agente 3 consume `evaluation_proposal.v1` desde el flujo de evaluación.
 
 ## Prompt de continuación
 
 ```text
 Lee AGENTS.md, docs/README.md y el handoff del slug `release-passport-llm`.
-Acción manual: autorizar el merge a develop y exportar una clave de Mistral en tu terminal.
+Acción manual: exportar una clave de Mistral en tu terminal.
 Acción de agente: ejecutar el smoke real de los cuatro agentes y registrar el resultado.
 Si el prompt y el handoff discrepan, manda el handoff. Confirma la acción manual antes de ejecutar.
 ```

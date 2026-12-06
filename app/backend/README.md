@@ -8,32 +8,30 @@ demo CLI y OpenAPI congelado) junto con la integración de **canales y voz D23**
 ElevenLabs `scribe_v2` auto-detect + `eleven_v3` `es`/`ht`, traducción bidireccional y webhook firmado de
 WhatsApp Cloud API).
 
-## Ejecutar en local (desde `app/backend` o raíz)
+## Ejecutar en local
 
-```powershell
-$env:PYTHONPATH="E:\Hackatones\yunta;E:\Hackatones\yunta\app\backend;E:\Hackatones\yunta\app\backend\tests"
-.\.venv\Scripts\python.exe -m pytest -q tests\test_voice.py -k "not live"
-.\.venv\Scripts\python.exe -m pytest -q app\backend\tests
-.\.venv\Scripts\python.exe -m uvicorn yunta.main:app --port 8000
-```
-
-En macOS o Linux, reemplazar `.venv\Scripts\` por `.venv/bin/`, separar `PYTHONPATH` con `:` y usar la
-raíz del repositorio como primer elemento. Desde `app/backend`:
+El entorno de pruebas completo se crea desde la raíz: `requirements.txt` incluye las dependencias de voz
+y de pruebas.
 
 ```bash
-PYTHONPATH=.:../.. .venv/bin/python -m pytest -q tests
-PYTHONPATH=.:../.. .venv/bin/python -m uvicorn yunta.main:app --port 8000
+python3.14 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python -m pytest -q app/backend/tests optimization/tests tests/test_voice.py -k "not live"
 ```
 
-`tests/conftest.py` agrega `app/backend` y la raíz del repositorio a `sys.path`, así que ambos comandos
-funcionan sin exportar `PYTHONPATH`:
+En Windows, usar `.venv\Scripts\python.exe`.
+
+Desde `app/backend`, para levantar la API con ese mismo intérprete:
 
 ```bash
-# desde app/backend
-.venv/bin/python -m pytest -q tests
-# desde la raíz, con el intérprete del backend
-app/backend/.venv/bin/python -m pytest -q app/backend/tests
+../.venv/bin/python -m uvicorn yunta.main:app --port 8000
 ```
+
+`app/backend/.venv` creado solo con `app/backend/requirements.txt` sirve para el backend, pero **no** para
+la suite completa: no incluye `python-multipart` y `tests/test_voice.py` no colecciona.
+
+`tests/conftest.py` agrega `app/backend` y la raíz del repositorio a `sys.path`, así que las pruebas
+funcionan sin exportar `PYTHONPATH`.
 
 ## Migraciones
 
@@ -123,6 +121,19 @@ agente falla cerrado con `LLM_UNAVAILABLE` y no usa regex como sustituto.
 | `WHATSAPP_ACCESS_TOKEN` / `PHONE_NUMBER_ID` / `APP_SECRET` / `VERIFY_TOKEN` | vacío | Credenciales Meta Graph API y firma webhook |
 | `WHATSAPP_ALLOWED_NUMBERS` / `WHATSAPP_WORKER_MAP` / `WHATSAPP_CONTRACTOR_NUMBER` | vacío | Teléfonos autorizados y mapeo runtime `W01:<tel>,...` (enmascarados en DB/logs) |
 | `WEB_DIST` | vacío | Directorio de la UI compilada; `/srv/web` en la imagen Docker. Vacío no monta estáticos |
+| `EGRESS_TIMEOUT_S` | `10` | Tiempo máximo de la comprobación de salida HTTPS |
+| `WHATSAPP_GRAPH_VERSION` | `v21.0` | Versión de Graph API usada por el canal |
+| `WHATSAPP_WORKER_DEFAULT_LANGUAGE` | `es` | Idioma de las plantillas para un teléfono sin preferencia guardada |
+| `CROMA_ENABLED` / `CROMA_BASE_URL` | `false` / `https://api.croma.run` | Consulta normativa F09; sin clave responde `503` (falla cerrado) |
+| `OPTIMIZED_WAVES_ENABLED` | `false` | Habilita el despacho de propuestas F05 (ADR 0007, propuesta) |
+| `WHAT_IF_APPLY_ENABLED` | `false` | Habilita aplicar escenarios What-If con versión y hash (ADR 0007) |
+| `LLM_ENABLED` / `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` | `false` / vacío / `https://api.openai.com/v1` / `gpt-4o-mini` | Bandera del ADR 0007. **No hay cliente LLM implementado**: la extracción es determinista y la API lo informa así; `OPENAI_API_KEY` se acepta como alias |
+| `BACKGROUND_JOBS_ENABLED` / `JOBS_POLL_SECONDS` | `false` / `30` | Expiración de ofertas, reintentos de recuperación y drenaje de `outbox` en segundo plano |
+| `SIMULATION_ARTIFACTS_DIR` | vacío | Directorio de artefactos F15; vacío usa `/srv/optimization/...` o el del repositorio |
+| `ELEVENLABS_BASE_URL` | `https://api.elevenlabs.io` | Base de la API de voz; no suele cambiarse |
+| `ELEVENLABS_VOICE_ID` / `ELEVENLABS_STT_LANGUAGE` / `ELEVENLABS_TTS_LANGUAGE` | voz por defecto / vacío / vacío | Voz de TTS e idioma forzado de STT/TTS; vacío activa autodetección |
+| `VOICE_AUDIO_DIR` / `VOICE_AUDIO_URL_PREFIX` / `VOICE_MAX_AUDIO_SIZE_BYTES` | `static/audio` / `/static/audio` / `26214400` | Ruta, prefijo y tamaño máximo del audio. Las rutas HTTP de voz **no** se montan (D23) |
+| `INKLING_API_KEY` / `INKLING_BASE_URL` / `INKLING_MODEL` | alias | Alias de `TRANSLATION_*`; se usan si la variable principal está vacía |
 
 ## Puerta de Railway (ADR 0003, D22)
 

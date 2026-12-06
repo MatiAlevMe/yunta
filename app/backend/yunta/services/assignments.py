@@ -433,6 +433,8 @@ def _complete_vacancy(
 
 
 def _expire(conn: sqlite3.Connection, clock: Clock, assignment: sqlite3.Row, offer: sqlite3.Row) -> None:
+    from yunta.services.recovery import release_recovery_state
+
     now = iso(clock.now())
     with write_tx(conn):
         conn.execute("UPDATE offers SET state = 'EXPIRED' WHERE id = ?", (offer["id"],))
@@ -440,6 +442,7 @@ def _expire(conn: sqlite3.Connection, clock: Clock, assignment: sqlite3.Row, off
             "UPDATE assignments SET state = 'EXPIRADA', version = version + 1, updated_at = ? WHERE id = ?",
             (now, assignment["id"]),
         )
+        release_recovery_state(conn, str(assignment["id"]), outcome="EXPIRED")
         emit(
             conn,
             clock,
@@ -474,6 +477,9 @@ def _block_in_tx(conn: sqlite3.Connection, clock: Clock, assignment: sqlite3.Row
         "version = version + 1, updated_at = ? WHERE id = ?",
         (now, assignment["id"]),
     )
+    from yunta.services.recovery import release_recovery_state
+
+    release_recovery_state(conn, str(assignment["id"]), outcome="BLOCKED")
     emit(
         conn,
         clock,
@@ -512,6 +518,8 @@ def decline(
 
     offer = _current_offer(conn, assignment_id)
     now = iso(clock.now())
+    from yunta.services.recovery import release_recovery_state
+
     with write_tx(conn):
         conn.execute(
             "UPDATE assignments SET state = 'RECHAZADA', reason_code = ?, version = version + 1, updated_at = ? "
@@ -521,11 +529,10 @@ def decline(
         if offer is not None:
             conn.execute("UPDATE offers SET state = 'DECLINED' WHERE id = ?", (offer["id"],))
             if offer["vacancy_id"] is not None:
-                conn.execute(
-                    "UPDATE recovery_attempts SET outcome = 'DECLINED' WHERE vacancy_id = ? AND assignment_id = ?",
-                    (offer["vacancy_id"], assignment_id),
+                # Declinar una oferta de recuperación retira el interés y abre la vacante otra vez.
+                release_recovery_state(
+                    conn, assignment_id, outcome="DECLINED", retire_waitlist=True
                 )
-                conn.execute("UPDATE vacancies SET state = 'OPEN' WHERE id = ?", (offer["vacancy_id"],))
         emit(
             conn,
             clock,

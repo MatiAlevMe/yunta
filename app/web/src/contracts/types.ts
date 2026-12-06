@@ -975,3 +975,10 @@ export interface ContractorWorkerPassport {
   labor_history: LaborPassport['labor_history'];
   trust: LaborPassport['trust'];
 }
+
+export type {
+  WebChatButton,
+  WebChatMessage,
+  WebChatThreadResponse,
+  WebChatThreadSummary,
+} from './chatTypes';

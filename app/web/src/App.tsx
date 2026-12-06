@@ -5,6 +5,7 @@ import {
   Cpu,
   HardHat,
   LogOut,
+  MessageSquare,
   ShieldCheck,
   ShieldOff,
   UserRound,
@@ -29,6 +30,7 @@ import { ContractorView } from './views/ContractorView';
 import { FieldOfflineView } from './views/FieldOfflineView';
 import { FutureZoneView } from './views/FutureZoneView';
 import { IntelligenceView } from './views/IntelligenceView';
+import { LiveChatView } from './views/LiveChatView';
 import { SimulationView } from './views/SimulationView';
 import { TrustProofView } from './views/TrustProofView';
 import { WorkerView } from './views/WorkerView';
@@ -40,6 +42,7 @@ type ActiveTab =
   | 'trust'
   | 'simulation'
   | 'worker'
+  | 'chat'
   | 'passport'
   | 'terreno'
   | 'future';
@@ -88,11 +91,11 @@ function defaultTab(role: AuthUser['role']): ActiveTab {
 }
 
 function allowedTabs(role: AuthUser['role']): ActiveTab[] {
-  if (role === 'WORKER') return ['worker', 'passport', 'future'];
+  if (role === 'WORKER') return ['worker', 'chat', 'passport', 'future'];
   if (role === 'REVIEWER') {
-    return ['contractor', 'intelligence', 'trust', 'simulation', 'worker', 'future'];
+    return ['contractor', 'intelligence', 'trust', 'simulation', 'worker', 'chat', 'future'];
   }
-  return ['contractor', 'intelligence', 'trust', 'simulation', 'worker', 'terreno', 'future'];
+  return ['contractor', 'intelligence', 'trust', 'simulation', 'worker', 'chat', 'terreno', 'future'];
 }
 
 export function App() {
@@ -429,6 +432,21 @@ export function App() {
               </button>
             )}
 
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'chat'}
+              onClick={() => setActiveTab('chat')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-bold transition ${
+                activeTab === 'chat'
+                  ? 'bg-emerald-800 text-white'
+                  : 'border border-slate-300 bg-white text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <MessageSquare className="h-4 w-4" aria-hidden="true" />
+              Chat en vivo
+            </button>
+
             {role === 'WORKER' && (
               <button
                 type="button"
@@ -529,6 +547,19 @@ export function App() {
                 onMutated={refreshAll}
                 readOnly={workerReadOnly}
                 canSelectWorker={role !== 'WORKER'}
+              />
+            )}
+
+            {activeTab === 'chat' && role && (
+              <LiveChatView
+                api={api}
+                role={role}
+                actorId={user.actor_id}
+                selectedWorkerId={selectedWorkerId}
+                onSelectWorkerId={setSelectedWorkerId}
+                isOffline={isOffline}
+                onMutated={refreshAll}
+                readOnly={role === 'REVIEWER'}
               />
             )}
 

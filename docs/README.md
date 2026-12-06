@@ -41,7 +41,6 @@ retirar los que se archiven.
 
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
-| [`work/seleccion-proyecto/`](work/seleccion-proyecto/) | Validar la dirección y cerrar la evidencia de coordinación de cuadrillas | Matías — coordinación provisional; Tomás — investigación de campo | Activo; encuestas y validación pendientes; su `HANDOFF.md` es la fuente de verdad |
 | [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Por definir en reunión; Matías — coordinación documental provisional | Activo; P0 congelado; ADR 0003 aceptado; backend mínimo en Railway; propuesta funcional y de backend en el slug; núcleo y T0 pendientes |
 | [`work/optimization-engine/`](work/optimization-engine/) | Calcular propuestas multifaena, diagn?stico y What-If sint?tico | Responsable del motor matem?tico YOE/F05 | Activo; motor experimental verificado localmente; estado en el `HANDOFF.md` |
 

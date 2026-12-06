@@ -1,5 +1,9 @@
 # HANDOFF — seleccion-proyecto
 
+> **Archivado el 2026-12-06.** Cierre administrativo sin evidencia consolidada
+> ([ADR 0005](../../decisions/0005-cierre-seleccion-sin-evidencia.md)). La validación sigue como deuda
+> B-002/B-010 en `BACKLOG.md`.
+>
 > Máximo ~175 líneas. No es bitácora.
 
 **Slug:** `seleccion-proyecto` · **Actualizado:** `2026-12-05` · **Sesión:** encuestas, roles y apertura del MVP

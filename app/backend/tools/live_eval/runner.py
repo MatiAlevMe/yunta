@@ -250,6 +250,10 @@ class LiveEval:
         if "activities_exact" in expect:
             self._record(result, "actividades_exactas", set(activities) == set(expect["activities_exact"]),
                          {"esperado": sorted(expect["activities_exact"]), "obtenido": sorted(set(activities))})
+        if expect.get("activities_one_of"):
+            allowed = set(expect["activities_one_of"])
+            self._record(result, "actividad_equivalente", bool(allowed & set(activities)),
+                         {"permitidas": sorted(allowed), "obtenido": sorted(set(activities))})
         for forbidden in expect.get("forbidden_activities", []):
             self._record(result, f"sin_{forbidden}", forbidden not in activities, activities)
 

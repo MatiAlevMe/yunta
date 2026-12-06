@@ -535,6 +535,18 @@ def run_interview_turn(
             server_contradictions.append(
                 "Contradicción: antes declaró días de disponibilidad y ahora dice que no puede trabajar ningún día."
             )
+        prior_terms: set[str] = set()
+        for item in prior_patch.get("competencies", []):
+            if item.get("activity_code"):
+                prior_terms.add(str(item["activity_code"]).lower())
+            if item.get("crop_code"):
+                prior_terms.add(str(item["crop_code"]).lower())
+        if prior_terms and re.search(r"\b(?:nunca|jam[aá]s|no he|no tengo|no s[eé])\b", cleaned, re.IGNORECASE):
+            mentioned = sorted(term for term in prior_terms if term and term in cleaned.lower())
+            if mentioned:
+                server_contradictions.append(
+                    "Contradicción: el trabajador niega experiencia previamente declarada en " + ", ".join(mentioned) + "."
+                )
     if extracted.negated_weekdays and not extracted.clarifying_questions:
         days = ", ".join(str(d) for d in extracted.negated_weekdays)
         extracted.clarifying_questions.append(

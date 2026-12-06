@@ -11,6 +11,7 @@ from .recovery import (
     plan_recovery,
     rank_recovery_candidates,
     recommend_continuity,
+    start_recovery_attempt,
 )
 from .solver import solve
 from .validator import validate_plan
@@ -19,5 +20,5 @@ __all__ = [
     "opportunity_cost", "prepare", "solve", "validate_plan", "what_if",
     "RecoveryAttempt", "RecoveryDecision", "Vacancy", "advance_recovery",
     "assess_recovery", "plan_recovery", "rank_recovery_candidates",
-    "recommend_continuity",
+    "recommend_continuity", "start_recovery_attempt",
 ]

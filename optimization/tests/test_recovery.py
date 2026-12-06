@@ -14,6 +14,7 @@ from yunta_opt.recovery import (
     plan_recovery,
     rank_recovery_candidates,
     recommend_continuity,
+    start_recovery_attempt,
 )
 
 
@@ -142,18 +143,57 @@ class RecoveryTest(unittest.TestCase):
                 vacancy = Vacancy("V01", "A", WORK.start, max_attempts=limit)
                 for index, outcome in enumerate(outcomes):
                     now = BASE + timedelta(minutes=index)
-                    decision = plan_recovery(replace(snapshot, as_of=now), vacancy,
+                    current = replace(snapshot, as_of=now)
+                    decision = plan_recovery(current, vacancy,
                                              first_yes={}, include_diagnostic=False)
                     if decision.option is None:
                         break
                     worker_id = decision.option.worker_id
                     self.assertNotIn(worker_id, {attempt.worker_id for attempt in vacancy.attempts})
-                    vacancy = replace(vacancy, status="OFFERING", active_offer_worker_id=worker_id,
-                                      attempts=vacancy.attempts + (RecoveryAttempt(worker_id, decision.attempt_no),))
+                    expiry = now + timedelta(seconds=30)
+                    vacancy = start_recovery_attempt(current, vacancy, decision, first_yes={}, expires_at=expiry)
                     vacancy = advance_recovery(vacancy, outcome, attempt_no=decision.attempt_no,
-                                               observed_at=now)
+                                               observed_at=expiry if outcome == "EXPIRED" else now)
                 self.assertEqual(vacancy.status, expected)
                 self.assertIsNone(plan_recovery(snapshot, vacancy, first_yes={}).option)
+
+    def test_proposal_recheck_honors_persisted_fifo_and_vacancy(self):
+        snapshot = adversarial()
+        vacancy = Vacancy("V01", "A", WORK.start)
+        queue = {"W01": BASE, "W03": BASE}
+        ties = {"W01": "Z", "W03": "A"}
+        proposal = plan_recovery(snapshot, vacancy, first_yes=queue,
+                                 tie_break_ids=ties, include_diagnostic=False)
+        self.assertEqual(proposal.option.worker_id, "W03")
+        self.assertEqual(proposal.vacancy_id, "V01")
+        with self.assertRaisesRegex(ValueError, "stale"):
+            start_recovery_attempt(snapshot, vacancy, proposal, first_yes=queue, expires_at=WORK.start)
+        with self.assertRaisesRegex(ValueError, "belongs|belong"):
+            start_recovery_attempt(snapshot, replace(vacancy, id="V02"), proposal,
+                                   first_yes=queue, expires_at=WORK.start, tie_break_ids=ties)
+        with self.assertRaisesRegex(ValueError, "belong"):
+            start_recovery_attempt(replace(snapshot, tenant_id="T02"), vacancy, proposal,
+                                   first_yes=queue, expires_at=WORK.start, tie_break_ids=ties)
+        with self.assertRaisesRegex(ValueError, "stale"):
+            start_recovery_attempt(sample(capacity=(0, 2)), vacancy, proposal,
+                                   first_yes=queue, expires_at=WORK.start, tie_break_ids=ties)
+
+    def test_offer_time_boundaries_and_replay(self):
+        snapshot = adversarial()
+        vacancy = Vacancy("V01", "A", WORK.start)
+        proposal = plan_recovery(snapshot, vacancy, first_yes={}, include_diagnostic=False)
+        expiry = BASE + timedelta(minutes=1)
+        for invalid_expiry in (BASE, WORK.start + timedelta(seconds=1)):
+            with self.assertRaisesRegex(ValueError, "validity window"):
+                start_recovery_attempt(snapshot, vacancy, proposal, first_yes={}, expires_at=invalid_expiry)
+        active = start_recovery_attempt(snapshot, vacancy, proposal, first_yes={}, expires_at=expiry)
+        with self.assertRaisesRegex(ValueError, "stale"):
+            start_recovery_attempt(snapshot, active, proposal, first_yes={}, expires_at=expiry)
+        for outcome, time in (("ACCEPTED", BASE - timedelta(seconds=1)),
+                              ("ACCEPTED", expiry), ("EXPIRED", BASE)):
+            self.assertIs(advance_recovery(active, outcome, attempt_no=1, observed_at=time), active)
+        self.assertEqual(advance_recovery(active, "ACCEPTED", attempt_no=1, observed_at=BASE).status, "RECOVERED")
+        self.assertEqual(advance_recovery(active, "EXPIRED", attempt_no=1, observed_at=expiry).status, "OPEN")
 
     def test_vacancy_guards_status_and_attempt_limit(self):
         snapshot = adversarial()

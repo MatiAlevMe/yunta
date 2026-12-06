@@ -49,6 +49,7 @@ es una propuesta sin efectos laterales: `snapshot_hash`, `reason`, `option`, `va
 | T3 | Diagnostico F05 con timeout etiquetado | Cobertura baseline/forzada y cotas |
 | T4 | `Vacancy`/`RecoveryAttempt` inmutables | Estados, limites e invariantes |
 | T5 | Avance por intento causal y corte al vencer | Rechazo, vencimiento, fallo, aceptación, entregas repetidas y fuera de orden |
+| T5b | Abrir intentos en memoria desde una propuesta vigente | Revalidación de cola, identidad, capacidad y límites temporales |
 | T6 | Continuidad voluntaria | R12 sintetico, sin solapamiento |
 | T7 | Handoff y evidencia | Suite completa y diff limpio |
 | T8 | Conectar H2 con F05 y cerrar la evidencia F15 | Pendiente de coordinar el cambio en el Core y ejecutar los baselines F15 |

@@ -277,6 +277,30 @@ export interface ApiErrorEnvelope {
   error: ApiErrorDetail;
 }
 
+export interface AuthUser {
+  username: string;
+  display_name: string;
+  role: ActorRole;
+  actor_id: string;
+}
+
+export interface AuthSessionResponse {
+  authenticated: true;
+  user: AuthUser;
+  expires_at: string;
+}
+
+export interface AuthMeResponse {
+  authenticated: true;
+  user_id: string | null;
+  username: string | null;
+  display_name: string | null;
+  tenant_id: string;
+  actor_type: ActorRole;
+  actor_id: string;
+  role: ActorRole;
+}
+
 export class YuntaApiError extends Error {
   public readonly status: number;
   public readonly detail: ApiErrorDetail;

@@ -9,8 +9,9 @@
 | Capacidad | Estado | Dónde |
 |---|---|---|
 | Contratos, DTO y errores | Implementado | `app/backend/yunta/contracts/` |
-| Migraciones con checksum e invariantes I1–I8 + tablas de extensión | Implementado (`001`–`005`) | `app/backend/yunta/persistence/` |
+| Migraciones con checksum e invariantes I1–I8 + tablas de extensión | Implementado (`001`–`006`) | `app/backend/yunta/persistence/` |
 | Cupos, FIFO, recuperación, llegadas, panel y export CSV (F12/F16) | Implementado | `app/backend/yunta/services/`, `api/routes.py` |
+| Login demo con usuarios, contraseña, roles y sesión en cookie (ADR 0006) | Implementado | `yunta/auth/`, `yunta/api/auth_routes.py` |
 | API demo con roles, tenant, `/ready`, `/session`, `/workers`, `/demo/*`, `/arrivals/sync` | Implementado | `app/backend/yunta/api/` |
 | Idempotencia, outbox, callbacks y jobs | Implementado | `yunta/services/idempotency.py`, `yunta/jobs/` |
 | Fixtures, reset, smoke y CLI | Implementado | `yunta/demo/` |
@@ -21,15 +22,25 @@
 ## 2. Conectar el frontend
 
 1. Levantar el backend: `cd app/backend && python -m uvicorn yunta.main:app --port 8000`.
-2. Definir `DEMO_ACCESS_CODE` en el entorno (secreto propio de 16 o más caracteres, nunca en Git) y crear
-   la base demo: `python -m yunta.demo --db data/demo.sqlite reset --yes`. Sin secreto no se crean sesiones.
-3. Usar los códigos derivados del secreto: `<secreto>-C` (contratista) y `<secreto>-W01`…`<secreto>-W09`
-   (trabajadores). En Railway, `DEMO_SEED_IF_EMPTY=true` siembra la base vacía al arrancar.
-4. Enviar el encabezado `X-Demo-Access` en cada llamada.
-5. Consumir `/openapi.json` como contrato; no calcular la verdad operacional en el cliente.
+2. Definir `DEMO_PASSWORD_CONTRATISTA`, `DEMO_PASSWORD_TRABAJADOR`,
+   `DEMO_PASSWORD_TRABAJADOR2` y `DEMO_PASSWORD_REVISOR` (nunca en Git) y crear la base demo:
+   `python -m yunta.demo --db data/demo.sqlite reset --yes`. Si falta un password, la CLI genera uno
+   aleatorio y lo muestra **una vez**.
+3. Iniciar sesión con `POST /api/auth/login` usando `{username, password}`. La respuesta crea una cookie
+   `yunta_session` con `HttpOnly`, `Secure` (configurable con `SESSION_COOKIE_SECURE`), `SameSite=Lax` y
+   `Max-Age` de `SESSION_TTL_HOURS` (7 días por defecto).
+4. Enviar las peticiones con `credentials: 'same-origin'`; el navegador adjunta la cookie. `GET
+   /api/auth/me` devuelve el rol y el actor. `POST /api/auth/logout` revoca la sesión.
+5. En Railway, `DEMO_SEED_IF_EMPTY=true` siembra la base vacía al arrancar y `ensure_demo_auth` crea o
+   actualiza los cuatro usuarios demo sin borrar tenants, faenas ni asignaciones.
+6. Consumir `/openapi.json` como contrato; no calcular la verdad operacional en el cliente.
+
+**Compatibilidad:** `X-Demo-Access` sigue aceptándose cuando `DEMO_MODE=true`, pero es un fallback oculto
+para tests y CLI. La web no lo muestra. No es autenticación de producción: no hay registro, recuperación,
+MFA ni verificación de identidad (ADR 0006).
 
 El actor siempre viene de la sesión. Un `worker_id`, `tenant_id` o `actor_type` en el payload se rechaza
-con 422.
+con 422. Las mutaciones con `Origin` de otro host se rechazan con 403.
 
 ## 3. Reglas que un integrador no puede saltarse
 

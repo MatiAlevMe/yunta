@@ -75,6 +75,30 @@ python -m yunta.demo --db data/demo.sqlite smoke
 `smoke` sale con código 0 si las invariantes se cumplen y con 1 si detecta sobrecupo, doble compromiso,
 confirmación sin recibo, transporte excedido o llegada duplicada.
 
+## Login demo y roles (ADR 0006)
+
+La web ya no pide códigos de acceso. Se entra con usuario y contraseña; la sesión vive en una cookie
+`HttpOnly` y se puede revocar desde el backend.
+
+| Usuario | Rol | Actor | Uso recomendado |
+|---|---|---|---|
+| `contratista` | `CONTRACTOR` | `C01` | Panel, convocatoria, cancelación y recuperación |
+| `trabajador` | `WORKER` | `W03` | Aceptar, rechazar o cancelar en Faena A (PODA) |
+| `trabajador2` | `WORKER` | `W01` | Reemplazo y recuperación en Faena A |
+| `revisor` | `REVIEWER` | `R01` | Lectura del panel y auditoría, sin mutaciones |
+
+Las contraseñas se cargan en `DEMO_PASSWORD_CONTRATISTA`, `DEMO_PASSWORD_TRABAJADOR`,
+`DEMO_PASSWORD_TRABAJADOR2` y `DEMO_PASSWORD_REVISOR`. Nunca se commitean ni se muestran en logs HTTP.
+En local, `reset` genera las que falten y las imprime una vez.
+
+**Recorrido con dos roles:** una cookie por origen se comparte entre pestañas. Usa la ventana normal para
+`contratista` y una ventana incógnita para `trabajador`/`trabajador2`. Así cada perfil conserva su propia
+sesión y el contratista puede refrescar el panel mientras el trabajador acepta. `revisor` puede abrirse en
+una tercera ventana o después de cerrar sesión.
+
+La sesión no es autenticación de producción: no hay registro, recuperación de contraseña, MFA ni
+verificación de identidad. Si la URL y las credenciales se publican, rótalas antes del pitch.
+
 ## Pruebas obligatorias
 
 ### Flujo principal

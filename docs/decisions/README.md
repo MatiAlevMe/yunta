@@ -13,3 +13,4 @@
 | [`0003-arquitectura-mvp-cuadrillas.md`](0003-arquitectura-mvp-cuadrillas.md) | Stack Python/FastAPI, SQLite, WhatsApp, PWA, voz opcional y hosting en Railway |
 | [`0004-alcance-ampliado-por-etapas.md`](0004-alcance-ampliado-por-etapas.md) | La visión ampliada es hoja de ruta por etapas; el P0 sigue congelado y sus especificaciones viven en el slug |
 | [`0005-cierre-seleccion-sin-evidencia.md`](0005-cierre-seleccion-sin-evidencia.md) | Cierre administrativo de selección sin evidencia consolidada; deuda de validación abierta |
+| [`0006-autenticacion-demo.md`](0006-autenticacion-demo.md) | Login demo con usuarios, contraseñas hasheadas, roles y sesiones persistidas en SQLite; no es autenticación de producción |

@@ -35,6 +35,8 @@ interface WorkerViewProps {
   pack: CountryPack;
   isOffline: boolean;
   onMutated: () => Promise<void>;
+  readOnly: boolean;
+  canSelectWorker: boolean;
 }
 
 type WorkerModalState =
@@ -50,6 +52,8 @@ export function WorkerView({
   pack,
   isOffline,
   onMutated,
+  readOnly,
+  canSelectWorker,
 }: WorkerViewProps) {
   const [data, setData] = useState<WorkerAssignmentsResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -155,6 +159,15 @@ export function WorkerView({
 
   return (
     <div className="space-y-6">
+      {readOnly && (
+        <div
+          role="status"
+          className="rounded-lg border border-slate-400 bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-800"
+        >
+          Modo solo lectura: esta vista muestra el estado del trabajador, pero las acciones de
+          aceptar, rechazar y cancelar pertenecen a la sesión del propio trabajador.
+        </div>
+      )}
       {/* Selector de trabajador sintético */}
       <section className="rounded-xl border border-slate-300 bg-white p-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -172,24 +185,26 @@ export function WorkerView({
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <span>Trabajador:</span>
-            <select
-              aria-label="Seleccionar trabajador sintético"
-              value={selectedWorkerId}
-              onChange={(e) => {
-                setFeedback(null);
-                onSelectWorkerId(e.target.value);
-              }}
-              className="rounded-md border border-slate-400 bg-white px-3 py-2 text-sm font-bold text-slate-950"
-            >
-              {DEMO_WORKERS.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.id} — {w.zone_label}
-                </option>
-              ))}
-            </select>
-          </label>
+          {canSelectWorker && (
+            <label className="flex items-center gap-2 text-sm font-bold text-slate-900">
+              <span>Trabajador:</span>
+              <select
+                aria-label="Seleccionar trabajador sintético"
+                value={selectedWorkerId}
+                onChange={(e) => {
+                  setFeedback(null);
+                  onSelectWorkerId(e.target.value);
+                }}
+                className="rounded-md border border-slate-400 bg-white px-3 py-2 text-sm font-bold text-slate-950"
+              >
+                {DEMO_WORKERS.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.id} — {w.zone_label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
 
         {data && (
@@ -362,7 +377,7 @@ export function WorkerView({
 
                 {/* Acciones */}
                 <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-200 pt-3">
-                  {canRespondOffer && (
+                  {!readOnly && canRespondOffer && (
                     <>
                       <button
                         type="button"
@@ -383,7 +398,7 @@ export function WorkerView({
                     </>
                   )}
 
-                  {asg.state === 'CONFIRMADA' && (
+                  {!readOnly && asg.state === 'CONFIRMADA' && (
                     <button
                       type="button"
                       disabled={busy || isOffline}

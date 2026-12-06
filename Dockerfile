@@ -26,6 +26,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     CHANNEL_MODE=simulated \
     TRANSLATION_ENABLED=false \
     CROMA_ENABLED=false \
+    SESSION_COOKIE_SECURE=true \
+    SESSION_TTL_HOURS=168 \
     PYTHONPATH=/srv:/srv/optimization \
     WEB_DIST=/srv/web
 

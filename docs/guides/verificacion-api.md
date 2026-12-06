@@ -18,8 +18,11 @@ No reemplaza las pruebas de negocio T-01 a T-11 ni la matriz de afirmación–ev
 
 - Usar una **base demo desechable**. Schemathesis crea, modifica y borra datos.
 - **Nunca** apuntar a Railway productivo, a una base con datos reales ni a un entorno compartido.
-- No commitear `DEMO_ACCESS_CODE`, códigos derivados, reportes con datos ni capturas con secretos.
-- No usar el código del contratista para rutas de trabajador ni al revés; un 403 esperado se documenta,
+- No commitear `DEMO_ACCESS_CODE`, `DEMO_PASSWORD_*`, códigos derivados, cookies, reportes con datos ni
+  capturas con secretos.
+- El login demo usa usuario/contraseña y cookie `HttpOnly` (ADR 0006). `X-Demo-Access` sigue disponible
+  como fallback oculto para pruebas, pero no es el flujo principal.
+- No usar la sesión del contratista para rutas de trabajador ni al revés; un 403 esperado se documenta,
   no se “arregla” bajando permisos.
 - Si no hay autorización para instalar herramientas, este documento queda como propuesta.
 
@@ -44,11 +47,16 @@ Si se prefiere una base limpia (recomendado), reiniciar el escenario sintético:
 DATABASE_PATH=/tmp/yunta-api-verify/demo.sqlite \
 DEMO_MODE=true \
 DEMO_ACCESS_CODE="$DEMO_ACCESS_CODE" \
+DEMO_PASSWORD_CONTRATISTA="$DEMO_PASSWORD_CONTRATISTA" \
+DEMO_PASSWORD_TRABAJADOR="$DEMO_PASSWORD_TRABAJADOR" \
+DEMO_PASSWORD_TRABAJADOR2="$DEMO_PASSWORD_TRABAJADOR2" \
+DEMO_PASSWORD_REVISOR="$DEMO_PASSWORD_REVISOR" \
 .venv/bin/python -m yunta.demo --db /tmp/yunta-api-verify/demo.sqlite reset --yes
 ```
 
-`reset` exige `DEMO_MODE=true`, una base llamada `demo.sqlite` y `--yes`. Sin un secreto de 16 o más
-caracteres no se crean sesiones y la API queda cerrada (401).
+`reset` exige `DEMO_MODE=true`, una base llamada `demo.sqlite` y `--yes`. Sin `DEMO_ACCESS_CODE` de 16 o
+más caracteres no se crean códigos D16; sin passwords no se crean usuarios. La CLI genera los passwords
+faltantes y los imprime una vez.
 
 ## 4. Levantar el backend
 
@@ -66,6 +74,26 @@ Comprobar que responde:
 ```bash
 curl -fsS http://127.0.0.1:8000/api/salud
 ```
+
+### 4.1 Login con cookie
+
+El flujo principal es usuario/contraseña. Guardar la cookie en un archivo temporal y reutilizarla:
+
+```bash
+curl -fsS -c /tmp/yunta-api-verify/cookies.txt \
+  -H 'Content-Type: application/json' \
+  -H 'Origin: http://127.0.0.1:8000' \
+  -d '{"username":"contratista","password":"'"$DEMO_PASSWORD_CONTRATISTA"'"}' \
+  http://127.0.0.1:8000/api/auth/login
+
+curl -fsS -b /tmp/yunta-api-verify/cookies.txt \
+  http://127.0.0.1:8000/api/auth/me
+```
+
+Para el trabajador, repetir el login en otro archivo de cookies con `trabajador` y
+`DEMO_PASSWORD_TRABAJADOR`. No mezclar cookies de roles en el mismo archivo. `POST /api/auth/logout`
+revoca la sesión y borra la cookie. `X-Demo-Access` sigue sirviendo para pruebas automatizadas, pero no
+se muestra en la web.
 
 ## 5. Guardar el contrato
 
@@ -135,6 +163,8 @@ Notas:
   debe declararse en `requirements-dev.txt` y autorizarse.
 - Schemathesis puede quitar o alterar el encabezado de autenticación para comprobar que la API rechaza
   llamadas sin credenciales; un 401/403 en ese contexto es esperado.
+- Los ejemplos usan `X-Demo-Access` como atajo de prueba; el flujo web es cookie. Si se prueba la cookie,
+  Schemathesis debe poder conservar el archivo de cookies entre requests.
 - Los códigos de demo se derivan de `DEMO_ACCESS_CODE`; nunca pegar el secreto en la guía, en Git ni en
   un reporte.
 
@@ -144,7 +174,7 @@ Notas:
 |---|---|---|
 | Error 500 | Fallo del servidor ante una entrada generada | Registrar, reproducir y corregir; no ocultar |
 | Respuesta fuera de esquema | El contrato y la implementación divergen | Corregir el DTO o el documento OpenAPI |
-| 401/403 en ruta que debería ser accesible con el rol usado | Autenticación o ámbito mal aplicado | Revisar `DemoAccess`, rol y tenant |
+| 401/403 en ruta que debería ser accesible con el rol usado | Autenticación o ámbito mal aplicado | Revisar `CookieSession`/`DemoAccess`, rol y tenant |
 | 422 en datos que el esquema declara válidos | DTO más estricto que el contrato, o generador inválido | Revisar el DTO y documentar la excepción |
 | `negative_data_rejection` | La API acepta datos que debería rechazar | Revisar coerciones de Pydantic y `extra='forbid'` |
 | Sin fallos, pero pocas operaciones cubiertas | Filtro demasiado estrecho | Ampliar el filtro y repetir |

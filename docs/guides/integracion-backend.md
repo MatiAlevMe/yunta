@@ -1,0 +1,67 @@
+# Integración con el backend del MVP
+
+> Procedimiento para conectar funciones, agentes y frontend al Core sin duplicar escritura de estado.
+> Especificación de arquitectura: `docs/work/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md`. Ante
+> contradicción, mandan los ADR 0002, 0003 y 0004.
+
+## 1. Qué existe hoy
+
+| Capacidad | Estado | Dónde |
+|---|---|---|
+| Contratos, DTO y errores | Implementado | `app/backend/yunta/contracts/` |
+| Migraciones con checksum e invariantes I1–I8 | Implementado | `app/backend/yunta/persistence/` |
+| Cupos, FIFO, recuperación, llegadas y panel | Implementado | `app/backend/yunta/services/` |
+| API demo con roles y tenant | Implementado | `app/backend/yunta/api/` |
+| Idempotencia, outbox, callbacks y jobs | Implementado | `yunta/services/idempotency.py`, `yunta/jobs/` |
+| Fixtures, reset, smoke y CLI | Implementado | `yunta/demo/` |
+| OpenAPI y contrato de extensiones | Implementado | `/openapi.json`, `yunta/contracts/extensions.py` |
+| Canal real de WhatsApp | **No implementado** | Solo adaptador simulado rotulado |
+| Optimizador, perfil, evidencia, Proof, evaluación, export | **No implementado** | Propuesta F02–F16 |
+
+## 2. Conectar el frontend
+
+1. Levantar el backend: `cd app/backend && python -m uvicorn yunta.main:app --port 8000`.
+2. Crear la base demo: `python -m yunta.demo --db data/demo.sqlite reset --yes`.
+3. Usar los códigos de demo generados: `DEMO-C` (contratista), `DEMO-W01`…`DEMO-W09` (trabajadores).
+4. Enviar el encabezado `X-Demo-Access` en cada llamada.
+5. Consumir `/openapi.json` como contrato; no calcular la verdad operacional en el cliente.
+
+El actor siempre viene de la sesión. Un `worker_id`, `tenant_id` o `actor_type` en el payload se rechaza
+con 422.
+
+## 3. Reglas que un integrador no puede saltarse
+
+- La oferta **no** reserva cupo; confirma el primer SÍ válido (ADR 0003 D1).
+- Ningún callback de entrega, evaluación, QR o resultado de optimización confirma una asignación.
+- Toda mutación que llega por HTTP usa `idempotency_key` cuando el cliente puede reintentar.
+- El envío externo ocurre fuera de la transacción; un fallo deja `outbox` pendiente.
+- Las funciones F02–F16 solo se exponen con su propio ADR y estado `autorizada` (ADR 0004 D5).
+- `/api/voice/*` y `/static/audio` no se montan (D23).
+
+## 4. Agregar una extensión
+
+1. Implementar el puerto correspondiente en `yunta/contracts/ports.py`: `available()` y el método de
+   su capacidad (`propose`, `propose_patch`, `send`, `fetch` o `transcribe`).
+2. Declarar un `ExtensionManifest` con `contract_version` igual a `CONTRACT_VERSION`.
+3. Registrarla con `register_extension(registry, manifest, port)`.
+4. Si la capacidad está deshabilitada, devolver error tipado; no simular éxito.
+
+Ejemplo ejecutable: `app/backend/examples/example_extension.py`. No escribe tablas centrales ni reserva
+cupos. La prueba C24 verifica el registro y rechaza manifiestos o adaptadores incompatibles.
+
+## 5. Verificación antes de declarar integrado
+
+```bash
+cd app/backend
+python -m pytest -q tests
+python -m yunta.demo --db data/demo.sqlite smoke
+```
+
+`smoke` sale con código 0 solo si no hay sobrecupo, doble compromiso, confirmación sin recibo,
+transporte excedido ni llegada duplicada. Un resultado verde local no habilita afirmar canal real,
+impacto ni piloto.
+
+## 6. Rutas y funciones futuras
+
+`/api/capabilities` informa qué puertos están disponibles en esta instancia y lista las funciones
+futuras separadas. Una capacidad `false` significa no construida, no “fallback silencioso”.

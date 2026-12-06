@@ -59,6 +59,22 @@ offline y sincroniza después; además, mantener un botón de respaldo para quie
 | 1:50 | Offline y reconexión | Modo avión y estado pendiente |
 | 2:20 | Límites y siguiente paso | Qué no hace y qué falta |
 
+## Comandos de la demo actual (backend H4)
+
+El escenario sintético vive en `app/backend/yunta/demo/`. Solo opera con `DEMO_MODE=true`, una base
+llamada `demo.sqlite` y confirmación explícita; no existe ruta HTTP de reinicio.
+
+```bash
+cd app/backend
+python -m yunta.demo --db data/demo.sqlite reset --yes
+python -m yunta.demo --db data/demo.sqlite inspect
+python -m yunta.demo --db data/demo.sqlite smoke
+```
+
+`reset` reemplaza los datos por 9 trabajadores (W01–W09) y dos faenas (A/B) con una época nueva.
+`smoke` sale con código 0 si las invariantes se cumplen y con 1 si detecta sobrecupo, doble compromiso,
+confirmación sin recibo, transporte excedido o llegada duplicada.
+
 ## Pruebas obligatorias
 
 ### Flujo principal

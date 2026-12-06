@@ -42,7 +42,7 @@ retirar los que se archiven.
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
 | [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Por definir en reunión; Matías — coordinación documental provisional | Activo; P0 congelado; ADR 0003 aceptado; backend mínimo en Railway; propuesta funcional y de backend en el slug; T0 pendiente; núcleo en `backend-core` y frontend mock en `app/web` (slug `frontend-mvp` archivado) |
-| [`work/backend-core/`](work/backend-core/) | Backend Core READY: núcleo de cupos, contratos y puerta C01–C24 del P0 | Por confirmar en T0 | Activo; H1 y H2 integrados en `develop`; H3 pendiente; rama local `feat/backend-core` |
+| [`work/backend-core/`](work/backend-core/) | Backend Core READY: núcleo de cupos, contratos y puerta C01–C24 del P0 | Por confirmar en T0 | Activo; H1–H5 integrados en `develop`; H6 (informe de cierre) siguiente |
 | [`work/optimization-engine/`](work/optimization-engine/) | Calcular propuestas multifaena, diagnóstico y What-If sintético | Responsable del motor matemático YOE/F05 | Activo; BUILD verificado y publicado en `develop`; integración y simulación F15 pendientes; estado en el `HANDOFF.md` |
 | [`work/smart-recovery-engine/`](work/smart-recovery-engine/) | Evaluar recuperación FIFO, continuidad voluntaria y costo de oportunidad de F07 | Responsable de Smart Recovery F07 | Activo. Motor y reintentos verificados. Pendientes la conexión con H2 y F15. |
 
@@ -85,6 +85,7 @@ inercia.
 | Diseñar un agente con alcance y costo explícitos | `knowledge/agentes-confiables.md` |
 | Preparar entrevistas | `guides/validacion-usuarios.md` |
 | Preparar una demo honesta | `guides/demo.md` |
+| Conectar una función o el frontend al Core | `guides/integracion-backend.md` |
 | Publicar un repo o artefacto | `guides/publicacion-segura.md` |
 | Probar errores, permisos y canales de un agente | `guides/pruebas-agentes.md` |
 | Retomar un trabajo activo | `work/` |

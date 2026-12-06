@@ -10,11 +10,15 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from yunta import __version__
+from yunta.api.routes import router as api_router
 from yunta.config import Settings, get_settings
+from yunta.contracts.errors import YuntaError
 from yunta.db import connect, read_runtime, register_boot
+from yunta.integrations.registry import PortRegistry
 from yunta.persistence.migrator import migrate_path, migration_status
 
 logger = logging.getLogger("yunta")
@@ -46,6 +50,7 @@ async def check_egress(settings: Settings) -> dict:
 async def lifespan(app: FastAPI):
     settings = get_settings()
     app.state.settings = settings
+    app.state.ports = PortRegistry()
     migrate_path(settings.database_path)
     app.state.migrations = _migration_status(settings.database_path)
     register_boot(settings.database_path)
@@ -60,7 +65,31 @@ async def lifespan(app: FastAPI):
         task.cancel()
 
 
-app = FastAPI(title="Yunta — coordinación de cuadrillas", version=__version__, lifespan=lifespan)
+app = FastAPI(
+    title="Yunta — coordinación de cuadrillas",
+    version=__version__,
+    lifespan=lifespan,
+    openapi_url="/openapi.json",
+    docs_url="/docs",
+)
+
+
+def custom_openapi():
+    from yunta.api.openapi import build_openapi
+
+    return build_openapi(app)
+
+
+app.openapi = custom_openapi
+app.include_router(api_router)
+
+
+@app.exception_handler(YuntaError)
+async def yunta_error_handler(request: Request, exc: YuntaError) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.http_status,
+        content=exc.to_body(request.headers.get("X-Request-ID")),
+    )
 
 
 @app.get("/api/salud")

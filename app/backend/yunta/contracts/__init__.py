@@ -33,17 +33,26 @@ from yunta.contracts.enums import (
 )
 from yunta.contracts.errors import ErrorCode, YuntaError
 from yunta.contracts.events import EventEnvelope, EventType
+from yunta.contracts.extensions import (
+    CONTRACT_VERSION,
+    ExtensionManifest,
+    assert_port_conforms,
+    register_extension,
+    validate_manifest,
+)
 from yunta.contracts.ports import (
     Capability,
     ChannelPort,
     OptimizerPort,
     ProfileAgentPort,
+    SendResult,
     SourcePort,
     VoicePort,
 )
 
 __all__ = [
     "CAPACITY_STATES",
+    "CONTRACT_VERSION",
     "AcceptanceReceipt",
     "Actor",
     "ActorType",
@@ -59,6 +68,7 @@ __all__ = [
     "ErrorCode",
     "EventEnvelope",
     "EventType",
+    "ExtensionManifest",
     "Faena",
     "FaenaStatus",
     "FaenaTerms",
@@ -70,6 +80,7 @@ __all__ = [
     "PayUnit",
     "ProfileAgentPort",
     "Provenance",
+    "SendResult",
     "SourcePort",
     "SystemClock",
     "Tenant",
@@ -82,6 +93,9 @@ __all__ = [
     "WaitlistState",
     "Worker",
     "YuntaError",
+    "assert_port_conforms",
     "iso",
+    "register_extension",
     "to_utc",
+    "validate_manifest",
 ]

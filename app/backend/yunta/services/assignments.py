@@ -24,6 +24,7 @@ from yunta.services.common import (
     load_worker,
     new_id,
 )
+from yunta.services.idempotency import IdempotencyScope, lookup, store
 
 _OPEN_STATES = {AssignmentState.OFERTA_ENVIADA.value, AssignmentState.EN_ESPERA.value}
 
@@ -75,7 +76,18 @@ def offer(
     worker_id: str,
     actor_id: str = "SYSTEM",
     demo_run_id: str | None = None,
+    idempotency_key: str | None = None,
+    epoch: str = "demo",
 ) -> dict:
+    scope = (
+        IdempotencyScope(tenant_id, actor_id, "offer", idempotency_key, epoch) if idempotency_key else None
+    )
+    payload = {"faena_id": faena_id, "worker_id": worker_id}
+    if scope is not None:
+        found = lookup(conn, scope, payload)
+        if found is not None:
+            return found
+
     faena = load_faena(conn, faena_id, tenant_id)
     worker = load_worker(conn, worker_id, tenant_id)
     if faena["status"] != "PUBLISHED":
@@ -122,7 +134,10 @@ def offer(
             recipient_ref=worker_id,
             template_code="assignment.offered",
         )
-    return get_assignment(conn, assignment_id)
+        result = get_assignment(conn, assignment_id)
+        if scope is not None:
+            store(conn, scope, payload, result)
+    return result
 
 
 def accept(
@@ -137,9 +152,29 @@ def accept(
     transport_option_id: str | None = None,
     explicit_acceptance: bool = True,
     demo_run_id: str | None = None,
+    idempotency_key: str | None = None,
+    epoch: str = "demo",
 ) -> dict:
     if not explicit_acceptance:
         raise YuntaError(ErrorCode.VALIDATION_ERROR, "La aceptación debe ser explícita")
+
+    scope = (
+        IdempotencyScope(tenant_id, worker_id, "accept", idempotency_key, epoch)
+        if idempotency_key
+        else None
+    )
+    payload = {
+        "assignment_id": assignment_id,
+        "worker_id": worker_id,
+        "terms_version": terms_version,
+        "opt_in_waitlist": opt_in_waitlist,
+        "transport_option_id": transport_option_id,
+        "explicit_acceptance": explicit_acceptance,
+    }
+    if scope is not None:
+        found = lookup(conn, scope, payload)
+        if found is not None:
+            return found
 
     assignment = load_assignment(conn, assignment_id)
     if assignment["tenant_id"] != tenant_id or assignment["worker_id"] != worker_id:
@@ -171,42 +206,50 @@ def accept(
         _block(conn, clock, assignment)
         raise YuntaError(ErrorCode.DOUBLE_COMMITMENT, "Ya tienes un compromiso superpuesto")
 
+    result: dict | None = None
     try:
         with write_tx(conn):
             current = load_assignment(conn, assignment_id)
             if current["state"] == AssignmentState.CONFIRMADA:
-                return get_assignment(conn, assignment_id)
-            if current["state"] not in _OPEN_STATES:
+                result = get_assignment(conn, assignment_id)
+            elif current["state"] not in _OPEN_STATES:
                 raise YuntaError(
                     ErrorCode.INVALID_STATE, "La asignación cambió de estado", {"estado": current["state"]}
                 )
-
-            capacity = policy.remaining_capacity(conn, faena["id"])
-            if capacity <= 0:
-                return _without_capacity(
-                    conn, clock, current, offer, faena, worker_id, opt_in_waitlist, demo_run_id
-                )
-
-            receipt_id = _confirm(conn, clock, current, offer, faena, worker_id, transport_option_id, now)
-            emit(
-                conn,
-                clock,
-                tenant_id=tenant_id,
-                event_type=EventType.ASSIGNMENT_CONFIRMED,
-                aggregate_id=assignment_id,
-                aggregate_version=current["version"] + 1,
-                actor_type=ActorType.WORKER,
-                actor_id=worker_id,
-                data={"faena_id": faena["id"], "receipt_id": receipt_id},
-                demo_run_id=demo_run_id,
-                recipient_ref=worker_id,
-                template_code="assignment.confirmed",
-            )
-            if offer["vacancy_id"] is not None:
-                _complete_vacancy(conn, clock, offer["vacancy_id"], assignment_id, tenant_id, demo_run_id)
+            else:
+                capacity = policy.remaining_capacity(conn, faena["id"])
+                if capacity <= 0:
+                    result = _without_capacity(
+                        conn, clock, current, offer, faena, worker_id, opt_in_waitlist, demo_run_id
+                    )
+                else:
+                    receipt_id = _confirm(
+                        conn, clock, current, offer, faena, worker_id, transport_option_id, now
+                    )
+                    emit(
+                        conn,
+                        clock,
+                        tenant_id=tenant_id,
+                        event_type=EventType.ASSIGNMENT_CONFIRMED,
+                        aggregate_id=assignment_id,
+                        aggregate_version=current["version"] + 1,
+                        actor_type=ActorType.WORKER,
+                        actor_id=worker_id,
+                        data={"faena_id": faena["id"], "receipt_id": receipt_id},
+                        demo_run_id=demo_run_id,
+                        recipient_ref=worker_id,
+                        template_code="assignment.confirmed",
+                    )
+                    if offer["vacancy_id"] is not None:
+                        _complete_vacancy(
+                            conn, clock, offer["vacancy_id"], assignment_id, tenant_id, demo_run_id
+                        )
+                    result = get_assignment(conn, assignment_id)
+            if scope is not None and result is not None:
+                store(conn, scope, payload, result)
     except sqlite3.IntegrityError as exc:
         raise _translate_integrity(exc) from exc
-    return get_assignment(conn, assignment_id)
+    return result if result is not None else get_assignment(conn, assignment_id)
 
 
 def _confirm(
@@ -353,6 +396,12 @@ def _complete_vacancy(
         "UPDATE recovery_attempts SET outcome = 'ACCEPTED' WHERE vacancy_id = ? AND assignment_id = ?",
         (vacancy_id, assignment_id),
     )
+    worker = conn.execute("SELECT worker_id, faena_id FROM assignments WHERE id = ?", (assignment_id,)).fetchone()
+    if worker is not None:
+        conn.execute(
+            "UPDATE waitlist SET state = 'CONFIRMADA' WHERE worker_id = ? AND faena_id = ?",
+            (worker["worker_id"], worker["faena_id"]),
+        )
     emit(
         conn,
         clock,

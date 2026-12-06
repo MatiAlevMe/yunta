@@ -98,6 +98,8 @@ inercia.
 | Usar NFC en una demo | `knowledge/nfc-campo.md` |
 | Procesar documentos con revisión humana | `knowledge/procesamiento-documental.md` |
 | Diseñar un agente con alcance y costo explícitos | `knowledge/agentes-confiables.md` |
+| Comparar orquestadores de agentes y delegación | `knowledge/orquestacion-agentes.md` |
+| Revisar el orquestador de agentes elegido | `decisions/0009-orquestacion-agentes-opencode.md` |
 | Preparar entrevistas | `guides/validacion-usuarios.md` |
 | Preparar una demo honesta | `guides/demo.md` |
 | Conectar una función o el frontend al Core | `guides/integracion-backend.md` |

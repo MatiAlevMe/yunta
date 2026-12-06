@@ -65,6 +65,9 @@ humana antes de persistir y fallo cerrado. Contratos para Agentes 1, 3 y 4 en `C
   `INVALID_OUTPUT`. El contrato de fallo cerrado no cambia: ahora también se cumple en ese borde.
 - Documentación: `app/backend/README.md` y `.env.example` dejan de declarar un cliente OpenAI inexistente y
   describen el cliente Mistral (`MISTRAL_API_KEY` con prioridad sobre `LLM_API_KEY`).
+- `python -m yunta.agents.live_smoke` (desde `app/backend`): una llamada real por contrato de agente con
+  datos sintéticos, base SQLite en memoria, salida sin contenido ni clave y verificación de huellas en
+  `llm_traces`. Sin proveedor sale con código 2; un fallo no corta los demás casos.
 - Rama local `fix/llm-envelope-fail-closed`; no integrada en `develop` ni publicada.
 
 ## Verificación real
@@ -74,7 +77,8 @@ humana antes de persistir y fallo cerrado. Contratos para Agentes 1, 3 y 4 en `C
 | `pytest app/backend/tests` | 224 pasan (159 previas + 65 nuevas); tras el merge con Twilio (431714e), backend + optimización: 289 pasan |
 | `pytest optimization/tests` | 65 pasan |
 | `test_llm_provider.py` en `fix/llm-envelope-fail-closed` | 22 pasan (19 + 3 nuevas de sobre y contadores inválidos) |
-| `pytest app/backend/tests optimization/tests` en `fix/llm-envelope-fail-closed` | 292 pasan |
+| `test_llm_live_smoke.py` en `fix/llm-envelope-fail-closed` | 3 pasan con cliente falso; no tocan la red |
+| `pytest app/backend/tests optimization/tests` en `fix/llm-envelope-fail-closed` | 295 pasan |
 | `pytest tests` (raíz) | 6 pasan; 1 falla: `test_live_tts_to_stt_roundtrip` exige clave de ElevenLabs (ajeno a este slug) |
 | Cliente Mistral | Contrato HTTP, reintentos, salidas inválidas y trazas con `httpx.MockTransport` |
 | Agentes | LLM guionado (`ScriptedLLM`): confirmación humana, validación en servidor, fail-closed, inyección |
@@ -97,11 +101,19 @@ proveedor acepte `response_format: json_schema` estricto ni que interprete bien.
 
 ## Siguiente acción
 
-`[manual: usuario]` — Antes de la demo, exportar una clave de Mistral autorizada en su terminal para el smoke (T6).
+`[manual: usuario]` — Antes de la demo, desde `app/backend` y con la clave exportada en su terminal:
 
-`[agente]` — Con la clave exportada, ejecutar una llamada real por agente contra datos sintéticos y registrar el
-resultado (aceptado/rechazado por el esquema, latencia, trazas) en este handoff; si Mistral rechaza el esquema,
-ajustar `provider_schema()`.
+```powershell
+$env:LLM_ENABLED = "true"
+$env:MISTRAL_API_KEY = "<clave>"
+python -m yunta.agents.live_smoke
+```
+
+No pegar la clave en el chat ni en Git; compartir solo la salida (OK/FAIL por agente, latencia y traza).
+
+`[agente]` — Con esa salida, registrar el resultado por agente en este handoff; si Mistral rechaza un esquema,
+ajustar `provider_schema()` y repetir el smoke. Si el proveedor responde pero la interpretación es deficiente,
+registrarlo como hallazgo de calidad, no como fallo de esquema.
 
 ## Criterios de aceptación pendientes
 
@@ -114,7 +126,8 @@ ajustar `provider_schema()`.
 
 ```text
 Lee AGENTS.md, docs/README.md y el handoff del slug `release-passport-llm`.
-Acción manual: exportar una clave de Mistral en tu terminal.
-Acción de agente: ejecutar el smoke real de los cuatro agentes y registrar el resultado.
+Acción manual: desde `app/backend`, ejecutar `python -m yunta.agents.live_smoke` con `LLM_ENABLED=true` y
+`MISTRAL_API_KEY` exportados en la terminal; compartir solo la salida.
+Acción de agente: registrar el resultado por agente; si el esquema falla, ajustar `provider_schema()`.
 Si el prompt y el handoff discrepan, manda el handoff. Confirma la acción manual antes de ejecutar.
 ```

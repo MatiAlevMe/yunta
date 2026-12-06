@@ -92,6 +92,21 @@ confidenciales. Proof exige tenant y participaciÃ³n efectiva, y F10 exige un c
 de aceptar evaluaciones. `LLM_ENABLED=true` activa Mistral mediante `MISTRAL_API_KEY`; sin credencial el
 agente falla cerrado con `LLM_UNAVAILABLE` y no usa regex como sustituto.
 
+### Smoke real del proveedor LLM
+
+Desde `app/backend`, con la clave exportada en la terminal (nunca en Git ni en el chat):
+
+```powershell
+$env:LLM_ENABLED = "true"
+$env:MISTRAL_API_KEY = "<clave>"
+python -m yunta.agents.live_smoke
+```
+
+Hace una llamada real por contrato de agente (seis en total), usando una base SQLite en memoria y datos
+sintéticos. Imprime estado, latencia, tokens y la traza con huellas; no imprime el contenido ni la clave.
+Sin proveedor configurado sale con código 2 sin llamar a la red. Si un caso falla, sigue con los demás y
+sale con código 1.
+
 ## Variables de entorno
 
 | Variable | Por defecto | Uso |

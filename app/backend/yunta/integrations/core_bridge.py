@@ -175,15 +175,24 @@ class CoreChannelBridge:
         parsed: ParsedCommand,
         provider_event_id: str,
         language: str = "es",
+        explicit_identity: tuple[str, str] | None = None,
     ) -> CoreCommandExecutionResult:
         lang = normalize_language_code(language) or "es"
         conn = connect(database_path)
         try:
-            identity = self._resolver.resolve_worker(
-                conn,
-                subject_ref=subject_ref,
-                raw_phone=raw_phone,
-            )
+            if explicit_identity is not None:
+                exp_tenant, exp_worker = explicit_identity
+                wrow = conn.execute(
+                    "SELECT tenant_id, id FROM workers WHERE tenant_id = ? AND id = ? AND active = 1 LIMIT 1",
+                    (exp_tenant, exp_worker),
+                ).fetchone()
+                identity = (str(wrow["tenant_id"]), str(wrow["id"])) if wrow is not None else None
+            else:
+                identity = self._resolver.resolve_worker(
+                    conn,
+                    subject_ref=subject_ref,
+                    raw_phone=raw_phone,
+                )
             if identity is None:
                 return CoreCommandExecutionResult(handled_by_core=False)
 

@@ -40,6 +40,8 @@ import {
   type ScenarioResultItem,
   type SimulationResponse,
   type TrustCardResponse,
+  type WebChatThreadResponse,
+  type WebChatThreadSummary,
   type WorkerAssignmentsResponse,
   type WorkerDirectoryItem,
 } from '../contracts/types';
@@ -211,6 +213,14 @@ export interface YuntaApiClient {
   ): Promise<Record<string, unknown>>;
   withdrawEvaluation(id: string, reason: string): Promise<Record<string, unknown>>;
   appealEvaluation(id: string, reason: string): Promise<Record<string, unknown>>;
+  listChatThreads(): Promise<{ threads: WebChatThreadSummary[]; voice_enabled: boolean }>;
+  getChatMessages(workerId?: string): Promise<WebChatThreadResponse>;
+  sendChatMessage(payload: {
+    text: string;
+    worker_id?: string;
+    language?: 'es' | 'ht';
+  }): Promise<WebChatThreadResponse>;
+  sendChatAudio(audioBlob: Blob): Promise<WebChatThreadResponse>;
 }
 
 export class HttpYuntaApiClient implements YuntaApiClient {
@@ -779,5 +789,56 @@ export class HttpYuntaApiClient implements YuntaApiClient {
       method: 'POST',
       body: JSON.stringify({ reason }),
     });
+  }
+
+  public listChatThreads(): Promise<{ threads: WebChatThreadSummary[]; voice_enabled: boolean }> {
+    return this.request<{ threads: WebChatThreadSummary[]; voice_enabled: boolean }>(
+      '/api/channel/chat/threads',
+    );
+  }
+
+  public getChatMessages(workerId?: string): Promise<WebChatThreadResponse> {
+    const query = workerId ? `?worker_id=${encodeURIComponent(workerId)}` : '';
+    return this.request<WebChatThreadResponse>(`/api/channel/chat/messages${query}`);
+  }
+
+  public sendChatMessage(payload: {
+    text: string;
+    worker_id?: string;
+    language?: 'es' | 'ht';
+  }): Promise<WebChatThreadResponse> {
+    return this.request<WebChatThreadResponse>('/api/channel/chat/messages', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public async sendChatAudio(audioBlob: Blob): Promise<WebChatThreadResponse> {
+    const response = await fetch(`${this.baseUrl}/api/channel/chat/audio`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': audioBlob.type || 'audio/webm',
+      },
+      body: audioBlob,
+    });
+    if (!response.ok) {
+      let envelope: ApiErrorEnvelope | null = null;
+      try {
+        envelope = (await response.json()) as ApiErrorEnvelope;
+      } catch {
+        // Fallback uniforme si no hay JSON
+      }
+      throw new YuntaApiError(
+        response.status,
+        envelope?.error ?? {
+          code: `HTTP_${response.status}`,
+          message: `El servidor respondió HTTP ${response.status}`,
+          retryable: response.status >= 500 || response.status === 429,
+        },
+      );
+    }
+    return (await response.json()) as WebChatThreadResponse;
   }
 }

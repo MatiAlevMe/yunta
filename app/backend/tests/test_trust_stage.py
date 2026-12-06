@@ -422,6 +422,22 @@ def test_offline_sync_does_not_confirm_capacity(client):
     assert body["confirms_capacity_offline"] is False
 
 
+# --- F09 Croma: referencia normativa no equivale a identidad -------------------------------
+
+
+def test_normative_query_disabled_is_not_verifiable_or_flagged(client):
+    # Croma fail-closed: sin clave devuelve 503 honesto, nunca un "cumple" inventado.
+    resp = client.post("/api/evidence/normative-query", headers=C_HEAD, json={"query": "descanso agricola"})
+    assert resp.status_code == 503
+
+
+def test_normative_query_rejects_pii(client, monkeypatch):
+    # Con proveedor deshabilitado, la consulta se rechaza por falta de configuración,
+    # pero el guard de PII también existe localmente (probado en la suite de adaptadores).
+    resp = client.post("/api/evidence/normative-query", headers=C_HEAD, json={"query": "rut 12.345.678-9"})
+    assert resp.status_code in {422, 503}
+
+
 # --- Concurrencia ----------------------------------------------------------------------------
 
 

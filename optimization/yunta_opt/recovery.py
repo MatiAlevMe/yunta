@@ -18,6 +18,44 @@ class RecoveryDecision:
     valid_until: datetime | None = None
     diagnostic: Comparison | None = None
     exclusions: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    attempt_no: int | None = None
+    candidate_order: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class RecoveryAttempt:
+    """Immutable attempt facts read from the Core transaction log."""
+
+    worker_id: str
+    attempt_no: int
+    outcome: str = "OFFERED"
+
+    def __post_init__(self):
+        integer(self.attempt_no, "attempt number", 1)
+        if self.outcome not in {"OFFERED", "DECLINED", "EXPIRED", "FAILED", "ACCEPTED"}:
+            raise ValueError("unknown recovery attempt outcome")
+
+
+@dataclass(frozen=True)
+class Vacancy:
+    """Read model for one F07 vacancy; persistence remains the Core's job."""
+
+    id: str
+    shift_id: str
+    cutoff_at: datetime
+    status: str = "OPEN"
+    attempts: tuple[RecoveryAttempt, ...] = ()
+    max_attempts: int = 5
+    active_offer_worker_id: str | None = None
+
+    def __post_init__(self):
+        object.__setattr__(self, "cutoff_at", utc(self.cutoff_at))
+        integer(self.max_attempts, "maximum attempts", 1)
+        if self.status not in {"OPEN", "OFFERING", "RECOVERED", "UNFILLED", "CLOSED"}:
+            raise ValueError("unknown vacancy status")
+        numbers = [attempt.attempt_no for attempt in self.attempts]
+        if len(numbers) != len(set(numbers)):
+            raise ValueError("duplicate recovery attempt number")
 
 
 def assess_recovery(
@@ -98,7 +136,91 @@ def assess_recovery(
     diagnostic = opportunity_cost(problem, option.id, timeout_seconds=timeout_seconds)
     return RecoveryDecision(
         problem.snapshot_hash, "FIFO_COMPATIBLE", option, valid_until, diagnostic, exclusions,
+        attempt_no=attempt_count + 1,
+        candidate_order=tuple(row.id for row, _ in sorted(eligible, key=fifo)),
     )
+
+
+def plan_recovery(
+    snapshot: Snapshot,
+    vacancy: Vacancy,
+    *,
+    first_yes: Mapping[str, datetime],
+    expected_snapshot_hash: str | None = None,
+    timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
+) -> RecoveryDecision:
+    """Plan the next offer from a vacancy read model, without side effects.
+
+    This is the complete pure decision boundary used by a future RecoveryService:
+    callers persist the returned attempt/offer atomically and re-check the hash.
+    """
+    if vacancy.status != "OPEN":
+        problem = prepare(snapshot)
+        return RecoveryDecision(problem.snapshot_hash, vacancy.status)
+    attempted = {attempt.worker_id for attempt in vacancy.attempts}
+    offered = vacancy.active_offer_worker_id is not None
+    return assess_recovery(
+        snapshot,
+        vacancy.shift_id,
+        cutoff_at=vacancy.cutoff_at,
+        first_yes=first_yes,
+        attempted=attempted,
+        attempt_count=len(vacancy.attempts),
+        max_attempts=vacancy.max_attempts,
+        has_active_offer=offered or vacancy.status == "OFFERING",
+        expected_snapshot_hash=expected_snapshot_hash,
+        timeout_seconds=timeout_seconds,
+    )
+
+
+def advance_recovery(vacancy: Vacancy, outcome: str) -> Vacancy:
+    """Apply one idempotent terminal outcome to an immutable vacancy read model."""
+    if outcome not in {"DECLINED", "EXPIRED", "FAILED", "ACCEPTED"}:
+        raise ValueError("outcome must be terminal")
+    if not vacancy.attempts:
+        raise ValueError("vacancy has no attempt to advance")
+    current = max(vacancy.attempts, key=lambda attempt: attempt.attempt_no)
+    if current.outcome != "OFFERED":
+        return vacancy
+    updated = tuple(
+        RecoveryAttempt(attempt.worker_id, attempt.attempt_no, outcome)
+        if attempt.attempt_no == current.attempt_no else attempt
+        for attempt in vacancy.attempts
+    )
+    status = "RECOVERED" if outcome == "ACCEPTED" else (
+        "UNFILLED" if len(updated) >= vacancy.max_attempts else "OPEN"
+    )
+    return Vacancy(
+        vacancy.id,
+        vacancy.shift_id,
+        vacancy.cutoff_at,
+        status=status,
+        attempts=updated,
+        max_attempts=vacancy.max_attempts,
+        active_offer_worker_id=None,
+    )
+
+
+def rank_recovery_candidates(
+    snapshot: Snapshot,
+    shift_id: str,
+    *,
+    first_yes: Mapping[str, datetime],
+    attempted: Collection[str] = (),
+) -> tuple[Candidate, ...]:
+    """Expose deterministic FIFO-compatible ordering for diagnostics and UI."""
+    shift = next((row for row in snapshot.shifts if row.id == shift_id), None)
+    if shift is None:
+        raise ValueError("unknown shift")
+    decision = assess_recovery(
+        snapshot, shift_id, cutoff_at=shift.cutoff,
+        first_yes=first_yes, attempted=attempted, attempt_count=len(set(attempted)),
+        max_attempts=max(1, len(snapshot.candidates) + 1), has_active_offer=False,
+    )
+    if decision.option is None:
+        return ()
+    options = {row.id: row for row in snapshot.candidates}
+    return tuple(options[row_id] for row_id in decision.candidate_order if row_id in options)
 
 
 def recommend_continuity(

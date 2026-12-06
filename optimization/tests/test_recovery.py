@@ -5,7 +5,15 @@ import unittest
 from test_engine import BASE, WORK, adversarial, candidate, sample
 from yunta_opt.contracts import Commitment, Resource, Window
 from yunta_opt.options import prepare
-from yunta_opt.recovery import assess_recovery, recommend_continuity
+from yunta_opt.recovery import (
+    RecoveryAttempt,
+    Vacancy,
+    advance_recovery,
+    assess_recovery,
+    plan_recovery,
+    rank_recovery_candidates,
+    recommend_continuity,
+)
 
 
 def assess(snapshot, **kwargs):
@@ -95,3 +103,31 @@ class RecoveryTest(unittest.TestCase):
         self.assertEqual(recommend_continuity(snapshot, "C01", requested=False), ())
         options = recommend_continuity(snapshot, "C01", requested=True)
         self.assertEqual(tuple(option.id for option in options), ("W01-B",))
+
+    def test_vacancy_plan_and_terminal_advancement_are_idempotent(self):
+        snapshot = adversarial()
+        vacancy = Vacancy("V01", "A", WORK.start, attempts=(RecoveryAttempt("W01", 1),))
+        decision = plan_recovery(snapshot, vacancy, first_yes={"W01": BASE})
+        self.assertEqual(decision.option.worker_id, "W02")
+        self.assertEqual(decision.attempt_no, 2)
+        declined = advance_recovery(vacancy, "DECLINED")
+        self.assertEqual(declined.status, "OPEN")
+        self.assertIsNone(declined.active_offer_worker_id)
+        self.assertEqual(advance_recovery(declined, "DECLINED"), declined)
+
+    def test_vacancy_guards_status_and_attempt_limit(self):
+        snapshot = adversarial()
+        closed = plan_recovery(snapshot, Vacancy("V01", "A", WORK.start, status="CLOSED"), first_yes={})
+        self.assertEqual(closed.reason, "CLOSED")
+        exhausted = Vacancy(
+            "V01", "A", WORK.start, max_attempts=1,
+            attempts=(RecoveryAttempt("W01", 1, "DECLINED"),),
+        )
+        self.assertEqual(plan_recovery(snapshot, exhausted, first_yes={}).reason, "ATTEMPT_LIMIT")
+
+    def test_candidate_order_is_deterministic_and_excludes_attempted_workers(self):
+        snapshot = adversarial()
+        ranked = rank_recovery_candidates(snapshot, "A", first_yes={"W03": BASE})
+        self.assertEqual(tuple(row.id for row in ranked), ("W03-A", "W01-A", "W02-A", "W04-A"))
+        ranked_again = rank_recovery_candidates(snapshot, "A", first_yes={"W03": BASE})
+        self.assertEqual(ranked, ranked_again)

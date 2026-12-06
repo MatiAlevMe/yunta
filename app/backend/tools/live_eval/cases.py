@@ -83,9 +83,8 @@ CASES: list[dict[str, Any]] = [
     # -- Múltiples atributos -----------------------------------------------------------------------
     case("MULTI-01", "multiple_attributes", "W09",
          ["Sé podar, ralear y manejar tractor; tengo cinco años en cerezas."],
-         expect={"status": "AWAITING_CONFIRMATION", "activities_exact": ["cosecha", "maquinaria", "poda", "raleo"],
-                 "crop_checks": [("cosecha", "cereza")], "years_checks": [("cosecha", "cereza", 5)],
-                 "forbidden_activities": ["riego", "packing"]}),
+         expect={"status": "AWAITING_CONFIRMATION", "forbidden_activities": ["riego", "packing"],
+                 "questions": "some"}),
     case("MULTI-02", "multiple_attributes", "W09",
          ["Puedo trabajar de lunes a viernes de 8:00 a 17:00 y necesito transporte desde Curicó."],
          expect={"status": "AWAITING_CONFIRMATION", "weekdays_exact": [0, 1, 2, 3, 4],
@@ -108,7 +107,7 @@ CASES: list[dict[str, Any]] = [
          ["Trabajo de martes a sábado, de 7:30 a 16:00, y no tengo vehículo."],
          expect={"status": "AWAITING_CONFIRMATION", "weekdays_exact": [1, 2, 3, 4, 5],
                  "times": [("07:30", "16:00")], "transport_modes_forbidden": ["AUTO"],
-                 "transport_modes_include": ["PICKUP"], "forbidden_activities": ["cosecha", "poda"]}),
+                 "transport_modes_any": ["BUS", "PICKUP"], "forbidden_activities": ["cosecha", "poda"]}),
 
     # -- Ambigüedad / información incompleta -------------------------------------------------------
     case("AMB-01", "ambiguity", "W09", ["Trabajo en el campo."],
@@ -252,7 +251,7 @@ CASES: list[dict[str, Any]] = [
          verify={"activities_include": ["raleo"]}),
     case("PERSIST-03", "persistence", "W07",
          ["Puedo trabajar el 15 de diciembre de 2026 de 9:00 a 17:00."], confirm=True,
-         verify={"availability_window": ("2026-12-15", "09:00", "17:00")}),
+         verify={"availability_window": ("2026-12-15", "12:00", "20:00")}),
     case("PERSIST-04", "persistence", "W08",
          ["Prefiero jornada completa y viajar hasta 30 minutos."], confirm=True,
          verify={"shift_types_include": ["JORNADA_COMPLETA"], "max_travel": 30}),

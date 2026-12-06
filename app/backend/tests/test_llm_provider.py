@@ -98,6 +98,23 @@ def test_provider_schema_is_self_contained_and_strict():
     assert set(schema["required"]) == set(schema["properties"])  # modo estricto: todos los campos requeridos
 
 
+def test_truncated_json_retries_with_more_tokens_instead_of_failing_closed():
+    calls: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        payload = json.loads(request.content)
+        calls.append(payload)
+        if len(calls) == 1:
+            return _ok({"competencies": []}, finish="length")
+        return _ok({"competencies": [{"activity_code": "poda"}]})
+
+    settings = _settings(llm_max_tokens=512, llm_max_retries=1)
+    result = _call(MistralLLMClient(settings, transport=httpx.MockTransport(handler)))
+    assert len(calls) == 2
+    assert calls[0]["max_tokens"] == 512 and calls[1]["max_tokens"] == 4096
+    assert result.parsed.competencies[0].activity_code == "poda"
+
+
 def test_cost_uses_verified_mistral_small_rates_and_reports_metrics():
     def handler(request: httpx.Request) -> httpx.Response:
         return _ok({"competencies": [{"activity_code": "poda"}]})

@@ -345,7 +345,7 @@ def test_negating_a_previously_declared_activity_is_a_contradiction(tmp_path, mo
     llm = ScriptedLLM(
         (SmartProfileExtraction, _extraction(competencies=[{"activity_code": "poda"}], transport={"modes": []})),
         (SmartProfileExtraction, _extraction(competencies=[], transport={"modes": []},
-                                             negated_activities=["poda"])),
+                                             negated_activities=["poda"], is_correction=True)),
     )
     app, _, _ = _app(tmp_path, monkeypatch, llm)
     with TestClient(app) as client:

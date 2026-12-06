@@ -117,6 +117,7 @@ _TIME_IN_TEXT = re.compile(
     r"\b\d{1,2}\s*[:.]\s*\d{2}\b|\b\d{1,2}\s*(?:a|hasta|-)\s*\d{1,2}\b|\b\d{1,2}\s*(?:am|pm|hrs?|horas?)\b",
     re.IGNORECASE,
 )
+_CONTRADICTION_CUE = re.compile(r"\b(?:nunca|jam[aá]s|no he|no tengo|no s[eé])\b", re.IGNORECASE)
 _DATE_IN_TEXT = re.compile(
     r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+de\s+[a-záéíóúñ]+\b|\b(?:hoy|mañana|pasado mañana|lunes|martes|miércoles|jueves|viernes|sábado|domingo)\b",
     re.IGNORECASE,
@@ -501,7 +502,10 @@ def run_interview_turn(
         )
     turn_patch, warnings = build_patch(conn, extracted)
     warnings = [*guards, *warnings]
-    corrective = bool(extracted.is_correction or looks_like_correction(cleaned))
+    corrective = bool(
+        looks_like_correction(cleaned)
+        or (extracted.is_correction and not _CONTRADICTION_CUE.search(cleaned))
+    )
     server_contradictions: list[str] = []
     if not corrective:
         prior_codes = {

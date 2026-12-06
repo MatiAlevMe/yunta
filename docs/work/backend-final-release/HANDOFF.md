@@ -23,6 +23,10 @@ La guía de API cubre DTO, permisos y procedimientos.
 
 ## Evidencia ejecutada
 
+- Regresión de la rama tras incorporar `origin/develop`. Backend **304/304**. Optimización y
+  voz **83 aprobadas, 29 subtests aprobados y un fallo** en `test_live_tts_to_stt_roundtrip` por
+  falta de `ELEVENLABS_API_KEY` local. Después del ajuste final de versiones en las rutas de cupos,
+  la regresión dirigida de contratos, concurrencia, agentes y flujo HTTP aprobó **44/44**.
 - Docker build y smoke HTTP local aprobados. Login, alta de faena, F05 tomando transporte,
   dashboard, outbox automático con canal simulado, reinicio, revocación HTTP 401 y arranque de
   una instancia nueva a partir del respaldo íntegro de SQLite.

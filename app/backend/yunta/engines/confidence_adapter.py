@@ -72,6 +72,7 @@ revoke_evidence_record = _evidence.revoke_evidence_record
 list_evidence_history = _evidence.list_evidence_history
 
 
+
 def _proof_from_row(row: sqlite3.Row) -> ProofSummary:
     return ProofSummary(
         assignment_id=_tech_id("A", str(row["assignment_id"])),

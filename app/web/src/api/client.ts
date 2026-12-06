@@ -45,6 +45,15 @@ import {
   type WorkerAssignmentsResponse,
   type WorkerDirectoryItem,
 } from '../contracts/types';
+import type {
+  EvaluationCatalog,
+  EvaluationProposal,
+  FaenaUpdatePayload,
+  PassportOpportunities,
+  PassportRevision,
+  PassportShareItem,
+  SharedPassport,
+} from '../contracts/passportExtras';
 
 export interface AcceptAssignmentPayload {
   terms_version: number;
@@ -221,6 +230,39 @@ export interface YuntaApiClient {
     language?: 'es' | 'ht';
   }): Promise<WebChatThreadResponse>;
   sendChatAudio(audioBlob: Blob): Promise<WebChatThreadResponse>;
+  // ---- Brechas del diseño V4 («UI por completar») ----
+  getReady(): Promise<{ estado: string }>;
+  createFaenaDraft(payload: FaenaCreatePayload): Promise<{ id: string; version: number }>;
+  publishFaena(faenaId: string, expectedVersion: number): Promise<unknown>;
+  updateFaena(faenaId: string, payload: FaenaUpdatePayload): Promise<unknown>;
+  getPassportRevisions(): Promise<{ worker_id: string; revisions: PassportRevision[] }>;
+  getPassportOpportunities(): Promise<PassportOpportunities>;
+  updatePassportCompetency(id: string, payload: PassportCompetencyInput & { expected_profile_version?: number }): Promise<LaborPassport>;
+  linkCompetencyEvidence(id: string, evidenceId: string): Promise<LaborPassport>;
+  unlinkCompetencyEvidence(id: string, evidenceId: string): Promise<LaborPassport>;
+  listPassportShares(): Promise<{ shares: PassportShareItem[] }>;
+  createPassportShareFull(sections: string[], ttlHours: number): Promise<PassportShareItem>;
+  getSharedPassport(token: string): Promise<SharedPassport>;
+  getProfileInterview(sessionId: string): Promise<ProfileInterviewResponse>;
+  cancelProfileInterview(sessionId: string): Promise<ProfileInterviewResponse>;
+  getEvaluationCatalog(): Promise<EvaluationCatalog>;
+  parseEvaluation(payload: {
+    assignment_id: string;
+    direction: 'WORKER_TO_CONTRACTOR' | 'CONTRACTOR_TO_WORKER';
+    text: string;
+  }): Promise<EvaluationProposal>;
+  correctEvidence(evidenceId: string, newSummary: string, reason: string): Promise<EvidenceRecordItem>;
+  reviewCompetency(workerId: string, competencyId: string, decision: string, reason: string): Promise<unknown>;
+  answerEnrichment(
+    planId: string,
+    payload: {
+      worker_id: string;
+      approve: boolean;
+      skills_add?: string[];
+      transport_add?: string[];
+      availability_windows?: Array<{ start_at: string; end_at: string }>;
+    },
+  ): Promise<EnrichmentAnswerResponse>;
 }
 
 export class HttpYuntaApiClient implements YuntaApiClient {
@@ -657,12 +699,13 @@ export class HttpYuntaApiClient implements YuntaApiClient {
     });
   }
 
-  public confirmProfile(sessionId: string, workerId: string): Promise<ProfileConfirmResponse> {
+  public confirmProfile(sessionId: string, _workerId: string): Promise<ProfileConfirmResponse> {
     return this.request<ProfileConfirmResponse>(
       `/api/agents/profile/interview/${encodeURIComponent(sessionId)}/confirm`,
       {
         method: 'POST',
-        body: JSON.stringify({ worker_id: workerId, confirm: true }),
+        // ProfileConfirmRequest es estricto: solo `confirm`; el trabajador sale de la sesión.
+        body: JSON.stringify({ confirm: true }),
       },
     );
   }
@@ -840,5 +883,127 @@ export class HttpYuntaApiClient implements YuntaApiClient {
       );
     }
     return (await response.json()) as WebChatThreadResponse;
+  }
+
+  public getReady(): Promise<{ estado: string }> {
+    return this.request<{ estado: string }>('/api/ready');
+  }
+
+  public createFaenaDraft(payload: FaenaCreatePayload): Promise<{ id: string; version: number }> {
+    return this.request<{ id: string; version: number }>('/api/faenas', { method: 'POST', body: JSON.stringify(payload) });
+  }
+
+  public publishFaena(faenaId: string, expectedVersion: number): Promise<unknown> {
+    return this.request(`/api/faenas/${encodeURIComponent(faenaId)}/publish`, {
+      method: 'POST',
+      body: JSON.stringify({ expected_version: expectedVersion }),
+    });
+  }
+
+  public updateFaena(faenaId: string, payload: FaenaUpdatePayload): Promise<unknown> {
+    return this.request(`/api/faenas/${encodeURIComponent(faenaId)}`, { method: 'PATCH', body: JSON.stringify(payload) });
+  }
+
+  public getPassportRevisions(): Promise<{ worker_id: string; revisions: PassportRevision[] }> {
+    return this.request('/api/passport/me/revisions');
+  }
+
+  public getPassportOpportunities(): Promise<PassportOpportunities> {
+    return this.request<PassportOpportunities>('/api/passport/me/opportunities');
+  }
+
+  public updatePassportCompetency(
+    id: string,
+    payload: PassportCompetencyInput & { expected_profile_version?: number },
+  ): Promise<LaborPassport> {
+    return this.request<LaborPassport>(`/api/passport/me/competencies/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public linkCompetencyEvidence(id: string, evidenceId: string): Promise<LaborPassport> {
+    return this.request<LaborPassport>(`/api/passport/me/competencies/${encodeURIComponent(id)}/evidence`, {
+      method: 'POST',
+      body: JSON.stringify({ evidence_id: evidenceId }),
+    });
+  }
+
+  public unlinkCompetencyEvidence(id: string, evidenceId: string): Promise<LaborPassport> {
+    return this.request<LaborPassport>(
+      `/api/passport/me/competencies/${encodeURIComponent(id)}/evidence/${encodeURIComponent(evidenceId)}`,
+      { method: 'DELETE' },
+    );
+  }
+
+  public listPassportShares(): Promise<{ shares: PassportShareItem[] }> {
+    return this.request('/api/passport/me/shares');
+  }
+
+  public createPassportShareFull(sections: string[], ttlHours: number): Promise<PassportShareItem> {
+    return this.request<PassportShareItem>('/api/passport/me/shares', {
+      method: 'POST',
+      body: JSON.stringify({ sections, ttl_hours: ttlHours }),
+    });
+  }
+
+  public getSharedPassport(token: string): Promise<SharedPassport> {
+    return this.request<SharedPassport>(`/api/passport/shared/${encodeURIComponent(token)}`, { cache: 'no-store' });
+  }
+
+  public getProfileInterview(sessionId: string): Promise<ProfileInterviewResponse> {
+    return this.request<ProfileInterviewResponse>(`/api/agents/profile/interview/${encodeURIComponent(sessionId)}`);
+  }
+
+  public cancelProfileInterview(sessionId: string): Promise<ProfileInterviewResponse> {
+    return this.request<ProfileInterviewResponse>(
+      `/api/agents/profile/interview/${encodeURIComponent(sessionId)}/cancel`,
+      { method: 'POST', body: JSON.stringify({}) },
+    );
+  }
+
+  public getEvaluationCatalog(): Promise<EvaluationCatalog> {
+    return this.request<EvaluationCatalog>('/api/agents/evaluations/questions');
+  }
+
+  public parseEvaluation(payload: {
+    assignment_id: string;
+    direction: 'WORKER_TO_CONTRACTOR' | 'CONTRACTOR_TO_WORKER';
+    text: string;
+  }): Promise<EvaluationProposal> {
+    return this.request<EvaluationProposal>('/api/agents/evaluations/parse', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public correctEvidence(evidenceId: string, newSummary: string, reason: string): Promise<EvidenceRecordItem> {
+    return this.request<EvidenceRecordItem>(`/api/evidence/${encodeURIComponent(evidenceId)}/correct`, {
+      method: 'POST',
+      body: JSON.stringify({ new_summary: newSummary, reason }),
+    });
+  }
+
+  public reviewCompetency(workerId: string, competencyId: string, decision: string, reason: string): Promise<unknown> {
+    return this.request(
+      `/api/passport/workers/${encodeURIComponent(workerId)}/competencies/${encodeURIComponent(competencyId)}/review`,
+      { method: 'POST', body: JSON.stringify({ decision, reason }) },
+    );
+  }
+
+  public answerEnrichment(
+    planId: string,
+    payload: {
+      worker_id: string;
+      approve: boolean;
+      skills_add?: string[];
+      transport_add?: string[];
+      availability_windows?: Array<{ start_at: string; end_at: string }>;
+    },
+  ): Promise<EnrichmentAnswerResponse> {
+    return this.request<EnrichmentAnswerResponse>(`/api/agents/enrichment/${encodeURIComponent(planId)}/answer`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   }
 }

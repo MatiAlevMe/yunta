@@ -3,7 +3,7 @@
 > Máximo ~175 líneas. No es bitácora.
 
 **Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06` · **Sesión:** backend mínimo y puerta de Railway
-**Rama / base:** `feat/mvp-cuadrillas` → `develop` (aún no integrada) · **Repositorio:** `yunta`
+**Rama / base:** `feat/mvp-cuadrillas` → `develop` (integrada en `develop` el 2026-12-06; se sigue trabajando en esta rama) · **Repositorio:** `yunta`
 
 ## Objetivo
 
@@ -14,7 +14,7 @@ dependencia, back office legal y redes sociales quedan fuera.
 
 ## Estado actual
 
-- **Git:** ADR e higiene en `develop`. `feat/mvp-cuadrillas` (publicada, sin integrar) agrega `app/backend`
+- **Git:** ADR e higiene en `develop`. `feat/mvp-cuadrillas`, integrada en `develop`, agrega `app/backend`
   y el `Dockerfile` de la raíz.
 - **Producto:** P0 congelado conforme al ADR 0002 y a la especificación del MVP. No se reabre por los
   blueprints v5–v8.

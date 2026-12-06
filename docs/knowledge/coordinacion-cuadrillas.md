@@ -88,6 +88,24 @@ El canal puede ser WhatsApp con voz, pero eso no basta como diferenciador. La me
 reconfirmación por SMS y la reposición de turnos ya existen en productos internacionales. El valor a
 validar está en la **consistencia del ciclo de cupos entre varias faenas**, no en la simpleza del canal.
 
+## Mapa de capacidades propuesto (no vigente)
+
+El equipo aportó una visión de cinco pilares para ordenar la conversación de producto. **No es una
+arquitectura aprobada ni cinco módulos existentes**: no crea carpetas, servicios, slugs ni decisiones por
+anticipado. El alcance ejecutable sigue siendo el del ADR 0002 y el MVP.
+
+| Pilar | Visión propuesta | Subconjunto del P0 | Puerta antes de ampliarlo |
+|---|---|---|---|
+| **Agent** | Agente conversacional por WhatsApp y voz que captura información, identifica competencias y automatiza el contacto. | Adaptador de canal real de texto, oferta, respuesta y distinción de estados. La base de trabajadores ya existe. | Proveedor probado, voz y tratamiento de audio, evaluación de competencias y reglas contra filtros discriminatorios. |
+| **Trust** | Prevalidación de identidad, acreditación de competencias, historial de jornadas y cumplimiento bilateral. | Solo hechos operacionales: aceptación, cancelación, asistencia registrada y bloqueo de doble compromiso. Sin sello ni índice. | ADR de confianza, revisión legal y de privacidad, fuente autorizada, corrección, apelación y evaluación de impacto. |
+| **Optimizer** | Motor que asigna según competencias, disponibilidad, ubicación, transporte, horarios y restricciones. | Compatibilidad determinista y explicable con disponibilidad, horario, transporte y requisitos operacionales declarados. | Evidencia de que hace falta optimización adicional; presupuesto, explicabilidad y pruebas de sesgo. |
+| **Recovery** | Detección de vacantes, cancelaciones e inasistencias con búsqueda automática de reemplazos. | Cancelación explícita, liberación del cupo, oferta al siguiente compatible y confirmación solo con aceptación. | Regla humana para cerrar una inasistencia y medir recuperación real; nunca confirmar a alguien por inferencia. |
+| **Compliance** | Integración con Croma para consultar fuentes y asistir la revisión de requisitos laborales. | Ninguna integración. Solo límites visibles y prohibición de afirmar cumplimiento no verificado. | Memo de cobertura, términos, costo, privacidad, fuente y fecha; revisión legal y decisión posterior. |
+
+Los pilares no reemplazan los requisitos transversales del proyecto: privacidad, accesibilidad, operación
+sin conectividad confiable, `country-pack`, trazabilidad, datos sintéticos y demo honesta. Cualquier pilar
+que pase a implementación necesita problema, usuario, alcance, verificación y responsable propios.
+
 ## Competencia observada
 
 AgroJob declara una beta Android desde el 2026-03-28, con perfil, ofertas por región, *match* y
@@ -161,7 +179,7 @@ Reglas:
 
 ## Evaluación bidireccional diferida
 
-La propuesta de evaluación bidireccional del blueprint v6 queda **fuera del P0**. Incluye dos mecanismos
+La propuesta de evaluación bidireccional de los blueprints v6–v8 queda **fuera del P0**. Incluye dos mecanismos
 distintos:
 
 - trabajador → contratista: reporte de pago, horario, transporte y condiciones, agregado como índice de

@@ -13,6 +13,20 @@
 4. lo que ocurre al perder conectividad;
 5. una fuente de datos con fecha y límites.
 
+## Trazabilidad y congelamiento
+
+Cada afirmación del pitch debe apuntar a una acción ejecutada, una prueba registrada y una evidencia
+observable. Una función que solo aparece en una lámina no se presenta como producto actual.
+
+- Mantener una matriz `afirmación → prueba → evidencia → responsable → límite`.
+- Si una prueba no se ejecutó, retirar la afirmación o trasladarla al roadmap.
+- Distinguir “funciona en vivo” de “demuestra impacto”: lo primero prueba el flujo; lo segundo exige medición.
+- Reiniciar el escenario de demo de forma determinista y proteger cualquier operación destructiva.
+- No usar un contador, una simulación o una base sintética para afirmar ahorro, viajes evitados o adopción.
+- Separar visualmente funciones futuras, ficticias o no implementadas; no mostrar sellos, documentos ni
+  verificaciones con apariencia válida.
+- Ensayar al menos dos veces desde estados distintos y conservar una grabación de respaldo.
+
 ## Antes de implementar
 
 - [ ] El flujo cabe en 3–5 pasos y se explica en una frase.

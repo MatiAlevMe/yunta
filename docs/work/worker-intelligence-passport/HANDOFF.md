@@ -10,10 +10,10 @@ automáticas ni secretos.
 
 ## Estado actual
 
-- **Git:** integración publicada en `develop`; este delta queda pendiente de commit.
+- **Git:** integración publicada en `develop` en SHA `a99098847726cb533163ab534758f9d3180ad0ec`.
 - **Documentación:** este plan/handoff creado.
 - **Decisiones:** Mistral configurable, fail-closed sin key, confirmación humana obligatoria.
-- **Pendiente inmediato:** revisión humana del delta y push a `develop` tras verificación final.
+- **Pendiente inmediato:** habilitar smoke live solo cuando existan credenciales autorizadas.
 - **Pendiente de autorización:** API key/proveedor productivo y despliegue.
 
 ### Estado por fase

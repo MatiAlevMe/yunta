@@ -434,7 +434,7 @@ class DisabledTranslator:
             checked_at=datetime.now(UTC),
             details={
                 "translation_enabled": False,
-                "deterministic_templates": ["es", "ht"],
+                "deterministic_templates": "es,ht",
             },
         )
 

@@ -3,6 +3,29 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
 
+## Pendiente de publicación — 2026-12-06 · cierre de T0, archivo de slugs y ADR 0007
+
+### Changed
+
+- `docs/work/mvp-cuadrillas/HANDOFF.md` declara T0 cerrada con vacíos explícitos, actualiza el estado de
+  la demo, el canal delegado y los criterios de aceptación.
+- `docs/work/mvp-cuadrillas/PLAN.md` registra T0 y ADR 0007 como cerrados.
+- `docs/decisions/0007-extensiones-operacionales-por-bandera.md` pasa de propuesta a aceptada; todas las
+  banderas siguen en `false` y ninguna extensión se activa.
+- `docs/README.md` deja solo `mvp-cuadrillas` como trabajo activo y enlaza ADR 0007.
+- `BACKLOG.md` agrega B-129 para dejar la demo pública limpia y actualiza B-119/B-122/B-123 al ADR 0007
+  aceptado.
+
+### Archived
+
+- `docs/work/acceso-demo/` → `docs/archive/acceso-demo/`.
+- `docs/work/competitive-release-90/` → `docs/archive/competitive-release-90/`.
+
+### Verification
+
+- Cambio documental: no se ejecutaron pruebas de código en esta sesión.
+- Los números de suite citados provienen del CHANGELOG de Twilio (148 backend + 65 optimization + 6 voice).
+
 ## Pendiente de publicación — 2026-12-06 · Twilio Sandbox, botones WhatsApp es/ht y WorkerView bilingüe
 
 ### Added

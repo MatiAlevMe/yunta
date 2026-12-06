@@ -1,0 +1,104 @@
+# PLAN — optimization-engine
+
+**Slug** `optimization-engine` · **Actualizado** 2026-12-06
+**Repositorio** Yunta · **Rama/base** `feat/optimization-engine` desde `develop`
+
+## Objetivo
+
+Calcular y validar propuestas deterministas de cobertura residual en snapshots sintéticos. El fixture
+F05 debe proponer W03/W04 para A y W01/W02 para B, con cobertura óptima de 4/4 certificada por
+enumeración independiente. What-If debe recomputar cobertura sobre una copia con cambios declarados.
+
+## Alcance
+
+**Dentro**
+
+- Paquete Python estándar en `optimization/yunta_opt/` con contratos matemáticos internos, elegibilidad,
+  snapshots inmutables, opciones, solver exacto, política, validación y diagnóstico.
+- Una jornada operacional por lote y una propuesta por trabajador. Intervalos UTC semiabiertos,
+  recursos compartidos, cupos residuales, compromisos fijos y conflictos explícitos.
+- What-If de solo lectura, costo de oportunidad diagnóstico y benchmark estático sintético.
+
+**Fuera**
+
+- HTTP, persistencia, escrituras, ofertas, reservas, aceptaciones, mensajes y recuperación operativa.
+- OR-Tools, dependencias, configuración de infraestructura, simulación dinámica F15, scoring,
+  historial punitivo y métricas de jornadas efectivas.
+
+## Contexto que hay que leer
+
+- `AGENTS.md`, `docs/README.md`, `docs/PROJECT_CONTEXT.md`, `docs/ROADMAP.md`.
+- ADR 0002/0003, ADR 0004 si aparece y especificación aprobada `docs/plans/2026-12-05-mvp-cuadrillas.md`.
+- Propuestas 00, 01, F05–F08, F15, 17 y YOE v1.0 en `docs/yunta_features/`.
+- Propuestas 18 y 19 en `docs/decisions/`.
+
+## Contexto técnico
+
+| Hecho | Evidencia |
+|---|---|
+| Paquete de propuestas en su ruta original | Árbol de `develop`; ADR 0004 y ruta alternativa ausentes al abrir el slug |
+| Backend mínimo | `app/backend/yunta/main.py` expone salud; `db.py` registra arranques en SQLite; no hay contrato importable del optimizador |
+| Voz separada | `voice/` tiene router, esquemas y proveedor propios |
+| Python y herramientas | `requirements.txt` lista pytest; el Python predeterminado 3.10.11 carece del módulo |
+
+### Matriz de reconciliación
+
+| Tema | YOE v1.0 | F05 y adyacentes | Propuestas 18/19 | ADR 0003 / 0004 | Aplicación en este slug |
+|---|---|---|---|---|---|
+| Autoridad | Compromisos fijados; propone commit transaccional afuera | F06/F07 prevén reserva con cupo y reemplazo | D1–D4; núcleo escritor único, oferta sin reserva | 0003 aceptado; 0004 ausente | Compromisos fijos de lectura; una reserva vigente solo como prueba matemática sintética de YOE T05 |
+| Algoritmo | CP-SAT, restricciones globales, solución exacta | Admite backtracking pequeño | 18 admite exacto pequeño, OR-Tools sujeto a aprobación | 0003 no aprueba OR-Tools | Búsqueda exacta estándar con poda y límite explícito |
+| Objetivos | Cobertura, déficit residual relativo, preferencia, espera, traslado, estabilidad, continuidad, IDs | Cobertura, preferencias/oportunidad, continuidad/traslado; espera al desempatar | 18 orden alternativo; 19 describe el puerto | 0003 fija FIFO operativo; 0004 ausente | Orden matemático YOE como política experimental; continuidad voluntaria declarada |
+| Contrato | Campos matemáticos y rutas candidatas | `solve(input)` puro y `validate_solution` | 18 define precedencia de API; 19 bosqueja DTO y puerto | 0003 usa OpenAPI del backend | Modelos mínimos internos; futuro adaptador mapea al contrato acordado en 18 |
+| Convocatoria | Horizonte rodante y diagnóstico | F06/F07 controlan ofertas y recuperación | 18 requiere ADR para `OPTIMIZED_WAVES`; 19 conserva FIFO | D1 difusión; D2 FIFO | Diagnóstico prescriptivo y benchmark |
+| What-If | Copia, recursos explícitos, resolver nuevamente | F08 contempla aplicar con autorización | 18 simula y condiciona apply a revisión y versión | P0 aprobado excluye What-If; 0004 ausente | Contrafactual local sin apply |
+| Evidencia | Óptimo estático, luego comparación B0/B1/B2 | F15 exige mundos y recursos equivalentes | 18/19 sitúan simulación fuera de operación | Plan MVP excluye B0/B1/B2 | Fixture sintético y oráculo exhaustivo; sin inferencia de impacto |
+| Ubicación | `optimization/` | Misma raíz | 18/19 proponen puerto bajo `app/backend/yunta/` | No se encontró 0004 | Paquete aislado en la raíz solicitado para la demo |
+
+## Decisiones cerradas
+
+1. ADR 0002/0003 y plan MVP son vinculantes para operación. 18 prevalece para el futuro contrato API;
+   YOE prevalece para la matemática. El motor usa modelos internos en memoria.
+2. Versionar la política experimental y canonizar hash y empates. Ante límite o timeout, reportar
+   estado, cobertura del incumbente y cota disponible. `forced` pertenece al diagnóstico.
+3. Trabajar con IDs opacos y datos sintéticos. La cobertura es potencial.
+
+## Decisiones abiertas
+
+| Decisión | Aprobación requerida | Estado durante BUILD aislado |
+|---|---|---|
+| OR-Tools | Equipo y autorización explícita de instalación; versión exacta, lockfile, prueba real | Biblioteca estándar |
+| Ruta del paquete documental y ADR 0004 | Dueño del paquete e integrador | Leer ruta observada |
+| Orden de objetivos operacional | Equipo e integrador, con alcance y versión de política | Orden recomendado de YOE para experimento |
+| `OPTIMIZED_WAVES` | ADR complementario que cambie D1; D2 requiere decisión propia | Baseline FIFO vigente |
+| Conexión con backend | Dueño del Core e integrador, reconciliar contrato 18/19 y probar stale | Paquete puro en raíz |
+
+## Tareas
+
+| Tarea | Qué y cómo | Criterio de aceptación y verificación |
+|---|---|---|
+| T1 | Contratos, snapshot UTC, hash canónico y residual de cupos/asientos | Negativos, duplicados, referencias y tiempos inválidos rechazados; YOE T04/T05/T08 |
+| T2 | Construir opciones de candidatos declarados y explicar descartes | Habilidades, disponibilidad y recursos verificados; conflictos con compromisos y entre opciones |
+| T3 | Búsqueda exacta y objetivos lexicográficos; límite y timeout medibles | YOE T01–T03, T06–T07, T09–T13, T15 y F05 4/4; oráculo independiente hasta 16 opciones |
+| T4 | Validador separado y diagnóstico por opción forzada | YOE T14; detectar planes manipulados y calcular delta solo con ambos óptimos |
+| T5 | What-If con recursos y alternativas explícitas | YOE T16/T17; mismo `solve`, composición y snapshot original intacto |
+| T6 | Ejecutar pruebas, registrar límites, completar handoff e indexar | Pytest si disponible sin instalar; unittest compatible; índice en commit separado |
+
+## Propiedad de archivos
+
+- `optimization/` y `docs/work/optimization-engine/`.
+- Una fila propia en `docs/README.md`.
+- Fuera de escritura: `app/backend/`, `app/web/`, `voice/`, `docs/plans/`, `docs/decisions/`,
+  `docs/work/mvp-cuadrillas/`, paquete de propuestas y cualquier manifiesto compartido.
+
+## Riesgos
+
+| Riesgo | Impacto | Mitigación |
+|---|---|---|
+| Búsqueda exponencial | Tiempo y memoria al crecer el lote | Limitar opciones y tiempo; reportar cota y estado |
+| Divergencia YOE/Core | Interpretación incorrecta de estados, objetivos o métricas | Política explícita, frontera interna y ADR como autoridad operativa |
+| Snapshot obsoleto | Propuesta no aplicable a estado nuevo | Hash reproducible; futura revalidación corresponde al Core |
+| Interpretación del fixture como impacto | Afirmación sin evidencia | Cobertura potencial sintética y oráculo independiente |
+
+## Registro
+
+La bitácora de lo publicado vive en `CHANGELOG.md`.

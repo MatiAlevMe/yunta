@@ -12,6 +12,7 @@ from yunta.contracts.events import EventType
 from yunta.contracts.errors import ErrorCode, YuntaError
 from yunta.db import write_tx
 from yunta.domain import policy
+from yunta.services import transport
 from yunta.services.common import dump, emit, load_faena, load_list, new_id, require_tenant
 
 _EDITABLE = {
@@ -25,10 +26,11 @@ _EDITABLE = {
     "declared_pay_minor",
     "pay_unit",
     "required_skills",
+    "transport_options",
 }
 
 
-def _terms_snapshot(row: sqlite3.Row) -> dict:
+def _terms_snapshot(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
     return {
         "faena_id": row["id"],
         "title": row["title"],
@@ -41,6 +43,7 @@ def _terms_snapshot(row: sqlite3.Row) -> dict:
         "declared_pay_minor": row["declared_pay_minor"],
         "pay_unit": row["pay_unit"],
         "required_skills": load_list(row["required_skills"]),
+        "transport_options": transport.options_for(conn, row["tenant_id"], row["id"]),
     }
 
 
@@ -65,6 +68,7 @@ def create_faena(
     declared_pay_minor: int,
     pay_unit: str | PayUnit,
     required_skills: tuple[str, ...] = (),
+    transport_options: tuple[dict, ...] = (),
     faena_id: str | None = None,
     demo_run_id: str | None = None,
 ) -> dict:
@@ -102,6 +106,8 @@ def create_faena(
                 moment,
             ),
         )
+        options = transport.normalize_options(conn, tenant_id, transport_options, iso(start_at))
+        transport.reconcile_options(conn, tenant_id, identifier, [], options)
         emit(
             conn,
             clock,
@@ -141,14 +147,14 @@ def publish_faena(
     if row["capacity"] < 1:
         raise YuntaError(ErrorCode.VALIDATION_ERROR, "La faena no tiene cupos")
 
-    snapshot = _terms_snapshot(row)
-    terms_hash = _terms_hash(snapshot)
     with write_tx(conn):
         current = load_faena(conn, faena_id, tenant_id)
         if int(current["version"]) != expected_version or current["status"] != FaenaStatus.DRAFT:
             raise YuntaError(ErrorCode.CONFLICT, "El borrador cambió antes de publicarse")
         if policy.parse(current["start_at"]) <= clock.now() or int(current["capacity"]) < 1:
             raise YuntaError(ErrorCode.VALIDATION_ERROR, "El borrador ya no cumple condiciones de publicación")
+        snapshot = _terms_snapshot(conn, current)
+        terms_hash = _terms_hash(snapshot)
         conn.execute(
             "INSERT INTO faena_terms (id, tenant_id, faena_id, terms_version, terms_hash, snapshot, "
             "reviewed_by, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -220,21 +226,17 @@ def update_faena(
             {"capacidad": new_capacity, "ocupados": commitments},
         )
 
-    is_material = policy.material_change(row, changes)
-    if is_material and commitments > 0:
-        raise YuntaError(
-            ErrorCode.TERMS_CHANGED,
-            "Cambio material con compromisos: requiere revisión explícita",
-            {"compromisos": commitments},
-        )
-
+    changes = {
+        field: iso(value) if field in {"start_at", "end_at"} and not isinstance(value, str) else value
+        for field, value in changes.items()
+    }
+    supplied_transport = changes.pop("transport_options", None)
     assignments = []
     values: list[object] = []
     for field, value in changes.items():
         assignments.append(f"{field} = ?")
         values.append(dump(list(value)) if field == "required_skills" else value)
 
-    new_terms_version = row["terms_version"] + (1 if is_material else 0)
     moment = iso(clock.now())
     with write_tx(conn):
         current = load_faena(conn, faena_id, tenant_id)
@@ -246,6 +248,23 @@ def update_faena(
             )
         if current["status"] in {FaenaStatus.CLOSED, FaenaStatus.CANCELLED}:
             raise YuntaError(ErrorCode.INVALID_STATE, "La faena está cerrada", {"estado": current["status"]})
+        start_at = changes.get("start_at", current["start_at"])
+        if policy.parse(changes.get("end_at", current["end_at"])) <= policy.parse(start_at):
+            raise YuntaError(ErrorCode.VALIDATION_ERROR, "La faena debe terminar después de iniciar")
+        previous = transport.options_for(conn, tenant_id, faena_id)
+        options = None
+        changed_transport = False
+        if supplied_transport is not None or "start_at" in changes:
+            options = transport.normalize_options(
+                conn, tenant_id, previous if supplied_transport is None else supplied_transport, start_at
+            )
+            changed_transport = {tuple(item.values()) for item in options} != {
+                tuple(item[key] for key in transport.FIELDS) for item in previous
+            }
+        if not changes and not changed_transport:
+            return get_faena(conn, faena_id, tenant_id)
+        is_material = changed_transport or policy.material_change(current, changes)
+        new_terms_version = current["terms_version"] + int(is_material)
         current_commitments = int(conn.execute(
             "SELECT COUNT(*) FROM assignments WHERE faena_id = ? AND state IN "
             "('CONFIRMADA', 'ASISTIO', 'NO_ASISTIO')",
@@ -259,14 +278,16 @@ def update_faena(
             )
         if new_capacity < current_commitments:
             raise YuntaError(ErrorCode.CAPACITY_EXCEEDED, "La capacidad ya no cubre compromisos")
+        assignments.extend(("terms_version = ?", "version = version + 1", "updated_at = ?"))
         conn.execute(
-            f"UPDATE faenas SET {', '.join(assignments)}, terms_version = ?, version = version + 1, "
-            "updated_at = ? WHERE id = ?",
+            f"UPDATE faenas SET {', '.join(assignments)} WHERE id = ?",
             [*values, new_terms_version, moment, faena_id],
         )
+        if changed_transport:
+            transport.reconcile_options(conn, tenant_id, faena_id, previous, options)
         refreshed = load_faena(conn, faena_id, tenant_id)
         if is_material and refreshed["status"] == FaenaStatus.PUBLISHED:
-            snapshot = _terms_snapshot(refreshed)
+            snapshot = _terms_snapshot(conn, refreshed)
             conn.execute(
                 "INSERT INTO faena_terms (id, tenant_id, faena_id, terms_version, terms_hash, snapshot, "
                 "reviewed_by, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -294,7 +315,8 @@ def update_faena(
             aggregate_version=row["version"] + 1,
             actor_type=ActorType.CONTRACTOR,
             actor_id=actor_id,
-            data={"campos": sorted(changes), "terms_version": new_terms_version},
+            data={"campos": sorted([*changes, *(["transport_options"] if changed_transport else [])]),
+                  "terms_version": new_terms_version},
             demo_run_id=demo_run_id,
         )
     return get_faena(conn, faena_id, tenant_id)
@@ -310,6 +332,8 @@ def _invalidate_open_terms(
     now_iso: str,
 ) -> None:
     """Invalidate offers/queue facts when their material terms version becomes stale."""
+    from yunta.services.recovery import release_recovery_state
+
     rows = conn.execute(
         "SELECT id, version FROM assignments WHERE tenant_id = ? AND faena_id = ? "
         "AND state IN ('OFERTA_ENVIADA', 'EN_ESPERA') ORDER BY id",
@@ -333,6 +357,7 @@ def _invalidate_open_terms(
         (tenant_id, faena_id),
     )
     for row in rows:
+        release_recovery_state(conn, row["id"], outcome="CLOSED")
         emit(
             conn,
             clock,
@@ -371,6 +396,7 @@ def get_faena(conn: sqlite3.Connection, faena_id: str, tenant_id: str | None = N
         "declared_pay_minor": row["declared_pay_minor"],
         "pay_unit": row["pay_unit"],
         "required_skills": load_list(row["required_skills"]),
+        "transport_options": transport.options_for(conn, row["tenant_id"], faena_id),
     }
 
 

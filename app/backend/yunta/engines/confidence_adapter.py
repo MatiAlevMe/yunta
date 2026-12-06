@@ -201,7 +201,7 @@ def _load_or_hydrate_proof(conn: sqlite3.Connection, clock: Clock, tenant_id: st
         )
         summary = apply_proof_event(summary, checkin_evt)
 
-    with write_tx(conn):
+    with write_tx(conn, allow_nested=True):
         conn.execute(
             "INSERT OR IGNORE INTO proof_summaries (assignment_id, tenant_id, worker_id, contractor_id, "
             "faena_id, status, version, summary_version, checkin_at, checkout_at, worker_ack, "
@@ -269,7 +269,18 @@ def _event_payload(kind: str, occurred_at: datetime | None, summary_version: int
     }
 
 
-def record_proof_event(
+def record_proof_event(conn: sqlite3.Connection, clock: Clock, **event) -> dict[str, Any]:
+    with write_tx(conn, allow_nested=True):
+        try:
+            return _record_proof_event(conn, clock, **event)
+        except YuntaError as exc:
+            if exc.details.get("reason_code") != "PROOF_CODE_MISMATCH":
+                raise
+            mismatch = exc
+    raise mismatch
+
+
+def _record_proof_event(
     conn: sqlite3.Connection,
     clock: Clock,
     *,
@@ -376,7 +387,7 @@ def record_proof_event(
         raise YuntaError(ErrorCode.CONFLICT, "Conflicto de estado en Proof", {"detalle": str(exc)}) from exc
 
     was_verified = summary.status == "VERIFIED_BILATERAL"
-    with write_tx(conn):
+    with write_tx(conn, allow_nested=True):
         conn.execute(
             "INSERT INTO proof_events (id, tenant_id, assignment_id, actor, kind, occurred_at, recorded_at, "
             "summary_version, client_event_id, reason, provenance, payload_hash, actor_id, code_id) "
@@ -395,15 +406,18 @@ def record_proof_event(
                 event.provenance,
                 payload_hash,
                 actor_id,
-                validated_code_id if kind == "CHECKIN" else None,
+                validated_code_id if kind in {"CHECKIN", "CHECKOUT"} else None,
             ),
         )
         _persist_proof(conn, clock, tenant_id, assignment_id, updated)
-        if kind == "CHECKIN" and validated_code_id is not None:
-            conn.execute(
-                "UPDATE proof_codes SET redeemed_at = ? WHERE id = ? AND tenant_id = ? AND redeemed_at IS NULL",
-                (iso(now), validated_code_id, tenant_id),
+        if kind in {"CHECKIN", "CHECKOUT"} and validated_code_id is not None:
+            consumed = conn.execute(
+                "UPDATE proof_codes SET redeemed_at = ? WHERE id = ? AND tenant_id = ? AND assignment_id = ? "
+                "AND revoked_at IS NULL AND redeemed_at IS NULL",
+                (iso(now), validated_code_id, tenant_id, assignment_id),
             )
+            if consumed.rowcount != 1:
+                raise YuntaError(ErrorCode.CONFLICT, "El código Proof ya no está vigente")
         if updated.status == "VERIFIED_BILATERAL" and not was_verified:
             emit(
                 conn,
@@ -440,7 +454,12 @@ def _persist_proof(conn: sqlite3.Connection, clock: Clock, tenant_id: str, assig
     )
 
 
-def resolve_proof_dispute(
+def resolve_proof_dispute(conn: sqlite3.Connection, clock: Clock, **resolution) -> dict[str, Any]:
+    with write_tx(conn, allow_nested=True):
+        return _resolve_proof_dispute(conn, clock, **resolution)
+
+
+def _resolve_proof_dispute(
     conn: sqlite3.Connection,
     clock: Clock,
     *,
@@ -460,7 +479,7 @@ def resolve_proof_dispute(
         )
     except ValueError as exc:
         raise YuntaError(ErrorCode.INVALID_STATE, "Resolución de disputa inválida", {"detalle": str(exc)}) from exc
-    with write_tx(conn):
+    with write_tx(conn, allow_nested=True):
         conn.execute(
             "INSERT INTO proof_events (id, tenant_id, assignment_id, actor, kind, occurred_at, recorded_at, "
             "summary_version, client_event_id, reason, provenance, payload_hash, actor_id, code_id) "
@@ -517,7 +536,8 @@ def issue_proof_code(
     with write_tx(conn):
         # Revoca códigos vigentes anteriores para una sola posesión a la vez.
         conn.execute(
-            "UPDATE proof_codes SET revoked_at = ? WHERE tenant_id = ? AND assignment_id = ? AND revoked_at IS NULL",
+            "UPDATE proof_codes SET revoked_at = ? WHERE tenant_id = ? AND assignment_id = ? "
+            "AND event_kind IS NULL AND redeemed_at IS NULL AND revoked_at IS NULL",
             (iso(now), tenant_id, assignment_id),
         )
         conn.execute(
@@ -554,7 +574,8 @@ def _validate_proof_code(
 ) -> str:
     now = clock.now().astimezone(timezone.utc)
     row = conn.execute(
-        "SELECT * FROM proof_codes WHERE tenant_id = ? AND assignment_id = ? AND revoked_at IS NULL "
+        "SELECT * FROM proof_codes WHERE tenant_id = ? AND assignment_id = ? "
+        "AND revoked_at IS NULL AND event_kind IS NULL "
         "ORDER BY issued_at DESC",
         (tenant_id, assignment_id),
     ).fetchone()
@@ -565,8 +586,7 @@ def _validate_proof_code(
             {"reason_code": "NO_PROOF_CODE", "manual_review_available": True},
         )
     if not codes_match(code, str(row["code_hash"])):
-        with write_tx(conn):
-            conn.execute("UPDATE proof_codes SET attempts = attempts + 1 WHERE id = ?", (row["id"],))
+        conn.execute("UPDATE proof_codes SET attempts = attempts + 1 WHERE id = ?", (row["id"],))
         raise YuntaError(ErrorCode.FORBIDDEN, "Código de llegada inválido", {"reason_code": "PROOF_CODE_MISMATCH"})
     if row["redeemed_at"] is not None:
         raise YuntaError(ErrorCode.CONFLICT, "El código ya fue usado", {"reason_code": "PROOF_CODE_ALREADY_REDEEMED"})
@@ -577,7 +597,12 @@ def _validate_proof_code(
 
 
 
-def correct_proof_record(
+def correct_proof_record(conn: sqlite3.Connection, clock: Clock, **correction) -> dict[str, Any]:
+    with write_tx(conn, allow_nested=True):
+        return _correct_proof_record(conn, clock, **correction)
+
+
+def _correct_proof_record(
     conn: sqlite3.Connection,
     clock: Clock,
     *,
@@ -596,7 +621,7 @@ def correct_proof_record(
 
     evt_id = _tech_id("PE-")
     was_verified = summary.status == "VERIFIED_BILATERAL"
-    with write_tx(conn):
+    with write_tx(conn, allow_nested=True):
         conn.execute(
             "INSERT INTO proof_events (id, tenant_id, assignment_id, actor, kind, occurred_at, recorded_at, "
             "summary_version, client_event_id, reason, provenance, payload_hash, actor_id, code_id) "

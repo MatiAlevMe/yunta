@@ -23,6 +23,7 @@ from yunta.api.auth_routes import router as auth_router
 from yunta.api.demo_routes import router as demo_router
 from yunta.api.engines_routes import router as engines_router
 from yunta.api.passport_routes import router as passport_router
+from yunta.api.proof_routes import router as proof_router
 from yunta.api.routes import router as api_router
 from yunta.api.trust_routes import router as trust_router
 from yunta.auth.rate_limit import LoginRateLimiter
@@ -174,7 +175,7 @@ def create_app(
             lang_store=app_instance.state.lang_store,
             resolver=app_instance.state.identity_resolver,
         )
-        app_instance.state.voice_capability_cached = None
+        app_instance.state.voice_capability_cached = await active_voice.capability_report(verify_provider=False)
 
         if active_settings.voice_enabled:
             app_instance.state.ports.register(
@@ -257,6 +258,7 @@ def create_app(
     application.include_router(engines_router)
     application.include_router(agents_router)
     application.include_router(passport_router)
+    application.include_router(proof_router)
     application.include_router(trust_router)
     application.include_router(build_channels_router())
 
@@ -344,12 +346,18 @@ def create_app(
                 },
             },
             "motores": {
-                "optimizador": "activo_solo_lectura",
+                "optimizador": "despacho_gobernado" if active_settings.optimized_waves_enabled else "activo_solo_lectura",
                 "recuperacion": "fifo_activo",
-                "what_if": "activo_solo_lectura",
+                "what_if": "aplicacion_gobernada" if active_settings.what_if_apply_enabled else "activo_solo_lectura",
                 "confianza": "activo",
                 "croma": "activo" if (croma_adapter and croma_adapter.available()) else "deshabilitado",
+                "llm": "configurado_sin_sondeo" if application.state.llm_client.available() else "no_disponible",
                 "frontend_spa": bool(web_dist_dir and (web_dist_dir / "index.html").is_file()),
+            },
+            "trabajos": {
+                "habilitados": active_settings.background_jobs_enabled,
+                "ultimo_ciclo_correcto": getattr(application.state, "jobs_last_success_at", None),
+                "ultimo_error": getattr(application.state, "jobs_last_error_at", None),
             },
         }
 

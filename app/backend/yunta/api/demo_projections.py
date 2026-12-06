@@ -234,6 +234,7 @@ def _transport_options(
             "occupied_seats": int(occupied.get(row["id"], 0)),
         }
         for row in rows
+        if row["active"]
     ]
     return options, {str(row["id"]): row for row in rows}
 

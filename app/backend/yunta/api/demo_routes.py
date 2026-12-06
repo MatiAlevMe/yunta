@@ -19,13 +19,16 @@ from yunta.api.demo_projections import (
     worker_assignments,
 )
 from yunta.api.deps import get_clock, get_db, require_role
+from yunta.api.runtime_status import runtime_status
 from yunta.api.schemas import AcceptRequest, CancelRequest, DeclineRequest, RecoverRequest
 from yunta.contracts.clock import Clock
 from yunta.contracts.errors import ErrorCode, YuntaError
+from yunta.db import read_tx
 from yunta.integrations.core_bridge import schedule_outbox_dispatch
 from yunta.services import assignments as cupos
 from yunta.services import recovery as recovery_svc
 from yunta.services.common import load_faena
+from yunta.services.dashboard import dashboard as operational_dashboard
 from yunta.services.idempotency import IdempotencyScope, lookup, store
 
 router = APIRouter(prefix="/api/demo", tags=["demo"])
@@ -86,13 +89,12 @@ def demo_dashboard(
     date: str | None = Query(default=None),
     session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER")),
     conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
 ):
-    return dashboard_snapshot(
-        conn,
-        session.tenant_id,
-        date,
-        channel_mode=_channel_mode(request),
-    )
+    with read_tx(conn):
+        legacy = dashboard_snapshot(conn, session.tenant_id, date, channel_mode=_channel_mode(request))
+        operational = operational_dashboard(conn, session.tenant_id, clock)
+    return {**legacy, "operational": {**operational, "capabilities": runtime_status(request.app.state)}}
 
 
 def _worker_view(session) -> str | None:
@@ -336,6 +338,7 @@ def demo_recover_faena(
         request.app.state,
         clock,
         only_templates={"recovery.offered"},
+        tenant_id=session.tenant_id,
     )
     return faena_detail(
         conn,

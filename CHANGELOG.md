@@ -7,7 +7,14 @@
   ensayados con grabación de respaldo; reset y persistencia verificados en local/Docker.
 - Deuda aceptada y trasladada a `BACKLOG.md`: B-150 (T-01..T-11 y matriz), B-151 (comparación
   tradicional vs Yunta) y B-152 (comprensión con contratista y trabajador). B-135/B-136 siguen abiertas.
-- No hay slugs activos. El código, la demo y el despliegue viven en `develop`; `main` no se tocó.
+- El código, la demo y el despliegue viven en `develop`; `main` no se tocó.
+
+## Candidato local pendiente de publicación
+
+- Gestión HTTP de transporte en faenas nuevas con términos versionados, revalidación y recuperación F07.
+- QR/OTP de un uso para Proof, dashboard transaccional, control de concurrencia del outbox y alcance por tenant.
+- Solución inicial factible para F05 dentro del presupuesto existente y benchmark sintético reproducible.
+- Guía de integración y estado de verificación. [Candidato de cierre del backend](docs/BACKEND_FINAL_RELEASE.md)
 
 ## Publicado en `develop` — 2026-12-06 · Cierre del Pasaporte Inteligente y archivo de slugs
 

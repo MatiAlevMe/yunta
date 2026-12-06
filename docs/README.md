@@ -48,12 +48,11 @@ Pueden coexistir varios slugs, uno por flujo de trabajo independiente. No hay un
 cada uno tiene responsable de rol, alcance y `HANDOFF.md` propios. Este índice debe listarlos todos y
 retirar los que se archiven.
 
-**No hay slugs activos.** El MVP se cerró en su mínimo crítico y se archivó; el trabajo futuro se abre
-como un slug nuevo con alcance y responsable explícitos.
+**El MVP está archivado; queda un slug activo de release de backend.**
 
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
-| — | — | — | Sin trabajo activo |
+| [backend-final-release](work/backend-final-release/) | Transporte, Proof, dashboard, persistencia y regresión de motores y proveedores | Backend, OR y QA | Candidato local. Validación externa pendiente según el handoff. |
 
 En este cierre se archivaron `mvp-cuadrillas`, `release-passport-llm`, `croma-live-validation`,
 `release-core-or`, `agentes-dev` y `release-ui-qa` porque su trabajo está en `develop`. Antes se archivaron
@@ -109,6 +108,7 @@ inercia.
 | Preparar entrevistas | `guides/validacion-usuarios.md` |
 | Preparar una demo honesta | `guides/demo.md` |
 | Conectar una función o el frontend al Core | `guides/integracion-backend.md` |
+| Integrar transporte, QR/OTP y dashboard del candidato | [BACKEND_FINAL_RELEASE.md](BACKEND_FINAL_RELEASE.md) |
 | Probar WhatsApp real entre dos teléfonos | `guides/canal-whatsapp-live.md` |
 | Validar el contrato HTTP y ver todas las rutas | `guides/verificacion-api.md` |
 | Comparar herramientas gratuitas de documentación y validación de API | `knowledge/validacion-contratos-api.md` |

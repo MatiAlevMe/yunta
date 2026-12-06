@@ -25,6 +25,7 @@ from yunta.services.common import (
     new_id,
 )
 from yunta.services.idempotency import IdempotencyScope, lookup, store
+from yunta.services.transport import configured as transport_configured, declares_self
 
 _OPEN_STATES = {AssignmentState.OFERTA_ENVIADA.value, AssignmentState.EN_ESPERA.value}
 
@@ -106,10 +107,10 @@ def offer(
             faena_id=faena_id, allow_waitlist_consent=allow_waitlist_consent,
         ):
             raise YuntaError(ErrorCode.FORBIDDEN, "El trabajador no autorizó el contacto para esta faena")
-        if transport_option_id is not None:
-            _validate_transport_option(
-                conn, tenant_id=tenant_id, faena_id=faena_id, transport_option_id=transport_option_id
-            )
+        now = clock.now()
+        departure = _transport_departure(
+            conn, worker, faena, transport_option_id, now, require_selection=False
+        )
 
         existing = conn.execute(
             "SELECT 1 FROM assignments WHERE worker_id = ? AND faena_id = ? AND state IN "
@@ -119,8 +120,9 @@ def offer(
         if existing is not None:
             raise YuntaError(ErrorCode.CONFLICT, "Ya existe un intento activo para esta faena")
 
-        now = clock.now()
         expires = policy.offer_expiry(now, policy.parse(faena["start_at"]))
+        if expires is not None and departure is not None:
+            expires = min(expires, departure)
         if expires is None:
             raise YuntaError(ErrorCode.CONFLICT, "Fuera del plazo para ofrecer")
         assignment_id = new_id("A-")
@@ -181,19 +183,26 @@ def _contact_allowed(
     ).fetchone() is not None
 
 
-def _validate_transport_option(
-    conn: sqlite3.Connection,
-    *,
-    tenant_id: str,
-    faena_id: str,
-    transport_option_id: str,
-) -> None:
+def _transport_departure(conn, worker, faena, transport_option_id, now, *, require_selection=True):
+    if transport_option_id is None:
+        if require_selection and transport_configured(conn, faena["id"]):
+            raise YuntaError(ErrorCode.VALIDATION_ERROR, "Se requiere una opción de transporte vigente")
+        return None
     row = conn.execute(
-        "SELECT 1 FROM transport_options WHERE id = ? AND tenant_id = ? AND faena_id = ?",
-        (transport_option_id, tenant_id, faena_id),
+        "SELECT mode, managed, departure_at FROM transport_options "
+        "WHERE id = ? AND tenant_id = ? AND faena_id = ? AND active = 1",
+        (transport_option_id, faena["tenant_id"], faena["id"]),
     ).fetchone()
     if row is None:
-        raise YuntaError(ErrorCode.VALIDATION_ERROR, "La opción de transporte no pertenece a esta faena")
+        raise YuntaError(ErrorCode.VALIDATION_ERROR, "La opción de transporte no está vigente para esta faena")
+    if row["mode"] == "SELF" and not declares_self(worker["transport_preferences"]):
+        raise YuntaError(ErrorCode.VALIDATION_ERROR, "El trabajador debe declarar transporte propio")
+    if row["managed"]:
+        departure = policy.parse(row["departure_at"])
+        if departure <= now or departure > policy.parse(faena["start_at"]):
+            raise YuntaError(ErrorCode.CONFLICT, "El horario de transporte ya no es válido")
+        return departure
+    return None
 
 
 def accept(
@@ -257,13 +266,6 @@ def accept(
             "La opción de transporte cambió respecto de la oferta; solicita una oferta actualizada",
         )
     effective_transport_id = transport_option_id or recommended_transport_id
-    if effective_transport_id is not None:
-        _validate_transport_option(
-            conn,
-            tenant_id=tenant_id,
-            faena_id=str(assignment["faena_id"]),
-            transport_option_id=str(effective_transport_id),
-        )
     if faena["terms_version"] != terms_version:
         raise YuntaError(
             ErrorCode.TERMS_CHANGED,
@@ -298,7 +300,19 @@ def accept(
                 raise YuntaError(
                     ErrorCode.INVALID_STATE, "La asignación cambió de estado", {"estado": current["state"]}
                 )
-            elif policy.has_overlapping_commitment(conn, worker_id, faena["id"], assignment_id):
+            elif (expected_version is not None and current["version"] != expected_version) or (
+                load_faena(conn, faena["id"], tenant_id)["terms_version"] != terms_version
+                or (current_offer := _current_offer(conn, assignment_id)) is None
+                or current_offer["id"] != offer["id"]
+                or policy.parse(current_offer["expires_at"]) <= clock.now()
+            ):
+                raise YuntaError(ErrorCode.CONFLICT, "La oferta o sus condiciones cambiaron durante la aceptación")
+            elif policy.has_overlapping_commitment(
+                conn, worker_id, faena["id"], assignment_id,
+                departure_at=_transport_departure(
+                    conn, load_worker(conn, worker_id, tenant_id), faena, effective_transport_id, clock.now()
+                ),
+            ):
                 # D18 con aceptaciones simultáneas: otra confirmación superpuesta ganó entre la revisión
                 # previa y este BEGIN IMMEDIATE. Se bloquea aquí, en la misma transacción, sin dejar la
                 # oferta viva (antes el trigger I2 revertía todo y la asignación quedaba OFERTA_ENVIADA).
@@ -354,13 +368,6 @@ def _confirm(
     transport_option_id: str | None,
     now,
 ) -> str:
-    if transport_option_id is not None:
-        _validate_transport_option(
-            conn,
-            tenant_id=str(assignment["tenant_id"]),
-            faena_id=str(faena["id"]),
-            transport_option_id=transport_option_id,
-        )
     terms = conn.execute(
         "SELECT terms_hash FROM faena_terms WHERE faena_id = ? AND terms_version = ?",
         (faena["id"], faena["terms_version"]),
@@ -390,6 +397,11 @@ def _confirm(
         "UPDATE assignments SET state = 'CONFIRMADA', acceptance_receipt_id = ?, transport_option_id = ?, "
         "confirmed_at = ?, version = version + 1, updated_at = ? WHERE id = ?",
         (receipt_id, transport_option_id, moment, moment, assignment["id"]),
+    )
+    conn.execute(
+        "UPDATE waitlist SET state = 'CONFIRMADA', current_offer_id = NULL "
+        "WHERE tenant_id = ? AND worker_id = ? AND faena_id = ? AND state IN ('EN_ESPERA', 'OFRECIDA')",
+        (assignment["tenant_id"], worker_id, faena["id"]),
     )
     return receipt_id
 
@@ -495,12 +507,6 @@ def _complete_vacancy(
         "UPDATE recovery_attempts SET outcome = 'ACCEPTED' WHERE vacancy_id = ? AND assignment_id = ?",
         (vacancy_id, assignment_id),
     )
-    worker = conn.execute("SELECT worker_id, faena_id FROM assignments WHERE id = ?", (assignment_id,)).fetchone()
-    if worker is not None:
-        conn.execute(
-            "UPDATE waitlist SET state = 'CONFIRMADA' WHERE worker_id = ? AND faena_id = ?",
-            (worker["worker_id"], worker["faena_id"]),
-        )
     emit(
         conn,
         clock,
@@ -520,6 +526,10 @@ def _expire(conn: sqlite3.Connection, clock: Clock, assignment: sqlite3.Row, off
 
     now = iso(clock.now())
     with write_tx(conn):
+        current = load_assignment(conn, assignment["id"])
+        active = _current_offer(conn, assignment["id"])
+        if current["version"] != assignment["version"] or active is None or active["id"] != offer["id"]:
+            return
         conn.execute("UPDATE offers SET state = 'EXPIRED' WHERE id = ?", (offer["id"],))
         conn.execute(
             "UPDATE assignments SET state = 'EXPIRADA', version = version + 1, updated_at = ? WHERE id = ?",
@@ -599,11 +609,14 @@ def decline(
     if assignment["state"] not in _OPEN_STATES:
         raise YuntaError(ErrorCode.INVALID_STATE, "La asignación no admite rechazo", {"estado": assignment["state"]})
 
-    offer = _current_offer(conn, assignment_id)
     now = iso(clock.now())
     from yunta.services.recovery import release_recovery_state
 
     with write_tx(conn):
+        current = load_assignment(conn, assignment_id)
+        if current["version"] != assignment["version"] or current["state"] not in _OPEN_STATES:
+            raise YuntaError(ErrorCode.CONFLICT, "La asignación cambió antes de registrar el rechazo")
+        offer = _current_offer(conn, assignment_id)
         conn.execute(
             "UPDATE assignments SET state = 'RECHAZADA', reason_code = ?, version = version + 1, updated_at = ? "
             "WHERE id = ?",
@@ -685,6 +698,12 @@ def cancel(
     cutoff = policy.parse(faena["start_at"]) - policy.CUTOFF_BEFORE_START
     vacancy_id = None
     with write_tx(conn):
+        current = load_assignment(conn, assignment_id)
+        if current["state"] != AssignmentState.CONFIRMADA or current["version"] != assignment["version"]:
+            raise YuntaError(ErrorCode.CONFLICT, "La confirmación cambió durante la cancelación")
+        now = clock.now()
+        if policy.parse(faena["start_at"]) <= now:
+            raise YuntaError(ErrorCode.CONFLICT, "La jornada ya comenzó: requiere revisión humana")
         conn.execute(
             "UPDATE assignments SET state = 'CANCELADA', reason_code = ?, version = version + 1, updated_at = ? "
             "WHERE id = ?",
@@ -728,7 +747,11 @@ def cancel(
     return result
 
 
-def expire_due(conn: sqlite3.Connection, clock: Clock, faena_id: str | None = None) -> int:
+def expire_due(
+    conn: sqlite3.Connection, clock: Clock, faena_id: str | None = None, *, tenant_id: str | None = None
+) -> int:
+    from yunta.services.recovery import release_recovery_state
+
     now = clock.now()
     query = (
         "SELECT o.*, a.state AS assignment_state, a.version AS assignment_version, a.tenant_id AS a_tenant "
@@ -739,24 +762,21 @@ def expire_due(conn: sqlite3.Connection, clock: Clock, faena_id: str | None = No
     if faena_id is not None:
         query += " AND a.faena_id = ?"
         params.append(faena_id)
+    if tenant_id is not None:
+        query += " AND a.tenant_id = ?"
+        params.append(tenant_id)
     expired = 0
-    for row in conn.execute(query, params).fetchall():
-        if row["assignment_state"] == AssignmentState.EN_ESPERA:
-            with write_tx(conn):
-                conn.execute("UPDATE offers SET state = 'EXPIRED' WHERE id = ?", (row["id"],))
-            continue
-        with write_tx(conn):
+    with write_tx(conn, allow_nested=True):
+        for row in conn.execute(query, params).fetchall():
             conn.execute("UPDATE offers SET state = 'EXPIRED' WHERE id = ?", (row["id"],))
+            if row["vacancy_id"] is not None:
+                release_recovery_state(conn, row["assignment_id"], outcome="EXPIRED")
+            if row["assignment_state"] != AssignmentState.OFERTA_ENVIADA:
+                continue
             conn.execute(
                 "UPDATE assignments SET state = 'EXPIRADA', version = version + 1, updated_at = ? WHERE id = ?",
                 (iso(now), row["assignment_id"]),
             )
-            if row["vacancy_id"] is not None:
-                conn.execute(
-                    "UPDATE recovery_attempts SET outcome = 'EXPIRED' WHERE vacancy_id = ? AND assignment_id = ?",
-                    (row["vacancy_id"], row["assignment_id"]),
-                )
-                conn.execute("UPDATE vacancies SET state = 'OPEN' WHERE id = ?", (row["vacancy_id"],))
             emit(
                 conn,
                 clock,

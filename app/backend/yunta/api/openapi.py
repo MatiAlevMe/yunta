@@ -33,8 +33,8 @@ def build_openapi(app: FastAPI) -> dict[str, Any]:
         title=app.title,
         version=app.version,
         description=(
-            "Core del MVP de coordinación de cupos. Rutas reales bajo `/api`; las funciones "
-            f"F02–F16 (contrato {CONTRACT_VERSION}) son propuesta y no se exponen."
+            "Core del MVP de coordinación de cupos. Las operaciones disponibles se enumeran bajo "
+            f"`/api` (contrato {CONTRACT_VERSION}). Las mutaciones requieren el rol correspondiente."
         ),
         routes=app.routes,
     )

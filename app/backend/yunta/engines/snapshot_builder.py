@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 from yunta.contracts.clock import Clock
 from yunta.domain import policy
 from yunta.engines import ensure_optimization_on_path
+from yunta.services.transport import declares_self
 
 ensure_optimization_on_path()
 
@@ -185,14 +186,18 @@ def build_snapshot(
     resource_capacity = {str(r["id"]): int(r["capacity"]) for r in resource_rows}
 
     transport_rows = conn.execute(
-        "SELECT id, faena_id, mode, pickup_zone, departure_at, seats, resource_id "
+        "SELECT id, faena_id, mode, pickup_zone, departure_at, seats, resource_id, active, managed "
         "FROM transport_options WHERE tenant_id = ? ORDER BY faena_id, id",
         (tenant_id,),
     ).fetchall()
     transport_by_faena: dict[str, list[sqlite3.Row]] = {}
     transport_by_id: dict[str, sqlite3.Row] = {}
+    managed_faenas = set()
     for row in transport_rows:
-        transport_by_faena.setdefault(str(row["faena_id"]), []).append(row)
+        if row["managed"]:
+            managed_faenas.add(str(row["faena_id"]))
+        if row["active"]:
+            transport_by_faena.setdefault(str(row["faena_id"]), []).append(row)
         transport_by_id[str(row["id"])] = row
 
     # Modela en paralelo los asientos de la opción y el recurso compartido.
@@ -345,6 +350,9 @@ def build_snapshot(
         t_opt_id = crow["transport_option_id"]
         if t_opt_id and str(t_opt_id) in transport_by_id:
             res_pairs = tuple((key, 1) for key in resource_key_by_option.get(str(t_opt_id), ()))
+            selected = transport_by_id[str(t_opt_id)]
+            if selected["managed"]:
+                cs = min(cs, _utc_dt(selected["departure_at"]))
         commitments.append(
             Commitment(
                 id=str(crow["id"]),
@@ -389,18 +397,21 @@ def build_snapshot(
             preferred_zones = _load_json_list(prefs["preferred_zones_json"]) if prefs else ()
             zone_preference = 2 if preferred_zones and any(z.lower() in str(frow["location_label"]).lower() for z in preferred_zones) else 0
             pickup_preferences = _load_json_list(prefs["preferred_pickup_zones_json"]) if prefs else ()
-            matching_transport = [t for t in t_options if not pickup_preferences or any(z.lower() in str(t["pickup_zone"]).lower() for z in pickup_preferences)]
             # Las zonas de recogida son preferencias flexibles, no un veto.
-            modes = [str(value).upper() for value in _load_json_list(wrow["transport_preferences"])]
-            options: list[sqlite3.Row | None] = list(t_options)
-            if not t_options and any(mode in {"SELF", "PROPIO"} for mode in modes):
-                options = [None]
-            if not options:
-                options = [None]
+            self_declared = declares_self(wrow["transport_preferences"])
+            options = t_options or [None]
             for transport in options:
                 transport_id = str(transport["id"]) if transport is not None else None
                 cid = f"OPT-{wid}-{fid}-{transport_id or 'SELF'}"
-                transport_known = transport is not None or any(mode in {"SELF", "PROPIO"} for mode in modes)
+                transport_known = self_declared and fid not in managed_faenas
+                occupancy = fwin
+                if transport is not None:
+                    transport_known = transport["mode"] != "SELF" or self_declared
+                    if transport["managed"]:
+                        departure = _utc_dt(transport["departure_at"])
+                        transport_known = transport_known and now < departure <= fwin.start
+                        if transport_known:
+                            occupancy = Window(departure, fwin.end)
                 res_pairs = tuple((key, 1) for key in resource_key_by_option.get(transport_id, ()))
                 route_matches = transport is not None and (
                     not pickup_preferences
@@ -412,7 +423,7 @@ def build_snapshot(
                         id=cid,
                         worker_id=wid,
                         shift_id=fid,
-                        occupancy=fwin if transport_known else None,
+                        occupancy=occupancy if transport_known else None,
                         resources=res_pairs,
                         preference=preference_score,
                         travel_minutes=estimated_travel,

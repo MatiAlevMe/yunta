@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 
 from yunta.api.deps import get_clock, get_db, require_role
 from yunta.api.schemas import (
@@ -117,11 +117,14 @@ def get_evidence_history_endpoint(
 @router.post("/proof/{assignment_id}/code", operation_id="issue_proof_code")
 def issue_proof_code_endpoint(
     assignment_id: str,
+    request: Request,
     body: ProofCodeIssueRequest,
     session=Depends(require_role("CONTRACTOR", "SYSTEM")),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
 ):
+    if request.app.state.settings.proof_challenge_required:
+        raise YuntaError(ErrorCode.CONFLICT, "La política requiere un desafío QR/OTP para Proof")
     confidence_adapter.assert_proof_access(
         conn, tenant_id=session.tenant_id, assignment_id=assignment_id,
         actor_role=session.role, actor_id=session.actor_id,
@@ -181,6 +184,7 @@ def get_worker_labor_history_endpoint(
 @router.post("/sync/proof-events", operation_id="sync_proof_events")
 def sync_proof_events_endpoint(
     body: ProofSyncRequest,
+    request: Request,
     session=Depends(require_role("WORKER", "CONTRACTOR", "SYSTEM")),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
@@ -192,6 +196,7 @@ def sync_proof_events_endpoint(
         actor_id=session.actor_id,
         actor_role=session.role,
         events=[item.model_dump(mode="json") for item in body.events],
+        challenge_required=request.app.state.settings.proof_challenge_required,
     )
 
 

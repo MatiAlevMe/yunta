@@ -9,6 +9,8 @@ import json
 import sqlite3
 from datetime import datetime, timedelta
 
+from yunta.contracts.clock import iso
+
 CAPACITY_STATES = ("CONFIRMADA", "ASISTIO", "NO_ASISTIO")
 OFFER_TTL = timedelta(minutes=3)
 CUTOFF_BEFORE_START = timedelta(minutes=30)
@@ -46,7 +48,8 @@ def remaining_capacity(conn: sqlite3.Connection, faena_id: str) -> int:
 
 
 def has_overlapping_commitment(
-    conn: sqlite3.Connection, worker_id: str, faena_id: str, exclude_assignment_id: str | None = None
+    conn: sqlite3.Connection, worker_id: str, faena_id: str, exclude_assignment_id: str | None = None,
+    *, departure_at: datetime | None = None,
 ) -> bool:
     row = conn.execute(
         """
@@ -54,15 +57,17 @@ def has_overlapping_commitment(
         FROM assignments a
         JOIN faenas f1 ON f1.id = ?
         JOIN faenas f2 ON f2.id = a.faena_id
+        LEFT JOIN transport_options t ON t.id = a.transport_option_id AND t.managed = 1
         WHERE a.worker_id = ?
           AND a.state IN ('CONFIRMADA', 'ASISTIO', 'NO_ASISTIO')
           AND a.faena_id <> ?
           AND (? IS NULL OR a.id <> ?)
-          AND f1.start_at < f2.end_at
-          AND f2.start_at < f1.end_at
+          AND COALESCE(?, f1.start_at) < f2.end_at
+          AND COALESCE(t.departure_at, f2.start_at) < f1.end_at
         LIMIT 1
         """,
-        (faena_id, worker_id, faena_id, exclude_assignment_id, exclude_assignment_id),
+        (faena_id, worker_id, faena_id, exclude_assignment_id, exclude_assignment_id,
+         iso(departure_at) if departure_at else None),
     ).fetchone()
     return row is not None
 

@@ -29,6 +29,7 @@ _DELETE_ORDER = (
     "scenarios",
     "proof_metrics_snapshots",
     "offline_sync_events",
+    "proof_challenge_audit",
     "proof_codes",
     "evidence_alerts",
     "evaluations",

@@ -1,5 +1,8 @@
 # PLAN - smart-recovery-engine
 
+> **Archivado el 2026-12-06.** El motor puro quedó verificado; la integración con H2 y F15 se retoman
+> solo con autorización (B-120, B-121 en `BACKLOG.md`).
+
 **Slug** `smart-recovery-engine` - **Actualizado** 2026-12-06
 **Rama** `feat/smart-recovery-engine`, creada desde `origin/develop`
 

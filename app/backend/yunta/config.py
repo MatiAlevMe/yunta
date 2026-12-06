@@ -30,6 +30,11 @@ def _csv_tuple(name: str) -> tuple[str, ...]:
     return tuple(item.strip() for item in raw.split(",") if item.strip())
 
 
+def _path_env(name: str) -> Path | None:
+    raw = os.getenv(name, "").strip()
+    return Path(raw) if raw else None
+
+
 @dataclass(frozen=True)
 class Settings:
     database_path: Path
@@ -57,6 +62,8 @@ class Settings:
     whatsapp_allowed_numbers: tuple[str, ...] = ()
     whatsapp_contractor_number: str = ""
     whatsapp_worker_default_language: str = "es"
+    # UI compilada de `app/web`. Vacío en local/tests; `/srv/web` en la imagen Docker.
+    web_dist: Path | None = None
 
 
 def get_settings() -> Settings:
@@ -98,4 +105,5 @@ def get_settings() -> Settings:
         whatsapp_allowed_numbers=_csv_tuple("WHATSAPP_ALLOWED_NUMBERS"),
         whatsapp_contractor_number=os.getenv("WHATSAPP_CONTRACTOR_NUMBER", "").strip(),
         whatsapp_worker_default_language=os.getenv("WHATSAPP_WORKER_DEFAULT_LANGUAGE", "es").strip() or "es",
+        web_dist=_path_env("WEB_DIST"),
     )

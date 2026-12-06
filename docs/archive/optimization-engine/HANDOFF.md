@@ -1,5 +1,9 @@
 # HANDOFF — optimization-engine
 
+> **Archivado el 2026-12-06.** BUILD verificado y publicado en `develop`; la integración con el Core
+> y la simulación F15 quedan diferidas en `BACKLOG.md` (B-119, B-121). No se mantiene activo sin
+> autorización de etapa.
+
 **Slug** `optimization-engine` · **Actualizado** 2026-12-06 · **Sesión** BUILD verificado
 **Rama/base** `feat/optimization-engine` desde `develop` · **Repositorio** Yunta
 

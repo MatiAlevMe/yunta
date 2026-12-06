@@ -10,8 +10,9 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
 import httpx
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from yunta import __version__
 from yunta.api.routes import router as api_router
@@ -181,6 +182,33 @@ def create_app(
                 },
             },
         }
+
+    # UI compilada de `app/web` (Docker multi-stage). Se registra al final para no capturar la API.
+    # En local/tests `WEB_DIST` queda vacío y no se monta.
+    web_dist = (settings or get_settings()).web_dist
+    if web_dist is not None and (web_dist / "index.html").is_file():
+        assets = web_dist / "assets"
+        if assets.is_dir():
+            application.mount("/assets", StaticFiles(directory=assets), name="web-assets")
+
+        @application.get("/", include_in_schema=False)
+        async def web_index() -> FileResponse:
+            return FileResponse(web_dist / "index.html")
+
+        @application.get("/{full_path:path}", include_in_schema=False)
+        async def web_spa(full_path: str) -> FileResponse:
+            # La API y la documentación tienen prioridad; el resto cae en el index de la SPA.
+            if full_path.startswith("api/") or full_path in {"openapi.json", "docs", "redoc"}:
+                raise HTTPException(status_code=404, detail="Not Found")
+            candidate = (web_dist / full_path).resolve()
+            root = web_dist.resolve()
+            if not candidate.is_relative_to(root):
+                raise HTTPException(status_code=404, detail="Not Found")
+            if candidate.is_file():
+                return FileResponse(candidate)
+            return FileResponse(web_dist / "index.html")
+    elif web_dist is not None:
+        logger.warning("WEB_DIST=%s no contiene index.html; no se sirve la UI", web_dist)
 
     return application
 

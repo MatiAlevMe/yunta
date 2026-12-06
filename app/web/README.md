@@ -2,12 +2,15 @@
 
 Frontend del MVP de coordinación de cupos y recuperación de cuadrillas agrícolas (`ADR 0003 D9`).
 
-> **Estado actual:** Opera en modo **mock local con datos sintéticos** (`MockYuntaApiClient`). El backend actual en `app/backend/yunta/main.py` solo expone `GET /api/salud`; todavía no está conectado a endpoints reales de dominio.
+> **Estado actual:** Opera por defecto en modo **mock local con datos sintéticos**
+> (`MockYuntaApiClient`). El Core expone rutas de dominio, pero el DTO que consume este frontend y
+> varias rutas de escritura todavía no están reconciliados; el E2E HTTP es el trabajo del slug
+> `demo-e2e`. El `Dockerfile` ya compila `app/web` y sirve la UI en el mismo origen que `/api`.
 
 ## Requisitos
 
-- Node.js `v24.x` (verificado con `v24.19.0`)
-- npm `11.x` (verificado con `11.17.0`)
+- Node.js `22.x` o superior (verificado con `v22.23.2`; el build de Docker usa `node:22-slim`)
+- npm `10.x` o superior (verificado con `10.9.8`)
 
 ## Comandos
 
@@ -23,7 +26,7 @@ npm run preview    # Previsualiza el bundle compilado
 ## Modos de API (`VITE_API_MODE`)
 
 - Por defecto (`mock`): usa `MockYuntaApiClient` con fixtures sintéticos (`W01`–`W09`, Faena A y Faena B), latencia asíncrona simulada y sin confirmaciones optimistas.
-- `VITE_API_MODE=http`: usa `HttpYuntaApiClient` sobre el mismo origen (`/api/*` con proxy en desarrollo hacia `http://127.0.0.1:8000`) usando las rutas canónicas de `INTEGRACION_BACKEND.md` (`GET /api/dashboard`, `GET /api/faenas`, `GET /api/workers/me/assignments`, `POST /api/assignments/{id}/accept|decline|cancel|waitlist`, `POST /api/faenas/{id}/recover`, `POST /api/arrivals/sync`).
+- `VITE_API_MODE=http`: usa `HttpYuntaApiClient` sobre el mismo origen (`/api/*` con proxy en desarrollo hacia `http://127.0.0.1:8000`). **No verificado todavía:** el cliente no envía `X-Demo-Access`, el DTO del Core no coincide con `DashboardSnapshot`/`FaenaDetail` y faltan rutas como `/api/workers/me/assignments`, `/api/arrivals/sync`, `/api/faenas/{id}/recover` y la cancelación por contratista. La brecha y su plan viven en `docs/work/demo-e2e/PLAN.md`.
 
 ## Vistas incluidas
 

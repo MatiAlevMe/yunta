@@ -2,8 +2,8 @@
 
 > Máximo ~175 líneas. No es bitácora.
 
-**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06` · **Sesión:** arreglo C04 y acceso demo D16
-**Rama / base:** `fix/core-acceso-c04` (local) → `develop`; Railway despliega `develop` · **Repositorio:** `yunta`
+**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06` · **Sesión:** arreglo C04, acceso demo D16 y siembra en Railway
+**Rama / base:** `fix/core-acceso-c04` y `docs/verificacion-siembra-railway` (locales) → `develop`; Railway despliega `develop` · **Repositorio:** `yunta`
 
 ## Objetivo
 
@@ -21,7 +21,7 @@ dependencia, back office legal y redes sociales quedan fuera.
 - **Selección:** `seleccion-proyecto` archivado el 2026-12-06 sin evidencia consolidada (ADR 0005); B-002 y B-010 abiertos.
 - **Implementación:** stack decidido en el ADR 0003 (Python 3.14 + FastAPI, React + Vite, SQLite,
   WhatsApp, PWA, Railway con respaldo Fly.io). Railway sirve el Core de `develop` (cerrado READY en
-  `backend-core`); siembra la demo cuando se configure `DEMO_ACCESS_CODE` (D16); el frontend sigue en `app/web` (mock); no hay canal.
+  `backend-core`); demo sembrada con `DEMO_ACCESS_CODE` (D16); el frontend sigue en `app/web` (mock); no hay canal.
 - **Documentación:** la propuesta funcional ampliada (`features/`) y la integración de backend
   (`backend/`) viven en este slug; no son ADR ni alcance aprobado (ADR 0004).
 - **Roles:** se definen en T0. Tomás es candidato a Product Owner por acceso y contexto; no está confirmado.
@@ -44,7 +44,8 @@ dependencia, back office legal y redes sociales quedan fuera.
   `plans/` (contra ADR 0004 D3 y la decisión 2 del PLAN archivado), reabre `work/backend-core/` y
   `git merge-tree` contra `develop` da 24 conflictos.
 
-**No se tocó:** variables de Railway (las configura el usuario), frontend, canal, Meta, Fly.io ni marca.
+**Variables de Railway:** `DEMO_ACCESS_CODE` y `DEMO_SEED_IF_EMPTY=true`, configuradas por el usuario.
+**No se tocó:** frontend, canal, Meta, Fly.io ni marca.
 
 ## Próxima reunión del equipo
 
@@ -60,11 +61,11 @@ Objetivo: convertir el P0 documentado en responsabilidades y decisiones ejecutab
 
 ## Siguiente acción
 
-`[manual: usuario]` — En el panel de Railway, definir `DEMO_ACCESS_CODE` (secreto propio ≥ 16 caracteres,
-fuera del chat y de Git) y `DEMO_SEED_IF_EMPTY=true`. Después, ejecutar T0 (ver «Próxima reunión»).
+`[manual: usuario]` — En Railway, revisar que el volumen esté montado en `/data` y que `DATABASE_PATH` sea
+`/data/demo.sqlite`. Después, ejecutar T0 (ver «Próxima reunión»).
 
-`[agente]` — Verificar que `/api/salud` muestre `siembra_demo` en `SEMBRADA` y que `/docs` cargue; luego
-conectar el frontend por HTTP (`docs/guides/integracion-backend.md`) y preparar T2 contra el puerto de canal.
+`[agente]` — Tras el próximo redespliegue, confirmar persistencia (`arranques` 2, mismo `primer_arranque`,
+`siembra_demo` en `BASE_CON_DATOS`); luego conectar el frontend por HTTP (`docs/guides/integracion-backend.md`) y preparar T2 contra el puerto de canal.
 
 ## Decisiones cerradas
 
@@ -104,15 +105,14 @@ conectar el frontend por HTTP (`docs/guides/integracion-backend.md`) y preparar 
 |---|---|
 | `pytest -q` en `app/backend`, rama y `develop` integrada (Python 3.14.6, SQLite 3.50.4) | 92 pasan; aviso de obsolescencia de Starlette; OpenAPI local con 13 rutas |
 | `yunta.demo reset --yes` y `smoke` en `demo.sqlite` temporal | Con secreto: 10 sesiones, smoke OK y el código no aparece en la salida; sin secreto: aviso, 0 sesiones, smoke OK |
-| Uvicorn local | `arranques` 1 → 2 con el mismo `primer_arranque`; salida HTTPS a Meta con HTTP 400 |
-| Build Docker local | No verificado (Docker Desktop apagado); la imagen sí compiló en Railway |
+| Uvicorn y Docker locales | Uvicorn: `arranques` 1 → 2, mismo `primer_arranque`, salida HTTPS a Meta (HTTP 400). Docker local no verificado (apagado); la imagen compila en Railway |
 | Railway, puerta D22, 2026-12-06 04:13–04:24 UTC | `--host ::` daba 502; con `0.0.0.0` (`8d2138e`, `b5d3bdc`) 200, Python 3.14.10, SQLite 3.46.1, `arranques` conservados y salida HTTPS true. **Puerta D22 aprobada** |
 | Railway desde `develop` (cabeza `03b87dc` al verificar), 06:53:03 UTC | `/api/salud` 200; 4 migraciones aplicadas sobre el volumen; `arranques` 7 con el mismo `primer_arranque` (04:11:46); salida HTTPS true (HTTP 400); `/openapi.json` 12 rutas y `/docs` 200; `/api/faenas` 401 sin código y con `DEMO-C`; `/api/voice/x` y `/api/ready` 404 |
-| gitleaks 8.30.1 (commits nuevos y cambios preparados) | Sin hallazgos (una constante de prueba se cambió por un valor de baja entropía) |
-| Datos personales | Sin contactos, documentos ni respuestas; fuentes privadas no trackeadas |
+| Railway con `c9eb64c`, 07:24 UTC, sin variables demo | `/api/salud` 200, `siembra_demo` `DESACTIVADA`, `arranques` 12 con `primer_arranque` 04:11:46; `/openapi.json` 13 rutas; `/docs` 200 |
+| Railway con variables demo, 07:34 UTC | `siembra_demo` `SEMBRADA`; `/docs` 200; `/` 404 (sin ruta raíz). `arranques` 1 y migraciones aplicadas a las 07:34:28: arrancó con una base nueva; causa no confirmada (volumen o `DATABASE_PATH`) |
+| gitleaks 8.30.1 y datos personales | Sin hallazgos (una constante de prueba pasó a baja entropía); sin contactos ni documentos |
 
-**No verificado:** roles, canal, recorrido del núcleo en Railway, prototipo, demo, Croma, validación,
-piloto, marca e impacto.
+**No verificado:** roles, canal, recorrido del núcleo en Railway, prototipo, demo, Croma, validación, piloto, marca e impacto.
 
 ## Problemas conocidos y bloqueos
 
@@ -120,7 +120,7 @@ piloto, marca e impacto.
 2. ADR 0003 aceptado; dependencias y cuentas (Meta, Railway, `cloudflared`) requieren autorización en el momento.
 3. El canal real no está probado.
 4. La validación de selección sigue pendiente y puede ajustar mensajes.
-5. Core en Railway sin datos hasta configurar las variables demo; faltan `/api/ready`, `/api/session` (§8.1).
+5. Railway arrancó con base nueva al aplicar las variables: persistencia de `/data` sin confirmar; faltan `/api/ready`, `/api/session`.
 6. El alcance legal de Croma no está definido.
 7. Redes sociales no tiene responsable ni slug todavía.
 8. La CLI de Railway (`@railway/cli` 5.77.2, global por npm) la bloquea el Control de aplicaciones de
@@ -152,8 +152,8 @@ la especificación del MVP, docs/knowledge/coordinacion-cuadrillas.md,
 docs/knowledge/mentoria-joaquin-lavin-2026-12-05.md, docs/guides/demo.md y
 docs/guides/validacion-usuarios.md.
 
-Acción manual: variables demo en Railway y luego T0 (PO, roles, acuerdos, vacíos y próxima revisión).
-Acción de agente: verificar siembra en Railway, conectar el frontend y preparar T2 contra el puerto de canal.
+Acción manual: revisar volumen `/data` y `DATABASE_PATH` en Railway; luego T0 (PO, roles, acuerdos, vacíos).
+Acción de agente: confirmar persistencia en Railway, conectar el frontend y preparar T2 contra el puerto de canal.
 
 Mantén el P0 congelado. No incorpores audio, transcripción, documentos legales, Trust real, Croma,
 evaluación, ranking, What-If, swipe, redes ni alcance internacional operativo. No declares validado el canal,

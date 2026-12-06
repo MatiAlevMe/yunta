@@ -3,6 +3,38 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
 
+## Pendiente de publicación — 2026-12-06 · demo-e2e T4+T5 y URL pública
+
+### Added
+
+- `app/backend/yunta/api/demo_routes.py`: aceptar, rechazar, cancelar y recuperar bajo `/api/demo/*`,
+  con versión esperada, idempotencia, roles y DTO de la UI.
+- `app/backend/yunta/api/routes.py`: `POST /api/arrivals/sync` con resultado por ítem e idempotencia
+  por `local_id`.
+- `app/backend/yunta/services/assignments.py`: versión esperada y cancelación por contratista con
+  actor y motivo.
+- `app/backend/yunta/services/arrivals.py`: actor configurable para registrar la llegada.
+- `app/backend/tests/test_demo_http_mutations.py`: mutaciones, cancelación por rol, recuperación y
+  sincronización con conflicto.
+- `app/web/src/views/WorkerView.tsx`: elección de `transport_option_id` al aceptar.
+
+### Changed
+
+- `HttpYuntaApiClient`: usa `/api/demo/*` para mutaciones y envía solo los campos del contrato de
+  llegadas.
+- `ContractorView.tsx`: textos de recuperación coherentes con la acción manual.
+- `docs/README.md`, `BACKLOG.md` (B-116), `docs/work/demo-e2e/`, `app/web/README.md`,
+  `app/backend/README.md` y este changelog: estado de T4/T5 y de la URL pública.
+
+### Verification
+
+- `pytest -q tests` en `app/backend`: **105 pasan**.
+- `npm run typecheck` y `npm run build`: exit 0.
+- `https://yunta-production.up.railway.app/`: `/` 200 y `/api/salud` 200 (Python 3.14.10, SQLite
+  3.46.1, 4 migraciones).
+- No verificado: recorrido en navegador con IndexedDB, build Docker local, UI de Railway conectada al
+  Core y reset determinista.
+
 ## Pendiente de publicación — 2026-12-06 · demo-e2e T2+T3
 
 ### Added

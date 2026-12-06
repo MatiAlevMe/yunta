@@ -1,16 +1,29 @@
-/* Service Worker minimalista de Yunta para recarga offline real de Terreno (F12/F16).
- * Nunca cachea rutas `/api/*`; solo respalda shell HTML y assets estáticos de Vite.
+/* Service Worker minimalista de Yunta para recarga offline real de Terreno y Trabajador (F16 / B-134).
+ * Nunca cachea rutas `/api/*`; precachea shell HTML y assets compilados de Vite desde la primera visita.
  */
-const CACHE_NAME = 'yunta-shell-v1';
+const CACHE_NAME = 'yunta-shell-v3';
 const SHELL_URLS = ['/', '/index.html'];
 
+async function precacheShellAndAssets() {
+  const cache = await caches.open(CACHE_NAME);
+  await cache.addAll(SHELL_URLS);
+  try {
+    const resp = await fetch('/index.html', { cache: 'no-store' });
+    if (resp && resp.ok) {
+      const html = await resp.text();
+      const matches = Array.from(html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g));
+      const assetUrls = Array.from(new Set(matches.map((m) => m[1])));
+      if (assetUrls.length > 0) {
+        await cache.addAll(assetUrls);
+      }
+    }
+  } catch {
+    // Si falla el precache de assets opcionales, la red o runtime cache los completará
+  }
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) => cache.addAll(SHELL_URLS))
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil(precacheShellAndAssets().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {

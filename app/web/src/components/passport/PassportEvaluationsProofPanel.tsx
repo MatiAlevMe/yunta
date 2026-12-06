@@ -1,6 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { YuntaApiClient } from '../../api';
-import { YuntaApiError, type LaborPassport, type PassportHistoryItem } from '../../contracts/types';
+import {
+  YuntaApiError,
+  type EvaluationQuestionItem,
+  type LaborPassport,
+  type PassportHistoryItem,
+} from '../../contracts/types';
 import { fmtDate, type Lang } from './labels';
 
 interface Props {
@@ -11,20 +16,43 @@ interface Props {
   onError: (msg: string) => void;
 }
 
-const QUESTIONS: Array<{ key: string; es: string; ht: string }> = [
-  { key: 'cumplio_pago', es: '¿Te pagaron lo acordado?', ht: 'Èske yo peye w sa yo te dakò?' },
-  { key: 'cumplio_horario', es: '¿Se respetaron los horarios?', ht: 'Èske yo respekte orè yo?' },
-  { key: 'transporte_cumplido', es: '¿Se cumplió el transporte prometido?', ht: 'Èske yo respekte transpò a?' },
-  { key: 'condiciones_informadas', es: '¿El trabajo fue como te contaron?', ht: 'Èske travay la te tankou yo te di?' },
-  { key: 'servicios_basicos', es: '¿Había baños y agua?', ht: 'Èske te gen twalèt ak dlo?' },
-  { key: 'buen_trato', es: '¿Recibiste buen trato?', ht: 'Èske yo trete w byen?' },
+const FALLBACK_QUESTIONS: EvaluationQuestionItem[] = [
+  { key: 'cumplio_pago', label_es: '¿Te pagaron lo acordado?', label_ht: 'Èske yo peye w sa yo te dakò?' },
+  { key: 'cumplio_horario', label_es: '¿Se respetaron los horarios?', label_ht: 'Èske yo respekte orè yo?' },
+  { key: 'transporte_cumplido', label_es: '¿Se cumplió el transporte prometido?', label_ht: 'Èske yo respekte transpò a?' },
+  { key: 'condiciones_informadas', label_es: '¿El trabajo fue como te contaron?', label_ht: 'Èske travay la te tankou yo te di?' },
+  { key: 'servicios_basicos', label_es: '¿Había baños y agua?', label_ht: 'Èske te gen twalèt ak dlo?' },
+  { key: 'buen_trato', label_es: '¿Recibiste buen trato?', label_ht: 'Èske yo trete w byen?' },
+];
+
+const ANSWER_OPTIONS: Array<{ code: string; es: string; ht: string }> = [
+  { code: 'SI', es: 'Sí', ht: 'Wi' },
+  { code: 'NO', es: 'No', ht: 'Non' },
+  { code: 'NO_APLICA', es: 'No aplica', ht: 'Pa aplike' },
+  { code: 'NO_SE', es: 'No sé', ht: 'M pa konnen' },
+  { code: 'PREFIERO_NO_RESPONDER', es: 'Omitir', ht: 'Pa reponn' },
 ];
 
 export function PassportEvaluationsProofPanel({ api, passport, lang, onChanged, onError }: Props) {
+  const [questions, setQuestions] = useState<EvaluationQuestionItem[]>(FALLBACK_QUESTIONS);
   const [evalFor, setEvalFor] = useState<string | null>(null);
-  const [answers, setAnswers] = useState<Record<string, 'SI' | 'NO'>>({});
+  const [answers, setAnswers] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const evaluations = passport.evaluations ?? [];
+
+  useEffect(() => {
+    if (api.mode !== 'http') return;
+    void api
+      .getEvaluationQuestions()
+      .then((res) => {
+        if (res.directions.WORKER_TO_CONTRACTOR?.length) {
+          setQuestions(res.directions.WORKER_TO_CONTRACTOR);
+        }
+      })
+      .catch(() => {
+        // Conserva las claves oficiales del catálogo si el navegador está sin señal
+      });
+  }, [api]);
 
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -32,7 +60,13 @@ export function PassportEvaluationsProofPanel({ api, passport, lang, onChanged, 
       await fn();
       await onChanged();
     } catch (err) {
-      onError(err instanceof YuntaApiError ? err.detail.message : lang === 'ht' ? 'Pa t kapab fini aksyon an.' : 'No se pudo completar la acción.');
+      onError(
+        err instanceof YuntaApiError
+          ? err.detail.message
+          : lang === 'ht'
+            ? 'Pa t kapab fini aksyon an.'
+            : 'No se pudo completar la acción.',
+      );
     } finally {
       setBusy(false);
     }
@@ -41,13 +75,21 @@ export function PassportEvaluationsProofPanel({ api, passport, lang, onChanged, 
   const confirmShift = (it: PassportHistoryItem) =>
     run(async () => {
       const proof = await api.getProof(it.assignment_id);
-      await api.recordProofEvent(it.assignment_id, { kind: 'WORKER_ACK', summary_version: proof.summary_version, actorMode: 'worker' });
+      await api.recordProofEvent(it.assignment_id, {
+        kind: 'WORKER_ACK',
+        summary_version: proof.summary_version,
+        actorMode: 'worker',
+      });
     });
 
   const sendEvaluation = (assignmentId: string) =>
     run(async () => {
-      const body = QUESTIONS.filter((q) => answers[q.key]).map((q) => ({ question: q.key, answer: answers[q.key] }));
-      const existing = evaluations.find((e) => e.assignment_id === assignmentId && e.direction === 'WORKER_TO_CONTRACTOR' && e.status !== 'WITHDRAWN');
+      const body = questions
+        .filter((q) => answers[q.key])
+        .map((q) => ({ question: q.key, answer: answers[q.key] }));
+      const existing = evaluations.find(
+        (e) => e.assignment_id === assignmentId && e.direction === 'WORKER_TO_CONTRACTOR' && e.status !== 'WITHDRAWN',
+      );
       if (existing) await api.rectifyEvaluation(existing.id, body, 'Rectificación solicitada por el trabajador');
       else await api.submitEvaluation({ assignment_id: assignmentId, direction: 'WORKER_TO_CONTRACTOR', answers: body });
       setEvalFor(null);
@@ -62,13 +104,17 @@ export function PassportEvaluationsProofPanel({ api, passport, lang, onChanged, 
         </p>
       )}
       {passport.labor_history.items.map((it) => {
-        const existing = evaluations.find((e) => e.assignment_id === it.assignment_id && e.direction === 'WORKER_TO_CONTRACTOR' && e.status !== 'WITHDRAWN');
+        const existing = evaluations.find(
+          (e) => e.assignment_id === it.assignment_id && e.direction === 'WORKER_TO_CONTRACTOR' && e.status !== 'WITHDRAWN',
+        );
         const closed = ['AWAITING_ACK', 'VERIFIED_BILATERAL', 'CLOSED_UNVERIFIED'].includes(it.proof_status);
         return (
           <article key={it.assignment_id} className="space-y-3 rounded-xl border border-slate-300 bg-white p-4">
             <div>
               <p className="text-base font-extrabold text-slate-950">{it.faena_title}</p>
-              <p className="text-sm text-slate-700">{fmtDate(it.start_at, lang)}</p>
+              <p className="text-sm text-slate-700">
+                {fmtDate(it.start_at, lang)} · Proof: <strong>{it.proof_status}</strong>
+              </p>
             </div>
             {it.proof_status === 'AWAITING_ACK' && !it.worker_ack && (
               <button
@@ -77,7 +123,7 @@ export function PassportEvaluationsProofPanel({ api, passport, lang, onChanged, 
                 onClick={() => void confirmShift(it)}
                 className="w-full rounded-md bg-emerald-700 px-4 py-3 text-base font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
               >
-                {lang === 'ht' ? 'Konfime jounen sa' : 'Confirmar esta jornada'}
+                {lang === 'ht' ? 'Konfime jounen sa' : 'Confirmar esta jornada (WORKER_ACK)'}
               </button>
             )}
             {it.worker_ack && !it.contractor_ack && (
@@ -95,43 +141,57 @@ export function PassportEvaluationsProofPanel({ api, passport, lang, onChanged, 
               </button>
             )}
             {existing && (
-              <div className="text-sm text-slate-700">
+              <div className="text-sm text-slate-700 space-y-1">
                 <p>{lang === 'ht' ? 'Ou deja evalye jounen sa.' : 'Ya evaluaste esta jornada.'}</p>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void run(() => api.withdrawEvaluation(existing.id, 'Retiro voluntario del trabajador'))}
-                  className="mt-1 text-sm font-bold text-rose-800 underline"
-                >
-                  {lang === 'ht' ? 'Retire evalyasyon an' : 'Retirar mi evaluación'}
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void run(() => api.appealEvaluation(existing.id, 'Disputa iniciada por el trabajador'))}
-                  className="ml-3 mt-1 text-sm font-bold text-amber-800 underline"
-                >
-                  {lang === 'ht' ? 'Konteste evalyasyon an' : 'Disputar evaluación'}
-                </button>
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setEvalFor(it.assignment_id)}
+                    className="text-sm font-bold text-blue-800 underline"
+                  >
+                    {lang === 'ht' ? 'Korije evalyasyon an' : 'Rectificar evaluación'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void run(() => api.withdrawEvaluation(existing.id, 'Retiro voluntario del trabajador'))}
+                    className="text-sm font-bold text-rose-800 underline"
+                  >
+                    {lang === 'ht' ? 'Retire evalyasyon an' : 'Retirar mi evaluación'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void run(() => api.appealEvaluation(existing.id, 'Disputa iniciada por el trabajador'))}
+                    className="text-sm font-bold text-amber-800 underline"
+                  >
+                    {lang === 'ht' ? 'Konteste evalyasyon an' : 'Disputar evaluación'}
+                  </button>
+                </div>
               </div>
             )}
             {evalFor === it.assignment_id && (
               <div className="space-y-3 border-t border-slate-200 pt-3">
-                {QUESTIONS.map((q) => (
+                {questions.map((q) => (
                   <div key={q.key}>
-                    <p className="text-sm font-bold text-slate-900">{q[lang]}</p>
-                    <div className="mt-1 flex gap-2">
-                      {(['SI', 'NO'] as const).map((v) => (
+                    <p className="text-sm font-bold text-slate-900">
+                      {lang === 'ht' ? q.label_ht : q.label_es}
+                    </p>
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      {ANSWER_OPTIONS.map((opt) => (
                         <button
-                          key={v}
+                          key={opt.code}
                           type="button"
-                          aria-pressed={answers[q.key] === v}
-                          onClick={() => setAnswers((a) => ({ ...a, [q.key]: v }))}
-                          className={`flex-1 rounded-md border px-3 py-3 text-base font-bold ${
-                            answers[q.key] === v ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-400 bg-white text-slate-900'
+                          aria-pressed={answers[q.key] === opt.code}
+                          onClick={() => setAnswers((a) => ({ ...a, [q.key]: opt.code }))}
+                          className={`rounded-md border px-3 py-2 text-xs font-bold ${
+                            answers[q.key] === opt.code
+                              ? 'border-slate-900 bg-slate-900 text-white'
+                              : 'border-slate-400 bg-white text-slate-900'
                           }`}
                         >
-                          {v === 'SI' ? (lang === 'ht' ? 'Wi' : 'Sí') : 'No'}
+                          {opt[lang]}
                         </button>
                       ))}
                     </div>

@@ -7,6 +7,7 @@ import {
   type EnrichmentAnswerResponse,
   type EnrichmentPlanResponse,
   type EvaluationAggregateResponse,
+  type EvaluationQuestionCatalogResponse,
   type EvidenceRecordItem,
   type FaenaCreatePayload,
   type FaenaDetail,
@@ -16,7 +17,10 @@ import {
   type LaborPassport,
   type PassportAvailabilityInput,
   type PassportCompetencyInput,
+  type PassportOpportunitiesResponse,
   type PassportProfileUpdate,
+  type PassportRevisionsResponse,
+  type PassportShareCreated,
   type NormativeQueryResponse,
   type OpportunityCostResult,
   type OptimizationProposal,
@@ -28,6 +32,7 @@ import {
   type ScenarioApplyResponse,
   type ScenarioCompareResponse,
   type ScenarioResultItem,
+  type SharedPassportViewDTO,
   type SimulationResponse,
   type TrustCardResponse,
   type WebChatThreadResponse,
@@ -195,10 +200,27 @@ export class MockExtensionsBase {
   public async runJobsCycle(): Promise<JobsCycleResponse> {
     return { expired_offers: 0, faenas_checked: 0, recovered_vacancies: [], outbox: {} };
   }
+  public async createWorker(): Promise<WorkerDirectoryItem> {
+    return mockDisabled();
+  }
+  public async updateFaena(): Promise<FaenaDetail> {
+    return mockDisabled();
+  }
+  public async getEvaluationQuestions(): Promise<EvaluationQuestionCatalogResponse> {
+    return mockDisabled();
+  }
   public async getMyPassport(): Promise<LaborPassport> {
     return mockDisabled();
   }
-
+  public async getPassportRevisions(): Promise<PassportRevisionsResponse> {
+    return mockDisabled();
+  }
+  public async getPassportOpportunities(): Promise<PassportOpportunitiesResponse> {
+    return mockDisabled();
+  }
+  public async getSharedPassport(): Promise<SharedPassportViewDTO> {
+    return mockDisabled();
+  }
   public async getSkillsCatalog(): Promise<{ catalog: Array<{ code: string; label_es: string; label_ht: string }> }> {
     return { catalog: [] };
   }
@@ -206,6 +228,9 @@ export class MockExtensionsBase {
     return mockDisabled();
   }
   public async addPassportCompetency(_p: PassportCompetencyInput): Promise<LaborPassport> {
+    return mockDisabled();
+  }
+  public async updatePassportCompetency(_id: string, _p: PassportCompetencyInput): Promise<LaborPassport> {
     return mockDisabled();
   }
   public async deletePassportCompetency(_id: string): Promise<LaborPassport> {
@@ -217,7 +242,7 @@ export class MockExtensionsBase {
   public async deletePassportAvailability(_id: string): Promise<LaborPassport> {
     return mockDisabled();
   }
-  public async createPassportShare(): Promise<{ id: string; token: string; expires_at: string; disclaimer: string }> {
+  public async createPassportShare(): Promise<PassportShareCreated> {
     return mockDisabled();
   }
   public async revokePassportShare(): Promise<{ id: string; revoked_at: string }> {

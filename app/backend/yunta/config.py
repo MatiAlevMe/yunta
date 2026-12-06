@@ -7,6 +7,30 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
+def _load_local_env() -> None:
+    """Carga `.env` local sin dependencia externa; el entorno del proceso siempre prevalece."""
+    root = Path(__file__).resolve().parents[3]
+    env_path = root / ".env"
+    if not env_path.is_file():
+        return
+    try:
+        lines = env_path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    for line in lines:
+        item = line.strip()
+        if not item or item.startswith("#") or "=" not in item:
+            continue
+        key, value = item.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key:
+            os.environ.setdefault(key, value)
+
+
+_load_local_env()
+
+
 def _flag(name: str, default: bool) -> bool:
     value = os.getenv(name)
     if value is None or not value.strip():

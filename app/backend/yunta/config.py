@@ -7,11 +7,24 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
+def _find_env_file(start: Path) -> Path | None:
+    """Devuelve el `.env` más cercano en los primeros niveles, sin asumir la profundidad.
+
+    En el repositorio el paquete vive en `app/backend/yunta/` (cuatro niveles hasta la raíz); en el
+    contenedor, en `/srv/yunta/`, con menos. Acceder a `parents[3]` sin comprobar levantaba
+    `IndexError` dentro de la imagen y el servicio no arrancaba.
+    """
+    for parent in start.resolve().parents[:4]:
+        candidate = parent / ".env"
+        if candidate.is_file():
+            return candidate
+    return None
+
+
 def _load_local_env() -> None:
     """Carga `.env` local sin dependencia externa; el entorno del proceso siempre prevalece."""
-    root = Path(__file__).resolve().parents[3]
-    env_path = root / ".env"
-    if not env_path.is_file():
+    env_path = _find_env_file(Path(__file__))
+    if env_path is None:
         return
     try:
         lines = env_path.read_text(encoding="utf-8").splitlines()

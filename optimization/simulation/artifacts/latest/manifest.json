@@ -1,0 +1,42 @@
+{
+  "schema_version": 2,
+  "generated_at": "2026-12-06T09:53:01.155010+00:00",
+  "base_seed": 20261206,
+  "replicates_stochastic": 100,
+  "bootstrap_resamples": 2000,
+  "config_hash": "aa3418ddaf2e301bbf6b862db5834845dee1fa0bb5480c8158857f1c4432dc9f",
+  "scenarios": [
+    "adversarial_2x4",
+    "demo_2x10",
+    "balanced",
+    "localized_shortage",
+    "transport_barrier",
+    "cancellations_low",
+    "cancellations_med",
+    "cancellations_high",
+    "low_connectivity",
+    "saturated"
+  ],
+  "policies": [
+    "B0_manual",
+    "B1_digital",
+    "B2_yunta",
+    "B2_no_recovery",
+    "B2_no_global",
+    "B2_transport"
+  ],
+  "scenario_replicates": {
+    "adversarial_2x4": 1,
+    "demo_2x10": 100,
+    "balanced": 100,
+    "localized_shortage": 100,
+    "transport_barrier": 100,
+    "cancellations_low": 100,
+    "cancellations_med": 100,
+    "cancellations_high": 100,
+    "low_connectivity": 100,
+    "saturated": 100
+  },
+  "total_runs": 5406,
+  "primary_kpi": "coverage_rate = effective_jornadas(FINISH) / required_jornadas"
+}

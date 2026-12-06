@@ -1,0 +1,893 @@
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B0_manual", "replicate_id": 0, "event": "FAENA_PUBLISHED", "shifts": 2, "enriched": 0}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B0_manual", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-001-1", "shift_id": "F-01", "worker_id": "W-001", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B0_manual", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-002-2", "shift_id": "F-01", "worker_id": "W-002", "is_recovery": false}
+{"t_min": 35.91, "scenario_id": "adversarial_2x4", "policy_id": "B0_manual", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-001-1", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 36.96, "scenario_id": "adversarial_2x4", "policy_id": "B0_manual", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-002-2", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 49.34, "scenario_id": "adversarial_2x4", "policy_id": "B0_manual", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-002-2", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 49.52, "scenario_id": "adversarial_2x4", "policy_id": "B0_manual", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-001-1", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 52.34, "scenario_id": "adversarial_2x4", "policy_id": "B0_manual", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 52.52, "scenario_id": "adversarial_2x4", "policy_id": "B0_manual", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 400.0, "scenario_id": "adversarial_2x4", "policy_id": "B0_manual", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 400.0, "scenario_id": "adversarial_2x4", "policy_id": "B0_manual", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 415.0, "scenario_id": "adversarial_2x4", "policy_id": "B0_manual", "replicate_id": 0, "event": "MANUAL_UNCONFIRMED_ARRIVAL", "shift_id": "F-01"}
+{"t_min": 420.0, "scenario_id": "adversarial_2x4", "policy_id": "B0_manual", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 420.0, "scenario_id": "adversarial_2x4", "policy_id": "B0_manual", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 421.0, "scenario_id": "adversarial_2x4", "policy_id": "B0_manual", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 421.0, "scenario_id": "adversarial_2x4", "policy_id": "B0_manual", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 900.0, "scenario_id": "adversarial_2x4", "policy_id": "B0_manual", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 900.0, "scenario_id": "adversarial_2x4", "policy_id": "B0_manual", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 901.0, "scenario_id": "adversarial_2x4", "policy_id": "B0_manual", "replicate_id": 0, "event": "CLOSE", "effective_jornadas": 2}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B1_digital", "replicate_id": 0, "event": "FAENA_PUBLISHED", "shifts": 2, "enriched": 0}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B1_digital", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-001-1", "shift_id": "F-01", "worker_id": "W-001", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B1_digital", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-002-2", "shift_id": "F-01", "worker_id": "W-002", "is_recovery": false}
+{"t_min": 4.91, "scenario_id": "adversarial_2x4", "policy_id": "B1_digital", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-001-1", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 5.96, "scenario_id": "adversarial_2x4", "policy_id": "B1_digital", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-002-2", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 10.58, "scenario_id": "adversarial_2x4", "policy_id": "B1_digital", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-001-1", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 11.12, "scenario_id": "adversarial_2x4", "policy_id": "B1_digital", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-002-2", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 13.58, "scenario_id": "adversarial_2x4", "policy_id": "B1_digital", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 14.12, "scenario_id": "adversarial_2x4", "policy_id": "B1_digital", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 400.0, "scenario_id": "adversarial_2x4", "policy_id": "B1_digital", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 400.0, "scenario_id": "adversarial_2x4", "policy_id": "B1_digital", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 420.0, "scenario_id": "adversarial_2x4", "policy_id": "B1_digital", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 420.0, "scenario_id": "adversarial_2x4", "policy_id": "B1_digital", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 421.0, "scenario_id": "adversarial_2x4", "policy_id": "B1_digital", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 421.0, "scenario_id": "adversarial_2x4", "policy_id": "B1_digital", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 900.0, "scenario_id": "adversarial_2x4", "policy_id": "B1_digital", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 900.0, "scenario_id": "adversarial_2x4", "policy_id": "B1_digital", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 901.0, "scenario_id": "adversarial_2x4", "policy_id": "B1_digital", "replicate_id": 0, "event": "CLOSE", "effective_jornadas": 2}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FAENA_PUBLISHED", "shifts": 2, "enriched": 0}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-003-1", "shift_id": "F-01", "worker_id": "W-003", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-004-2", "shift_id": "F-01", "worker_id": "W-004", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-001-3", "shift_id": "F-02", "worker_id": "W-001", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-002-4", "shift_id": "F-02", "worker_id": "W-002", "is_recovery": false}
+{"t_min": 4.48, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-002-4", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 4.67, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-003-1", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 9.81, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-004-2", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 10.15, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-002-4", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 12.3, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-004-2", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 13.15, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 15.3, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 16.44, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-001-3", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 19.79, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-003-1", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 22.79, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 24.87, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-001-3", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 27.87, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 400.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 400.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 400.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 400.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 420.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 420.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 420.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 420.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 421.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 421.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 421.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 421.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 900.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 900.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 900.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 900.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 901.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_yunta", "replicate_id": 0, "event": "CLOSE", "effective_jornadas": 4}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FAENA_PUBLISHED", "shifts": 2, "enriched": 0}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-003-1", "shift_id": "F-01", "worker_id": "W-003", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-004-2", "shift_id": "F-01", "worker_id": "W-004", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-001-3", "shift_id": "F-02", "worker_id": "W-001", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-002-4", "shift_id": "F-02", "worker_id": "W-002", "is_recovery": false}
+{"t_min": 4.48, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-002-4", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 4.67, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-003-1", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 9.81, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-004-2", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 10.15, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-002-4", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 12.3, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-004-2", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 13.15, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 15.3, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 16.44, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-001-3", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 19.79, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-003-1", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 22.79, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 24.87, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-001-3", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 27.87, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 400.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 400.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 400.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 400.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 420.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 420.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 420.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 420.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 421.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 421.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 421.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 421.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 900.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 900.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 900.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 900.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 901.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "CLOSE", "effective_jornadas": 4}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_global", "replicate_id": 0, "event": "FAENA_PUBLISHED", "shifts": 2, "enriched": 0}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_global", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-001-1", "shift_id": "F-01", "worker_id": "W-001", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_global", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-002-2", "shift_id": "F-01", "worker_id": "W-002", "is_recovery": false}
+{"t_min": 4.91, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_global", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-001-1", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 5.96, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_global", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-002-2", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 10.58, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_global", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-001-1", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 11.12, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_global", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-002-2", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 13.58, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 14.12, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 400.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_global", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 400.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_global", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 420.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 420.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 421.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_global", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 421.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_global", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 900.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_global", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 900.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_global", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 901.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_no_global", "replicate_id": 0, "event": "CLOSE", "effective_jornadas": 2}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "FAENA_PUBLISHED", "shifts": 2, "enriched": 0}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-003-1", "shift_id": "F-01", "worker_id": "W-003", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-004-2", "shift_id": "F-01", "worker_id": "W-004", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-001-3", "shift_id": "F-02", "worker_id": "W-001", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-002-4", "shift_id": "F-02", "worker_id": "W-002", "is_recovery": false}
+{"t_min": 4.48, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-002-4", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 4.67, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-003-1", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 9.81, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-004-2", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 10.15, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-002-4", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 12.3, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-004-2", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 13.15, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 15.3, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 16.44, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-001-3", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 19.79, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-003-1", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 22.79, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 24.87, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-001-3", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 27.87, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 400.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 400.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 400.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 400.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 420.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 420.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 420.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 420.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 421.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 421.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 421.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 421.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 900.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 900.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 900.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 900.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 901.0, "scenario_id": "adversarial_2x4", "policy_id": "B2_transport", "replicate_id": 0, "event": "CLOSE", "effective_jornadas": 4}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B0_manual", "replicate_id": 0, "event": "FAENA_PUBLISHED", "shifts": 2, "enriched": 0}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B0_manual", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-005-1", "shift_id": "F-01", "worker_id": "W-005", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B0_manual", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-006-2", "shift_id": "F-01", "worker_id": "W-006", "is_recovery": false}
+{"t_min": 35.74, "scenario_id": "demo_2x10", "policy_id": "B0_manual", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-006-2", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 37.83, "scenario_id": "demo_2x10", "policy_id": "B0_manual", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-005-1", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 41.52, "scenario_id": "demo_2x10", "policy_id": "B0_manual", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-006-2", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 44.52, "scenario_id": "demo_2x10", "policy_id": "B0_manual", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 65.0, "scenario_id": "demo_2x10", "policy_id": "B0_manual", "replicate_id": 0, "event": "RESERVATION_EXPIRED", "offer_id": "O-F-01-W-005-1", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 397.0, "scenario_id": "demo_2x10", "policy_id": "B0_manual", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 420.0, "scenario_id": "demo_2x10", "policy_id": "B0_manual", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 421.0, "scenario_id": "demo_2x10", "policy_id": "B0_manual", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 900.0, "scenario_id": "demo_2x10", "policy_id": "B0_manual", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 901.0, "scenario_id": "demo_2x10", "policy_id": "B0_manual", "replicate_id": 0, "event": "CLOSE", "effective_jornadas": 1}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B1_digital", "replicate_id": 0, "event": "FAENA_PUBLISHED", "shifts": 2, "enriched": 0}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B1_digital", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-005-1", "shift_id": "F-01", "worker_id": "W-005", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B1_digital", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-006-2", "shift_id": "F-01", "worker_id": "W-006", "is_recovery": false}
+{"t_min": 4.74, "scenario_id": "demo_2x10", "policy_id": "B1_digital", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-006-2", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 6.83, "scenario_id": "demo_2x10", "policy_id": "B1_digital", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-005-1", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 7.15, "scenario_id": "demo_2x10", "policy_id": "B1_digital", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-006-2", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 10.15, "scenario_id": "demo_2x10", "policy_id": "B1_digital", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 30.44, "scenario_id": "demo_2x10", "policy_id": "B1_digital", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-005-1", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 33.44, "scenario_id": "demo_2x10", "policy_id": "B1_digital", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 390.0, "scenario_id": "demo_2x10", "policy_id": "B1_digital", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 397.0, "scenario_id": "demo_2x10", "policy_id": "B1_digital", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 420.0, "scenario_id": "demo_2x10", "policy_id": "B1_digital", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 420.0, "scenario_id": "demo_2x10", "policy_id": "B1_digital", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 421.0, "scenario_id": "demo_2x10", "policy_id": "B1_digital", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 421.0, "scenario_id": "demo_2x10", "policy_id": "B1_digital", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 900.0, "scenario_id": "demo_2x10", "policy_id": "B1_digital", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 900.0, "scenario_id": "demo_2x10", "policy_id": "B1_digital", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 901.0, "scenario_id": "demo_2x10", "policy_id": "B1_digital", "replicate_id": 0, "event": "CLOSE", "effective_jornadas": 2}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FAENA_PUBLISHED", "shifts": 2, "enriched": 5}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-004-1", "shift_id": "F-01", "worker_id": "W-004", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-006-2", "shift_id": "F-01", "worker_id": "W-006", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-007-3", "shift_id": "F-01", "worker_id": "W-007", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-008-4", "shift_id": "F-02", "worker_id": "W-008", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-009-5", "shift_id": "F-02", "worker_id": "W-009", "is_recovery": false}
+{"t_min": 4.48, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-004-1", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 4.56, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-008-4", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 4.74, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-006-2", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 5.37, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-004-1", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 7.15, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-006-2", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 7.47, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-007-3", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 8.37, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 9.39, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-007-3", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 10.15, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 10.8, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-009-5", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 12.39, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 12.68, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-008-4", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 15.68, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 17.82, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-009-5", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 20.82, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 375.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "CANCEL", "shift_id": "F-01", "worker_id": "W-004", "pre_cutoff": false}
+{"t_min": 386.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 393.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 397.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 399.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 420.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 420.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 420.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 420.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 421.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 421.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 421.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 421.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 900.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 900.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 900.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 900.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 901.0, "scenario_id": "demo_2x10", "policy_id": "B2_yunta", "replicate_id": 0, "event": "CLOSE", "effective_jornadas": 4}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FAENA_PUBLISHED", "shifts": 2, "enriched": 5}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-004-1", "shift_id": "F-01", "worker_id": "W-004", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-006-2", "shift_id": "F-01", "worker_id": "W-006", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-007-3", "shift_id": "F-01", "worker_id": "W-007", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-008-4", "shift_id": "F-02", "worker_id": "W-008", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-009-5", "shift_id": "F-02", "worker_id": "W-009", "is_recovery": false}
+{"t_min": 4.48, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-004-1", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 4.56, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-008-4", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 4.74, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-006-2", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 5.37, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-004-1", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 7.15, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-006-2", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 7.47, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-007-3", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 8.37, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 9.39, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-007-3", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 10.15, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 10.8, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-009-5", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 12.39, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 12.68, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-008-4", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 15.68, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 17.82, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-009-5", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 20.82, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 375.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "CANCEL", "shift_id": "F-01", "worker_id": "W-004", "pre_cutoff": false}
+{"t_min": 386.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 393.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 397.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 399.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 420.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 420.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 420.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 420.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 421.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 421.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 421.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 421.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 900.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 900.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 900.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 900.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 901.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "CLOSE", "effective_jornadas": 4}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "FAENA_PUBLISHED", "shifts": 2, "enriched": 5}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-004-1", "shift_id": "F-01", "worker_id": "W-004", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-005-2", "shift_id": "F-01", "worker_id": "W-005", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-006-3", "shift_id": "F-01", "worker_id": "W-006", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-008-4", "shift_id": "F-02", "worker_id": "W-008", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-009-5", "shift_id": "F-02", "worker_id": "W-009", "is_recovery": false}
+{"t_min": 4.32, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-006-3", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 4.48, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-004-1", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 4.56, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-008-4", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 4.73, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-005-2", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 5.37, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-004-1", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 6.73, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-006-3", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 8.37, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 9.73, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 10.8, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-009-5", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 12.68, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-008-4", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 15.68, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 17.82, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-009-5", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 20.82, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 28.35, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-005-2", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 31.35, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 375.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "CANCEL", "shift_id": "F-01", "worker_id": "W-004", "pre_cutoff": false}
+{"t_min": 386.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 390.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 397.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 399.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 420.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 420.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 420.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 420.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 421.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 421.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 421.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 421.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 900.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 900.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 900.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 900.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 901.0, "scenario_id": "demo_2x10", "policy_id": "B2_no_global", "replicate_id": 0, "event": "CLOSE", "effective_jornadas": 4}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "FAENA_PUBLISHED", "shifts": 2, "enriched": 5}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-004-1", "shift_id": "F-01", "worker_id": "W-004", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-006-2", "shift_id": "F-01", "worker_id": "W-006", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-007-3", "shift_id": "F-01", "worker_id": "W-007", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-001-4", "shift_id": "F-02", "worker_id": "W-001", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-008-5", "shift_id": "F-02", "worker_id": "W-008", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-009-6", "shift_id": "F-02", "worker_id": "W-009", "is_recovery": false}
+{"t_min": 4.22, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-008-5", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 4.48, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-004-1", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 4.74, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-006-2", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 5.04, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-009-6", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 5.37, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-004-1", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 5.43, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-001-4", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 7.15, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-006-2", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 7.47, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-007-3", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 8.37, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 9.39, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-007-3", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 10.15, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 12.06, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-009-6", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 12.34, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-008-5", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 12.39, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 15.06, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 15.34, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 45.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESERVATION_EXPIRED", "offer_id": "O-F-02-W-001-4", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 49.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-003-7", "shift_id": "F-02", "worker_id": "W-003", "is_recovery": true}
+{"t_min": 53.84, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-003-7", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 59.68, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-003-7", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 62.68, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 375.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "CANCEL", "shift_id": "F-01", "worker_id": "W-004", "pre_cutoff": false}
+{"t_min": 386.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 393.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 395.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 397.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 399.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 420.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 420.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 420.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 420.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 420.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 421.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 421.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 421.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 421.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 421.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 900.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-008"}
+{"t_min": 900.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 900.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 900.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-006"}
+{"t_min": 900.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-009"}
+{"t_min": 901.0, "scenario_id": "demo_2x10", "policy_id": "B2_transport", "replicate_id": 0, "event": "CLOSE", "effective_jornadas": 5}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "FAENA_PUBLISHED", "shifts": 4, "enriched": 0}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-001-1", "shift_id": "F-01", "worker_id": "W-001", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-002-2", "shift_id": "F-01", "worker_id": "W-002", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-003-3", "shift_id": "F-01", "worker_id": "W-003", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-004-4", "shift_id": "F-02", "worker_id": "W-004", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-005-5", "shift_id": "F-02", "worker_id": "W-005", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-03-W-007-6", "shift_id": "F-03", "worker_id": "W-007", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-03-W-009-7", "shift_id": "F-03", "worker_id": "W-009", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-03-W-010-8", "shift_id": "F-03", "worker_id": "W-010", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-04-W-001-9", "shift_id": "F-04", "worker_id": "W-001", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-04-W-002-10", "shift_id": "F-04", "worker_id": "W-002", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-04-W-003-11", "shift_id": "F-04", "worker_id": "W-003", "is_recovery": false}
+{"t_min": 35.06, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-002-2", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 35.13, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-002-2", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 35.18, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-005-5", "shift_id": "F-02", "worker_id": "W-005"}
+{"t_min": 35.3, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-04-W-003-11", "shift_id": "F-04", "worker_id": "W-003"}
+{"t_min": 36.35, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-004-4", "shift_id": "F-02", "worker_id": "W-004"}
+{"t_min": 36.79, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-04-W-002-10", "shift_id": "F-04", "worker_id": "W-002"}
+{"t_min": 36.79, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-03-W-010-8", "shift_id": "F-03", "worker_id": "W-010"}
+{"t_min": 37.04, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-03-W-009-7", "shift_id": "F-03", "worker_id": "W-009"}
+{"t_min": 37.09, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-04-W-001-9", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 37.13, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-04-W-003-11", "decision": "ACCEPT", "shift_id": "F-04", "worker_id": "W-003"}
+{"t_min": 37.91, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-001-1", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 38.13, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 38.39, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-03-W-007-6", "shift_id": "F-03", "worker_id": "W-007"}
+{"t_min": 40.13, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "ACK", "shift_id": "F-04", "worker_id": "W-003"}
+{"t_min": 48.95, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-005-5", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-005"}
+{"t_min": 51.95, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-005"}
+{"t_min": 54.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-004-4", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-004"}
+{"t_min": 57.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-004"}
+{"t_min": 63.73, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-03-W-007-6", "decision": "DECLINE", "shift_id": "F-03", "worker_id": "W-007"}
+{"t_min": 65.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "RESERVATION_EXPIRED", "offer_id": "O-F-01-W-001-1", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 65.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "RESERVATION_EXPIRED", "offer_id": "O-F-01-W-003-3", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 65.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "RESERVATION_EXPIRED", "offer_id": "O-F-03-W-009-7", "shift_id": "F-03", "worker_id": "W-009"}
+{"t_min": 65.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "RESERVATION_EXPIRED", "offer_id": "O-F-03-W-010-8", "shift_id": "F-03", "worker_id": "W-010"}
+{"t_min": 65.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "RESERVATION_EXPIRED", "offer_id": "O-F-04-W-001-9", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 65.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "RESERVATION_EXPIRED", "offer_id": "O-F-04-W-002-10", "shift_id": "F-04", "worker_id": "W-002"}
+{"t_min": 385.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 387.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-005"}
+{"t_min": 387.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-004"}
+{"t_min": 415.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "MANUAL_UNCONFIRMED_ARRIVAL", "shift_id": "F-03"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-005"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-004"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-005"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-004"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-005"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-004"}
+{"t_min": 918.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "DEPART", "shift_id": "F-04", "worker_id": "W-003"}
+{"t_min": 960.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-04", "worker_id": "W-003"}
+{"t_min": 961.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "START", "shift_id": "F-04", "worker_id": "W-003"}
+{"t_min": 1440.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "FINISH", "shift_id": "F-04", "worker_id": "W-003"}
+{"t_min": 1441.0, "scenario_id": "localized_shortage", "policy_id": "B0_manual", "replicate_id": 0, "event": "CLOSE", "effective_jornadas": 4}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "FAENA_PUBLISHED", "shifts": 4, "enriched": 0}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-001-1", "shift_id": "F-01", "worker_id": "W-001", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-002-2", "shift_id": "F-01", "worker_id": "W-002", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-003-3", "shift_id": "F-01", "worker_id": "W-003", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-004-4", "shift_id": "F-02", "worker_id": "W-004", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-005-5", "shift_id": "F-02", "worker_id": "W-005", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-03-W-007-6", "shift_id": "F-03", "worker_id": "W-007", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-03-W-009-7", "shift_id": "F-03", "worker_id": "W-009", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-03-W-010-8", "shift_id": "F-03", "worker_id": "W-010", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-04-W-001-9", "shift_id": "F-04", "worker_id": "W-001", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-04-W-002-10", "shift_id": "F-04", "worker_id": "W-002", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-04-W-003-11", "shift_id": "F-04", "worker_id": "W-003", "is_recovery": false}
+{"t_min": 4.06, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-002-2", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 4.09, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-002-2", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 4.18, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-005-5", "shift_id": "F-02", "worker_id": "W-005"}
+{"t_min": 4.3, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-04-W-003-11", "shift_id": "F-04", "worker_id": "W-003"}
+{"t_min": 5.06, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-04-W-003-11", "decision": "ACCEPT", "shift_id": "F-04", "worker_id": "W-003"}
+{"t_min": 5.35, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-004-4", "shift_id": "F-02", "worker_id": "W-004"}
+{"t_min": 5.79, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-04-W-002-10", "shift_id": "F-04", "worker_id": "W-002"}
+{"t_min": 5.79, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-03-W-010-8", "shift_id": "F-03", "worker_id": "W-010"}
+{"t_min": 6.04, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-03-W-009-7", "shift_id": "F-03", "worker_id": "W-009"}
+{"t_min": 6.09, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-04-W-001-9", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 6.91, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-001-1", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 7.09, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 7.39, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-03-W-007-6", "shift_id": "F-03", "worker_id": "W-007"}
+{"t_min": 8.06, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ACK", "shift_id": "F-04", "worker_id": "W-003"}
+{"t_min": 9.92, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-005-5", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-005"}
+{"t_min": 12.71, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-004-4", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-004"}
+{"t_min": 12.92, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-005"}
+{"t_min": 15.71, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-004"}
+{"t_min": 17.95, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-03-W-007-6", "decision": "DECLINE", "shift_id": "F-03", "worker_id": "W-007"}
+{"t_min": 18.26, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-03-W-010-8", "decision": "ACCEPT", "shift_id": "F-03", "worker_id": "W-010"}
+{"t_min": 20.77, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-03-W-009-7", "decision": "ACCEPT", "shift_id": "F-03", "worker_id": "W-009"}
+{"t_min": 21.26, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ACK", "shift_id": "F-03", "worker_id": "W-010"}
+{"t_min": 21.95, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-03-W-013-12", "shift_id": "F-03", "worker_id": "W-013", "is_recovery": true}
+{"t_min": 23.77, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ACK", "shift_id": "F-03", "worker_id": "W-009"}
+{"t_min": 23.89, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-04-W-001-9", "decision": "ACCEPT", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 26.89, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ACK", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 27.81, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-03-W-013-12", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 32.56, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-001-1", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 35.56, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 39.5, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-03-W-013-12", "decision": "ACCEPT", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 42.03, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-04-W-002-10", "decision": "ACCEPT", "shift_id": "F-04", "worker_id": "W-002"}
+{"t_min": 42.5, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ACK", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 45.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "RESERVATION_EXPIRED", "offer_id": "O-F-01-W-003-3", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 45.03, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ACK", "shift_id": "F-04", "worker_id": "W-002"}
+{"t_min": 49.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-007-13", "shift_id": "F-01", "worker_id": "W-007", "is_recovery": true}
+{"t_min": 53.75, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-007-13", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 56.38, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-007-13", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 59.38, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 378.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 385.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 387.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-005"}
+{"t_min": 387.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-004"}
+{"t_min": 390.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "DEPART", "shift_id": "F-03", "worker_id": "W-009"}
+{"t_min": 391.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "DEPART", "shift_id": "F-03", "worker_id": "W-010"}
+{"t_min": 398.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 400.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "DEPART", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-005"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-004"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-03", "worker_id": "W-009"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-03", "worker_id": "W-010"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-005"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-004"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "START", "shift_id": "F-03", "worker_id": "W-009"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "START", "shift_id": "F-03", "worker_id": "W-010"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "START", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-005"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-004"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "FINISH", "shift_id": "F-03", "worker_id": "W-009"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "FINISH", "shift_id": "F-03", "worker_id": "W-010"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "FINISH", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 918.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "DEPART", "shift_id": "F-04", "worker_id": "W-003"}
+{"t_min": 918.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "DEPART", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 925.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "DEPART", "shift_id": "F-04", "worker_id": "W-002"}
+{"t_min": 960.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-04", "worker_id": "W-003"}
+{"t_min": 960.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 960.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-04", "worker_id": "W-002"}
+{"t_min": 961.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "START", "shift_id": "F-04", "worker_id": "W-003"}
+{"t_min": 961.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "START", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 961.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "START", "shift_id": "F-04", "worker_id": "W-002"}
+{"t_min": 1440.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "FINISH", "shift_id": "F-04", "worker_id": "W-003"}
+{"t_min": 1440.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "FINISH", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 1440.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "FINISH", "shift_id": "F-04", "worker_id": "W-002"}
+{"t_min": 1441.0, "scenario_id": "localized_shortage", "policy_id": "B1_digital", "replicate_id": 0, "event": "CLOSE", "effective_jornadas": 11}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FAENA_PUBLISHED", "shifts": 4, "enriched": 1}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-007-1", "shift_id": "F-01", "worker_id": "W-007", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-009-2", "shift_id": "F-01", "worker_id": "W-009", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-010-3", "shift_id": "F-01", "worker_id": "W-010", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-001-4", "shift_id": "F-02", "worker_id": "W-001", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-002-5", "shift_id": "F-02", "worker_id": "W-002", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-003-6", "shift_id": "F-02", "worker_id": "W-003", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-03-W-013-7", "shift_id": "F-03", "worker_id": "W-013", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-03-W-014-8", "shift_id": "F-03", "worker_id": "W-014", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-03-W-016-9", "shift_id": "F-03", "worker_id": "W-016", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-04-W-004-10", "shift_id": "F-04", "worker_id": "W-004", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-04-W-005-11", "shift_id": "F-04", "worker_id": "W-005", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-04-W-001-12", "shift_id": "F-04", "worker_id": "W-001", "is_recovery": false}
+{"t_min": 4.32, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-001-4", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 4.57, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-04-W-005-11", "shift_id": "F-04", "worker_id": "W-005"}
+{"t_min": 4.64, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-009-2", "shift_id": "F-01", "worker_id": "W-009"}
+{"t_min": 4.72, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-009-2", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-009"}
+{"t_min": 4.81, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-002-5", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 5.02, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-003-6", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 5.09, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-003-6", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 5.17, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-010-3", "shift_id": "F-01", "worker_id": "W-010"}
+{"t_min": 5.24, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-04-W-004-10", "shift_id": "F-04", "worker_id": "W-004"}
+{"t_min": 7.19, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-03-W-016-9", "shift_id": "F-03", "worker_id": "W-016"}
+{"t_min": 7.72, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-009"}
+{"t_min": 7.81, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-03-W-016-9", "decision": "ACCEPT", "shift_id": "F-03", "worker_id": "W-016"}
+{"t_min": 8.09, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 8.26, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-04-W-004-10", "decision": "ACCEPT", "shift_id": "F-04", "worker_id": "W-004"}
+{"t_min": 9.18, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-001-4", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 9.28, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-04-W-001-12", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 9.37, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-03-W-013-7", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 10.81, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ACK", "shift_id": "F-03", "worker_id": "W-016"}
+{"t_min": 11.26, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ACK", "shift_id": "F-04", "worker_id": "W-004"}
+{"t_min": 11.5, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-03-W-014-8", "shift_id": "F-03", "worker_id": "W-014"}
+{"t_min": 12.18, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 15.88, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-03-W-014-8", "decision": "ACCEPT", "shift_id": "F-03", "worker_id": "W-014"}
+{"t_min": 18.88, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ACK", "shift_id": "F-03", "worker_id": "W-014"}
+{"t_min": 21.07, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-03-W-013-7", "decision": "ACCEPT", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 24.07, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ACK", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 24.51, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-04-W-005-11", "decision": "ACCEPT", "shift_id": "F-04", "worker_id": "W-005"}
+{"t_min": 26.53, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-002-5", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 27.09, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-04-W-001-12", "decision": "ACCEPT", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 27.51, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ACK", "shift_id": "F-04", "worker_id": "W-005"}
+{"t_min": 29.53, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 30.09, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ACK", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 40.7, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-010-3", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-010"}
+{"t_min": 45.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESERVATION_EXPIRED", "offer_id": "O-F-01-W-007-1", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 49.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-004-13", "shift_id": "F-01", "worker_id": "W-004", "is_recovery": true}
+{"t_min": 94.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESERVATION_EXPIRED", "offer_id": "O-F-01-W-004-13", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 98.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-005-14", "shift_id": "F-01", "worker_id": "W-005", "is_recovery": true}
+{"t_min": 105.12, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-005-14", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 124.77, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-005-14", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 127.77, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 378.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 378.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 385.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 387.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 390.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-009"}
+{"t_min": 390.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "DEPART", "shift_id": "F-03", "worker_id": "W-014"}
+{"t_min": 391.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-010"}
+{"t_min": 394.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "DEPART", "shift_id": "F-03", "worker_id": "W-016"}
+{"t_min": 400.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "DEPART", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-009"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-03", "worker_id": "W-014"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-010"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-03", "worker_id": "W-016"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-009"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "START", "shift_id": "F-03", "worker_id": "W-014"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-010"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "START", "shift_id": "F-03", "worker_id": "W-016"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "START", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-009"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FINISH", "shift_id": "F-03", "worker_id": "W-014"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-010"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FINISH", "shift_id": "F-03", "worker_id": "W-016"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FINISH", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 918.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "DEPART", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 927.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "DEPART", "shift_id": "F-04", "worker_id": "W-004"}
+{"t_min": 927.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "DEPART", "shift_id": "F-04", "worker_id": "W-005"}
+{"t_min": 960.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 960.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-04", "worker_id": "W-004"}
+{"t_min": 960.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-04", "worker_id": "W-005"}
+{"t_min": 961.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "START", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 961.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "START", "shift_id": "F-04", "worker_id": "W-004"}
+{"t_min": 961.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "START", "shift_id": "F-04", "worker_id": "W-005"}
+{"t_min": 1440.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FINISH", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 1440.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FINISH", "shift_id": "F-04", "worker_id": "W-004"}
+{"t_min": 1440.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "FINISH", "shift_id": "F-04", "worker_id": "W-005"}
+{"t_min": 1441.0, "scenario_id": "localized_shortage", "policy_id": "B2_yunta", "replicate_id": 0, "event": "CLOSE", "effective_jornadas": 12}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FAENA_PUBLISHED", "shifts": 4, "enriched": 1}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-007-1", "shift_id": "F-01", "worker_id": "W-007", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-009-2", "shift_id": "F-01", "worker_id": "W-009", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-010-3", "shift_id": "F-01", "worker_id": "W-010", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-001-4", "shift_id": "F-02", "worker_id": "W-001", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-002-5", "shift_id": "F-02", "worker_id": "W-002", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-003-6", "shift_id": "F-02", "worker_id": "W-003", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-03-W-013-7", "shift_id": "F-03", "worker_id": "W-013", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-03-W-014-8", "shift_id": "F-03", "worker_id": "W-014", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-03-W-016-9", "shift_id": "F-03", "worker_id": "W-016", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-04-W-004-10", "shift_id": "F-04", "worker_id": "W-004", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-04-W-005-11", "shift_id": "F-04", "worker_id": "W-005", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-04-W-001-12", "shift_id": "F-04", "worker_id": "W-001", "is_recovery": false}
+{"t_min": 4.32, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-001-4", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 4.57, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-04-W-005-11", "shift_id": "F-04", "worker_id": "W-005"}
+{"t_min": 4.64, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-009-2", "shift_id": "F-01", "worker_id": "W-009"}
+{"t_min": 4.72, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-009-2", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-009"}
+{"t_min": 4.81, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-002-5", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 5.02, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-003-6", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 5.09, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-003-6", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 5.17, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-010-3", "shift_id": "F-01", "worker_id": "W-010"}
+{"t_min": 5.24, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-04-W-004-10", "shift_id": "F-04", "worker_id": "W-004"}
+{"t_min": 7.19, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-03-W-016-9", "shift_id": "F-03", "worker_id": "W-016"}
+{"t_min": 7.72, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-009"}
+{"t_min": 7.81, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-03-W-016-9", "decision": "ACCEPT", "shift_id": "F-03", "worker_id": "W-016"}
+{"t_min": 8.09, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 8.26, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-04-W-004-10", "decision": "ACCEPT", "shift_id": "F-04", "worker_id": "W-004"}
+{"t_min": 9.18, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-001-4", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 9.28, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-04-W-001-12", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 9.37, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-03-W-013-7", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 10.81, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ACK", "shift_id": "F-03", "worker_id": "W-016"}
+{"t_min": 11.26, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ACK", "shift_id": "F-04", "worker_id": "W-004"}
+{"t_min": 11.5, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-03-W-014-8", "shift_id": "F-03", "worker_id": "W-014"}
+{"t_min": 12.18, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 15.88, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-03-W-014-8", "decision": "ACCEPT", "shift_id": "F-03", "worker_id": "W-014"}
+{"t_min": 18.88, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ACK", "shift_id": "F-03", "worker_id": "W-014"}
+{"t_min": 21.07, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-03-W-013-7", "decision": "ACCEPT", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 24.07, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ACK", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 24.51, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-04-W-005-11", "decision": "ACCEPT", "shift_id": "F-04", "worker_id": "W-005"}
+{"t_min": 26.53, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-002-5", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 27.09, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-04-W-001-12", "decision": "ACCEPT", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 27.51, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ACK", "shift_id": "F-04", "worker_id": "W-005"}
+{"t_min": 29.53, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 30.09, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ACK", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 40.7, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-010-3", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-010"}
+{"t_min": 45.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "RESERVATION_EXPIRED", "offer_id": "O-F-01-W-007-1", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 378.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 378.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 385.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 390.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-009"}
+{"t_min": 390.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "DEPART", "shift_id": "F-03", "worker_id": "W-014"}
+{"t_min": 391.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-010"}
+{"t_min": 394.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "DEPART", "shift_id": "F-03", "worker_id": "W-016"}
+{"t_min": 400.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "DEPART", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-009"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-03", "worker_id": "W-014"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-010"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-03", "worker_id": "W-016"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-009"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "START", "shift_id": "F-03", "worker_id": "W-014"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-010"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "START", "shift_id": "F-03", "worker_id": "W-016"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "START", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-009"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FINISH", "shift_id": "F-03", "worker_id": "W-014"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-010"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FINISH", "shift_id": "F-03", "worker_id": "W-016"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FINISH", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 918.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "DEPART", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 927.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "DEPART", "shift_id": "F-04", "worker_id": "W-004"}
+{"t_min": 927.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "DEPART", "shift_id": "F-04", "worker_id": "W-005"}
+{"t_min": 960.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 960.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-04", "worker_id": "W-004"}
+{"t_min": 960.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-04", "worker_id": "W-005"}
+{"t_min": 961.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "START", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 961.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "START", "shift_id": "F-04", "worker_id": "W-004"}
+{"t_min": 961.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "START", "shift_id": "F-04", "worker_id": "W-005"}
+{"t_min": 1440.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FINISH", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 1440.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FINISH", "shift_id": "F-04", "worker_id": "W-004"}
+{"t_min": 1440.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "FINISH", "shift_id": "F-04", "worker_id": "W-005"}
+{"t_min": 1441.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_recovery", "replicate_id": 0, "event": "CLOSE", "effective_jornadas": 11}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "FAENA_PUBLISHED", "shifts": 4, "enriched": 1}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-001-1", "shift_id": "F-01", "worker_id": "W-001", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-002-2", "shift_id": "F-01", "worker_id": "W-002", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-003-3", "shift_id": "F-01", "worker_id": "W-003", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-004-4", "shift_id": "F-02", "worker_id": "W-004", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-005-5", "shift_id": "F-02", "worker_id": "W-005", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-03-W-007-6", "shift_id": "F-03", "worker_id": "W-007", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-03-W-008-7", "shift_id": "F-03", "worker_id": "W-008", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-03-W-009-8", "shift_id": "F-03", "worker_id": "W-009", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-04-W-001-9", "shift_id": "F-04", "worker_id": "W-001", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-04-W-002-10", "shift_id": "F-04", "worker_id": "W-002", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-04-W-003-11", "shift_id": "F-04", "worker_id": "W-003", "is_recovery": false}
+{"t_min": 4.06, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-002-2", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 4.09, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-002-2", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 4.18, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-005-5", "shift_id": "F-02", "worker_id": "W-005"}
+{"t_min": 4.3, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-04-W-003-11", "shift_id": "F-04", "worker_id": "W-003"}
+{"t_min": 4.68, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-03-W-008-7", "shift_id": "F-03", "worker_id": "W-008"}
+{"t_min": 4.76, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-03-W-008-7", "decision": "ACCEPT", "shift_id": "F-03", "worker_id": "W-008"}
+{"t_min": 5.06, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-04-W-003-11", "decision": "ACCEPT", "shift_id": "F-04", "worker_id": "W-003"}
+{"t_min": 5.35, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-004-4", "shift_id": "F-02", "worker_id": "W-004"}
+{"t_min": 5.79, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-04-W-002-10", "shift_id": "F-04", "worker_id": "W-002"}
+{"t_min": 6.09, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-04-W-001-9", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 6.53, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-03-W-009-8", "shift_id": "F-03", "worker_id": "W-009"}
+{"t_min": 6.91, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-001-1", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 7.09, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 7.39, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-03-W-007-6", "shift_id": "F-03", "worker_id": "W-007"}
+{"t_min": 7.76, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ACK", "shift_id": "F-03", "worker_id": "W-008"}
+{"t_min": 8.06, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ACK", "shift_id": "F-04", "worker_id": "W-003"}
+{"t_min": 9.92, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-005-5", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-005"}
+{"t_min": 12.71, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-004-4", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-004"}
+{"t_min": 12.92, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-005"}
+{"t_min": 15.71, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-004"}
+{"t_min": 17.95, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-03-W-007-6", "decision": "DECLINE", "shift_id": "F-03", "worker_id": "W-007"}
+{"t_min": 21.26, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-03-W-009-8", "decision": "ACCEPT", "shift_id": "F-03", "worker_id": "W-009"}
+{"t_min": 21.95, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-03-W-010-12", "shift_id": "F-03", "worker_id": "W-010", "is_recovery": true}
+{"t_min": 23.89, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-04-W-001-9", "decision": "ACCEPT", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 24.26, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ACK", "shift_id": "F-03", "worker_id": "W-009"}
+{"t_min": 26.09, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-03-W-010-12", "shift_id": "F-03", "worker_id": "W-010"}
+{"t_min": 26.89, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ACK", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 32.56, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-001-1", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 35.56, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 38.57, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-03-W-010-12", "decision": "ACCEPT", "shift_id": "F-03", "worker_id": "W-010"}
+{"t_min": 41.57, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ACK", "shift_id": "F-03", "worker_id": "W-010"}
+{"t_min": 42.03, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-04-W-002-10", "decision": "ACCEPT", "shift_id": "F-04", "worker_id": "W-002"}
+{"t_min": 45.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "RESERVATION_EXPIRED", "offer_id": "O-F-01-W-003-3", "shift_id": "F-01", "worker_id": "W-003"}
+{"t_min": 45.03, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ACK", "shift_id": "F-04", "worker_id": "W-002"}
+{"t_min": 49.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-007-13", "shift_id": "F-01", "worker_id": "W-007", "is_recovery": true}
+{"t_min": 53.75, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-007-13", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 56.38, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-007-13", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 59.38, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 378.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 385.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 385.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "DEPART", "shift_id": "F-03", "worker_id": "W-008"}
+{"t_min": 387.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-005"}
+{"t_min": 387.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-004"}
+{"t_min": 390.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "DEPART", "shift_id": "F-03", "worker_id": "W-009"}
+{"t_min": 391.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "DEPART", "shift_id": "F-03", "worker_id": "W-010"}
+{"t_min": 398.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-03", "worker_id": "W-008"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-005"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-004"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-03", "worker_id": "W-009"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-03", "worker_id": "W-010"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "START", "shift_id": "F-03", "worker_id": "W-008"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-005"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-004"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "START", "shift_id": "F-03", "worker_id": "W-009"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "START", "shift_id": "F-03", "worker_id": "W-010"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-001"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-002"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "FINISH", "shift_id": "F-03", "worker_id": "W-008"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-005"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-004"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "FINISH", "shift_id": "F-03", "worker_id": "W-009"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "FINISH", "shift_id": "F-03", "worker_id": "W-010"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 918.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "DEPART", "shift_id": "F-04", "worker_id": "W-003"}
+{"t_min": 918.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "DEPART", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 925.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "DEPART", "shift_id": "F-04", "worker_id": "W-002"}
+{"t_min": 960.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-04", "worker_id": "W-003"}
+{"t_min": 960.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 960.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-04", "worker_id": "W-002"}
+{"t_min": 961.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "START", "shift_id": "F-04", "worker_id": "W-003"}
+{"t_min": 961.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "START", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 961.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "START", "shift_id": "F-04", "worker_id": "W-002"}
+{"t_min": 1440.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "FINISH", "shift_id": "F-04", "worker_id": "W-003"}
+{"t_min": 1440.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "FINISH", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 1440.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "FINISH", "shift_id": "F-04", "worker_id": "W-002"}
+{"t_min": 1441.0, "scenario_id": "localized_shortage", "policy_id": "B2_no_global", "replicate_id": 0, "event": "CLOSE", "effective_jornadas": 11}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "FAENA_PUBLISHED", "shifts": 4, "enriched": 1}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-007-1", "shift_id": "F-01", "worker_id": "W-007", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-009-2", "shift_id": "F-01", "worker_id": "W-009", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-010-3", "shift_id": "F-01", "worker_id": "W-010", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-001-4", "shift_id": "F-02", "worker_id": "W-001", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-002-5", "shift_id": "F-02", "worker_id": "W-002", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-02-W-003-6", "shift_id": "F-02", "worker_id": "W-003", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-03-W-013-7", "shift_id": "F-03", "worker_id": "W-013", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-03-W-014-8", "shift_id": "F-03", "worker_id": "W-014", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-03-W-016-9", "shift_id": "F-03", "worker_id": "W-016", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-04-W-004-10", "shift_id": "F-04", "worker_id": "W-004", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-04-W-005-11", "shift_id": "F-04", "worker_id": "W-005", "is_recovery": false}
+{"t_min": 0.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-04-W-001-12", "shift_id": "F-04", "worker_id": "W-001", "is_recovery": false}
+{"t_min": 4.32, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-001-4", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 4.57, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-04-W-005-11", "shift_id": "F-04", "worker_id": "W-005"}
+{"t_min": 4.64, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-009-2", "shift_id": "F-01", "worker_id": "W-009"}
+{"t_min": 4.72, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-009-2", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-009"}
+{"t_min": 4.81, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-002-5", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 5.02, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-02-W-003-6", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 5.09, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-003-6", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 5.17, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-010-3", "shift_id": "F-01", "worker_id": "W-010"}
+{"t_min": 5.24, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-04-W-004-10", "shift_id": "F-04", "worker_id": "W-004"}
+{"t_min": 7.19, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-03-W-016-9", "shift_id": "F-03", "worker_id": "W-016"}
+{"t_min": 7.72, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-009"}
+{"t_min": 7.81, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-03-W-016-9", "decision": "ACCEPT", "shift_id": "F-03", "worker_id": "W-016"}
+{"t_min": 8.09, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 8.26, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-04-W-004-10", "decision": "ACCEPT", "shift_id": "F-04", "worker_id": "W-004"}
+{"t_min": 9.18, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-001-4", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 9.28, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-04-W-001-12", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 9.37, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-03-W-013-7", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 10.81, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ACK", "shift_id": "F-03", "worker_id": "W-016"}
+{"t_min": 11.26, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ACK", "shift_id": "F-04", "worker_id": "W-004"}
+{"t_min": 11.5, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-03-W-014-8", "shift_id": "F-03", "worker_id": "W-014"}
+{"t_min": 12.18, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 15.88, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-03-W-014-8", "decision": "ACCEPT", "shift_id": "F-03", "worker_id": "W-014"}
+{"t_min": 18.88, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ACK", "shift_id": "F-03", "worker_id": "W-014"}
+{"t_min": 21.07, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-03-W-013-7", "decision": "ACCEPT", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 24.07, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ACK", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 24.51, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-04-W-005-11", "decision": "ACCEPT", "shift_id": "F-04", "worker_id": "W-005"}
+{"t_min": 26.53, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-02-W-002-5", "decision": "ACCEPT", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 27.09, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-04-W-001-12", "decision": "ACCEPT", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 27.51, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ACK", "shift_id": "F-04", "worker_id": "W-005"}
+{"t_min": 29.53, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ACK", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 30.09, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ACK", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 40.7, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-010-3", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-010"}
+{"t_min": 45.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESERVATION_EXPIRED", "offer_id": "O-F-01-W-007-1", "shift_id": "F-01", "worker_id": "W-007"}
+{"t_min": 49.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-004-13", "shift_id": "F-01", "worker_id": "W-004", "is_recovery": true}
+{"t_min": 94.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESERVATION_EXPIRED", "offer_id": "O-F-01-W-004-13", "shift_id": "F-01", "worker_id": "W-004"}
+{"t_min": 98.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "OFFER", "offer_id": "O-F-01-W-005-14", "shift_id": "F-01", "worker_id": "W-005", "is_recovery": true}
+{"t_min": 105.12, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "MESSAGE_DELIVERED", "offer_id": "O-F-01-W-005-14", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 124.77, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "RESPONSE", "offer_id": "O-F-01-W-005-14", "decision": "ACCEPT", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 127.77, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ACK", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 378.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 378.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 385.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "DEPART", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 387.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 390.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-009"}
+{"t_min": 390.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "DEPART", "shift_id": "F-03", "worker_id": "W-014"}
+{"t_min": 391.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "DEPART", "shift_id": "F-01", "worker_id": "W-010"}
+{"t_min": 394.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "DEPART", "shift_id": "F-03", "worker_id": "W-016"}
+{"t_min": 400.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "DEPART", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-009"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-03", "worker_id": "W-014"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-01", "worker_id": "W-010"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-03", "worker_id": "W-016"}
+{"t_min": 420.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "START", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-009"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "START", "shift_id": "F-03", "worker_id": "W-014"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "START", "shift_id": "F-01", "worker_id": "W-010"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "START", "shift_id": "F-03", "worker_id": "W-016"}
+{"t_min": 421.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "START", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-003"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-001"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "FINISH", "shift_id": "F-02", "worker_id": "W-002"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-005"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-009"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "FINISH", "shift_id": "F-03", "worker_id": "W-014"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "FINISH", "shift_id": "F-01", "worker_id": "W-010"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "FINISH", "shift_id": "F-03", "worker_id": "W-016"}
+{"t_min": 900.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "FINISH", "shift_id": "F-03", "worker_id": "W-013"}
+{"t_min": 918.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "DEPART", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 927.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "DEPART", "shift_id": "F-04", "worker_id": "W-004"}
+{"t_min": 927.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "DEPART", "shift_id": "F-04", "worker_id": "W-005"}
+{"t_min": 960.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 960.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-04", "worker_id": "W-004"}
+{"t_min": 960.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "ARRIVE", "shift_id": "F-04", "worker_id": "W-005"}
+{"t_min": 961.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "START", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 961.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "START", "shift_id": "F-04", "worker_id": "W-004"}
+{"t_min": 961.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "START", "shift_id": "F-04", "worker_id": "W-005"}
+{"t_min": 1440.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "FINISH", "shift_id": "F-04", "worker_id": "W-001"}
+{"t_min": 1440.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "FINISH", "shift_id": "F-04", "worker_id": "W-004"}
+{"t_min": 1440.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "FINISH", "shift_id": "F-04", "worker_id": "W-005"}
+{"t_min": 1441.0, "scenario_id": "localized_shortage", "policy_id": "B2_transport", "replicate_id": 0, "event": "CLOSE", "effective_jornadas": 12}

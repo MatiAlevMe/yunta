@@ -514,6 +514,7 @@ def accept(
         worker_id=session.actor_id,
         tenant_id=session.tenant_id,
         terms_version=body.terms_version,
+        expected_version=body.expected_version,
         opt_in_waitlist=body.opt_in_waitlist,
         transport_option_id=body.transport_option_id,
         explicit_acceptance=body.explicit_acceptance,
@@ -536,6 +537,7 @@ def decline(
         worker_id=session.actor_id,
         tenant_id=session.tenant_id,
         reason=body.reason,
+        expected_version=body.expected_version,
     )
 
 
@@ -554,6 +556,7 @@ def cancel(
         worker_id=session.actor_id,
         tenant_id=session.tenant_id,
         reason=body.reason,
+        expected_version=body.expected_version,
     )
 
 

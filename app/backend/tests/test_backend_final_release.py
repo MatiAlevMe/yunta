@@ -119,6 +119,14 @@ def test_new_faena_dispatch_last_slot_and_recovery_http(tmp_path):
         by_worker = {selected["worker_id"]: {"id": dispatched["assignment_id"]}}
         other = next(worker for worker in ("W01", "W02") if worker not in by_worker)
         by_worker[other] = _offer(contractor, changed, other, options["VAN"])
+        other_headers = _header(settings, other)
+        other_path = f"/api/assignments/{by_worker[other]['id']}"
+        assert workers.post(f"{other_path}/accept", headers=other_headers, json={
+            "terms_version": changed["terms_version"], "expected_version": 99,
+        }).status_code == 409
+        assert workers.post(f"{other_path}/decline", headers=other_headers, json={
+            "expected_version": 99,
+        }).status_code == 409
         with ThreadPoolExecutor(max_workers=2) as executor:
             results = list(executor.map(
                 lambda pair: _ok(_accept(workers, _header(settings, pair[0]), pair[1], changed)), by_worker.items()
@@ -130,6 +138,9 @@ def test_new_faena_dispatch_last_slot_and_recovery_http(tmp_path):
             "expected_version": changed["version"], "transport_options": []
         }).json()["error"]["code"] == "TERMS_CHANGED"
 
+        assert workers.post(f"/api/assignments/{winner['id']}/cancel",
+                            headers=_header(settings, winner["worker_id"]),
+                            json={"expected_version": 99}).status_code == 409
         cancel = _ok(workers.post(f"/api/assignments/{winner['id']}/cancel",
                                  headers=_header(settings, winner["worker_id"]), json={}))
         assert cancel["vacancy_id"]

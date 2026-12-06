@@ -609,11 +609,14 @@ def decline(
     if assignment["state"] not in _OPEN_STATES:
         raise YuntaError(ErrorCode.INVALID_STATE, "La asignación no admite rechazo", {"estado": assignment["state"]})
 
-    offer = _current_offer(conn, assignment_id)
     now = iso(clock.now())
     from yunta.services.recovery import release_recovery_state
 
     with write_tx(conn):
+        current = load_assignment(conn, assignment_id)
+        if current["version"] != assignment["version"] or current["state"] not in _OPEN_STATES:
+            raise YuntaError(ErrorCode.CONFLICT, "La asignación cambió antes de registrar el rechazo")
+        offer = _current_offer(conn, assignment_id)
         conn.execute(
             "UPDATE assignments SET state = 'RECHAZADA', reason_code = ?, version = version + 1, updated_at = ? "
             "WHERE id = ?",

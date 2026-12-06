@@ -31,7 +31,7 @@ el flujo que consume el frontend y las condiciones para verificar el candidato.
 | Pasaporte y privacidad | `PATCH /api/passport/me/profile`, `GET /api/passport/me/revisions`, `GET /api/passport/me/opportunities`, `/api/passport/me/shares`, `GET /api/contractors/workers/{worker_id}/passport` | Edición versionada del titular. El contratista accede con consentimiento o historial según contrato. Los enlaces compartidos tienen alcance, vencimiento y revocación. |
 | Crear y administrar la faena | `POST /api/faenas`, `PATCH /api/faenas/{id}`, `POST /api/faenas/{id}/publish`, `/close` y `/cancel` | CONTRACTOR/SYSTEM gestionan `DRAFT` → `PUBLISHED` → `CLOSED` o `CANCELLED`. La edición de transporte exige ser dueño o SYSTEM. |
 | Optimizar y convocar | `POST /api/optimization/propose`, `POST /api/optimization/proposals/dispatch`, `POST /api/assignments/offer[-batch]` | Operador autorizado. El despacho gobernado pide `expected_snapshot_hash`, `approve: true` y la bandera F05. Cada propuesta contiene `option_id`, `worker_id`, `faena_id` y, cuando existe, `transport_option_id`. |
-| Gestionar el cupo | `GET /api/workers/me/assignments`, `POST /api/assignments/{id}/accept`, `/decline`, `/cancel` y `/waitlist` | WORKER titular. Enviar `terms_version`, `explicit_acceptance` y el transporte convenido si la oferta aún permite elegirlo. Las ofertas compiten por cupos y recursos al confirmar. |
+| Gestionar el cupo | `GET /api/workers/me/assignments`, `POST /api/assignments/{id}/accept`, `/decline`, `/cancel` y `/waitlist` | WORKER titular. Enviar `expected_version` para comprobar la versión al aceptar, rechazar o cancelar. Para aceptar enviar `terms_version`, `explicit_acceptance` y el transporte convenido si la oferta aún permite elegirlo. Las ofertas compiten por cupos y recursos al confirmar. |
 | Recuperar | `GET /api/faenas/{id}/recovery-plan`, `POST /api/faenas/{id}/recover`, `POST /api/jobs/run-cycle` | Lectura de F07 y ciclo operativo. El ciclo periódico también procesa vacantes si `BACKGROUND_JOBS_ENABLED` está habilitado. Primero se convoca a quienes esperan y siguen siendo elegibles. |
 | Registrar jornada | `POST /api/arrivals/sync`, `/api/proof/{assignment_id}/challenges`, `GET /api/proof/{assignment_id}`, `POST /api/proof/{assignment_id}/event` | Captura offline, validación de QR/OTP y ACK de cada parte. El resumen expone el estado bilateral y la evidencia criptográfica por evento. |
 | Evaluar y consultar confianza | `POST /api/agents/evaluations/parse`, `POST /api/evaluations`, `GET /api/trust-card/{subject_type}/{subject_id}` | El agente propone respuestas del catálogo. El envío por cada participante requiere cierre Proof válido. El historial depende del estado vigente de Proof. |
@@ -126,6 +126,28 @@ docker build -t yunta-backend-final:local .
 Las dependencias del backend incluyen `tzdata` para Windows. La suite raíz incluye un roundtrip
 con ElevenLabs que requiere credencial autorizada. Las pruebas HTTP locales usan adaptadores
 de pruebas para los servicios externos y SQLite con datos sintéticos.
+
+Para reproducir el arranque y reinicio con un volumen nuevo en Docker local:
+
+```powershell
+$yuntaQaName = 'yunta-qa-' + [Guid]::NewGuid().ToString('N').Substring(0, 8)
+$yuntaQaVolume = "$yuntaQaName-data"
+docker volume create $yuntaQaVolume
+docker run -d --name $yuntaQaName -p 127.0.0.1:8000:8000 -v "${yuntaQaVolume}:/data" -e DEMO_SEED_IF_EMPTY=true -e VERIFY_EGRESS=false yunta-backend-final:local
+Invoke-RestMethod http://127.0.0.1:8000/api/ready
+$yuntaBefore = Invoke-RestMethod http://127.0.0.1:8000/api/salud
+docker restart $yuntaQaName
+Invoke-RestMethod http://127.0.0.1:8000/api/ready
+$yuntaAfter = Invoke-RestMethod http://127.0.0.1:8000/api/salud
+$yuntaBefore.base.primer_arranque -eq $yuntaAfter.base.primer_arranque
+$yuntaAfter.base.arranques -eq ($yuntaBefore.base.arranques + 1)
+```
+
+Esperar a que readiness responda después de iniciar o reiniciar. Para probar login local con
+HTTP, configurar `SESSION_COOKIE_SECURE=false` y pasar las variables de contraseña de las
+cuentas sintéticas al contenedor. Para comprobar jobs y outbox en esa demo, habilitar
+`BACKGROUND_JOBS_ENABLED=true` con `CHANNEL_MODE=simulated` e inspeccionar
+`capabilities.background_jobs.last_success_at` y `outbox_by_state` en el dashboard.
 
 Para Railway, desplegar una revisión aprobada con el Dockerfile de la raíz, montar un volumen
 en `/data`, fijar `DATABASE_PATH=/data/demo.sqlite` y configurar el healthcheck a `/api/ready`.

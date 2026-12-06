@@ -61,8 +61,9 @@ Objetivo: convertir el P0 documentado en responsabilidades y decisiones ejecutab
 insumos del ADR, fecha de demo y responsables. Dejar en este archivo el acta breve con acuerdos, vacíos y
 próxima revisión.
 
-`[agente]` — El núcleo (T3–T5) vive en `docs/work/backend-core/HANDOFF.md`. En este slug: preparar la
-prueba T2 de WhatsApp (timebox y criterio de fallo) contra el puerto de canal del Core.
+`[agente]` — El núcleo (T3–T5) vive en `docs/archive/backend-core/HANDOFF.md`, cerrado READY. En este
+slug: conectar el frontend por HTTP según `docs/guides/integracion-backend.md` y preparar la prueba T2
+de WhatsApp contra el puerto de canal.
 
 ## Decisiones cerradas
 
@@ -162,14 +163,13 @@ acción manual antes de ejecutar.
 
 ## Referencias
 
-- Plan y tareas: `PLAN.md` · Núcleo: `docs/work/backend-core/HANDOFF.md`
+- Plan y tareas: `PLAN.md` · Núcleo archivado: `docs/archive/backend-core/HANDOFF.md`
 - Reparto, roles y recursos: `ARRANQUE.md`, `ROLES.md`, `RECURSOS.md`
 - Selección archivada: `docs/archive/seleccion-proyecto/HANDOFF.md`
-- Decisión de producto: `docs/decisions/0002-seleccion-coordinacion-cuadrillas.md` · MVP y pruebas: `docs/plans/2026-12-05-mvp-cuadrillas.md`
+- Decisión de producto: `docs/decisions/0002-seleccion-coordinacion-cuadrillas.md` · MVP y pruebas: `docs/plans/2026-12-05-mvp-cuadrillas.md` · ADR 0004: `docs/decisions/0004-alcance-ampliado-por-etapas.md`
 - Coordinación, estrategia y mentoría: `docs/knowledge/coordinacion-cuadrillas.md`,
   `docs/knowledge/estrategia-comercial.md`, `docs/knowledge/mentoria-joaquin-lavin-2026-12-05.md`
-- ADR 0004: `docs/decisions/0004-alcance-ampliado-por-etapas.md`
 - Propuesta funcional: `docs/work/mvp-cuadrillas/features/00_LEEME.md`
 - Contrato de backend: `docs/work/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md`
 - Proveedores y extensiones: `docs/work/mvp-cuadrillas/backend/PROVEEDORES_Y_EXTENSIONES.md`
-- Guías: demo, publicación y validación en `docs/guides/`
+- Guías: demo, integración de backend, publicación y validación en `docs/guides/`

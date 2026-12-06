@@ -1,5 +1,9 @@
 # HANDOFF — backend-core
 
+> **Archivado el 2026-12-06.** Backend Core READY con límites según
+> `app/backend/INFORME_CORE_READY.md`: 65 pruebas y puerta C01–C24 ejecutadas en local. Canal real de
+> WhatsApp, build Docker de la rama y conexión HTTP del frontend quedan fuera de este cierre.
+>
 > Máximo ~175 líneas. No es bitácora.
 
 **Slug:** `backend-core` · **Actualizado:** `2026-12-06` · **Sesión:** H1–H6, núcleo, runtime, demo, contratos y cierre

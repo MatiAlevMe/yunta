@@ -3,6 +3,30 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
 
+## Pendiente de publicación — 2026-12-06 · archivo de backend-core
+
+### Added
+
+- `app/backend/yunta/`: contratos, migraciones con checksum e invariantes I1–I8, dominio, API demo con
+  roles y tenant, idempotencia, outbox, jobs, puertos, *country packs*, fixtures, reset protegido y smoke.
+- `app/backend/INFORME_CORE_READY.md`: cierre READY con límites, SHA, entorno, comandos y matriz C01–C24.
+- `docs/work/backend-core/` → `docs/archive/backend-core/`: archivar el slug tras integrar H1–H6 en
+  `develop`; no se declara canal real, build Docker ni frontend HTTP.
+- `docs/guides/integracion-backend.md`: procedimiento para conectar frontend, funciones y extensiones.
+
+### Changed
+
+- `docs/README.md` y `docs/work/mvp-cuadrillas/HANDOFF.md`: retirar `backend-core` del índice activo y
+  apuntar el núcleo al archivo congelado.
+- `app/backend/README.md`: API demo, OpenAPI, extensiones, reset y pruebas del Core.
+
+### Verification
+
+- `pytest -q tests`: 65 pasan en Python 3.14.6 y SQLite 3.50.4.
+- `python -m yunta.demo smoke`: código 0 con fixtures; código 1 tras forzar una violación.
+- `gitleaks detect --no-git --source app/backend`: sin hallazgos.
+- No verificado: canal real de WhatsApp, build Docker de esta rama y conexión HTTP del frontend.
+
 ## Pendiente de publicación — 2026-12-06 · archivo de frontend-mvp
 
 ### Changed

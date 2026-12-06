@@ -99,7 +99,7 @@ máquina de estados, orden D2, expiración D3 con reloj inyectable) y pruebas T-
 | Build Docker local | No verificado (Docker Desktop apagado); la imagen sí compiló en Railway |
 | Railway con `--host ::`, 2026-12-06 04:13–04:19 UTC | `/api/salud` → 502 “Application failed to respond” |
 | Railway con `0.0.0.0` (`8d2138e`), 04:21:56 UTC | 200; Python 3.14.10, SQLite 3.46.1; `arranques` 2 con `primer_arranque` del despliegue de 04:11:46; `salida_https.alcanzable` true (HTTP 400) |
-| Railway, segundo redespliegue | Pendiente |
+| Railway tras redesplegar (`b5d3bdc`), 04:24:10 UTC | 200; `arranques` 3, mismo `primer_arranque`; salida HTTPS true (HTTP 400). **Puerta D22 aprobada**; corte breve sin respuesta durante el cambio |
 | gitleaks 8.30.1 (41 commits, árbol y cambios preparados) | Sin hallazgos |
 | Datos personales | Sin contactos, documentos ni respuestas; fuentes privadas no trackeadas |
 

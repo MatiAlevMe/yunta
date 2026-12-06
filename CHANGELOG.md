@@ -1,6 +1,6 @@
 # Changelog
 
-## Pendiente de publicación — 2026-12-06 · QA de integración del Pasaporte
+## Publicado en `develop` — 2026-12-06 · QA de integración del Pasaporte
 
 - Eliminadas ventanas `WEEKLY` materializadas como fuente de verdad; el snapshot renueva reglas activas
   y excluye materializaciones obsoletas.

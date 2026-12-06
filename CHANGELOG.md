@@ -3,6 +3,27 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
 
+## Pendiente de publicación — 2026-12-06 · archivo de motor de confianza y canal/voz
+
+### Changed
+
+- `docs/work/motor-confianza/` → `docs/archive/motor-confianza/`: BUILD verificado; integración al Core
+  y verificación Croma diferidas a `BACKLOG.md` (B-123, B-107).
+- `docs/work/channels-voice/` → `docs/archive/channels-voice/`: integrado en `develop`; variables en
+  Railway dev y prueba live `es`/`ht` diferidas a `BACKLOG.md` (B-124, B-010).
+- `docs/work/whatsapp-core-e2e/` → `docs/archive/whatsapp-core-e2e/`: integrado en `develop`; prueba
+  live T2 diferida a `BACKLOG.md` (B-124, B-010).
+- `docs/README.md`, `BACKLOG.md` y `docs/work/demo-e2e/HANDOFF.md`: índice, deuda y estado de
+  integración actualizados.
+
+### Verification
+
+- Slugs activos revisados: quedan `mvp-cuadrillas` y `demo-e2e`.
+- No aplica build ni pruebas de software: cambio documental; los paquetes de confianza, voz y WhatsApp
+  ya estaban integrados en `develop`.
+- No verificado: prueba live de canal, precisión de criollo haitiano, integración de confianza al Core
+  y consulta autenticada a Croma.
+
 ## Pendiente de publicación — 2026-12-06 · demo-e2e y archivo de motores
 
 ### Added

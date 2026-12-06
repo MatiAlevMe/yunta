@@ -1,5 +1,8 @@
 # HANDOFF — whatsapp-core-e2e
 
+> **Archivado el 2026-12-06.** Integrado en `develop` y verificado con pruebas locales; la prueba live T2
+> en Meta/Railway queda en `BACKLOG.md` (B-124, B-010). No se declara canal real probado.
+>
 > Máximo ~175 líneas. No es bitácora.
 
 **Slug:** `whatsapp-core-e2e` · **Actualizado:** `2026-12-06` · **Sesión:** reconciliación con D16/C04 e integración en `develop`

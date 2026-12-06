@@ -1,5 +1,8 @@
 # HANDOFF — channels-voice
 
+> **Archivado el 2026-12-06.** Integrado en `develop`; la configuración en Railway dev y la prueba live
+> `es`/`ht` quedan en `BACKLOG.md` (B-124, B-010). No se declara canal real probado.
+>
 > Máximo ~175 líneas. No es bitácora.
 
 **Slug:** `channels-voice` · **Actualizado:** `2026-12-06` · **Sesión:** reconciliación con Backend Core READY e integración en `develop`

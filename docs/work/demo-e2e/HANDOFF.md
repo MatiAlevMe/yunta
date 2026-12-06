@@ -13,7 +13,8 @@ Firecrawl o scraping.
 
 ## Estado actual
 
-- **Git:** rama local `feat/demo-e2e`, actualizada con `origin/develop`; no publicada.
+- **Git:** `feat/demo-e2e` integrada en `develop` (`58e05c7`); `develop` local sincronizado con
+  `origin/develop` (`3173257`). La rama no se publica.
 - **Docker:** `Dockerfile` multi-stage. `node:22-slim` compila `app/web`; `python:3.14-slim` sirve la
   API y copia `dist` a `/srv/web` con `WEB_DIST=/srv/web`.
 - **API:** `create_app` monta `/assets`, `/` y un fallback de SPA al final, después de `/api/salud`.
@@ -27,8 +28,9 @@ Firecrawl o scraping.
   y la ausencia de `WEB_DIST`.
 - **Frontend:** sigue en modo `mock` por defecto. `VITE_API_MODE=http` no está verificado contra el
   Core; la brecha está en `PLAN.md`, no oculta.
-- **Archivo relacionado:** `optimization-engine` y `smart-recovery-engine` se archivaron el mismo día;
-  su integración quedó en `BACKLOG.md` (B-119 a B-121).
+- **Archivo relacionado:** `optimization-engine`, `smart-recovery-engine`, `motor-confianza`,
+  `what-if-descriptivo-economico`, `channels-voice` y `whatsapp-core-e2e` se archivaron el mismo día;
+  su integración o prueba live quedó en `BACKLOG.md` (B-119 a B-124).
 
 ## Completado en esta sesión
 

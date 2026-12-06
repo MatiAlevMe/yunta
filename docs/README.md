@@ -41,11 +41,8 @@ retirar los que se archiven.
 
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
-| [`work/motor-confianza/`](work/motor-confianza/) | Evidencia, Proof, evaluacion bidireccional y perfil laboral para F09/F13/F10/F03 | Responsable del motor de confianza | BUILD verificado sin red; integracion backend y prueba Croma pendientes |
-| [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Por definir en reunión; Matías — coordinación documental provisional | Activo; P0 congelado; ADR 0003 aceptado; Core READY + WhatsApp/Voz E2E integrado (T2 live pendiente); T0 pendiente; frontend mock en `app/web` (`frontend-mvp` archivado); demo E2E en `demo-e2e` |
-| [`work/demo-e2e/`](work/demo-e2e/) | Integrar frontend↔Core por HTTP, fixtures/reset de demo y servir UI + API en un solo contenedor | Responsable de integración y demo | Activo; Docker multi-stage con UI estática; E2E HTTP pendiente por sesión D16, DTO y rutas de dominio |
-| [`work/channels-voice/`](work/channels-voice/) | Integrar ElevenLabs como biblioteca interna (D23, `scribe_v2` auto-detect + `eleven_v3` `es`/`ht`), traducción bidireccional y webhook firmado WhatsApp (T2/T5) | Voz y canales | Activo; integrado en `develop`; listo para configuración de variables en Railway dev y pruebas live |
-| [`work/whatsapp-core-e2e/`](work/whatsapp-core-e2e/) | Conectar webhook WhatsApp + Voz (D23, `es`/`ht`) y despacho `outbox` con `AssignmentService` y `RecoveryService` del Backend Core READY | Voz y canales | Activo; integrado en `develop`; 151 pruebas en verde; listo para `WHATSAPP_WORKER_MAP` en Railway dev y prueba live T2 |
+| [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Por definir en reunión; Matías — coordinación documental provisional | Activo; P0 congelado; ADR 0003 aceptado; Core READY + WhatsApp/Voz integrados (T2 live en B-010/B-124); T0 pendiente; frontend mock en `app/web` (`frontend-mvp` archivado); demo E2E en `demo-e2e` |
+| [`work/demo-e2e/`](work/demo-e2e/) | Integrar frontend↔Core por HTTP, fixtures/reset de demo y servir UI + API en un solo contenedor | Responsable de integración y demo | Activo; Docker multi-stage con UI estática integrado en `develop`; E2E HTTP pendiente por sesión D16, DTO y rutas de dominio |
 
 Si dos personas necesitan el mismo slug, dividen el trabajo en slugs separados o coordinan para no
 editar el mismo alcance. Un slug sin trabajo real se cierra y se archiva; no se mantiene “activo” por

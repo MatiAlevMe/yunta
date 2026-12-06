@@ -1,5 +1,9 @@
 # HANDOFF — motor-confianza
 
+> **Archivado el 2026-12-06.** BUILD verificado y publicado en `develop`; la integración con el Core y la
+> prueba autenticada de Croma quedan diferidas en `BACKLOG.md` (B-123, B-107). No se mantiene activo sin
+> autorización de etapa.
+
 **Slug** `motor-confianza` · **Actualizado** 2026-12-06 · **Sesión** BUILD verificado
 **Rama/base** `feat/motor-confianza` desde `origin/develop` · **Repositorio** Yunta
 

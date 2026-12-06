@@ -9,7 +9,7 @@
 | Capacidad | Estado | Dónde |
 |---|---|---|
 | Contratos, DTO y errores | Implementado | `app/backend/yunta/contracts/` |
-| Migraciones con checksum e invariantes I1–I8 + tablas de extensión | Implementado (`001`–`007`) | `app/backend/yunta/persistence/` |
+| Migraciones con checksum, invariantes I1–I8 y tablas de extensión | `001`–`010`. La auditoría del outbox se añade con `009`, incluso en bases que ya tienen `010` del Pasaporte. | `app/backend/yunta/persistence/` |
 | Cupos, FIFO, recuperación, llegadas, panel y export CSV (F12/F16) | Implementado | `app/backend/yunta/services/`, `api/routes.py` |
 | Login demo con usuarios, contraseña, roles, CSRF y rate limit 429 (ADR 0006) | Implementado | `yunta/auth/`, `yunta/api/auth_routes.py` |
 | API demo con roles, tenant, `/ready`, `/session`, `/workers`, `/demo/*`, `/arrivals/sync` | Implementado | `app/backend/yunta/api/` |

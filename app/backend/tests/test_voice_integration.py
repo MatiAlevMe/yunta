@@ -171,7 +171,7 @@ async def test_a02_i12_provider_failures_degrade_to_text_without_inventing(tmp_p
     no_key_adapter = ElevenLabsVoiceAdapter(voice_settings=_voice_settings(tmp_path, api_key=""))
     no_key_cap = await no_key_adapter.capability_report(verify_provider=False)
     assert no_key_cap.status == CapabilityStatus.DEGRADED
-    assert no_key_cap.reason_code == "missing_api_key"
+    assert no_key_cap.reason_code == "provider_credentials_missing"
 
 
 def test_a04_a10_deterministic_parser_and_mandatory_written_echo(tmp_path: Path) -> None:

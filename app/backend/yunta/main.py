@@ -1,4 +1,4 @@
-"""Aplicación FastAPI del MVP de Yunta (ADR 0003 D8, D12, D22, D23)."""
+"""Aplicación FastAPI del MVP de Yunta (Backend Core READY + canales/voz D23)."""
 
 from __future__ import annotations
 
@@ -10,13 +10,17 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from yunta import __version__
+from yunta.api.routes import router as api_router
 from yunta.config import Settings, get_settings
-from yunta.db import read_runtime, register_boot
+from yunta.contracts.errors import YuntaError
+from yunta.db import connect, read_runtime, register_boot
 from yunta.integrations.command_parser import VoiceEchoStore
 from yunta.integrations.contracts import ChannelPort, VoicePort
+from yunta.integrations.registry import PortRegistry
 from yunta.integrations.translation import (
     LanguagePreferenceStore,
     TranslationPort,
@@ -25,8 +29,17 @@ from yunta.integrations.translation import (
 from yunta.integrations.voice import build_voice_adapter
 from yunta.integrations.webhook_router import build_channels_router
 from yunta.integrations.whatsapp import ChannelInboxStore, build_channel_adapter
+from yunta.persistence.migrator import migrate_path, migration_status
 
 logger = logging.getLogger("yunta")
+
+
+def _migration_status(path):
+    conn = connect(path)
+    try:
+        return migration_status(conn)
+    finally:
+        conn.close()
 
 
 async def check_egress(settings: Settings) -> dict:
@@ -58,12 +71,15 @@ def create_app(
     channel_adapter: ChannelPort | None = None,
     translator: TranslationPort | None = None,
 ) -> FastAPI:
-    """Construye la aplicación FastAPI (sin montar nunca /api/voice/* ni /static/audio)."""
+    """Construye la aplicación FastAPI del Core + webhooks firmados (sin /api/voice/* ni /static/audio)."""
 
     @asynccontextmanager
     async def lifespan(app_instance: FastAPI):
         active_settings = settings or get_settings()
         app_instance.state.settings = active_settings
+        app_instance.state.ports = PortRegistry()
+        migrate_path(active_settings.database_path)
+        app_instance.state.migrations = _migration_status(active_settings.database_path)
         register_boot(active_settings.database_path)
 
         active_voice = voice_adapter or build_voice_adapter(active_settings)
@@ -103,10 +119,27 @@ def create_app(
         title="Yunta — coordinación de cuadrillas",
         version=__version__,
         lifespan=lifespan,
+        openapi_url="/openapi.json",
+        docs_url="/docs",
     )
+
+    def custom_openapi():
+        from yunta.api.openapi import build_openapi
+
+        return build_openapi(application)
+
+    application.openapi = custom_openapi
+    application.include_router(api_router)
     application.include_router(build_channels_router())
 
-    @application.get("/api/salud")
+    @application.exception_handler(YuntaError)
+    async def yunta_error_handler(request: Request, exc: YuntaError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.http_status,
+            content=exc.to_body(request.headers.get("X-Request-ID")),
+        )
+
+    @application.get("/api/salud", operation_id="get_salud")
     async def salud() -> dict:
         active_settings: Settings = application.state.settings
         runtime = read_runtime(active_settings.database_path)
@@ -128,6 +161,7 @@ def create_app(
                 "primer_arranque": runtime["first_boot_at"] if runtime else None,
                 "ultimo_arranque": runtime["last_boot_at"] if runtime else None,
             },
+            "migraciones": application.state.migrations,
             "salida_https": application.state.egress,
             "capacidades": {
                 "voz": {

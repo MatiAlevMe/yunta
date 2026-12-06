@@ -35,14 +35,19 @@ def connect(path: Path) -> sqlite3.Connection:
 
 @contextmanager
 def write_tx(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
-    """Transacción de escritura: BEGIN IMMEDIATE … COMMIT, o ROLLBACK ante cualquier error."""
+    """Transacción de escritura: BEGIN IMMEDIATE … COMMIT, o ROLLBACK ante cualquier error.
+
+    El rollback también cubre un fallo de ``COMMIT`` para no dejar la conexión en una
+    transacción abierta (INTEGRACION_BACKEND §5).
+    """
     conn.execute("BEGIN IMMEDIATE")
     try:
         yield conn
+        conn.execute("COMMIT")
     except BaseException:
-        conn.execute("ROLLBACK")
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
         raise
-    conn.execute("COMMIT")
 
 
 def register_boot(path: Path) -> sqlite3.Row:

@@ -478,7 +478,7 @@ class OpenAICompatibleTranslator:
                 translated_text=None,
                 source_language=src,
                 target_language=tgt,
-                error_code="missing_translation_api_key",
+                error_code="translation_credentials_missing",
             )
 
         src_name = language_display_name(src, in_language="en")
@@ -582,7 +582,7 @@ class OpenAICompatibleTranslator:
                 name="translation",
                 status=CapabilityStatus.DEGRADED,
                 mode="openai_compatible",
-                reason_code="missing_translation_api_key",
+                reason_code="translation_credentials_missing",
                 checked_at=now,
                 details=details,
             )

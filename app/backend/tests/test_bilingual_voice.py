@@ -442,10 +442,21 @@ def test_webhook_end_to_end_language_config_and_bidirectional_relay(tmp_path: Pa
         assert sent_messages[2]["to"] == WORKER_HT_PHONE
         assert "panyòl" in sent_messages[2]["text"]["body"]
 
-        # Verificar /api/capabilities incluye translation y /api/voice/* sigue 404 (C21).
-        caps = client.get("/api/capabilities").json()
-        assert caps["translation"]["status"] == "LIVE_UNVERIFIED"
-        assert caps["voice"]["details"]["auto_detect_language"] is True
+        # Verificar /api/capabilities (autenticado) incluye translation y /api/voice/* sigue 404 (C21).
+        from conftest import seed_tenant
+        from yunta.db import connect
+
+        conn = connect(settings.database_path)
+        seed_tenant(conn, tenant_id="T01")
+        conn.execute(
+            "INSERT INTO sessions (id, tenant_id, actor_type, actor_id, role, expires_at, created_at) "
+            "VALUES ('TOK-BI', 'T01', 'CONTRACTOR', 'C01', 'CONTRACTOR', '2099-01-01T00:00:00Z', '2026-12-06T00:00:00Z')"
+        )
+        conn.close()
+
+        caps = client.get("/api/capabilities", headers={"X-Demo-Access": "TOK-BI"}).json()
+        assert caps["integrations"]["translation"]["status"] == "LIVE_UNVERIFIED"
+        assert caps["integrations"]["voice"]["details"]["auto_detect_language"] is True
         assert client.get("/api/voice/health").status_code == 404
         assert mask_subject_ref(WORKER_HT_PHONE).startswith("wa_")
 

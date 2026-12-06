@@ -1,5 +1,6 @@
-"""Integraciones de canal, voz y traducción bidireccional de Yunta (ADR 0003 D23)."""
+"""Adaptadores locales, registro de puertos del Core e integraciones de canal/voz (D23)."""
 
+from yunta.integrations.base import DisabledPort, SimulatedChannel
 from yunta.integrations.command_parser import (
     CommandKind,
     ParsedCommand,
@@ -24,6 +25,7 @@ from yunta.integrations.contracts import (
     TranscribeResult,
     VoicePort,
 )
+from yunta.integrations.registry import PortRegistry
 from yunta.integrations.relay import BidirectionalRelayService, RelayResult
 from yunta.integrations.translation import (
     SUPPORTED_LANGUAGES,
@@ -54,6 +56,7 @@ __all__ = [
     "ChannelPort",
     "CommandKind",
     "DeliveryState",
+    "DisabledPort",
     "DisabledTranslator",
     "DisabledVoiceAdapter",
     "ElevenLabsVoiceAdapter",
@@ -64,9 +67,11 @@ __all__ = [
     "OutboundMessage",
     "ParsedCommand",
     "PendingVoiceAction",
+    "PortRegistry",
     "RelayResult",
     "SUPPORTED_LANGUAGES",
     "SendResult",
+    "SimulatedChannel",
     "SynthesizeInput",
     "SynthesizeResult",
     "TranscribeInput",

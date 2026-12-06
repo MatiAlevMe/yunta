@@ -230,7 +230,7 @@ class ElevenLabsVoiceAdapter:
                 name="voice",
                 status=CapabilityStatus.DEGRADED,
                 mode="elevenlabs_library",
-                reason_code="missing_api_key",
+                reason_code="provider_credentials_missing",
                 checked_at=now,
                 details=details,
             )

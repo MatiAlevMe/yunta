@@ -41,11 +41,10 @@ retirar los que se archiven.
 
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
-| [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Por definir en reunión; Matías — coordinación documental provisional | Activo; P0 congelado; ADR 0003 aceptado; backend mínimo en Railway; propuesta funcional y de backend en el slug; T0 pendiente; núcleo en `backend-core` y frontend en `frontend-mvp` |
-| [`work/backend-core/`](work/backend-core/) | Backend Core READY: núcleo de cupos, contratos y puerta C01–C24 del P0 | Por confirmar en T0 | Activo; rama local `feat/backend-core`; H0 verificado; H1 sin iniciar |
+| [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Por definir en reunión; Matías — coordinación documental provisional | Activo; P0 congelado; ADR 0003 aceptado; backend mínimo en Railway; propuesta funcional y de backend en el slug; T0 pendiente; núcleo en `backend-core` (archivado READY) y frontend mock en `app/web` (slug `frontend-mvp` archivado) |
 | [`work/optimization-engine/`](work/optimization-engine/) | Calcular propuestas multifaena, diagnóstico y What-If sintético | Responsable del motor matemático YOE/F05 | Activo; BUILD verificado y publicado en `develop`; integración y simulación F15 pendientes; estado en el `HANDOFF.md` |
-| [`work/frontend-mvp/`](work/frontend-mvp/) | Construir el prototipo/frontend P0 en `app/web/` (contratista, trabajador, terreno offline y zona futura) sobre fixtures sintéticos | Gabriel — prototipo y frontend P0 | Activo; integrado en `develop`; scaffold React+Vite+TS+Tailwind en `app/web/` verificado en modo mock local; pendiente recorrido manual y conexión HTTP real |
-| [`work/channels-voice/`](work/channels-voice/) | Integrar ElevenLabs como biblioteca interna (D23) y adaptador/webhook firmado de WhatsApp Cloud API (T2/T5) listos para Railway dev | Voz y canales | Activo; rama local `feat/channels-voice`; integración en `app/backend/yunta/integrations/` y `Dockerfile` |
+| [`work/smart-recovery-engine/`](work/smart-recovery-engine/) | Evaluar recuperación FIFO, continuidad voluntaria y costo de oportunidad de F07 | Responsable de Smart Recovery F07 | Activo. Motor y reintentos verificados. Pendientes la conexión con H2 y F15. |
+| [`work/channels-voice/`](work/channels-voice/) | Integrar ElevenLabs como biblioteca interna (D23, `scribe_v2` auto-detect + `eleven_v3` `es`/`ht`), traducción bidireccional y webhook firmado WhatsApp (T2/T5) | Voz y canales | Activo; integrado en `develop`; listo para configuración de variables en Railway dev y pruebas live |
 
 Si dos personas necesitan el mismo slug, dividen el trabajo en slugs separados o coordinan para no
 editar el mismo alcance. Un slug sin trabajo real se cierra y se archiva; no se mantiene “activo” por
@@ -86,6 +85,7 @@ inercia.
 | Diseñar un agente con alcance y costo explícitos | `knowledge/agentes-confiables.md` |
 | Preparar entrevistas | `guides/validacion-usuarios.md` |
 | Preparar una demo honesta | `guides/demo.md` |
+| Conectar una función o el frontend al Core | `guides/integracion-backend.md` |
 | Publicar un repo o artefacto | `guides/publicacion-segura.md` |
 | Probar errores, permisos y canales de un agente | `guides/pruebas-agentes.md` |
 | Retomar un trabajo activo | `work/` |

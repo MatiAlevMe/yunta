@@ -369,14 +369,29 @@ async def test_fetch_media_rejects_oversized_stream() -> None:
 
 
 def test_capabilities_and_salud_expose_status_without_secrets(tmp_path: Path) -> None:
-    app = create_app(settings=_whatsapp_settings(tmp_path, voice_enabled=False))
+    settings = _whatsapp_settings(tmp_path, voice_enabled=False)
+    app = create_app(settings=settings)
     with TestClient(app) as client:
-        caps = client.get("/api/capabilities")
+        # /api/capabilities exige autenticación demo (C12/C19).
+        assert client.get("/api/capabilities").status_code == 401
+
+        from conftest import seed_tenant
+        from yunta.db import connect
+
+        conn = connect(settings.database_path)
+        seed_tenant(conn, tenant_id="T01")
+        conn.execute(
+            "INSERT INTO sessions (id, tenant_id, actor_type, actor_id, role, expires_at, created_at) "
+            "VALUES ('TOK-CAP', 'T01', 'CONTRACTOR', 'C01', 'CONTRACTOR', '2099-01-01T00:00:00Z', '2026-12-06T00:00:00Z')"
+        )
+        conn.close()
+
+        caps = client.get("/api/capabilities", headers={"X-Demo-Access": "TOK-CAP"})
         assert caps.status_code == 200
         body = caps.json()
-        assert body["voice"]["status"] == "DISABLED"
-        assert body["channel"]["status"] == "LIVE_UNVERIFIED"
-        assert body["channel"]["mode"] == "whatsapp"
+        assert body["integrations"]["voice"]["status"] == "DISABLED"
+        assert body["integrations"]["channel"]["status"] == "LIVE_UNVERIFIED"
+        assert body["integrations"]["channel"]["mode"] == "whatsapp"
         # Ningún secreto filtrado en las respuestas.
         raw_caps = json.dumps(body)
         assert APP_SECRET not in raw_caps

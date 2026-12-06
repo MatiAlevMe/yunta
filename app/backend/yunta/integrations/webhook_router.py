@@ -55,23 +55,7 @@ logger = logging.getLogger("yunta.integrations.webhook")
 def build_channels_router() -> APIRouter:
     router = APIRouter(prefix="/api", tags=["channels"])
 
-    @router.get("/capabilities")
-    async def get_capabilities(request: Request) -> dict[str, Any]:
-        """Informa capacidades reales sin secretos ni efectos externos."""
-        voice_adapter: VoicePort = request.app.state.voice_adapter
-        channel_adapter: ChannelPort = request.app.state.channel_adapter
-        translator: TranslationPort = request.app.state.translator
-        cached_voice = getattr(request.app.state, "voice_capability_cached", None)
-        voice_report = cached_voice or await voice_adapter.capability_report(verify_provider=False)
-        channel_report = channel_adapter.capability_report()
-        translation_report = translator.capability_report()
-        return {
-            "voice": voice_report.model_dump(mode="json"),
-            "channel": channel_report.model_dump(mode="json"),
-            "translation": translation_report.model_dump(mode="json"),
-        }
-
-    @router.get("/webhooks/whatsapp")
+    @router.get("/webhooks/whatsapp", operation_id="whatsapp_webhook_verify")
     async def whatsapp_webhook_verify(
         request: Request,
         hub_mode: str | None = Query(default=None, alias="hub.mode"),
@@ -90,7 +74,7 @@ def build_channels_router() -> APIRouter:
             raise HTTPException(status_code=403, detail="Webhook verification failed")
         return PlainTextResponse(content=challenge, status_code=200)
 
-    @router.post("/webhooks/whatsapp")
+    @router.post("/webhooks/whatsapp", operation_id="whatsapp_webhook_receive")
     async def whatsapp_webhook_receive(request: Request) -> dict[str, Any]:
         """Recibe eventos firmados de Meta WhatsApp Cloud API (D12, I6, D23)."""
         settings = request.app.state.settings

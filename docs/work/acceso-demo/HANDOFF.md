@@ -28,6 +28,9 @@ convertirlo en autenticación de producción ni ampliar el P0 de cupos.
   demostrar solo con la UI: 3 confirmados, W04 en espera, cancelación, oferta y aceptación.
 - **Web:** botón «Actualizar estado» en la vista del trabajador para ver una oferta nueva sin recargar;
   el canal de la oferta y del evento se lee del servidor en vez de mostrar «canal simulado» fijo.
+- **E2E reproducible:** `app/web/scripts/e2e-demo.cjs` y `npm run e2e:demo` ejecutan los 15 pasos con
+  Playwright; las credenciales vienen de `DEMO_PASSWORD_*` y los artefactos quedan en
+  `app/web/e2e-artifacts/` (ignorado por Git).
 - **SPA:** un asset ausente bajo `/assets/*` devuelve `404` en vez del `index.html` con `200`.
 - **Web:** login por usuario/contraseña, pestañas por rol, modo solo lectura y logout; typecheck y build
   en verde.
@@ -63,7 +66,7 @@ convertirlo en autenticación de producción ni ampliar el P0 de cupos.
 | `pytest -q` completo desde la raíz | Bloqueado: el venv local no tiene `python-multipart` para `tests/test_voice.py`; no se instaló |
 | `npm run typecheck` | Exit 0 |
 | `VITE_API_MODE=http npm run build` | Exit 0 |
-| Playwright local con Chrome y build servida por el backend | **15 pasos OK**: login, 2 faenas, 4 ofertas, 3 confirmaciones, W04 en espera, cancelación, recuperación, aceptación de W04, offline/IndexedDB con recarga, sync única, revisor y `429` de login |
+| `npm run e2e:demo` (Chrome + Playwright, build HTTP + Uvicorn) | **15 pasos OK**: login, 2 faenas, 4 ofertas, 3 confirmaciones, W04 en espera, cancelación, recuperación, aceptación de W04, offline/IndexedDB con recarga, sync única, revisor y `429` de login |
 | Playwright contra Railway (`https://yunta-production.up.railway.app/`) | Login, cookie `HttpOnly`/`Secure`/`SameSite=Lax`, oferta, aceptación, cancelación, reemplazo, offline, revisor y logout: OK (sesión previa, build anterior) |
 | Login/logout real con `uvicorn` + `curl` y cookie | 200 login, 200 `/api/auth/me`, 200 dashboard, 401 tras logout |
 | Migración `006` sobre base con `001`–`005` + `ensure_demo_auth` | Aplicó solo `006`; creó 4 usuarios sin borrar el tenant |

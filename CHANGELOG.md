@@ -17,6 +17,8 @@ en los handoffs de los slugs activos y lo histórico en este archivo.
 - Dos usuarios demo nuevos, `trabajador3` (W02) y `trabajador4` (W04), para que la recuperación
   (3 confirmados → W04 en espera → cancelación → oferta → aceptación) se pueda demostrar con la UI.
 - Botón «Actualizar estado» en la vista del trabajador para refrescar ofertas sin recargar.
+- `app/web/scripts/e2e-demo.cjs` y `npm run e2e:demo` (Playwright como devDependency): recorrido
+  reproducible por la UI con credenciales solo desde el entorno y artefactos ignorados por Git.
 
 ### Fixed
 
@@ -38,9 +40,10 @@ en los handoffs de los slugs activos y lo histórico en este archivo.
 - `pytest -q app/backend/tests`: **135 pasan** (Python 3.14.5).
 - `pytest -q optimization/tests`: **52 pasan**, 29 subtests passed.
 - `npm run typecheck`, `VITE_API_MODE=http npm run build`: exit 0.
-- Playwright local con Chrome y la build HTTP servida por Uvicorn: **15 pasos OK** (login, dos
-  faenas, cuatro ofertas, tres confirmaciones, W04 en espera, cancelación con motivo, recuperación,
-  aceptación de W04, offline con IndexedDB y recarga, sincronización única, revisor y `429`).
+- Playwright local con Chrome y la build HTTP servida por Uvicorn (`npm run e2e:demo`): **15 pasos
+  OK** (login, dos faenas, cuatro ofertas, tres confirmaciones, W04 en espera, cancelación con motivo,
+  recuperación, aceptación de W04, offline con IndexedDB y recarga, sincronización única, revisor y
+  `429`).
 - Smoke del deploy público: `/` 200 con formulario, `/api/salud` y `/api/ready` 200,
   `/api/auth/me` y `/api/demo/dashboard` 401, `/api/demo/reset` y `/api/voice/health` 404.
 - **Pendiente manual:** cargar `DEMO_PASSWORD_TRABAJADOR3/4`, redesplegar `develop` y reiniciar la

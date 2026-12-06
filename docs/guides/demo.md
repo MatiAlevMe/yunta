@@ -109,6 +109,10 @@ lista de espera (`EN_ESPERA`). Cancela W02 desde contratista, pulsa «Reintentar
 la oferta. W04 inicia sesión y acepta la vacante. La vista del trabajador tiene «Actualizar estado» para
 ver una oferta nueva sin recargar el navegador.
 
+**Automatización:** `cd app/web && npm run e2e:demo` recorre todos esos pasos con Playwright; requiere
+la base recién reiniciada, la build HTTP servida y los `DEMO_PASSWORD_*` en el entorno. Ver
+[`app/web/README.md`](../../app/web/README.md#e2e-por-la-ui-npm-run-e2edemo).
+
 La sesión no es autenticación de producción: no hay registro, recuperación de contraseña, MFA ni
 verificación de identidad. Si la URL y las credenciales se publican, rótalas antes del pitch.
 

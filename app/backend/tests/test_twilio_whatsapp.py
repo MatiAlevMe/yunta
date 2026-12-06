@@ -341,3 +341,47 @@ def test_twilio_send_extracts_error_code_and_shallow_config_path_safe(monkeypatc
     assert res.status == "FAILED"
     assert res.retryable is False
     assert res.error_code == "http_400:63007"
+
+
+def test_twilio_trial_21654_falls_back_to_twiml_reply_and_supports_get(tmp_path: Path) -> None:
+    async def trial_21654_handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            400,
+            json={"code": 21654, "message": "ContentSid Required"},
+            request=request,
+        )
+
+    app, settings, clock = _build_twilio_app(tmp_path, twilio_handler=trial_21654_handler)
+    with TestClient(app) as client:
+        conn = connect(settings.database_path)
+        seed_demo(conn, clock, access_code="DEMO")
+        conn.close()
+
+        # 1. POST con rechazo REST 21654 -> responde directamente vía TwiML <Message>.
+        post_resp = _post_twilio(
+            client,
+            {"MessageSid": "SM_TWIML_1", "From": f"whatsapp:+{W01_PHONE}", "Body": "ESTADO"},
+        )
+        assert post_resp.status_code == 200
+        assert post_resp.headers.get("content-type", "").startswith("text/xml")
+        assert "<Response><Message>" in post_resp.text
+        assert "ofertas ni cupos registrados" in post_resp.text
+        assert "</Message></Response>" in post_resp.text
+
+        # 2. GET firmado con query params -> también procesa y responde vía TwiML <Message>.
+        query = urlencode({"MessageSid": "SM_TWIML_GET_1", "From": f"whatsapp:+{W01_PHONE}", "Body": "AYUDA"})
+        full_get_url = f"{PUBLIC_WEBHOOK_URL}?{query}"
+        get_sig = compute_twilio_signature(full_get_url, {}, AUTH_TOKEN)
+        get_resp = client.get(
+            f"/api/webhooks/twilio?{query}",
+            headers={
+                "X-Twilio-Signature": get_sig,
+                "X-Forwarded-Proto": "https",
+                "X-Forwarded-Host": "yunta-production.up.railway.app",
+            },
+        )
+        assert get_resp.status_code == 200
+        assert get_resp.headers.get("content-type", "").startswith("text/xml")
+        assert "<Response><Message>" in get_resp.text
+        assert "Comandos válidos:" in get_resp.text
+        assert "SI &lt;codigo&gt;" in get_resp.text

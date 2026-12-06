@@ -19,7 +19,7 @@ preguntar.
 | **Fuente de verdad** | Los documentos versionados y, cuando exista, el código son la fuente; el chat no es estado. |
 | **No inventar datos** | No completar hechos, métricas, fechas, resultados, tecnologías ni citas sin evidencia. |
 | **Commits atómicos** | Un cambio verificable por commit. |
-| **Push según rama** | `develop` y las ramas de trabajo admiten push verificado; push a `main`, publicar, crear repositorios o cambiar visibilidad requiere autorización explícita en el momento. |
+| **Push según rama** | En `origin` solo viven `main` y `develop`; las ramas de trabajo son locales. Integrar en `develop` requiere autorización explícita en el momento; push a `main`, publicar, crear repositorios o cambiar visibilidad también. |
 | **Sin secretos** | No commitear `.env`, credenciales, tokens, claves, audios, capturas ni datos personales. |
 | **Datos de usuarios** | Solo datos sintéticos, públicos o autorizados. Nombres, RUT, contactos y grabaciones quedan fuera de Git. |
 | **Archivos ≤ 1000 líneas** | Si un documento o script supera el límite, se justifica y se divide por responsabilidad. |
@@ -104,18 +104,22 @@ El handoff registra la decisión, no la pregunta abierta.
 
 - `main` es la rama estable y fuente pública de referencia. Está protegida: cambios mediante pull
   request revisado por otra persona y push solo con autorización explícita en el momento.
-- `develop` es la rama de integración del equipo. Admite push directo sin aprobación previa y no exige
-  revisión obligatoria. El force-push y el borrado están prohibidos, también para administradores.
-- El trabajo se desarrolla en ramas cortas creadas desde `develop`. Los cambios verificados se
-  integran a `develop`; los hitos estables se promueven a `main` mediante pull request.
+- `develop` es la rama de integración del equipo y la única rama remota de trabajo. Integrar cambios en
+  ella (merge local y push) requiere autorización explícita en el momento; no hay integración directa sin
+  aprobación. El force-push y el borrado están prohibidos, también para administradores.
+- El trabajo se desarrolla en ramas cortas locales creadas desde `develop`. Los cambios verificados se
+  integran a `develop` solo con aprobación; los hitos estables se promueven a `main` mediante pull request.
+- En `origin` solo existen `main` y `develop`. No publicar ramas de trabajo; una rama remota que ya exista
+  se elimina tras integrar su contenido, con autorización explícita.
 - Ramas: `docs/<tema>`, `feat/<tema>`, `fix/<tema>` o `chore/<tema>`, en ASCII.
 - Commits: `tipo(scope): descripción` en español y atómicos.
 - Cada integrante configura su identidad local con su correo noreply de GitHub.
 - No cambiar la configuración global de Git.
 - No hacer force-push ni reescribir historial sin backup verificado y autorización explícita.
-- Los agentes pueden hacer push a `develop` y a ramas de trabajo cuando el cambio está verificado y no
-  contiene secretos ni datos personales. Push a `main`, publicación, cambio de visibilidad o acción
-  sobre repositorios externos requiere autorización explícita.
+- Los agentes no publican ramas de trabajo ni hacen push a `develop` sin autorización explícita en el
+  momento. Toda integración exige verificación previa y ausencia de secretos y datos personales. Push a
+  `main`, publicación, cambio de visibilidad o acción sobre repositorios externos también requiere
+  autorización explícita.
 - Al integrar en `develop`, actualizar el `HANDOFF.md` del slug tocado. Al promover a `main`, registrar
   el cambio en `CHANGELOG.md`.
 
@@ -134,6 +138,8 @@ El handoff registra la decisión, no la pregunta abierta.
 Requieren autorización explícita:
 
 - Hacer push a `main` o publicar en el remoto estable.
+- Integrar en `develop` (merge o push) o publicar una rama de trabajo en `origin`.
+- Eliminar ramas locales o remotas.
 - Cambiar la visibilidad de un repositorio.
 - Tocar repositorios externos.
 - Agregar dependencias, runtime, CI o servicios externos.
@@ -142,8 +148,8 @@ Requieren autorización explícita:
 - Reescribir historial o hacer force-push.
 - Publicar nombres, imágenes o voces de integrantes o usuarios.
 
-El push a `develop` y a ramas de trabajo no requiere una aprobación adicional, pero sí verificación y
-cumplimiento de las reglas de privacidad.
+Toda integración en `develop`, publicación o eliminación de ramas y push a `main` requiere autorización
+explícita en el momento, además de verificación y cumplimiento de las reglas de privacidad.
 
 ## 8. Índice mínimo
 

@@ -514,7 +514,9 @@ def _default_sim_dir(request: Request) -> Path:
     candidate_srv = Path("/srv/optimization/simulation/artifacts/latest")
     if candidate_srv.exists():
         return candidate_srv
-    return Path(__file__).resolve().parents[4] / "optimization" / "simulation" / "artifacts" / "latest"
+    parents = Path(__file__).resolve().parents
+    base = parents[4] if len(parents) > 4 else Path("/srv")
+    return base / "optimization" / "simulation" / "artifacts" / "latest"
 
 
 @router.get("/simulation/latest", operation_id="get_latest_simulation")

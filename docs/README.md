@@ -41,7 +41,7 @@ retirar los que se archiven.
 
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
-| [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Por definir en reunión; Matías — coordinación documental provisional | Activo; P0 congelado; ADR 0003 aceptado; Core READY + WhatsApp/Voz integrados (T2 live en B-010/B-124); T0 pendiente; frontend mock en `app/web`; demo E2E archivada con deuda manual en B-125/B-126 |
+| [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Por definir en reunión; Matías — coordinación documental provisional | Activo; P0 congelado; ADR 0003 aceptado; Core READY + WhatsApp/Voz integrados (T2 live en B-010/B-124); T0 pendiente; UI HTTP pública en Railway; demo E2E archivada con recorrido pendiente en B-126 |
 
 Si dos personas necesitan el mismo slug, dividen el trabajo en slugs separados o coordinan para no
 editar el mismo alcance. Un slug sin trabajo real se cierra y se archiva; no se mantiene “activo” por

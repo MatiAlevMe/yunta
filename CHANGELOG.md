@@ -20,9 +20,11 @@ en los handoffs de los slugs activos y lo histórico en este archivo.
 
 - `pytest -q tests` en `app/backend`: **105 pasan**; `npm run typecheck` y `npm run build`: exit 0.
 - `https://yunta-production.up.railway.app/` y `/api/salud`: 200; `siembra_demo: SEMBRADA`.
+- Bundle público en modo HTTP: contiene `/api/demo` y ya no contiene `fixtures-locales`;
+  `/api/demo/dashboard` responde 401 sin código.
 - El handoff archivado registra build Docker con `VITE_API_MODE=http`, E2E por API en contenedor,
   Chrome headless y reset T6; no se re-ejecutaron en esta sesión.
-- Pendiente: redespliegue de la UI HTTP en Railway (B-125) y recorrido interactivo (B-126).
+- Pendiente: login con códigos válidos y recorrido interactivo en navegador (B-126).
 
 ## Pendiente de publicación — 2026-12-06 · demo-e2e T4+T5 y URL pública
 

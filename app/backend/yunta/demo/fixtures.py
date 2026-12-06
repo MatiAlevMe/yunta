@@ -37,7 +37,18 @@ FAENAS: tuple[dict, ...] = (
 )
 
 
-def seed_demo(conn: sqlite3.Connection, clock: Clock, run_id: str | None = None) -> dict:
+def access_codes(access_code: str) -> dict[str, str]:
+    """Códigos de `X-Demo-Access` por actor, derivados del secreto de entorno (D16)."""
+    codes = {CONTRACTOR: f"{access_code}-C"}
+    codes.update({worker_id: f"{access_code}-{worker_id}" for worker_id, _ in WORKERS})
+    return codes
+
+
+def seed_demo(
+    conn: sqlite3.Connection, clock: Clock, run_id: str | None = None, access_code: str | None = None
+) -> dict:
+    """Siembra el escenario. Sin `access_code` no crea sesiones: la API queda cerrada (D16)."""
+    codes = access_codes(access_code) if access_code else {}
     now = clock.now()
     epoch = run_id or new_id("run-")
     moment = iso(now)
@@ -56,22 +67,18 @@ def seed_demo(conn: sqlite3.Connection, clock: Clock, run_id: str | None = None)
                 "VALUES (?, ?, ?, 'es-CL', 1, 1, 0, ?, '[]', ?, ?)",
                 (worker_id, TENANT, f"Trabajador {worker_id}", dump(list(skills)), moment, moment),
             )
+            if codes:
+                conn.execute(
+                    "INSERT INTO sessions (id, tenant_id, actor_type, actor_id, role, expires_at, created_at) "
+                    "VALUES (?, ?, 'WORKER', ?, 'WORKER', ?, ?)",
+                    (codes[worker_id], TENANT, worker_id, iso(now + timedelta(days=30)), moment),
+                )
+        if codes:
             conn.execute(
                 "INSERT INTO sessions (id, tenant_id, actor_type, actor_id, role, expires_at, created_at) "
-                "VALUES (?, ?, 'WORKER', ?, 'WORKER', ?, ?)",
-                (
-                    f"DEMO-{worker_id}",
-                    TENANT,
-                    worker_id,
-                    iso(now + timedelta(days=30)),
-                    moment,
-                ),
+                "VALUES (?, ?, 'CONTRACTOR', ?, 'CONTRACTOR', ?, ?)",
+                (codes[CONTRACTOR], TENANT, CONTRACTOR, iso(now + timedelta(days=30)), moment),
             )
-        conn.execute(
-            "INSERT INTO sessions (id, tenant_id, actor_type, actor_id, role, expires_at, created_at) "
-            "VALUES ('DEMO-C', ?, 'CONTRACTOR', ?, 'CONTRACTOR', ?, ?)",
-            (TENANT, CONTRACTOR, iso(now + timedelta(days=30)), moment),
-        )
 
         conn.execute(
             "INSERT INTO transport_resources (id, tenant_id, mode, label, capacity) "
@@ -148,6 +155,8 @@ def seed_demo(conn: sqlite3.Connection, clock: Clock, run_id: str | None = None)
         "run_id": epoch,
         "faenas": faenas,
         "workers": [worker for worker, _ in WORKERS],
+        # Cantidad, nunca los códigos: la salida de la CLI puede quedar en logs del hosting.
+        "sesiones": len(codes),
         "hash": logical_state_hash(conn),
     }
 

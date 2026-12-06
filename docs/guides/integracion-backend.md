@@ -15,14 +15,16 @@
 | Idempotencia, outbox, callbacks y jobs | Implementado | `yunta/services/idempotency.py`, `yunta/jobs/` |
 | Fixtures, reset, smoke y CLI | Implementado | `yunta/demo/` |
 | OpenAPI y contrato de extensiones | Implementado | `/openapi.json`, `yunta/contracts/extensions.py` |
-| Canal real de WhatsApp | **No implementado** | Solo adaptador simulado rotulado |
+| Canal WhatsApp y Voz D23 (`es` ↔ `ht`) | Implementado (pruebas live Meta/ElevenLabs pendientes) | `yunta/integrations/` (`whatsapp.py`, `voice.py`, `core_bridge.py`, `webhook_router.py`) |
 | Optimizador, perfil, evidencia, Proof, evaluación, export | **No implementado** | Propuesta F02–F16 |
 
 ## 2. Conectar el frontend
 
 1. Levantar el backend: `cd app/backend && python -m uvicorn yunta.main:app --port 8000`.
-2. Crear la base demo: `python -m yunta.demo --db data/demo.sqlite reset --yes`.
-3. Usar los códigos de demo generados: `DEMO-C` (contratista), `DEMO-W01`…`DEMO-W09` (trabajadores).
+2. Definir `DEMO_ACCESS_CODE` en el entorno (secreto propio de 16 o más caracteres, nunca en Git) y crear
+   la base demo: `python -m yunta.demo --db data/demo.sqlite reset --yes`. Sin secreto no se crean sesiones.
+3. Usar los códigos derivados del secreto: `<secreto>-C` (contratista) y `<secreto>-W01`…`<secreto>-W09`
+   (trabajadores). En Railway, `DEMO_SEED_IF_EMPTY=true` siembra la base vacía al arrancar.
 4. Enviar el encabezado `X-Demo-Access` en cada llamada.
 5. Consumir `/openapi.json` como contrato; no calcular la verdad operacional en el cliente.
 

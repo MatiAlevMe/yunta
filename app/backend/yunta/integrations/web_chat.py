@@ -390,6 +390,21 @@ def _quick_help_buttons(language: str) -> tuple[tuple[str, str], ...]:
     return (("ESTADO", "Ver estado"), ("AYUDA", "Ayuda"))
 
 
+async def _format_contractor_text_for_worker(
+    clean_text: str,
+    *,
+    worker_lang: str,
+    translator: TranslationPort | None,
+) -> str:
+    """Agrega traducción al idioma del trabajador cuando el contratista escribe o dicta en español."""
+    if worker_lang != "es" and translator is not None and getattr(translator, "is_configured", False):
+        tr = await translator.translate(clean_text, source_lang="es", target_lang=worker_lang)
+        if tr.status == "OK" and tr.translated_text and tr.translated_text.strip() != clean_text.strip():
+            lang_name = language_display_name(worker_lang, in_language="es")
+            return f"{clean_text}\n[{lang_name}: {tr.translated_text}]"
+    return clean_text
+
+
 async def handle_web_chat_text(
     *,
     database_path: Path,
@@ -421,12 +436,11 @@ async def handle_web_chat_text(
     worker_lang = lang_store.get_preference(subject_ref, default=default_worker_lang)
 
     if actor_role in {"CONTRACTOR", "SYSTEM"}:
-        final_text = clean_text
-        if worker_lang != "es" and getattr(translator, "is_configured", False):
-            tr = await translator.translate(clean_text, source_lang="es", target_lang=worker_lang)
-            if tr.status == "OK" and tr.translated_text and tr.translated_text != clean_text:
-                lang_name = language_display_name(worker_lang, in_language="es")
-                final_text = f"{clean_text}\n[{lang_name}: {tr.translated_text}]"
+        final_text = await _format_contractor_text_for_worker(
+            clean_text,
+            worker_lang=worker_lang,
+            translator=translator,
+        )
         store.append_message(
             tenant_id,
             worker_id,
@@ -654,8 +668,10 @@ async def handle_web_chat_audio(
     default_worker_lang: str,
     audio_bytes: bytes,
     mime_type: str,
+    actor_role: str = "WORKER",
+    translator: TranslationPort | None = None,
 ) -> dict[str, Any]:
-    """Transcribe audio en memoria (D23) y crea eco escrito obligatorio antes de mutar Core."""
+    """Transcribe audio en memoria (D23): para contratista envía texto al hilo; para trabajador crea eco."""
     if not audio_bytes:
         raise YuntaError(ErrorCode.VALIDATION_ERROR, "Audio vacío")
     if len(audio_bytes) > MAX_WEB_AUDIO_BYTES:
@@ -697,6 +713,24 @@ async def handle_web_chat_audio(
             created_at=clock.now(),
         )
         return {"transcript": None, "detected_language": stt.language_code}
+
+    if actor_role in {"CONTRACTOR", "SYSTEM"}:
+        transcript_text = await _format_contractor_text_for_worker(
+            stt.transcript,
+            worker_lang=sender_lang,
+            translator=translator,
+        )
+        store.append_message(
+            tenant_id,
+            worker_id,
+            direction="OUTBOUND",
+            sender_role="CONTRACTOR",
+            kind="AUDIO_TRANSCRIPT",
+            text=f"[Voz] {transcript_text}",
+            language=sender_lang,
+            created_at=now,
+        )
+        return {"transcript": stt.transcript, "detected_language": stt.language_code}
 
     sender_lang = lang_store.record_detected_language(
         subject_ref,

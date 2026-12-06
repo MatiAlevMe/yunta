@@ -60,12 +60,40 @@ class AcceptRequest(StrictRequest):
     explicit_acceptance: bool = True
     opt_in_waitlist: bool = False
     transport_option_id: str | None = None
+    expected_version: int | None = Field(default=None, ge=1)
     idempotency_key: str | None = None
 
 
 class DeclineRequest(StrictRequest):
     reason: str | None = None
+    expected_version: int | None = Field(default=None, ge=1)
+    idempotency_key: str | None = None
 
 
 class CancelRequest(StrictRequest):
     reason: str | None = None
+    expected_version: int | None = Field(default=None, ge=1)
+    explicit_confirmation: bool | str | None = None
+    idempotency_key: str | None = None
+
+
+class WaitlistRequest(StrictRequest):
+    expected_version: int | None = Field(default=None, ge=1)
+    idempotency_key: str | None = None
+
+
+class RecoverRequest(StrictRequest):
+    expected_faena_version: int | None = Field(default=None, ge=1)
+    idempotency_key: str | None = None
+
+
+class ArrivalSyncItem(StrictRequest):
+    local_id: str = Field(min_length=1)
+    assignment_id: str = Field(min_length=1)
+    client_occurred_at: AwareDatetime
+    demo_run_id: str = Field(min_length=1)
+    expected_assignment_version: int | None = Field(default=None, ge=1)
+
+
+class ArrivalSyncRequest(StrictRequest):
+    events: list[ArrivalSyncItem] = Field(min_length=1, max_length=200)

@@ -261,11 +261,13 @@ def create_app(
         @application.get("/{full_path:path}", include_in_schema=False)
         async def web_spa(full_path: str) -> FileResponse:
             # La API y la documentación tienen prioridad; el resto cae en el index de la SPA.
-            if full_path == "api" or full_path.startswith("api/") or full_path in {
-                "openapi.json",
-                "docs",
-                "redoc",
-            }:
+            if (
+                full_path == "api"
+                or full_path.startswith("api/")
+                or full_path == "static/audio"
+                or full_path.startswith("static/audio/")
+                or full_path in {"openapi.json", "docs", "redoc"}
+            ):
                 raise HTTPException(status_code=404, detail="Not Found")
             candidate = (web_dist / full_path).resolve()
             root = web_dist.resolve()

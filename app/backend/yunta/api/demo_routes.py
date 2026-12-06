@@ -112,9 +112,9 @@ async def demo_capabilities(
                 "checked_at": _now_iso(),
             },
             "offline_arrivals": {
-                "status": "MOCK",
-                "mode": "indexeddb-local",
-                "reason_code": "T5_PENDING",
+                "status": "LIVE_UNVERIFIED",
+                "mode": "sqlite-sync-http",
+                "reason_code": "HTTP_SYNC_READY",
                 "checked_at": _now_iso(),
             },
             "voice_extra": _capability(voice_report)

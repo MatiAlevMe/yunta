@@ -27,6 +27,7 @@ def checkin(
     client_occurred_at,
     demo_run_id: str,
     version: int = 1,
+    actor_type: ActorType = ActorType.WORKER,
 ) -> dict:
     existing = conn.execute("SELECT * FROM arrivals WHERE local_id = ?", (local_id,)).fetchone()
     if existing is not None:
@@ -87,7 +88,7 @@ def checkin(
                 event_type=EventType.PROOF_CHECKIN,
                 aggregate_id=assignment_id,
                 aggregate_version=assignment["version"] + 1,
-                actor_type=ActorType.WORKER,
+                actor_type=actor_type,
                 actor_id=actor_id,
                 data={"local_id": local_id, "arrival_id": arrival_id},
                 demo_run_id=demo_run_id,
@@ -106,6 +107,191 @@ def list_arrivals(conn: sqlite3.Connection, tenant_id: str, demo_run_id: str | N
         query += " AND demo_run_id = ?"
         params.append(demo_run_id)
     return [_as_dict(row) for row in conn.execute(query + " ORDER BY server_recorded_at", params).fetchall()]
+
+
+def sync_batch(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    *,
+    tenant_id: str,
+    actor_id: str,
+    actor_role: str,
+    events: list[dict],
+) -> dict:
+    """Sincroniza un lote de llegadas offline aislando conflictos por ítem (D5/D11/T5)."""
+    meta = conn.execute("SELECT demo_run_id FROM demo_meta WHERE id = 1").fetchone()
+    current_demo_run_id = str(meta["demo_run_id"]) if meta is not None else ""
+    actor_type = (
+        ActorType.CONTRACTOR
+        if actor_role == "CONTRACTOR"
+        else (ActorType.SYSTEM if actor_role == "SYSTEM" else ActorType.WORKER)
+    )
+    results: list[dict] = []
+
+    for item in events:
+        local_id = str(item["local_id"])
+        assignment_id = str(item["assignment_id"])
+        item_demo_run_id = str(item["demo_run_id"])
+
+        existing = conn.execute("SELECT * FROM arrivals WHERE local_id = ?", (local_id,)).fetchone()
+        if existing is not None:
+            if existing["tenant_id"] != tenant_id:
+                results.append(
+                    {
+                        "local_id": local_id,
+                        "assignment_id": assignment_id,
+                        "status": "FAILED",
+                        "server_recorded_at": None,
+                        "current_state": None,
+                        "current_version": None,
+                        "message": "Identificador local inválido para este tenant.",
+                    }
+                )
+                continue
+            if existing["assignment_id"] != assignment_id:
+                results.append(
+                    {
+                        "local_id": local_id,
+                        "assignment_id": assignment_id,
+                        "status": "CONFLICT",
+                        "server_recorded_at": None,
+                        "current_state": None,
+                        "current_version": None,
+                        "message": "El local_id ya pertenece a otra asignación.",
+                    }
+                )
+                continue
+            asg = conn.execute(
+                "SELECT state, version FROM assignments WHERE id = ? AND tenant_id = ?",
+                (assignment_id, tenant_id),
+            ).fetchone()
+            results.append(
+                {
+                    "local_id": local_id,
+                    "assignment_id": assignment_id,
+                    "status": "SYNCED",
+                    "server_recorded_at": existing["server_recorded_at"],
+                    "current_state": asg["state"] if asg else None,
+                    "current_version": asg["version"] if asg else None,
+                    "message": "Replay idempotente: llegada ya registrada previamente sin duplicar.",
+                }
+            )
+            continue
+
+        if current_demo_run_id and item_demo_run_id != current_demo_run_id:
+            results.append(
+                {
+                    "local_id": local_id,
+                    "assignment_id": assignment_id,
+                    "status": "CONFLICT",
+                    "server_recorded_at": None,
+                    "current_state": None,
+                    "current_version": None,
+                    "message": (
+                        f"Época de demo distinta ({item_demo_run_id} vs {current_demo_run_id}). "
+                        "Se conserva conflicto sin sobrescribir."
+                    ),
+                }
+            )
+            continue
+
+        asg = conn.execute(
+            "SELECT id, worker_id, state, version FROM assignments WHERE id = ? AND tenant_id = ?",
+            (assignment_id, tenant_id),
+        ).fetchone()
+        if asg is None:
+            results.append(
+                {
+                    "local_id": local_id,
+                    "assignment_id": assignment_id,
+                    "status": "FAILED",
+                    "server_recorded_at": None,
+                    "current_state": None,
+                    "current_version": None,
+                    "message": f"Asignación {assignment_id} no encontrada en el servidor.",
+                }
+            )
+            continue
+        if actor_role == "WORKER" and asg["worker_id"] != actor_id:
+            results.append(
+                {
+                    "local_id": local_id,
+                    "assignment_id": assignment_id,
+                    "status": "FAILED",
+                    "server_recorded_at": None,
+                    "current_state": None,
+                    "current_version": None,
+                    "message": "La asignación pertenece a otra persona.",
+                }
+            )
+            continue
+
+        try:
+            record = checkin(
+                conn,
+                clock,
+                tenant_id=tenant_id,
+                local_id=local_id,
+                assignment_id=assignment_id,
+                actor_id=actor_id,
+                client_occurred_at=item["client_occurred_at"],
+                demo_run_id=item_demo_run_id,
+                actor_type=actor_type,
+            )
+            updated = conn.execute(
+                "SELECT state, version FROM assignments WHERE id = ? AND tenant_id = ?",
+                (assignment_id, tenant_id),
+            ).fetchone()
+            results.append(
+                {
+                    "local_id": local_id,
+                    "assignment_id": assignment_id,
+                    "status": "SYNCED",
+                    "server_recorded_at": record["server_recorded_at"],
+                    "current_state": updated["state"] if updated else None,
+                    "current_version": updated["version"] if updated else None,
+                    "message": "Llegada recibida y persistida una sola vez.",
+                }
+            )
+        except YuntaError as exc:
+            latest = conn.execute(
+                "SELECT state, version FROM assignments WHERE id = ? AND tenant_id = ?",
+                (assignment_id, tenant_id),
+            ).fetchone()
+            if exc.code in {ErrorCode.CONFLICT, ErrorCode.INVALID_STATE}:
+                state_label = latest["state"] if latest else None
+                results.append(
+                    {
+                        "local_id": local_id,
+                        "assignment_id": assignment_id,
+                        "status": "CONFLICT",
+                        "server_recorded_at": None,
+                        "current_state": state_label,
+                        "current_version": latest["version"] if latest else None,
+                        "message": (
+                            f"Conflicto: {exc.message} (estado servidor: {state_label}). "
+                            "No se sobrescribe; requiere revisión humana."
+                        ),
+                    }
+                )
+            else:
+                results.append(
+                    {
+                        "local_id": local_id,
+                        "assignment_id": assignment_id,
+                        "status": "FAILED",
+                        "server_recorded_at": None,
+                        "current_state": latest["state"] if latest else None,
+                        "current_version": latest["version"] if latest else None,
+                        "message": exc.message,
+                    }
+                )
+
+    return {
+        "as_of": iso(clock.now()),
+        "demo_run_id": current_demo_run_id,
+        "results": results,
+    }
 
 
 def _as_dict(row: sqlite3.Row) -> dict:

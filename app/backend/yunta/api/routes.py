@@ -4,28 +4,43 @@ from __future__ import annotations
 
 import sqlite3
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Header, Request
 
+from yunta.api.demo_projections import faena_detail
 from yunta.api.deps import get_clock, get_db, require_role
 from yunta.api.openapi import FUTURE_FUNCTIONS
 from yunta.api.schemas import (
     AcceptRequest,
+    ArrivalSyncRequest,
     CancelRequest,
     DeclineRequest,
     FaenaCreate,
     FaenaUpdate,
     OfferRequest,
     PublishRequest,
+    RecoverRequest,
+    WaitlistRequest,
     WorkerCreate,
 )
 from yunta.contracts.clock import Clock
+from yunta.contracts.enums import ActorType
 from yunta.contracts.errors import ErrorCode, YuntaError
+from yunta.db import write_tx
+from yunta.services import arrivals as arrivals_svc
 from yunta.services import assignments as cupos
 from yunta.services import faenas as faenas_svc
+from yunta.services import recovery as recovery_svc
 from yunta.services import workers as workers_svc
+from yunta.services.common import load_faena
 from yunta.services.dashboard import dashboard as dashboard_projection
+from yunta.services.idempotency import IdempotencyScope, lookup, store
 
 router = APIRouter(prefix="/api")
+
+
+def _demo_epoch(conn: sqlite3.Connection) -> str:
+    row = conn.execute("SELECT demo_run_id FROM demo_meta WHERE id = 1").fetchone()
+    return str(row["demo_run_id"]) if row is not None and row["demo_run_id"] else "demo"
 
 
 @router.post("/workers", status_code=201, operation_id="create_worker")
@@ -134,7 +149,9 @@ def offer(
     session=Depends(require_role("CONTRACTOR", "SYSTEM")),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
+    idempotency_header: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
+    epoch = _demo_epoch(conn)
     return cupos.offer(
         conn,
         clock,
@@ -142,7 +159,9 @@ def offer(
         faena_id=body.faena_id,
         worker_id=body.worker_id,
         actor_id=session.actor_id,
-        idempotency_key=body.idempotency_key,
+        demo_run_id=epoch,
+        idempotency_key=body.idempotency_key or idempotency_header,
+        epoch=epoch,
     )
 
 
@@ -167,7 +186,9 @@ def accept(
     session=Depends(require_role("WORKER")),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
+    idempotency_header: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
+    epoch = _demo_epoch(conn)
     return cupos.accept(
         conn,
         clock,
@@ -178,7 +199,10 @@ def accept(
         opt_in_waitlist=body.opt_in_waitlist,
         transport_option_id=body.transport_option_id,
         explicit_acceptance=body.explicit_acceptance,
-        idempotency_key=body.idempotency_key,
+        expected_version=body.expected_version,
+        demo_run_id=epoch,
+        idempotency_key=body.idempotency_key or idempotency_header,
+        epoch=epoch,
     )
 
 
@@ -189,7 +213,9 @@ def decline(
     session=Depends(require_role("WORKER")),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
+    idempotency_header: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
+    epoch = _demo_epoch(conn)
     return cupos.decline(
         conn,
         clock,
@@ -197,6 +223,10 @@ def decline(
         worker_id=session.actor_id,
         tenant_id=session.tenant_id,
         reason=body.reason,
+        expected_version=body.expected_version,
+        idempotency_key=body.idempotency_key or idempotency_header,
+        epoch=epoch,
+        demo_run_id=epoch,
     )
 
 
@@ -204,17 +234,147 @@ def decline(
 def cancel(
     assignment_id: str,
     body: CancelRequest,
+    session=Depends(require_role("WORKER", "CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+    idempotency_header: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    epoch = _demo_epoch(conn)
+    effective_key = body.idempotency_key or idempotency_header
+    if session.role == "WORKER":
+        if body.explicit_confirmation != "SI CANCELO":
+            raise YuntaError(
+                ErrorCode.VALIDATION_ERROR,
+                'Se requiere confirmación explícita "SI CANCELO" (D4)',
+            )
+        return cupos.cancel(
+            conn,
+            clock,
+            assignment_id=assignment_id,
+            worker_id=session.actor_id,
+            tenant_id=session.tenant_id,
+            reason=body.reason,
+            actor_type=ActorType.WORKER,
+            actor_id=session.actor_id,
+            expected_version=body.expected_version,
+            idempotency_key=effective_key,
+            epoch=epoch,
+            demo_run_id=epoch,
+        )
+
+    clean_reason = (body.reason or "").strip()
+    if len(clean_reason) < 3:
+        raise YuntaError(
+            ErrorCode.VALIDATION_ERROR,
+            "El contratista debe registrar un motivo obligatorio de al menos 3 caracteres",
+        )
+    if body.explicit_confirmation not in (True, "SI CANCELO"):
+        raise YuntaError(
+            ErrorCode.VALIDATION_ERROR,
+            "Se requiere confirmación explícita del contratista para cancelar",
+        )
+    actor_type = ActorType.CONTRACTOR if session.role == "CONTRACTOR" else ActorType.SYSTEM
+    return cupos.cancel(
+        conn,
+        clock,
+        assignment_id=assignment_id,
+        worker_id=None,
+        tenant_id=session.tenant_id,
+        reason=clean_reason,
+        actor_type=actor_type,
+        actor_id=session.actor_id,
+        expected_version=body.expected_version,
+        idempotency_key=effective_key,
+        epoch=epoch,
+        demo_run_id=epoch,
+    )
+
+
+@router.post("/assignments/{assignment_id}/waitlist", operation_id="join_waitlist")
+def join_waitlist(
+    assignment_id: str,
+    body: WaitlistRequest,
     session=Depends(require_role("WORKER")),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
+    idempotency_header: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    return cupos.cancel(
+    epoch = _demo_epoch(conn)
+    return cupos.join_waitlist(
         conn,
         clock,
         assignment_id=assignment_id,
         worker_id=session.actor_id,
         tenant_id=session.tenant_id,
-        reason=body.reason,
+        expected_version=body.expected_version,
+        idempotency_key=body.idempotency_key or idempotency_header,
+        epoch=epoch,
+        demo_run_id=epoch,
+    )
+
+
+@router.post("/faenas/{faena_id}/recover", operation_id="recover_faena")
+def recover_faena(
+    faena_id: str,
+    body: RecoverRequest,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+    idempotency_header: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    epoch = _demo_epoch(conn)
+    effective_key = body.idempotency_key or idempotency_header
+    scope = (
+        IdempotencyScope(session.tenant_id, session.actor_id, "recover", effective_key, epoch)
+        if effective_key
+        else None
+    )
+    payload: dict[str, object] = {
+        "faena_id": faena_id,
+        "expected_faena_version": body.expected_faena_version,
+    }
+    if scope is not None:
+        found = lookup(conn, scope, payload)
+        if found is not None:
+            return found
+
+    faena = load_faena(conn, faena_id, session.tenant_id)
+    if body.expected_faena_version is not None and faena["version"] != body.expected_faena_version:
+        raise YuntaError(
+            ErrorCode.CONFLICT,
+            "La faena cambió en el servidor; recarga antes de ejecutar recuperación",
+            {"actual": faena["version"], "esperada": body.expected_faena_version},
+        )
+
+    results = recovery_svc.recover(
+        conn,
+        clock,
+        tenant_id=session.tenant_id,
+        faena_id=faena_id,
+        demo_run_id=epoch,
+    )
+    detail = faena_detail(conn, load_faena(conn, faena_id, session.tenant_id))
+    detail["recovery_results"] = results
+    if scope is not None:
+        with write_tx(conn):
+            store(conn, scope, payload, detail)
+    return detail
+
+
+@router.post("/arrivals/sync", operation_id="sync_arrivals")
+def sync_arrivals(
+    body: ArrivalSyncRequest,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM", "WORKER")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return arrivals_svc.sync_batch(
+        conn,
+        clock,
+        tenant_id=session.tenant_id,
+        actor_id=session.actor_id,
+        actor_role=session.role,
+        events=[item.model_dump() for item in body.events],
     )
 
 

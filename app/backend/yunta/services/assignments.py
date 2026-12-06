@@ -151,6 +151,7 @@ def accept(
     opt_in_waitlist: bool = False,
     transport_option_id: str | None = None,
     explicit_acceptance: bool = True,
+    expected_version: int | None = None,
     demo_run_id: str | None = None,
     idempotency_key: str | None = None,
     epoch: str = "demo",
@@ -163,7 +164,7 @@ def accept(
         if idempotency_key
         else None
     )
-    payload = {
+    payload: dict[str, object] = {
         "assignment_id": assignment_id,
         "worker_id": worker_id,
         "terms_version": terms_version,
@@ -171,6 +172,8 @@ def accept(
         "transport_option_id": transport_option_id,
         "explicit_acceptance": explicit_acceptance,
     }
+    if expected_version is not None:
+        payload["expected_version"] = expected_version
     if scope is not None:
         found = lookup(conn, scope, payload)
         if found is not None:
@@ -181,6 +184,12 @@ def accept(
         raise YuntaError(ErrorCode.FORBIDDEN, "La asignación no pertenece al trabajador")
     if assignment["state"] == AssignmentState.CONFIRMADA:
         return get_assignment(conn, assignment_id)
+    if expected_version is not None and assignment["version"] != expected_version:
+        raise YuntaError(
+            ErrorCode.CONFLICT,
+            "La asignación cambió en el servidor; recarga antes de reintentar",
+            {"actual": assignment["version"], "esperada": expected_version},
+        )
     if assignment["state"] not in _OPEN_STATES:
         raise YuntaError(
             ErrorCode.INVALID_STATE, "La asignación no admite aceptación", {"estado": assignment["state"]}
@@ -216,6 +225,12 @@ def accept(
             elif current["state"] not in _OPEN_STATES:
                 raise YuntaError(
                     ErrorCode.INVALID_STATE, "La asignación cambió de estado", {"estado": current["state"]}
+                )
+            elif expected_version is not None and current["version"] != expected_version:
+                raise YuntaError(
+                    ErrorCode.CONFLICT,
+                    "La asignación cambió en el servidor; recarga antes de reintentar",
+                    {"actual": current["version"], "esperada": expected_version},
                 )
             elif policy.has_overlapping_commitment(conn, worker_id, faena["id"], assignment_id):
                 # D18 con aceptaciones simultáneas: otra confirmación superpuesta ganó entre la revisión
@@ -488,16 +503,52 @@ def decline(
     worker_id: str,
     tenant_id: str,
     reason: str | None = None,
+    expected_version: int | None = None,
+    idempotency_key: str | None = None,
+    epoch: str = "demo",
+    demo_run_id: str | None = None,
 ) -> dict:
+    scope = (
+        IdempotencyScope(tenant_id, worker_id, "decline", idempotency_key, epoch)
+        if idempotency_key
+        else None
+    )
+    payload: dict[str, object] = {
+        "assignment_id": assignment_id,
+        "worker_id": worker_id,
+        "reason": reason,
+    }
+    if expected_version is not None:
+        payload["expected_version"] = expected_version
+    if scope is not None:
+        found = lookup(conn, scope, payload)
+        if found is not None:
+            return found
+
     assignment = load_assignment(conn, assignment_id)
     if assignment["tenant_id"] != tenant_id or assignment["worker_id"] != worker_id:
         raise YuntaError(ErrorCode.FORBIDDEN, "La asignación no pertenece al trabajador")
+    if expected_version is not None and assignment["version"] != expected_version:
+        raise YuntaError(
+            ErrorCode.CONFLICT,
+            "La asignación cambió en el servidor; recarga antes de rechazar",
+            {"actual": assignment["version"], "esperada": expected_version},
+        )
     if assignment["state"] not in _OPEN_STATES:
         raise YuntaError(ErrorCode.INVALID_STATE, "La asignación no admite rechazo", {"estado": assignment["state"]})
 
     offer = _current_offer(conn, assignment_id)
     now = iso(clock.now())
     with write_tx(conn):
+        current = load_assignment(conn, assignment_id)
+        if expected_version is not None and current["version"] != expected_version:
+            raise YuntaError(
+                ErrorCode.CONFLICT,
+                "La asignación cambió en el servidor; recarga antes de rechazar",
+                {"actual": current["version"], "esperada": expected_version},
+            )
+        if current["state"] not in _OPEN_STATES:
+            raise YuntaError(ErrorCode.INVALID_STATE, "La asignación no admite rechazo", {"estado": current["state"]})
         conn.execute(
             "UPDATE assignments SET state = 'RECHAZADA', reason_code = ?, version = version + 1, updated_at = ? "
             "WHERE id = ?",
@@ -517,12 +568,16 @@ def decline(
             tenant_id=tenant_id,
             event_type=EventType.ASSIGNMENT_DECLINED,
             aggregate_id=assignment_id,
-            aggregate_version=assignment["version"] + 1,
+            aggregate_version=current["version"] + 1,
             actor_type=ActorType.WORKER,
             actor_id=worker_id,
             data={"reason": reason or "DECLINED"},
+            demo_run_id=demo_run_id,
         )
-    return get_assignment(conn, assignment_id)
+        result = get_assignment(conn, assignment_id)
+        if scope is not None:
+            store(conn, scope, payload, result)
+    return result
 
 
 def cancel(
@@ -530,13 +585,54 @@ def cancel(
     clock: Clock,
     *,
     assignment_id: str,
-    worker_id: str,
+    worker_id: str | None = None,
     tenant_id: str,
     reason: str | None = None,
+    actor_type: ActorType = ActorType.WORKER,
+    actor_id: str | None = None,
+    expected_version: int | None = None,
+    idempotency_key: str | None = None,
+    epoch: str = "demo",
+    demo_run_id: str | None = None,
 ) -> dict:
+    effective_actor_id = actor_id or worker_id or actor_type.value
+    scope = (
+        IdempotencyScope(tenant_id, effective_actor_id, "cancel", idempotency_key, epoch)
+        if idempotency_key
+        else None
+    )
+    payload: dict[str, object] = {
+        "assignment_id": assignment_id,
+        "actor_type": actor_type.value,
+        "actor_id": effective_actor_id,
+        "reason": reason,
+    }
+    if expected_version is not None:
+        payload["expected_version"] = expected_version
+    if scope is not None:
+        found = lookup(conn, scope, payload)
+        if found is not None:
+            return found
+
     assignment = load_assignment(conn, assignment_id)
-    if assignment["tenant_id"] != tenant_id or assignment["worker_id"] != worker_id:
-        raise YuntaError(ErrorCode.FORBIDDEN, "La asignación no pertenece al trabajador")
+    if actor_type is ActorType.WORKER:
+        if assignment["tenant_id"] != tenant_id or assignment["worker_id"] != effective_actor_id:
+            raise YuntaError(ErrorCode.FORBIDDEN, "La asignación no pertenece al trabajador")
+    else:
+        if assignment["tenant_id"] != tenant_id:
+            raise YuntaError(ErrorCode.NOT_FOUND, "Asignación no encontrada")
+        if not (reason or "").strip():
+            raise YuntaError(
+                ErrorCode.VALIDATION_ERROR,
+                "El contratista debe registrar un motivo obligatorio para cancelar",
+            )
+
+    if expected_version is not None and assignment["version"] != expected_version:
+        raise YuntaError(
+            ErrorCode.CONFLICT,
+            "La asignación cambió en el servidor; recarga antes de cancelar",
+            {"actual": assignment["version"], "esperada": expected_version},
+        )
     if assignment["state"] != AssignmentState.CONFIRMADA:
         raise YuntaError(ErrorCode.INVALID_STATE, "Solo se cancela una confirmación", {"estado": assignment["state"]})
     faena = load_faena(conn, assignment["faena_id"], tenant_id)
@@ -545,12 +641,28 @@ def cancel(
         raise YuntaError(ErrorCode.CONFLICT, "La jornada ya comenzó: requiere revisión humana")
 
     cutoff = policy.parse(faena["start_at"]) - policy.CUTOFF_BEFORE_START
+    clean_reason = (reason or "").strip()
+    reason_value = clean_reason or (
+        "CONTRACTOR_CANCELLED" if actor_type is ActorType.CONTRACTOR else "CANCELLED"
+    )
+    vacancy_reason = clean_reason if clean_reason else "CANCELLED"
     vacancy_id = None
     with write_tx(conn):
+        current = load_assignment(conn, assignment_id)
+        if expected_version is not None and current["version"] != expected_version:
+            raise YuntaError(
+                ErrorCode.CONFLICT,
+                "La asignación cambió en el servidor; recarga antes de cancelar",
+                {"actual": current["version"], "esperada": expected_version},
+            )
+        if current["state"] != AssignmentState.CONFIRMADA:
+            raise YuntaError(
+                ErrorCode.INVALID_STATE, "Solo se cancela una confirmación", {"estado": current["state"]}
+            )
         conn.execute(
             "UPDATE assignments SET state = 'CANCELADA', reason_code = ?, version = version + 1, updated_at = ? "
             "WHERE id = ?",
-            (reason or "CANCELLED", iso(now), assignment_id),
+            (reason_value, iso(now), assignment_id),
         )
         emit(
             conn,
@@ -558,17 +670,18 @@ def cancel(
             tenant_id=tenant_id,
             event_type=EventType.ASSIGNMENT_CANCELLED,
             aggregate_id=assignment_id,
-            aggregate_version=assignment["version"] + 1,
-            actor_type=ActorType.WORKER,
-            actor_id=worker_id,
-            data={"faena_id": faena["id"]},
+            aggregate_version=current["version"] + 1,
+            actor_type=actor_type,
+            actor_id=effective_actor_id,
+            data={"faena_id": faena["id"], "reason": reason_value},
+            demo_run_id=demo_run_id,
         )
         if now < cutoff:
             vacancy_id = new_id("V-")
             conn.execute(
                 "INSERT INTO vacancies (id, tenant_id, faena_id, cancelled_assignment_id, opened_at, cutoff_at, "
-                "state, reason) VALUES (?, ?, ?, ?, ?, ?, 'OPEN', 'CANCELLED')",
-                (vacancy_id, tenant_id, faena["id"], assignment_id, iso(now), iso(cutoff)),
+                "state, reason) VALUES (?, ?, ?, ?, ?, ?, 'OPEN', ?)",
+                (vacancy_id, tenant_id, faena["id"], assignment_id, iso(now), iso(cutoff), vacancy_reason),
             )
             emit(
                 conn,
@@ -580,9 +693,109 @@ def cancel(
                 actor_type=ActorType.SYSTEM,
                 actor_id="SYSTEM",
                 data={"faena_id": faena["id"]},
+                demo_run_id=demo_run_id,
             )
-    result = get_assignment(conn, assignment_id)
-    result["vacancy_id"] = vacancy_id
+        result = get_assignment(conn, assignment_id)
+        result["vacancy_id"] = vacancy_id
+        if scope is not None:
+            store(conn, scope, payload, result)
+    return result
+
+
+def join_waitlist(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    *,
+    assignment_id: str,
+    worker_id: str,
+    tenant_id: str,
+    expected_version: int | None = None,
+    idempotency_key: str | None = None,
+    epoch: str = "demo",
+    demo_run_id: str | None = None,
+) -> dict:
+    scope = (
+        IdempotencyScope(tenant_id, worker_id, "waitlist", idempotency_key, epoch)
+        if idempotency_key
+        else None
+    )
+    payload: dict[str, object] = {
+        "assignment_id": assignment_id,
+        "worker_id": worker_id,
+    }
+    if expected_version is not None:
+        payload["expected_version"] = expected_version
+    if scope is not None:
+        found = lookup(conn, scope, payload)
+        if found is not None:
+            return found
+
+    assignment = load_assignment(conn, assignment_id)
+    if assignment["tenant_id"] != tenant_id or assignment["worker_id"] != worker_id:
+        raise YuntaError(ErrorCode.FORBIDDEN, "La asignación no pertenece al trabajador")
+    if assignment["state"] == AssignmentState.EN_ESPERA:
+        return get_assignment(conn, assignment_id)
+    if expected_version is not None and assignment["version"] != expected_version:
+        raise YuntaError(
+            ErrorCode.CONFLICT,
+            "La asignación cambió en el servidor; recarga antes de ingresar a espera",
+            {"actual": assignment["version"], "esperada": expected_version},
+        )
+    allowed = assignment["state"] == AssignmentState.OFERTA_ENVIADA or (
+        assignment["state"] == AssignmentState.RECHAZADA and assignment["reason_code"] == "NO_CAPACITY"
+    )
+    if not allowed:
+        raise YuntaError(
+            ErrorCode.INVALID_STATE,
+            "La asignación no admite ingreso a lista de espera",
+            {"estado": assignment["state"]},
+        )
+
+    now = clock.now()
+    with write_tx(conn):
+        current = load_assignment(conn, assignment_id)
+        if current["state"] == AssignmentState.EN_ESPERA:
+            result = get_assignment(conn, assignment_id)
+        else:
+            if expected_version is not None and current["version"] != expected_version:
+                raise YuntaError(
+                    ErrorCode.CONFLICT,
+                    "La asignación cambió en el servidor; recarga antes de ingresar a espera",
+                    {"actual": current["version"], "esperada": expected_version},
+                )
+            conn.execute(
+                "UPDATE offers SET state = 'SUPERSEDED' WHERE assignment_id = ? AND state IN ('PREPARED', 'SENT')",
+                (assignment_id,),
+            )
+            conn.execute(
+                "UPDATE assignments SET state = 'EN_ESPERA', reason_code = 'CAPACITY_FULL', "
+                "version = version + 1, updated_at = ? WHERE id = ?",
+                (iso(now), assignment_id),
+            )
+            conn.execute(
+                "INSERT INTO waitlist (id, tenant_id, worker_id, faena_id, first_yes_received_at, state, tie_break_id) "
+                "VALUES (?, ?, ?, ?, ?, 'EN_ESPERA', ?) "
+                "ON CONFLICT (worker_id, faena_id) DO UPDATE SET state = 'EN_ESPERA', "
+                "first_yes_received_at = COALESCE(waitlist.first_yes_received_at, excluded.first_yes_received_at)",
+                (new_id("WL-"), tenant_id, worker_id, current["faena_id"], iso(now), new_id()),
+            )
+            emit(
+                conn,
+                clock,
+                tenant_id=tenant_id,
+                event_type=EventType.ASSIGNMENT_WAITLISTED,
+                aggregate_id=assignment_id,
+                aggregate_version=current["version"] + 1,
+                actor_type=ActorType.WORKER,
+                actor_id=worker_id,
+                data={"faena_id": current["faena_id"]},
+                demo_run_id=demo_run_id,
+                recipient_ref=worker_id,
+                template_code="assignment.waitlisted",
+            )
+            result = get_assignment(conn, assignment_id)
+        if scope is not None:
+            store(conn, scope, payload, result)
     return result
 
 

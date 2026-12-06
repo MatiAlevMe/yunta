@@ -48,6 +48,7 @@ from yunta.integrations.translation import (
     language_display_name,
     normalize_language_code,
     render_system_message,
+    voice_echo_buttons,
 )
 from yunta.integrations.whatsapp import (
     ChannelInboxStore,
@@ -102,6 +103,7 @@ def build_channels_router() -> APIRouter:
             settings.database_path,
             clock=clock,
             include_tts_audio=bool(settings.voice_enabled and settings.voice_tts_reply_enabled),
+            interactive_buttons=bool(getattr(settings, "whatsapp_interactive_buttons", False)),
         )
         return {
             "expired": expired,
@@ -206,15 +208,18 @@ async def _send_reply(
     text: str,
     *,
     locale: str = "es",
+    buttons: tuple[tuple[str, str], ...] = (),
 ) -> None:
     if not envelope.reply_target:
         return
+    use_buttons = bool(buttons)
     outbound = OutboundMessage(
         outbox_id=f"out_{uuid.uuid4().hex[:12]}",
         dedupe_key=f"reply:{envelope.provider_event_id}",
         recipient_ref=envelope.reply_target,
-        kind="TEXT",
+        kind="BUTTONS" if use_buttons else "TEXT",
         text=text,
+        buttons=buttons if use_buttons else (),
         locale=locale,
         correlation_id=envelope.correlation_id,
         epoch=envelope.epoch,
@@ -313,7 +318,18 @@ async def _execute_core_and_reply(
     if not outcome.handled_by_core:
         return False
 
-    await _send_reply(channel_adapter, envelope, outcome.reply_text, locale=sender_lang)
+    reply_buttons = (
+        outcome.reply_buttons
+        if getattr(settings, "whatsapp_interactive_buttons", False)
+        else ()
+    )
+    await _send_reply(
+        channel_adapter,
+        envelope,
+        outcome.reply_text,
+        locale=sender_lang,
+        buttons=reply_buttons,
+    )
 
     if outcome.should_dispatch_outbox:
         dispatcher = CoreOutboxDispatcher(
@@ -326,6 +342,7 @@ async def _execute_core_and_reply(
             settings.database_path,
             clock=clock,
             include_tts_audio=bool(settings.voice_enabled and settings.voice_tts_reply_enabled),
+            interactive_buttons=bool(getattr(settings, "whatsapp_interactive_buttons", False)),
             only_templates={"recovery.offered"},
         )
     return True
@@ -458,7 +475,18 @@ async def _handle_envelope(
                 language=sender_lang,
                 now=now,
             )
-            await _send_reply(channel_adapter, envelope, echo_result.reply_text, locale=sender_lang)
+            echo_buttons = (
+                voice_echo_buttons(sender_lang)
+                if getattr(settings, "whatsapp_interactive_buttons", False)
+                else ()
+            )
+            await _send_reply(
+                channel_adapter,
+                envelope,
+                echo_result.reply_text,
+                locale=sender_lang,
+                buttons=echo_buttons,
+            )
             return
 
         if parsed.kind == CommandKind.UNKNOWN:

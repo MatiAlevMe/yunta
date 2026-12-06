@@ -7,7 +7,7 @@ import io
 import sqlite3
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from fastapi.responses import Response
 
 from yunta.api.deps import get_clock, get_db, get_session, require_role
@@ -31,6 +31,7 @@ from yunta.contracts.enums import ActorType
 from yunta.contracts.errors import ErrorCode, YuntaError
 from yunta.contracts.events import EventType
 from yunta.db import write_tx
+from yunta.integrations.core_bridge import schedule_outbox_dispatch
 from yunta.services import arrivals as arrivals_svc
 from yunta.services import assignments as cupos
 from yunta.services import faenas as faenas_svc
@@ -274,6 +275,8 @@ def publish_faena(
 @router.post("/faenas/{faena_id}/recover", operation_id="recover_faena")
 def recover_faena(
     faena_id: str,
+    request: Request,
+    background_tasks: BackgroundTasks,
     body: RecoverRequest | None = None,
     session=Depends(require_role("CONTRACTOR", "SYSTEM")),
     conn: sqlite3.Connection = Depends(get_db),
@@ -282,6 +285,13 @@ def recover_faena(
     """Ejecuta la recuperación FIFO determinista (F07/Core) sobre vacantes abiertas de la faena."""
     results = recovery_svc.recover(conn, clock, tenant_id=session.tenant_id, faena_id=faena_id)
     faena = faenas_svc.get_faena(conn, faena_id, session.tenant_id)
+    if results:
+        background_tasks.add_task(
+            schedule_outbox_dispatch,
+            request.app.state,
+            clock,
+            only_templates={"recovery.offered"},
+        )
     return {"faena": faena, "recovery_results": results}
 
 
@@ -345,11 +355,13 @@ def export_faena_roster_csv(
 @router.post("/assignments/offer", status_code=201, operation_id="offer_assignment")
 def offer(
     body: OfferRequest,
+    request: Request,
+    background_tasks: BackgroundTasks,
     session=Depends(require_role("CONTRACTOR", "SYSTEM")),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
 ):
-    return cupos.offer(
+    result = cupos.offer(
         conn,
         clock,
         tenant_id=session.tenant_id,
@@ -358,6 +370,13 @@ def offer(
         actor_id=session.actor_id,
         idempotency_key=body.idempotency_key,
     )
+    background_tasks.add_task(
+        schedule_outbox_dispatch,
+        request.app.state,
+        clock,
+        only_templates={"assignment.offered"},
+    )
+    return result
 
 
 @router.get("/assignments/{assignment_id}", operation_id="get_assignment")

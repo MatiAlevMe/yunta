@@ -78,6 +78,8 @@ class Settings:
     whatsapp_worker_map: tuple[tuple[str, str], ...] = ()
     whatsapp_contractor_number: str = ""
     whatsapp_worker_default_language: str = "es"
+    whatsapp_interactive_buttons: bool = False
+    whatsapp_auto_dispatch: bool = False
     # UI compilada de `app/web`. Vacío en local/tests; `/srv/web` en la imagen Docker.
     web_dist: Path | None = None
     # Acceso demo (D16): los códigos se derivan de este secreto; sin él, la siembra no crea sesiones.
@@ -135,6 +137,8 @@ def get_settings() -> Settings:
         whatsapp_worker_map=worker_map,
         whatsapp_contractor_number=os.getenv("WHATSAPP_CONTRACTOR_NUMBER", "").strip(),
         whatsapp_worker_default_language=os.getenv("WHATSAPP_WORKER_DEFAULT_LANGUAGE", "es").strip() or "es",
+        whatsapp_interactive_buttons=_flag("WHATSAPP_INTERACTIVE_BUTTONS", True),
+        whatsapp_auto_dispatch=_flag("WHATSAPP_AUTO_DISPATCH", channel_mode == "whatsapp"),
         web_dist=_path_env("WEB_DIST"),
         demo_access_code=_access_code(os.getenv("DEMO_ACCESS_CODE", "")),
         demo_seed_if_empty=_flag("DEMO_SEED_IF_EMPTY", False),

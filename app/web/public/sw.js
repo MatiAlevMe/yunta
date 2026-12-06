@@ -1,7 +1,7 @@
 /* Service Worker minimalista de Yunta para recarga offline real de Terreno (F12/F16).
  * Nunca cachea rutas `/api/*`; solo respalda shell HTML y assets estáticos de Vite.
  */
-const CACHE_NAME = 'yunta-shell-v1';
+const CACHE_NAME = 'yunta-shell-v2';
 const SHELL_URLS = ['/', '/index.html'];
 
 self.addEventListener('install', (event) => {

@@ -282,6 +282,8 @@ export interface AuthUser {
   display_name: string;
   role: ActorRole;
   actor_id: string;
+  tenant_id?: string;
+  user_id?: string | null;
 }
 
 export interface AuthSessionResponse {
@@ -975,3 +977,5 @@ export interface ContractorWorkerPassport {
   labor_history: LaborPassport['labor_history'];
   trust: LaborPassport['trust'];
 }
+
+export * from './releaseTypes';

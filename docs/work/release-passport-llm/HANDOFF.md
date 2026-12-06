@@ -78,6 +78,7 @@ humana antes de persistir y fallo cerrado. Contratos para Agentes 1, 3 y 4 en `C
 | `pytest optimization/tests` | 65 pasan |
 | `test_llm_provider.py` en `fix/llm-envelope-fail-closed` | 22 pasan (19 + 3 nuevas de sobre y contadores inválidos) |
 | `test_llm_live_smoke.py` en `fix/llm-envelope-fail-closed` | 3 pasan con cliente falso; no tocan la red |
+| Smoke CLI con `httpx.MockTransport` | 6/6 OK y 6 filas en `llm_traces` con huellas; sin red |
 | `pytest app/backend/tests optimization/tests` en `fix/llm-envelope-fail-closed` | 295 pasan |
 | `pytest tests` (raíz) | 6 pasan; 1 falla: `test_live_tts_to_stt_roundtrip` exige clave de ElevenLabs (ajeno a este slug) |
 | Cliente Mistral | Contrato HTTP, reintentos, salidas inválidas y trazas con `httpx.MockTransport` |

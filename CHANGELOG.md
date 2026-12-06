@@ -7,6 +7,26 @@
 - Solución inicial factible para F05 dentro del presupuesto existente y benchmark sintético reproducible.
 - Guía de integración y estado de verificación. [Candidato de cierre del backend](docs/BACKEND_FINAL_RELEASE.md)
 
+## Publicado en `develop` — 2026-12-06 · Confianza, verificación, Yunta Proof y evaluación bilateral
+
+- Evidencia tipada (identidad, habilitación laboral, documental, competencia, historial operacional,
+  evaluación bilateral, normativa y registro autorizado) con fuente, alcance, fecha, vigencia,
+  procedencia, responsable, limitaciones e historial; flujo solicitud→revisión→corrección→apelación→
+  revocación versionado. Identidad en revisión manual con `ACREDITACION_EXTERNA_PENDIENTE`.
+- Alertas de vencimiento 30/14/7 días deduplicadas por evidencia/versión/umbral; no cancelan cupos.
+- Yunta Proof: código opaco con hash, expiración, replay idempotente vs conflicto por payload distinto,
+  check-in/check-out, ACK bilateral de la misma versión, disputa, corrección/resolución, historial
+  inmutable e invalidación de ACK por cambio material. Sin Proof para asignaciones no confirmadas.
+- Evaluación bilateral en ambas direcciones tras cierre Proof; rectificación, retiro, apelación,
+  resolución, versionado y agregados con denominador verificable. Integra propuestas del agente como
+  borrador confirmado; sin ranking ni puntaje individual.
+- Sincronización offline backend (`POST /api/sync/proof-events`) con idempotencia, orden causal,
+  conflictos, validación de reloj y aislamiento; el servidor conserva la autoridad.
+- Migración aditiva `011_trust_proof_offline.sql`. Contratos para frontend en `CONTRATOS.md` del slug.
+- Verificación: **298 pruebas backend**, **77 optimización / 29 subtests**, OpenAPI con 100 operation IDs
+  únicos y `reset`/`smoke`/`inspect` OK con 9 migraciones (última 11).
+- Bloqueos no simulados: acreditación externa de identidad, Croma live y revisión legal (`B-123`).
+
 ## Publicado en `develop` — 2026-12-06 · QA de integración del Pasaporte
 
 - Eliminadas ventanas `WEEKLY` materializadas como fuente de verdad; el snapshot renueva reglas activas

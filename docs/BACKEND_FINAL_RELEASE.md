@@ -1,6 +1,6 @@
 # Candidato de cierre del backend de Yunta
 
-Rama local `fix/ultimoms-fixes-definito` · Base `origin/develop` (`18cc436`).
+Rama local `fix/ultimoms-fixes-definito` · Base de integración `origin/develop` (`088a27e`).
 
 La API y sus contratos se publican en `/openapi.json` y `/docs` desde el backend. Esta guía cubre
 el flujo que consume el frontend y las condiciones para verificar el candidato.
@@ -84,10 +84,12 @@ concurrentes. El resultado documenta una confirmación operacional de las partes
 
 Con `PROOF_CHALLENGE_REQUIRED=true`, un CHECKIN/CHECKOUT directo responde `409` con
 `error.details.proof_status=PENDING_VALIDATION`. En `/arrivals/sync` el ítem retorna
-`status=CONFLICT` y `proof_status=PENDING_VALIDATION`, sin registro de llegada. El cliente
+`status=CONFLICT` y `proof_status=PENDING_VALIDATION`, sin registro de llegada. La misma regla se
+aplica a CHECKIN o CHECKOUT de `/api/sync/proof-events`. El cliente
 conserva la captura en su cola local hasta validar en línea. Si el desafío vence, el operador
 puede emitir otro dentro de la ventana. La política por defecto permite conservar las capturas
-declaradas mediante las rutas existentes. `cryptographic_checks` registra el historial de cada
+declaradas mediante las rutas existentes, incluidos los códigos de llegada de `/code`.
+`cryptographic_checks` registra el historial de cada
 validación, y `status` indica el estado bilateral vigente.
 
 ## Dashboard operacional
@@ -115,6 +117,7 @@ En PowerShell, desde la raíz:
 
 ```powershell
 $env:PYTHONPATH = 'app/backend;optimization'
+$env:DATABASE_PATH = Join-Path $env:TEMP ("yunta-qa-" + [Guid]::NewGuid().ToString('N') + "/demo.sqlite")
 uv run --no-project --python 3.14 --with-requirements requirements.txt --with-requirements app/backend/requirements.txt -m pytest app/backend/tests optimization/tests tests -q
 uv run --no-project --python 3.14 --with-requirements requirements.txt --with-requirements app/backend/requirements.txt -m pytest app/backend/tests/test_backend_final_release.py -q
 docker build -t yunta-backend-final:local .
@@ -127,8 +130,9 @@ de pruebas para los servicios externos y SQLite con datos sintéticos.
 Para Railway, desplegar una revisión aprobada con el Dockerfile de la raíz, montar un volumen
 en `/data`, fijar `DATABASE_PATH=/data/demo.sqlite` y configurar el healthcheck a `/api/ready`.
 `/api/salud` informa arranques, migraciones y capacidades. `/api/capabilities` permite ver
-banderas e integraciones con sesión de contratista. Las migraciones nuevas son `011_faena_transport`
-y `012_proof_challenges`. El migrador comprueba checksums antes de completar el arranque.
+banderas e integraciones con sesión de contratista. Sobre `011_trust_proof_offline`, las migraciones
+nuevas son `012_faena_transport` y `013_proof_challenges`. El migrador comprueba checksums antes
+de completar el arranque.
 
 | Variables | Efecto |
 |---|---|
@@ -159,7 +163,7 @@ uv run --no-project --python 3.14 --with-requirements app/backend/requirements-d
 ```
 
 El primer comando ejecuta los 61 casos de Smart Profile. El segundo sondea Smart Filter,
-Smart Enrichment, Evaluation Parser, Croma, F05 y What-If con sesión autorizada. El parser
+Smart Enrichment, Evaluation Parser, Croma, F05, F07 y What-If con sesión autorizada. El parser
 requiere un identificador de asignación sintética del contratista. Los escenarios y extractos
 del smoke son lecturas o propuestas. Para verificar WhatsApp y voz, usar el procedimiento y
 dispositivos autorizados. [Guía del canal WhatsApp](guides/canal-whatsapp-live.md)

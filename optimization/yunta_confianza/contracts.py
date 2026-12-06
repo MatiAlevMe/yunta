@@ -13,8 +13,19 @@ from typing import Literal
 
 Provenance = Literal["SYNTHETIC", "LIVE", "CACHED", "DECLARED"]
 SubjectType = Literal["WORKER", "CONTRACTOR", "FAENA"]
-EvidenceKind = Literal["DECLARATION", "DOCUMENT_REVIEW", "NORMATIVE_REFERENCE", "AUTHORIZED_REGISTRY"]
-EvidenceStatus = Literal["PENDIENTE", "EVIDENCIA_REVISADA", "REQUIERE_ACLARACION", "NO_VERIFICABLE"]
+# Cada tipo responde a una pregunta distinta; el motor nunca los mezcla en un "sello" global.
+EvidenceKind = Literal[
+    "IDENTITY",              # quién es la persona (revisión manual; acreditación externa pendiente)
+    "WORK_AUTHORIZATION",    # habilitaciones laborales (visa, permiso, certificado habilitante)
+    "DOCUMENT_REVIEW",       # evidencia documental revisada por humano
+    "COMPETENCY",            # competencia declarada o respaldada
+    "OPERATIONAL_HISTORY",   # historial operacional derivado de Proof
+    "BILATERAL_EVALUATION",  # evaluaciones bilaterales agregadas
+    "NORMATIVE_REFERENCE",   # referencia normativa (no equivale a identidad ni habilitación)
+    "AUTHORIZED_REGISTRY",   # registro autorizado con cita verificable
+]
+EvidenceStatus = Literal["PENDIENTE", "EVIDENCIA_REVISADA", "REQUIERE_ACLARACION", "NO_VERIFICABLE", "REVOKED"]
+
 ProofStatus = Literal[
     "PENDING_CHECKIN", "CHECKIN_PENDING_SYNC", "ARRIVED", "AWAITING_ACK",
     "VERIFIED_BILATERAL", "DISPUTED", "CLOSED_UNVERIFIED",
@@ -94,6 +105,7 @@ class EvidenceRecord:
     limitations: tuple[str, ...] = ()
     version: int = 1
     supersedes_id: str | None = None
+    responsible_ref: str | None = None
 
     def __post_init__(self) -> None:
         technical_id(self.id, "evidence id")
@@ -101,9 +113,12 @@ class EvidenceRecord:
         technical_id(self.subject_id, "subject id")
         if self.subject_type not in {"WORKER", "CONTRACTOR", "FAENA"}:
             raise ValueError("invalid subject type")
-        if self.kind not in {"DECLARATION", "DOCUMENT_REVIEW", "NORMATIVE_REFERENCE", "AUTHORIZED_REGISTRY"}:
+        if self.kind not in {
+            "IDENTITY", "WORK_AUTHORIZATION", "DOCUMENT_REVIEW", "COMPETENCY",
+            "OPERATIONAL_HISTORY", "BILATERAL_EVALUATION", "NORMATIVE_REFERENCE", "AUTHORIZED_REGISTRY",
+        }:
             raise ValueError("invalid evidence kind")
-        if self.status not in {"PENDIENTE", "EVIDENCIA_REVISADA", "REQUIERE_ACLARACION", "NO_VERIFICABLE"}:
+        if self.status not in {"PENDIENTE", "EVIDENCIA_REVISADA", "REQUIERE_ACLARACION", "NO_VERIFICABLE", "REVOKED"}:
             raise ValueError("invalid evidence status")
         nonempty(self.purpose, "purpose")
         nonempty(self.summary, "summary")

@@ -58,9 +58,10 @@ retirar los que se archiven.
 | [`work/croma-live-validation/`](work/croma-live-validation/) | Validar y corregir la integración real de Croma con el motor de confianza | Responsable de rol del carril Croma/Confianza; nominal en vacío explícito | Activo; contrato auditado, adaptador corregido, 26/26 consultas live OK, 26/26 citas verificadas, persistencia/trust card probadas y consulta real verificada en Railway |
 | [`work/release-ui-qa/`](work/release-ui-qa/) | Integración funcional web, dashboard operacional, cliente offline aislado (B-134), auditoría de despliegue (B-135/B-136) y gate QA independiente | Responsable de rol Agente 4 (Frontend, UX/UI, Offline, Release/QA) | Integrado en `develop` (sobre `d700132`); 312 pytest + cruzados Croma/LLM, 13/13 Playwright Edge (B-134) y Docker build+persistencia B-135 aprobados; límites DEF-01..DEF-05 en HANDOFF |
 
-En este cierre se archivaron `acceso-demo`, `competitive-release-90`, `verificacion-core` y
-`worker-intelligence-passport` porque su código ya está en `develop`. Su detalle histórico vive en
-[`archive/`](archive/) y su deuda operativa en `BACKLOG.md` (B-132, B-136, B-137 y B-138).
+En este cierre se archivaron `acceso-demo`, `competitive-release-90`, `verificacion-core`,
+`worker-intelligence-passport` y `release-trust-proof` porque su código ya está en `develop`. Su detalle
+histórico vive en [`archive/`](archive/) y su deuda operativa en `BACKLOG.md` (B-132, B-136, B-137 y
+B-138).
 
 Si dos personas necesitan el mismo slug, dividen el trabajo en slugs separados o coordinan para no
 editar el mismo alcance. Un slug sin trabajo real se cierra y se archiva; no se mantiene “activo” por

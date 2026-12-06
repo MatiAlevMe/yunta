@@ -19,7 +19,7 @@ from yunta.persistence.migrator import (
     split_statements,
 )
 
-EXPECTED_VERSIONS = list(range(1, 13))
+EXPECTED_VERSIONS = list(range(1, 14))
 
 
 def test_migraciones_se_aplican_una_sola_vez(db_path):
@@ -165,7 +165,7 @@ def test_upgrade_preserva_pasaporte_eventos_y_outbox(tmp_path, passport_010_alre
         )
         conn.commit()
 
-        assert apply_migrations(conn) == ([9, 11, 12] if passport_010_already_applied else [9, 10, 11, 12])
+        assert apply_migrations(conn) == ([9, 11, 12, 13] if passport_010_already_applied else [9, 10, 11, 12, 13])
         assert apply_migrations(conn) == []
         after = applied_versions(conn)
         assert {version: after[version] for version in before} == before

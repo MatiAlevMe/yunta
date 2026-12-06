@@ -16,7 +16,7 @@ y de pruebas.
 ```bash
 python3.14 -m venv .venv
 .venv/bin/pip install -r requirements.txt -r app/backend/requirements.txt
-.venv/bin/python -m pytest -q app/backend/tests optimization/tests tests
+DATABASE_PATH="$(mktemp -d)/demo.sqlite" .venv/bin/python -m pytest -q app/backend/tests optimization/tests tests
 ```
 
 En Windows, usar `.venv\Scripts\python.exe`. La prueba live de voz necesita

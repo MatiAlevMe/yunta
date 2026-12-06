@@ -120,7 +120,7 @@ def test_interview_proposes_without_saving_then_worker_confirms_atomically(tmp_p
                            json={"message": "otra cosa", "session_id": sid}).status_code == 409
 
 
-def test_interview_keeps_context_across_turns_and_passes_current_passport(tmp_path, monkeypatch):
+def test_interview_keeps_session_context_without_repeating_confirmed_competencies(tmp_path, monkeypatch):
     llm = ScriptedLLM(
         (SmartProfileExtraction, _extraction(competencies=[{"activity_code": "riego"}], transport={"modes": []},
                                              ready_for_confirmation=False, clarifying_questions=["¿Cuántas temporadas?"],
@@ -141,6 +141,9 @@ def test_interview_keeps_context_across_turns_and_passes_current_passport(tmp_pa
         call = llm.calls[1]
         assert any(h["content"] == "hago riego" or "hago riego" in h["content"] for h in call["history"])
         assert "pasaporte_vigente" in call["user_prompt"] and "<untrusted_user_input>" in call["user_prompt"]
+        assert '"competencies_recorded": true' in call["user_prompt"]
+        assert '"activity_code": "poda"' not in call["user_prompt"]
+        assert call["template_key"] == "smart_profile.v4"
         # lectura posterior de la sesión (misma sesión desde otro canal)
         again = client.get(f"/api/agents/profile/interview/{first['session_id']}", headers=W1).json()
         assert again["proposed_patch"] == merged
@@ -345,7 +348,7 @@ def test_negating_a_previously_declared_activity_is_a_contradiction(tmp_path, mo
     llm = ScriptedLLM(
         (SmartProfileExtraction, _extraction(competencies=[{"activity_code": "poda"}], transport={"modes": []})),
         (SmartProfileExtraction, _extraction(competencies=[], transport={"modes": []},
-                                             negated_activities=["poda"])),
+                                             negated_activities=["poda"], is_correction=True)),
     )
     app, _, _ = _app(tmp_path, monkeypatch, llm)
     with TestClient(app) as client:

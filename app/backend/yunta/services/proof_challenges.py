@@ -40,7 +40,7 @@ def _audit(conn, subject, actor_id: str, action: str, now: str) -> None:
     conn.execute(
         "INSERT INTO proof_challenge_audit (challenge_id, tenant_id, assignment_id, worker_id, actor_id, "
         "action, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (subject["id"], subject["tenant_id"], subject["assignment_id"], subject["worker_id"], actor_id,
+        (subject["id"], subject["tenant_id"], subject["assignment_id"], subject["issued_to"], actor_id,
          action, now),
     )
 
@@ -77,8 +77,8 @@ def issue(conn: sqlite3.Connection, clock: Clock, settings: Settings, *, tenant_
         ttl = timedelta(seconds=max(30, min(900, settings.proof_challenge_ttl_seconds)))
         expires = iso(min(closes, now + ttl))
         previous = conn.execute(
-            "UPDATE proof_challenges SET revoked_at = ? WHERE tenant_id = ? AND assignment_id = ? "
-            "AND kind = ? AND used_at IS NULL AND revoked_at IS NULL RETURNING *",
+            "UPDATE proof_codes SET revoked_at = ? WHERE tenant_id = ? AND assignment_id = ? "
+            "AND event_kind = ? AND redeemed_at IS NULL AND revoked_at IS NULL RETURNING *",
             (moment, tenant_id, assignment_id, kind),
         ).fetchone()
         if previous is not None:
@@ -88,20 +88,21 @@ def issue(conn: sqlite3.Connection, clock: Clock, settings: Settings, *, tenant_
         token = secrets.token_urlsafe(32)
         code = f"{secrets.randbelow(100_000_000):08d}"
         conn.execute(
-            "INSERT INTO proof_challenges (id, tenant_id, assignment_id, worker_id, issuer_id, kind, issued_at, "
-            "expires_at, qr_hash, manual_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO proof_codes (id, tenant_id, assignment_id, issued_to, issued_by, event_kind, issued_at, "
+            "expires_at, code_hash, manual_hash, code_prefix) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '')",
             (challenge_id, tenant_id, assignment_id, worker_id, actor_id, kind, moment, expires,
              _digest(key, challenge_id, "QR", token), _digest(key, challenge_id, "MANUAL", code)),
         )
         _audit(conn, {"id": challenge_id, "tenant_id": tenant_id, "assignment_id": assignment_id,
-                      "worker_id": worker_id}, actor_id, "ISSUED", moment)
+                      "issued_to": worker_id}, actor_id, "ISSUED", moment)
     return {"challenge_id": challenge_id, "kind": kind, "expires_at": expires,
             "qr_payload": f"yunta-proof:v1:{challenge_id}:{token}", "manual_code": code}
 
 
 def _find(conn, tenant_id, assignment_id, challenge_id):
     row = conn.execute(
-        "SELECT * FROM proof_challenges WHERE tenant_id = ? AND assignment_id = ? AND id = ?",
+        "SELECT * FROM proof_codes WHERE tenant_id = ? AND assignment_id = ? AND id = ? "
+        "AND event_kind IS NOT NULL",
         (tenant_id, assignment_id, challenge_id),
     ).fetchone()
     if row is None:
@@ -115,13 +116,13 @@ def revoke(conn: sqlite3.Connection, clock: Clock, *, tenant_id: str, assignment
         proof.assert_proof_access(conn, tenant_id=tenant_id, assignment_id=assignment_id,
                                   actor_role=actor_role, actor_id=actor_id)
         row = _find(conn, tenant_id, assignment_id, challenge_id)
-        if row["issuer_id"] != actor_id and actor_role != "SYSTEM":
+        if row["issued_by"] != actor_id and actor_role != "SYSTEM":
             raise YuntaError(ErrorCode.FORBIDDEN, "Solo el emisor puede revocar este desafío")
-        if row["used_at"]:
+        if row["redeemed_at"]:
             raise YuntaError(ErrorCode.CONFLICT, "Desafío ya utilizado")
         moment = row["revoked_at"] or iso(clock.now())
         if not row["revoked_at"]:
-            conn.execute("UPDATE proof_challenges SET revoked_at = ? WHERE id = ?", (moment, challenge_id))
+            conn.execute("UPDATE proof_codes SET revoked_at = ? WHERE id = ?", (moment, challenge_id))
             _audit(conn, row, actor_id, "REVOKED", moment)
     return {"challenge_id": challenge_id, "status": "REVOKED", "revoked_at": moment}
 
@@ -133,7 +134,7 @@ def _rate_limit(conn, row, now) -> None:
     recent = conn.execute(
         "SELECT COUNT(*) FROM proof_challenge_audit WHERE tenant_id = ? AND worker_id = ? "
         "AND action = 'INVALID_MANUAL' AND recorded_at > ?",
-        (row["tenant_id"], row["worker_id"], window_start),
+        (row["tenant_id"], row["issued_to"], window_start),
     ).fetchone()[0]
     if recent >= MANUAL_WINDOW_ATTEMPTS:
         raise YuntaError(ErrorCode.RATE_LIMITED, "Límite de códigos manuales", retryable=True,
@@ -153,31 +154,31 @@ def validate(conn: sqlite3.Connection, clock: Clock, settings: Settings, *, tena
         proof.assert_proof_access(conn, tenant_id=tenant_id, assignment_id=assignment_id,
                                   actor_role="WORKER", actor_id=worker_id)
         row = _find(conn, tenant_id, assignment_id, challenge_id)
-        if row["worker_id"] != worker_id or row["kind"] != kind:
+        if row["issued_to"] != worker_id or row["event_kind"] != kind:
             raise YuntaError(ErrorCode.NOT_FOUND, "Desafío no encontrado")
         now = clock.now()
         moment = iso(now)
-        if row["used_at"] or row["revoked_at"] or row["expires_at"] <= moment:
+        if row["redeemed_at"] or row["revoked_at"] or row["expires_at"] <= moment:
             raise YuntaError(ErrorCode.CONFLICT, "Desafío vencido o sin vigencia")
         if method == "MANUAL":
             _rate_limit(conn, row, now)
         valid = hmac.compare_digest(
-            row["manual_hash"] if method == "MANUAL" else row["qr_hash"],
+            row["manual_hash"] if method == "MANUAL" else row["code_hash"],
             _digest(key, challenge_id, method, credential),
         )
         if valid:
             _assert_event_open(conn, clock, tenant_id, assignment_id, kind)
             summary = proof.record_proof_event(conn, clock, tenant_id=tenant_id, assignment_id=assignment_id,
-                                               actor="WORKER", actor_id=worker_id, kind=kind, occurred_at=now)
+                                               actor="WORKER", actor_id=worker_id, kind=kind, occurred_at=now,
+                                               code_id=challenge_id)
             if kind == "CHECKIN":
                 epoch = conn.execute("SELECT demo_run_id FROM demo_meta WHERE id = 1").fetchone()
                 arrivals.checkin(conn, clock, tenant_id=tenant_id, local_id=f"proof:{challenge_id}",
                                  assignment_id=assignment_id, actor_id=worker_id, client_occurred_at=now,
                                  demo_run_id=epoch["demo_run_id"] if epoch is not None else "")
-            conn.execute("UPDATE proof_challenges SET used_at = ? WHERE id = ?", (moment, challenge_id))
             _audit(conn, row, worker_id, "VERIFIED", moment)
         elif method == "MANUAL":
-            conn.execute("UPDATE proof_challenges SET manual_failures = manual_failures + 1 WHERE id = ?",
+            conn.execute("UPDATE proof_codes SET manual_failures = manual_failures + 1 WHERE id = ?",
                          (challenge_id,))
             _audit(conn, row, worker_id, "INVALID_MANUAL", moment)
         else:
@@ -193,8 +194,9 @@ def validate(conn: sqlite3.Connection, clock: Clock, settings: Settings, *, tena
 
 
 def checks(conn: sqlite3.Connection, tenant_id: str, assignment_id: str) -> dict[str, str]:
-    return {row["kind"]: row["verified_at"] for row in conn.execute(
-        "SELECT kind, MAX(used_at) AS verified_at FROM proof_challenges "
-        "WHERE tenant_id = ? AND assignment_id = ? AND used_at IS NOT NULL GROUP BY kind",
+    return {row["event_kind"]: row["verified_at"] for row in conn.execute(
+        "SELECT event_kind, MAX(redeemed_at) AS verified_at FROM proof_codes "
+        "WHERE tenant_id = ? AND assignment_id = ? AND event_kind IS NOT NULL "
+        "AND redeemed_at IS NOT NULL GROUP BY event_kind",
         (tenant_id, assignment_id),
     )}

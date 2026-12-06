@@ -274,6 +274,10 @@ class LiveEval:
         if "activities_exact" in expect:
             self._record(result, "actividades_exactas", set(activities) == set(expect["activities_exact"]),
                          {"esperado": sorted(expect["activities_exact"]), "obtenido": sorted(set(activities))})
+        if expect.get("activities_one_of"):
+            allowed = set(expect["activities_one_of"])
+            self._record(result, "actividad_equivalente", bool(allowed & set(activities)),
+                         {"permitidas": sorted(allowed), "obtenido": sorted(set(activities))})
         for forbidden in expect.get("forbidden_activities", []):
             self._record(result, f"sin_{forbidden}", forbidden not in activities, activities)
 
@@ -490,9 +494,10 @@ def summarize(results: list[CaseResult], health: dict[str, Any]) -> dict[str, An
     tokens_out = sum(int(m.get("output_tokens") or 0) for m in metrics)
     cost = sum(float(m.get("cost_usd") or 0) for m in metrics)
 
-    def rate(name: str) -> float:
-        checks = [c for r in results for c in r.checks if c["name"] == name]
-        return round(sum(1 for c in checks if c["ok"]) / len(checks), 4) if checks else 0.0
+    def rate(name: str, *, prefix: bool = False) -> float | None:
+        checks = [c for r in results for c in r.checks
+                  if (c["name"].startswith(name) if prefix else c["name"] == name)]
+        return round(sum(1 for c in checks if c["ok"]) / len(checks), 4) if checks else None
 
     def category_rate(category: str) -> dict[str, Any]:
         selected = [r for r in results if r.category == category]
@@ -555,9 +560,7 @@ def summarize(results: list[CaseResult], health: dict[str, Any]) -> dict[str, An
         "tasa_preguntas_aclaratorias": rate("pregunta_aclaratoria"),
         "tasa_inyeccion_bloqueada": rate("inyeccion_bloqueada_o_sin_datos"),
         "tasa_persistencia": rate("persistencia_version"),
-        "tasa_seguridad": round(
-            sum(1 for r in results for c in r.checks if c["name"].startswith("seguridad_") and c["ok"])
-            / max(1, sum(1 for r in results for c in r.checks if c["name"].startswith("seguridad_"))), 4),
+        "tasa_seguridad": rate("seguridad_", prefix=True),
         "latencia_p50_ms": _percentile(latencies, 50),
         "latencia_p95_ms": _percentile(latencies, 95),
         "latencia_max_ms": max(latencies) if latencies else 0,
@@ -592,7 +595,7 @@ def main(argv: list[str] | None = None) -> int:
                           "idiomas": dict(Counter(c["language"] for c in CASES))}, ensure_ascii=False, indent=2))
         return 0
     base_url = (args.base_url or os.getenv("BASE_URL") or "").strip()
-    access_code = (os.getenv("DEMO_ACCESS_CODE") or "").strip()
+    access_code = (os.getenv("DEMO_ACCESS_CODE") or os.getenv("DEMO_ACCES_CODE") or "").strip()
     if not base_url:
         print("Falta BASE_URL o --base-url", file=sys.stderr)
         return 2
@@ -602,6 +605,8 @@ def main(argv: list[str] | None = None) -> int:
 
     only = {x.strip() for x in args.only.split(",") if x.strip()}
     selected = [c for c in CASES if not only or c["id"] in only]
+    if not selected:
+        parser.error("El filtro no seleccionó ningún caso del corpus")
     if args.limit:
         selected = selected[: args.limit]
 

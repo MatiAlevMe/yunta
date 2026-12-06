@@ -179,6 +179,12 @@ def test_proof_challenge_security_and_passport_http(tmp_path):
         }]}))["results"][0]
         assert pending["proof_status"] == "PENDING_VALIDATION"
         assert pending["current_state"] == "CONFIRMADA"
+        queued = _ok(workers.post("/api/sync/proof-events", headers=w1, json={"events": [{
+            "client_event_id": proof_id, "assignment_id": first["id"], "event_type": "CHECKIN",
+            "occurred_at_device": iso(clock.now()), "demo_run_id": epoch, "payload_version": 1,
+        }]}))["results"][0]
+        assert queued["status"] == "CONFLICT" and queued["proof_status"] == "PENDING_VALIDATION"
+        assert contractor.post(f"{proof_path}/code", json={"worker_id": "W01"}).status_code == 409
         assert contractor.post(f"{proof_path}/event", json={"kind": "CHECKIN"}).status_code == 409
         assert workers.post(issue_path, headers=w1, json={"kind": "CHECKIN"}).status_code == 403
         assert contractor.post(issue_path, headers={"Origin": "https://untrusted.invalid"},
@@ -216,7 +222,7 @@ def test_proof_challenge_security_and_passport_http(tmp_path):
             conn.execute("INSERT INTO sessions (id, tenant_id, actor_type, actor_id, role, expires_at, created_at) "
                          "VALUES (?, 'T-OTHER', 'WORKER', 'W01', 'WORKER', ?, ?)",
                          (foreign["X-Demo-Access"], iso(clock.now() + timedelta(days=1)), iso(clock.now())))
-            row = conn.execute("SELECT qr_hash, manual_hash FROM proof_challenges WHERE id = ?",
+            row = conn.execute("SELECT code_hash, manual_hash FROM proof_codes WHERE id = ?",
                                (challenge["challenge_id"],)).fetchone()
             assert all(len(value) == 64 for value in row)
             assert challenge["manual_code"] != row["manual_hash"]
@@ -253,7 +259,7 @@ def test_proof_challenge_security_and_passport_http(tmp_path):
     with TestClient(restarted) as client:
         _login(client, "contratista")
         assert _ok(client.get(proof_path))["status"] == "VERIFIED_BILATERAL"
-        assert _ok(client.get("/api/ready"))["migraciones"]["ultima"] == 12
+        assert _ok(client.get("/api/ready"))["migraciones"]["ultima"] == 13
 
 
 def test_outbox_claim_survives_competing_dispatch_and_restart(tmp_path):

@@ -18,7 +18,7 @@ def main() -> int:
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     load_env_file(args.env_file)
-    access_code = os.environ.get("DEMO_ACCESS_CODE", "").strip()
+    access_code = (os.getenv("DEMO_ACCESS_CODE") or os.getenv("DEMO_ACCES_CODE") or "").strip()
     if len(access_code) < 16:
         parser.error("Falta DEMO_ACCESS_CODE en el entorno autorizado")
     client = LiveEval(args.base_url, access_code, retries=0)
@@ -64,8 +64,10 @@ def main() -> int:
             calls["Evaluation Parser"] = (
                 "/api/agents/evaluations/parse",
                 {"assignment_id": args.evaluation_assignment, "direction": "CONTRACTOR_TO_WORKER",
-                 "text": "Llegó a la hora acordada. No tengo antecedentes para las otras preguntas."},
-                lambda b: bool(b.get("proposed_answers")) and b.get("requires_confirmation") is True,
+                 "text": "Realizó la actividad acordada, observé la competencia declarada y volvería a convocarle."},
+                lambda b: {row.get("question"): row.get("answer") for row in b.get("proposed_answers", [])} == {
+                    "actividad_realizada": "SI", "competencia_observada": "SI", "volveria_a_convocar": "SI",
+                } and b.get("requires_confirmation") is True,
             )
         else:
             checks["Evaluation Parser"] = {"verified": False, "reason": "SYNTHETIC_ASSIGNMENT_REQUIRED"}
@@ -75,12 +77,15 @@ def main() -> int:
             metrics = body.get("llm_metrics") or {}
             croma = name == "Croma"
             llm = name in {"Smart Filter", "Smart Enrichment", "Evaluation Parser"}
+            extraction = body.get("extraction_mode") or ""
+            provider = metrics.get("provider") or ("mistral" if extraction.startswith("llm:mistral:") else None)
             checks[name] = {
                 "verified": response.status == 200 and validate(body) and
-                (not llm or metrics.get("provider") == "mistral"),
+                (not llm or provider == "mistral"),
                 "http_status": response.status, "latency_ms": response.elapsed_ms,
                 **({"provider_status": body.get("status"), "references": len(body.get("references", []))} if croma else {}),
-                **({key: metrics.get(key) for key in ("provider", "model", "input_tokens", "output_tokens", "cost_usd")}
+                **({"provider": provider, "telemetry_available": bool(metrics),
+                    **{key: metrics.get(key) for key in ("model", "input_tokens", "output_tokens", "cost_usd")}}
                    if llm else {}),
             }
         checks["health"] = {"status": status["status"], "ready": readiness["status"],

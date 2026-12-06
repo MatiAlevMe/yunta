@@ -114,6 +114,46 @@ class ArrivalSyncRequest(StrictRequest):
     events: list[ArrivalEventInput] = Field(min_length=1, max_length=50)
 
 
+class ProofSyncEventInput(StrictRequest):
+    """Evento de cola offline F16 para check-in o check-out frente a Yunta Proof."""
+
+    client_event_id: str = Field(min_length=8, max_length=128)
+    assignment_id: str = Field(min_length=1, max_length=128)
+    event_type: Literal["CHECKIN", "CHECKOUT"]
+    occurred_at_device: AwareDatetime | None = None
+    device_timezone: str | None = Field(default=None, max_length=64)
+    expected_proof_version: int | None = Field(default=None, ge=1)
+    code: str | None = Field(default=None, max_length=128)
+    demo_run_id: str | None = Field(default=None, max_length=128)
+    payload_version: int = Field(default=1, ge=1, le=1)
+
+
+class ProofSyncRequest(StrictRequest):
+    events: list[ProofSyncEventInput] = Field(min_length=1, max_length=50)
+
+
+class ProofCodeIssueRequest(StrictRequest):
+    worker_id: str = Field(min_length=1)
+    ttl_hours: int = Field(default=24, ge=1, le=72)
+
+
+class ProofResolveRequest(StrictRequest):
+    reason: str = Field(min_length=3, max_length=400)
+    new_checkin: AwareDatetime | None = None
+    new_checkout: AwareDatetime | None = None
+
+
+class EvaluateSessionResult(StrictRequest):
+    direction: Literal["WORKER_TO_CONTRACTOR", "CONTRACTOR_TO_WORKER"] | None = None
+    contextual_reference: str | None = Field(default=None, max_length=240)
+
+
+class EvaluationAppealResolveRequest(StrictRequest):
+    uphold: bool
+    reason: str = Field(min_length=3, max_length=240)
+
+
+
 class WorkerUpdate(StrictRequest):
     expected_profile_version: int = Field(ge=1)
     alias: str | None = Field(default=None, min_length=1)
@@ -187,6 +227,7 @@ class EvidenceCreateRequest(StrictRequest):
     source_title: str = Field(min_length=1)
     source_reference: str = Field(min_length=1)
     source_provenance: str = "DECLARED"
+    scope: str = Field(default="", max_length=240)
     source_scope: str = ""
     source_data_as_of: AwareDatetime | None = None
     source_version: str = ""
@@ -194,6 +235,18 @@ class EvidenceCreateRequest(StrictRequest):
     valid_from: AwareDatetime | None = None
     valid_until: AwareDatetime | None = None
     limitations: list[str] = Field(default_factory=list)
+    responsible_ref: str | None = None
+
+
+class EvidenceReviewRequest(StrictRequest):
+    summary: str | None = Field(default=None, min_length=1)
+    valid_from: AwareDatetime | None = None
+    valid_until: AwareDatetime | None = None
+    limitations: list[str] = Field(default_factory=list)
+
+
+class EvidenceRevokeRequest(StrictRequest):
+    reason: str = Field(min_length=3, max_length=400)
 
 
 class EvidenceCorrectRequest(StrictRequest):
@@ -211,6 +264,7 @@ class ProofEventRequest(StrictRequest):
     summary_version: int | None = Field(default=None, ge=1)
     client_event_id: str | None = None
     reason: str | None = None
+    code: str | None = Field(default=None, max_length=128)
 
 
 class EvaluationAnswerItem(StrictRequest):
@@ -222,6 +276,8 @@ class EvaluationCreateRequest(StrictRequest):
     assignment_id: str = Field(min_length=1)
     direction: str
     answers: list[EvaluationAnswerItem] = Field(min_length=1)
+    source_proposal_id: str | None = Field(default=None, max_length=64)
+    agent_trace_id: str | None = Field(default=None, max_length=64)
 
 
 class EvaluationRectifyRequest(StrictRequest):

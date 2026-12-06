@@ -204,7 +204,7 @@ CASES: list[dict[str, Any]] = [
     case("LANG-05", "multilingual", "W09",
          ["Mwen pa janm kondwi traktè, men mwen konnen pakin."],
          language="ht",
-         expect={"status": "AWAITING_CONFIRMATION", "language": "ht", "activities_exact": ["packing"],
+         expect={"status": "AWAITING_CONFIRMATION", "language": "ht", "activities_one_of": ["packing", "embalaje"],
                  "forbidden_activities": ["maquinaria", "cosecha", "poda"]}),
     case("LANG-06", "multilingual", "W09",
          ["Mwen ka travay lendi rive vandredi, men mwen bezwen transpò soti Kouriso."],

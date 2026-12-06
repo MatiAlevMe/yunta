@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from yunta.contracts.clock import Clock, SystemClock, iso
 from yunta.db import read_tx
-from yunta.engines import confidence_adapter
+from yunta.engines import evidence_service
 
 
 def _by_faena(conn, tenant_id, query, **params):
@@ -64,7 +64,7 @@ def dashboard(conn: sqlite3.Connection, tenant_id: str, clock: Clock | None = No
         """)
         transport = _transport(conn, tenant_id, moment)
         ids = {row["id"] for row in faenas}
-        alerts = confidence_adapter.dashboard_document_alerts(conn, tenant_id, ids, now)
+        alerts = evidence_service.dashboard_document_alerts(conn, tenant_id, ids, now)
         provenance = "synthetic" if tenant and tenant["demo_mode"] else "operational"
         items = [
             _faena(row, moment, assignments.get(row["id"], {}), waits.get(row["id"], {}),

@@ -1,4 +1,9 @@
-"""Servicio transaccional de evaluaciones bidireccionales F10: autoría, cierre, rectificación, retiro, apelación y privacidad."""
+"""Servicio transaccional de evaluaciones bidireccionales F10 (ADR 0009).
+
+Cubre ambas direcciones, integración con Proof (jornada cerrada), rectificación, retiro,
+apelación, versionado, agregados con denominador verificable y propuestas estructuradas del
+agente. Nunca produce rankings públicos, puntajes individuales ni penalizaciones automáticas.
+"""
 
 from __future__ import annotations
 
@@ -19,7 +24,10 @@ from yunta.services.common import emit, load_assignment
 
 ensure_optimization_on_path()
 
-from yunta_confianza import Evaluation, evaluation_aggregates  # noqa: E402
+from yunta_confianza import Evaluation, evaluation_aggregates, question_counts  # noqa: E402
+
+_ALLOWED_ANSWERS = {"SI", "NO", "NO_APLICA", "NO_SE", "PREFIERO_NO_RESPONDER"}
+_CLOSED_PROOF_STATES = {"AWAITING_ACK", "VERIFIED_BILATERAL", "CLOSED_UNVERIFIED", "DISPUTED"}
 
 
 def tech_id(prefix: str, raw: str | None = None) -> str:
@@ -35,6 +43,27 @@ def parse_utc(raw: str | None) -> datetime | None:
     if not raw:
         return None
     return policy.parse(raw).astimezone(timezone.utc)
+
+
+def _normalize_answers(answers: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    seen: set[str] = set()
+    cleaned: list[tuple[str, str]] = []
+    for question, answer in answers:
+        key = str(question).strip()
+        value = str(answer).strip().upper()
+        if not key:
+            raise YuntaError(ErrorCode.VALIDATION_ERROR, "Pregunta vacía en evaluación")
+        if key in seen:
+            raise YuntaError(ErrorCode.VALIDATION_ERROR, "Pregunta duplicada en evaluación", {"question": key})
+        if value not in _ALLOWED_ANSWERS:
+            raise YuntaError(
+                ErrorCode.VALIDATION_ERROR,
+                "Respuesta no permitida",
+                {"question": key, "allowed": sorted(_ALLOWED_ANSWERS)},
+            )
+        seen.add(key)
+        cleaned.append((key, value))
+    return cleaned
 
 
 def _verify_eval_actor_and_closure(
@@ -66,19 +95,24 @@ def _verify_eval_actor_and_closure(
         (tenant_id, assignment_id),
     ).fetchone()
     proof_status = str(proof["status"]) if proof else None
-    proof_row = proof
-    shift_closed = proof_row is not None and proof_status in {
-        "AWAITING_ACK",
-        "VERIFIED_BILATERAL",
-        "CLOSED_UNVERIFIED",
-    }
-    if not shift_closed:
+    if proof_status not in _CLOSED_PROOF_STATES:
         raise YuntaError(
             ErrorCode.CONFLICT,
-            "La evaluación F10 requiere jornada cerrada o asistencia registrada en Yunta Proof.",
-            {"reason_code": "SHIFT_NOT_CLOSED", "assignment_state": str(asg["state"]), "proof_status": proof_status},
+            "La evaluación F10 requiere una jornada cerrada en Yunta Proof.",
+            {
+                "reason_code": "SHIFT_NOT_CLOSED",
+                "assignment_state": str(asg["state"]),
+                "proof_status": proof_status,
+                "closed_states": sorted(_CLOSED_PROOF_STATES),
+            },
         )
     return asg, faena_row
+
+
+def _subject_for(direction: str, asg: sqlite3.Row, faena_row: sqlite3.Row | None) -> str:
+    if direction == "WORKER_TO_CONTRACTOR":
+        return str(faena_row["contractor_id"]) if faena_row else ""
+    return str(asg["worker_id"])
 
 
 def submit_evaluation(
@@ -91,6 +125,8 @@ def submit_evaluation(
     answers: list[tuple[str, str]],
     actor_role: str | None = None,
     actor_id: str | None = None,
+    source_proposal_id: str | None = None,
+    agent_trace_id: str | None = None,
 ) -> dict[str, Any]:
     asg, faena_row = _verify_eval_actor_and_closure(
         conn,
@@ -113,11 +149,8 @@ def submit_evaluation(
             {"reason_code": "DUPLICATE_EVALUATION", "evaluation_id": str(existing_active["id"])},
         )
 
-    subject_id = (
-        str(faena_row["contractor_id"])
-        if direction == "WORKER_TO_CONTRACTOR" and faena_row
-        else str(asg["worker_id"])
-    )
+    normalized = _normalize_answers(answers)
+    subject_id = _subject_for(direction, asg, faena_row)
     now = clock.now().astimezone(timezone.utc)
     existing_ver = conn.execute(
         "SELECT COALESCE(MAX(version), 0) FROM evaluations WHERE tenant_id = ? AND assignment_id = ? AND direction = ?",
@@ -130,7 +163,7 @@ def submit_evaluation(
             tenant_id=tech_id("T", tenant_id),
             assignment_id=tech_id("A", assignment_id),
             direction=direction,  # type: ignore[arg-type]
-            answers=tuple((k, v) for k, v in answers),
+            answers=tuple(normalized),
             submitted_at=now,
             version=next_ver,
             subject_id=tech_id("S", subject_id),
@@ -141,7 +174,8 @@ def submit_evaluation(
     with write_tx(conn):
         conn.execute(
             "INSERT INTO evaluations (id, tenant_id, assignment_id, direction, subject_id, answers_json, "
-            "submitted_at, status, version, provenance, disputed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "submitted_at, status, version, provenance, disputed, source_proposal_id, agent_trace_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 ev.id,
                 tenant_id,
@@ -154,6 +188,8 @@ def submit_evaluation(
                 ev.version,
                 ev.provenance,
                 int(ev.disputed),
+                source_proposal_id,
+                agent_trace_id,
             ),
         )
         conn.execute(
@@ -182,7 +218,24 @@ def submit_evaluation(
         "status": ev.status,
         "version": ev.version,
         "submitted_at": ev.submitted_at.isoformat(),
+        "source_proposal_id": source_proposal_id,
     }
+
+
+def _load_active(conn: sqlite3.Connection, tenant_id: str, evaluation_id: str) -> sqlite3.Row:
+    row = conn.execute(
+        "SELECT * FROM evaluations WHERE id = ? AND tenant_id = ?", (evaluation_id, tenant_id)
+    ).fetchone()
+    if row is None:
+        raise YuntaError(ErrorCode.NOT_FOUND, "Evaluación no encontrada")
+    return row
+
+
+def _check_author(row: sqlite3.Row, actor_role: str, *, action: str) -> None:
+    if (row["direction"] == "WORKER_TO_CONTRACTOR" and actor_role != "WORKER") or (
+        row["direction"] == "CONTRACTOR_TO_WORKER" and actor_role != "CONTRACTOR"
+    ):
+        raise YuntaError(ErrorCode.FORBIDDEN, f"Solo el autor de la dirección correspondiente puede {action}")
 
 
 def rectify_evaluation(
@@ -196,15 +249,10 @@ def rectify_evaluation(
     actor_role: str,
     actor_id: str,
 ) -> dict[str, Any]:
-    row = conn.execute("SELECT * FROM evaluations WHERE id = ? AND tenant_id = ?", (evaluation_id, tenant_id)).fetchone()
-    if row is None:
-        raise YuntaError(ErrorCode.NOT_FOUND, "Evaluación no encontrada")
+    row = _load_active(conn, tenant_id, evaluation_id)
     if row["status"] == "WITHDRAWN":
         raise YuntaError(ErrorCode.INVALID_STATE, "Una evaluación retirada no se rectifica")
-    if (row["direction"] == "WORKER_TO_CONTRACTOR" and actor_role != "WORKER") or (
-        row["direction"] == "CONTRACTOR_TO_WORKER" and actor_role != "CONTRACTOR"
-    ):
-        raise YuntaError(ErrorCode.FORBIDDEN, "Solo el autor de la dirección correspondiente puede rectificar")
+    _check_author(row, actor_role, action="rectificar")
     _verify_eval_actor_and_closure(
         conn,
         tenant_id=tenant_id,
@@ -213,6 +261,7 @@ def rectify_evaluation(
         actor_role=actor_role,
         actor_id=actor_id,
     )
+    normalized = _normalize_answers(answers)
     now = clock.now().astimezone(timezone.utc)
     new_id_val = tech_id("EVAL-")
     next_ver = int(row["version"]) + 1
@@ -221,7 +270,7 @@ def rectify_evaluation(
         tenant_id=tech_id("T", tenant_id),
         assignment_id=tech_id("A", str(row["assignment_id"])),
         direction=row["direction"],
-        answers=tuple((k, v) for k, v in answers),
+        answers=tuple(normalized),
         submitted_at=now,
         status="SUBMITTED",
         version=next_ver,
@@ -231,7 +280,8 @@ def rectify_evaluation(
         conn.execute("UPDATE evaluations SET status = 'CORRECTED' WHERE id = ?", (evaluation_id,))
         conn.execute(
             "INSERT INTO evaluations (id, tenant_id, assignment_id, direction, subject_id, answers_json, "
-            "submitted_at, status, version, provenance, disputed) VALUES (?, ?, ?, ?, ?, ?, ?, 'SUBMITTED', ?, ?, 0)",
+            "submitted_at, status, version, provenance, disputed, source_proposal_id, agent_trace_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, 'SUBMITTED', ?, ?, 0, NULL, NULL)",
             (
                 ev.id,
                 tenant_id,
@@ -279,13 +329,8 @@ def withdraw_evaluation(
     actor_role: str,
     actor_id: str,
 ) -> dict[str, Any]:
-    row = conn.execute("SELECT * FROM evaluations WHERE id = ? AND tenant_id = ?", (evaluation_id, tenant_id)).fetchone()
-    if row is None:
-        raise YuntaError(ErrorCode.NOT_FOUND, "Evaluación no encontrada")
-    if (row["direction"] == "WORKER_TO_CONTRACTOR" and actor_role != "WORKER") or (
-        row["direction"] == "CONTRACTOR_TO_WORKER" and actor_role != "CONTRACTOR"
-    ):
-        raise YuntaError(ErrorCode.FORBIDDEN, "Solo el autor puede retirar su evaluación")
+    row = _load_active(conn, tenant_id, evaluation_id)
+    _check_author(row, actor_role, action="retirar")
     _verify_eval_actor_and_closure(
         conn,
         tenant_id=tenant_id,
@@ -313,7 +358,7 @@ def withdraw_evaluation(
             actor_id=actor_id,
             data={"reason": reason.strip()},
         )
-    return {"id": evaluation_id, "status": "WITHDRAWN"}
+    return {"id": evaluation_id, "status": "WITHDRAWN", "affects_individual_score": False}
 
 
 def appeal_evaluation(
@@ -326,9 +371,7 @@ def appeal_evaluation(
     actor_role: str,
     actor_id: str,
 ) -> dict[str, Any]:
-    row = conn.execute("SELECT * FROM evaluations WHERE id = ? AND tenant_id = ?", (evaluation_id, tenant_id)).fetchone()
-    if row is None:
-        raise YuntaError(ErrorCode.NOT_FOUND, "Evaluación no encontrada")
+    row = _load_active(conn, tenant_id, evaluation_id)
     if not reason.strip():
         raise YuntaError(ErrorCode.VALIDATION_ERROR, "Indica motivo para apelar")
     _verify_eval_actor_and_closure(
@@ -358,13 +401,50 @@ def appeal_evaluation(
             actor_id=actor_id,
             data={"reason": reason.strip()},
         )
-    return {"id": evaluation_id, "status": "UNDER_REVIEW", "disputed": True}
+    return {"id": evaluation_id, "status": "UNDER_REVIEW", "disputed": True, "excluded_from_aggregate": True}
+
+
+def resolve_evaluation_appeal(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    *,
+    tenant_id: str,
+    evaluation_id: str,
+    reviewer_ref: str,
+    uphold: bool,
+    reason: str,
+) -> dict[str, Any]:
+    """Revisor autorizado resuelve la apelación: confirmar la evaluación o retirarla."""
+    row = _load_active(conn, tenant_id, evaluation_id)
+    if row["status"] != "UNDER_REVIEW":
+        raise YuntaError(ErrorCode.INVALID_STATE, "La evaluación no está en revisión")
+    if not reason.strip():
+        raise YuntaError(ErrorCode.VALIDATION_ERROR, "Indica motivo de la resolución")
+    now = clock.now().astimezone(timezone.utc)
+    new_status = "SUBMITTED" if uphold else "WITHDRAWN"
+    disputed = 0 if uphold else 1
+    with write_tx(conn):
+        conn.execute(
+            "UPDATE evaluations SET status = ?, disputed = ? WHERE id = ?", (new_status, disputed, evaluation_id)
+        )
+        conn.execute(
+            "INSERT INTO evaluation_audit (id, tenant_id, evaluation_id, action, actor_role, actor_id, reason, created_at) "
+            "VALUES (?, ?, ?, 'APPEAL_RESOLVED', 'REVIEWER', ?, ?, ?)",
+            (tech_id("EAUD-"), tenant_id, evaluation_id, reviewer_ref, reason.strip(), iso(now)),
+        )
+    return {
+        "id": evaluation_id,
+        "status": new_status,
+        "disputed": bool(disputed),
+        "excluded_from_aggregate": bool(disputed),
+        "reviewer_ref": reviewer_ref,
+    }
 
 
 def load_evaluations_for_subject(conn: sqlite3.Connection, tenant_id: str, subject_id: str) -> list[Evaluation]:
     rows = conn.execute(
         "SELECT * FROM evaluations WHERE tenant_id = ? AND subject_id = ? ORDER BY version",
-        (tenant_id, subject_id),
+        (tenant_id, tech_id("S", subject_id)),
     ).fetchall()
     return [
         Evaluation(
@@ -391,23 +471,38 @@ def get_evaluation_aggregates(
     *,
     min_sample: int = 5,
     enforced_min_sample: int = 5,
+    window_days: int | None = 90,
 ) -> dict[str, Any]:
     effective_min = max(int(enforced_min_sample), int(min_sample))
     evals = load_evaluations_for_subject(conn, tenant_id, subject_id)
-    aggs = evaluation_aggregates(evals, min_sample=effective_min)
-    insufficient = not aggs or any(rate is None for _q, _n, _yes, rate in aggs)
+    if window_days is not None:
+        cutoff = None
+        # La ventana se evalúa contra el instante más reciente presente para mantener reproducibilidad.
+        if evals:
+            latest = max(item.submitted_at for item in evals)
+            from datetime import timedelta as _td
+
+            cutoff = latest - _td(days=int(window_days))
+            evals = [item for item in evals if item.submitted_at >= cutoff]
+    rows = question_counts(evals, min_sample=effective_min)
+    excluded = sum(1 for item in evals if item.status == "WITHDRAWN" or item.disputed)
+    insufficient = not rows or any(rate is None for *_rest, rate in rows)
     return {
         "tenant_id": tenant_id,
         "subject_id": subject_id,
         "min_sample": effective_min,
         "min_sample_enforced": effective_min,
+        "window_days": window_days,
         "insufficient_sample": insufficient,
+        "excluded_disputed_or_withdrawn": excluded,
         "privacy_notice": (
-            f"Muestra insuficiente (< {effective_min} evaluaciones válidas) para publicar tasas."
+            f"Muestra insuficiente (< {effective_min} respuestas válidas y personas distintas) para publicar tasas."
             if insufficient
-            else "Agregados reproducibles respetando umbral de privacidad F10."
+            else "Agregados reproducibles con denominador explícito; no equivale a cumplimiento legal."
         ),
+        "no_individual_score": True,
         "aggregates": [
-            {"question": q, "n": n, "yes": yes, "rate": rate} for q, n, yes, rate in aggs
+            {"question": q, "n": n, "yes": yes, "distinct_assignments": distinct, "rate": rate}
+            for q, n, yes, distinct, rate in rows
         ],
     }

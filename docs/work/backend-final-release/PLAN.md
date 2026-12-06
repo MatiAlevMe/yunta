@@ -1,6 +1,6 @@
 # Plan de cierre técnico del backend
 
-- Rama local `fix/ultimoms-fixes-definito` desde `origin/develop` en `18cc436`.
+- Rama local `fix/ultimoms-fixes-definito` desde `18cc436`, con integración local de `origin/develop` en `088a27e`.
 - Responsables por rol: Backend, investigación de operaciones y QA.
 - Objetivo: incluir transporte para nuevas faenas, Proof QR/OTP, dashboard y evidencia reproducible de la regresión.
 

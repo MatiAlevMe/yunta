@@ -310,6 +310,7 @@ def record_proof_event_endpoint(
         summary_version=body.summary_version,
         client_event_id=body.client_event_id,
         reason=body.reason,
+        code=body.code,
     )
 
 
@@ -346,6 +347,8 @@ def submit_evaluation_endpoint(
         answers=[(item.question, item.answer) for item in body.answers],
         actor_role=session.role,
         actor_id=session.actor_id,
+        source_proposal_id=body.source_proposal_id,
+        agent_trace_id=body.agent_trace_id,
     )
 
 

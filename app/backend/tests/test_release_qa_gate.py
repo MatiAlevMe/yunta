@@ -167,7 +167,7 @@ def test_full_e2e_lifecycle_http(tmp_path: Path) -> None:
 
         # 4. Flujo completo sobre Faena A (con opciones de transporte sembradas; cap=3):
         # W01, W02 y W03 confirman (llenan cap=3), W04 pasa a lista de espera EN_ESPERA.
-        # El flujo legado conserva cobertura propia. El gate de transporte usa una faena sin fixtures de ruta.
+        # La regresión de compatibilidad conserva la ruta sembrada. El gate nuevo crea su propia ruta por HTTP.
         faena_a = contractor.get("/api/demo/faenas/A").json()
         terms_a = faena_a["terms_version"]
         with TestClient(app) as worker1, TestClient(app) as worker2:
@@ -506,7 +506,7 @@ def test_sqlite_restart_and_persistence_b135(tmp_path: Path) -> None:
         assert salud1["base"]["arranques"] == 1
         assert salud1["siembra_demo"] == "SEMBRADA"
         assert ready1["estado"] == "ready"
-        assert ready1["migraciones"]["ultima"] == 12
+        assert ready1["migraciones"]["ultima"] == 13
         first_boot = salud1["base"]["primer_arranque"]
 
         _login(c1, "contratista")
@@ -530,7 +530,7 @@ def test_sqlite_restart_and_persistence_b135(tmp_path: Path) -> None:
         assert salud2["base"]["arranques"] == 2
         assert salud2["base"]["primer_arranque"] == first_boot
         assert salud2["siembra_demo"] == "BASE_CON_DATOS"
-        assert salud2["migraciones"]["ultima"] == 12
+        assert salud2["migraciones"]["ultima"] == 13
 
         _login(c2, "contratista")
         workers = c2.get("/api/workers").json()["workers"]

@@ -117,6 +117,7 @@ _TIME_IN_TEXT = re.compile(
     r"\b\d{1,2}\s*[:.]\s*\d{2}\b|\b\d{1,2}\s*(?:a|hasta|-)\s*\d{1,2}\b|\b\d{1,2}\s*(?:am|pm|hrs?|horas?)\b",
     re.IGNORECASE,
 )
+_CONTRADICTION_CUE = re.compile(r"\b(?:nunca|jam[aá]s|no he|no tengo|no s[eé])\b", re.IGNORECASE)
 _DATE_IN_TEXT = re.compile(
     r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+de\s+[a-záéíóúñ]+\b|\b(?:hoy|mañana|pasado mañana|lunes|martes|miércoles|jueves|viernes|sábado|domingo)\b",
     re.IGNORECASE,
@@ -450,6 +451,13 @@ def run_interview_turn(
     prior_traces: list[str] = json.loads(existing["llm_trace_ids_json"]) if existing else []
 
     context = passport_svc.compact_context(conn, tenant_id, worker_id)
+    passport_topics = {
+        "competencies_recorded": bool(context["competencies"]),
+        "availability_recorded": bool(context["availability_rules"]),
+        "transport_recorded": bool(context["transport_preferences"]),
+        "zone_recorded": bool(context["zone_label"]),
+        "minimum_pay_recorded": context["min_pay_declared"],
+    }
     catalog_summary = ", ".join(f"{c['code']} ({c['label_es']})" for c in passport_svc.list_competency_catalog(conn))
     history = [
         {"role": "assistant" if t["role"] == "assistant" else "user", "content": t["text"]} for t in transcript
@@ -460,13 +468,13 @@ def run_interview_turn(
         "- Zona horaria operacional: America/Santiago\n"
         f"- Idioma preferido: {effective_lang}\n"
         f"- Catálogo válido de actividades: {catalog_summary}\n"
-        f"- Pasaporte vigente y propuesta acumulada (JSON):\n"
-        f"{sanitize_untrusted_text(json.dumps({'pasaporte_vigente': context, 'propuesta_acumulada': prior_patch}, ensure_ascii=False), max_chars=9000)}\n\n"
+        f"- Temas registrados y propuesta de esta sesión (JSON):\n"
+        f"{sanitize_untrusted_text(json.dumps({'pasaporte_vigente': passport_topics, 'propuesta_acumulada': prior_patch}, ensure_ascii=False), max_chars=9000)}\n\n"
         f"Mensaje actual del trabajador:\n{sanitize_untrusted_text(cleaned)}"
     )
     llm_res = llm_client.complete_structured(
         agent_name="smart_profile",
-        template_key="smart_profile.v3",
+        template_key="smart_profile.v4",
         user_prompt=user_prompt,
         response_model=SmartProfileExtraction,
         history=history,
@@ -501,7 +509,10 @@ def run_interview_turn(
         )
     turn_patch, warnings = build_patch(conn, extracted)
     warnings = [*guards, *warnings]
-    corrective = bool(extracted.is_correction or looks_like_correction(cleaned))
+    corrective = bool(
+        looks_like_correction(cleaned)
+        or (extracted.is_correction and not _CONTRADICTION_CUE.search(cleaned))
+    )
     server_contradictions: list[str] = []
     if not corrective:
         prior_codes = {
@@ -535,6 +546,18 @@ def run_interview_turn(
             server_contradictions.append(
                 "Contradicción: antes declaró días de disponibilidad y ahora dice que no puede trabajar ningún día."
             )
+        prior_terms: set[str] = set()
+        for item in prior_patch.get("competencies", []):
+            if item.get("activity_code"):
+                prior_terms.add(str(item["activity_code"]).lower())
+            if item.get("crop_code"):
+                prior_terms.add(str(item["crop_code"]).lower())
+        if prior_terms and re.search(r"\b(?:nunca|jam[aá]s|no he|no tengo|no s[eé])\b", cleaned, re.IGNORECASE):
+            mentioned = sorted(term for term in prior_terms if term and term in cleaned.lower())
+            if mentioned:
+                server_contradictions.append(
+                    "Contradicción: el trabajador niega experiencia previamente declarada en " + ", ".join(mentioned) + "."
+                )
     if extracted.negated_weekdays and not extracted.clarifying_questions:
         days = ", ".join(str(d) for d in extracted.negated_weekdays)
         extracted.clarifying_questions.append(
@@ -770,7 +793,7 @@ class ProfileAgentPortBridge:
             return {"status": "DRAFT", "proposed_patch": {}, "missing_fields": ["message"], "mutates_state": False}
         res = self._llm_client.complete_structured(
             agent_name="smart_profile_port",
-            template_key="smart_profile.v3",
+            template_key="smart_profile.v4",
             user_prompt=f"Idioma={language}\nMensaje={sanitize_untrusted_text(message)}",
             response_model=SmartProfileExtraction,
         )

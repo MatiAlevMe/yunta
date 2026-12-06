@@ -352,6 +352,7 @@ def query_and_rank_workers(
         "extraction_mode": parsed["extraction_mode"],
         "prompt_version": parsed["prompt_version"],
         "llm_trace_id": parsed["llm_trace_id"],
+        "llm_metrics": parsed["llm_metrics"],
         "extracted": extracted,
         "warnings": parsed["warnings"],
         "solver_coverage": solver.get("coverage"),

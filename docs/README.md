@@ -46,6 +46,7 @@ retirar los que se archiven.
 | [`work/optimization-engine/`](work/optimization-engine/) | Calcular propuestas multifaena, diagnóstico y What-If sintético | Responsable del motor matemático YOE/F05 | Activo; BUILD verificado y publicado en `develop`; integración y simulación F15 pendientes; estado en el `HANDOFF.md` |
 | [`work/smart-recovery-engine/`](work/smart-recovery-engine/) | Evaluar recuperación FIFO, continuidad voluntaria y costo de oportunidad de F07 | Responsable de Smart Recovery F07 | Activo. Motor y reintentos verificados. Pendientes la conexión con H2 y F15. |
 | [`work/channels-voice/`](work/channels-voice/) | Integrar ElevenLabs como biblioteca interna (D23, `scribe_v2` auto-detect + `eleven_v3` `es`/`ht`), traducción bidireccional y webhook firmado WhatsApp (T2/T5) | Voz y canales | Activo; integrado en `develop`; listo para configuración de variables en Railway dev y pruebas live |
+| [`work/whatsapp-core-e2e/`](work/whatsapp-core-e2e/) | Conectar webhook WhatsApp + Voz (D23, `es`/`ht`) y despacho `outbox` con `AssignmentService` y `RecoveryService` del Backend Core READY | Voz y canales | Activo; rama local `feat/whatsapp-core-e2e`; conexión E2E al Core |
 
 Si dos personas necesitan el mismo slug, dividen el trabajo en slugs separados o coordinan para no
 editar el mismo alcance. Un slug sin trabajo real se cierra y se archiva; no se mantiene “activo” por

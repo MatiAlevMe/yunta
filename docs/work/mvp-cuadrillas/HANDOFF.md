@@ -17,7 +17,7 @@ dependencia, back office legal y redes sociales quedan fuera.
 - **Git:** ADR e higiene y `feat/mvp-cuadrillas` integrados en `develop`; la rama agrega `app/backend` y el `Dockerfile`.
 - **Producto:** P0 congelado conforme al ADR 0002 y a la especificación del MVP. No se reabre por los
   blueprints v5–v8.
-- **Selección:** `seleccion-proyecto` sigue activo hasta completar evidencia, formularios y canal.
+- **Selección:** `seleccion-proyecto` archivado el 2026-12-06 sin evidencia consolidada (ADR 0005); B-002 y B-010 abiertos.
 - **Implementación:** stack decidido en el ADR 0003 (Python 3.14 + FastAPI, React + Vite, SQLite,
   WhatsApp, PWA, Railway con respaldo Fly.io). Hay un backend mínimo (FastAPI, `GET /api/salud`,
   contador de arranques en SQLite) en Railway. El núcleo se construye en el slug `backend-core`; sin frontend ni canal.
@@ -47,7 +47,7 @@ Objetivo: convertir el P0 documentado en responsabilidades y decisiones ejecutab
 2. Confirmar Product Owner, roles, disponibilidad, reemplazos y propiedad de archivos/slugs.
 3. Confirmar quién verifica los 5 teléfonos en Meta y qué teléfono usa el encargado en `/terreno`.
 4. Elegir fecha, audiencia y formato de demo y pitch.
-5. Definir evidencia mínima para cerrar `seleccion-proyecto` y quién la consigue.
+5. Acordar cómo se consolidará la validación pendiente (B-002 y B-010), ya fuera de `seleccion-proyecto`.
 6. Confirmar el alcance acotado de Croma, su revisión y que no bloquea el P0.
 7. Asignar responsable del prototipo y acordar fidelidad, pantallas y guion de prueba.
 
@@ -62,7 +62,7 @@ prueba T2 de WhatsApp (timebox y criterio de fallo) contra el puerto de canal de
 
 ## Decisiones cerradas
 
-- Mantener `seleccion-proyecto` activo y ejecutar el MVP en este slug.
+- Cerrar `seleccion-proyecto` sin evidencia consolidada y ejecutar el MVP en este slug (ADR 0005).
 - Congelar el P0 del ADR 0002: dos faenas, 8–10 trabajadores sintéticos, texto real, aceptación, no viaje,
   cancelación, recuperación, panel, histórico y captura offline.
 - Usar datos sintéticos y etiquetar la comparación como simulación.
@@ -135,7 +135,7 @@ El valor `arranques = 1` no se pudo leer por HTTP (502); se infiere del `primer_
 - [ ] Matriz afirmación–evidencia completa y sin promesas no probadas.
 - [ ] Demo de 90 segundos y pitch de 1:30 ensayados.
 - [ ] Despliegue reproducible con datos sintéticos.
-- [ ] `seleccion-proyecto` cerrado y archivado.
+- [x] `seleccion-proyecto` cerrado y archivado (ADR 0005).
 
 ## Prompt de continuación
 
@@ -160,7 +160,7 @@ acción manual antes de ejecutar.
 - Arranque y reparto: `ARRANQUE.md`
 - Roles y cobertura: `ROLES.md`
 - Recursos de hackathon: `RECURSOS.md`
-- Selección activa: `docs/work/seleccion-proyecto/HANDOFF.md`
+- Selección archivada: `docs/archive/seleccion-proyecto/HANDOFF.md`
 - Decisión de producto: `docs/decisions/0002-seleccion-coordinacion-cuadrillas.md`
 - MVP y pruebas: `docs/plans/2026-12-05-mvp-cuadrillas.md`
 - Coordinación y pilares: `docs/knowledge/coordinacion-cuadrillas.md`

@@ -1,0 +1,108 @@
+# HANDOFF — release-passport-llm
+
+**Slug:** `release-passport-llm` · **Actualizado:** 2026-12-06 · **Sesión:** Pasaporte Laboral y agentes LLM
+**Rama / base:** `feat/release-passport-llm` (local) sobre `origin/develop` cc281b6 · **Repositorio:** Yunta
+
+## Objetivo
+
+Pasaporte Laboral completo y editable más los cuatro agentes LLM con Mistral real y configurable, confirmación
+humana antes de persistir y fallo cerrado. Contratos para Agentes 1, 3 y 4 en `CONTRATOS.md`.
+
+## Estado actual
+
+- **Git:** el código y sus pruebas están en `679ad46` (`feat(passport): …`). La documentación va en el commit
+  siguiente de la misma rama. **Nada se integró en `develop` ni se publicó en `origin`.** La rama es local.
+- **Documentación:** `PLAN.md`, este handoff y `CONTRATOS.md`; índice en `docs/README.md`.
+- **Decisiones:** ver `PLAN.md` (D1–D8). 009 queda reservada para otro slug; el migrador tolera el hueco.
+- **Pendiente inmediato:** verificación en vivo con Mistral (T6) y adaptación de la web a los cambios incompatibles.
+- **Pendiente de autorización:** integrar en `develop` (merge y push). Requiere autorización explícita (AGENTS.md §5).
+
+### Estado por fase
+
+| Fase | Estado | Nota |
+|---|---|---|
+| Pasaporte: lectura, edición, versionado, corrección | Hecha | Una versión y una revisión inmutable por operación |
+| Pasaporte: enlaces, consulta del contratista | Hecha | Token opaco, alcance, expiración, revocación, consentimiento |
+| Agentes LLM con Mistral | Hecha en código | Sin verificación en vivo |
+| Contratos Agentes 1/3/4 | Hecha | `CONTRATOS.md`; consumo pendiente en web y evaluación |
+| Verificación con proveedor real | Pendiente | Requiere clave autorizada (B-138) |
+
+### Deudas con fecha
+
+| Deuda | Revisión | Responsable | Criterio de cierre |
+|---|---|---|---|
+| Smoke real de los cuatro agentes con Mistral | Antes de la demo | Quien tenga la clave | Una llamada por agente aceptada por el esquema estricto; trazas con huellas; sin secretos en Git |
+| Adaptar `IntelligenceView.tsx` y el flujo de enlace (`/passport/s/{token}`) | Próxima sesión de Agente 4 | Agente 4 | Botón de disponibilidad envía horas; página de enlace consume el JSON |
+| Deduplicar habilidades por mayúsculas en `snapshot_builder` | Próxima sesión de Agente 1 | Agente 1 | `snapshot.skills` sin `PODA`/`poda` duplicados |
+| Hash de tokens de enlace en reposo | Después de la demo | Pasaporte + Agente 4 | Token se muestra una sola vez y se guarda su hash |
+
+## Completado en esta sesión
+
+- Migración 010: `passport_revisions` (append-only por triggers), huellas y actor en `llm_traces`, base de versión
+  y trazas en `interview_sessions`, contadores en `passport_shares`.
+- `passport_edit`: edición atómica con `expected_profile_version`, competencias idempotentes por clave natural,
+  evidencia, reglas de disponibilidad validadas y deduplicadas, parches confirmados de entrevista y enriquecimiento.
+- `passport_history`: historial, asistencia y jornadas bilateralmente verificadas, solo desde eventos registrados;
+  corrige la lectura de la pregunta de reconvocatoria con `volveria_a_convocar`.
+- `passport_share`: enlaces con token `secrets.token_urlsafe(24)`, 1–720 h, máx. 10 activos, revocación idempotente.
+- `passport.py`: proyección de solo lectura, vista autorizada del contratista (consentimiento o historial),
+  oportunidades compatibles desde el snapshot del optimizador.
+- `llm_client`: esquema estricto autocontenido, reintentos 408/429/5xx con tope total, salida inválida o truncada
+  rechazada, `tool_calls` ignoradas, entrada acotada, saneador de texto no confiable, trazas con huellas.
+- Agentes: Smart Profile (entrevista adaptativa con contexto persistente y confirmación atómica), Smart Filter
+  (`constraint_checks` MET/UNMET/UNKNOWN sobre el mismo snapshot), Smart Enrichment (plan → propuesta → confirmación)
+  y `evaluation_parser` (contrato `evaluation_proposal.v1`).
+- Corrección encontrada en pruebas: un parche del LLM ya no borra temporadas ni tareas declaradas.
+
+**No se tocó:** `engines/`, `integrations/` (WhatsApp, voz), `optimization/`, `app/web/` ni ADR.
+
+## Verificación real
+
+| Verificación | Resultado |
+|---|---|
+| `pytest app/backend/tests` | 224 pasan (159 previas + 65 nuevas) |
+| `pytest optimization/tests` | 65 pasan |
+| `pytest tests` (raíz) | 6 pasan; 1 falla: `test_live_tts_to_stt_roundtrip` exige clave de ElevenLabs (ajeno a este slug) |
+| Cliente Mistral | Contrato HTTP, reintentos, salidas inválidas y trazas con `httpx.MockTransport` |
+| Agentes | LLM guionado (`ScriptedLLM`): confirmación humana, validación en servidor, fail-closed, inyección |
+| `git diff --check`, finales LF, archivos ≤1000 líneas | Sin hallazgos |
+
+**No verificado:** ninguna llamada a Mistral real (sin credenciales autorizadas); por tanto no se afirma que el
+proveedor acepte `response_format: json_schema` estricto ni que interprete bien. Tampoco se corrió `npm`/Playwright
+(la web no se modificó y no hay `node_modules` en el worktree).
+
+## Problemas conocidos y bloqueos
+
+1. Sin clave de Mistral no se puede cerrar T6. Configurar `MISTRAL_API_KEY` (o `LLM_API_KEY`), `LLM_ENABLED=true`
+   y, si aplica, `LLM_MODEL`/`LLM_BASE_URL`; no pegar la clave en el chat ni en Git.
+2. Cambios incompatibles (detalle en `CONTRATOS.md` §2): `available_next_days` exige horas, `answer` exige
+   `approve=true`, contratista sin entrevistas, `503` en lugar de `409`, enlace compartido sin sesión.
+3. `confirm` solo acepta sesiones `AWAITING_CONFIRMATION`: el atajo de WhatsApp "CONFIRMO PERFIL" sobre una sesión
+   `DRAFT` ahora no confirma. El canal (`integrations/`) no es de este slug; avisar a su responsable.
+4. Los tokens de enlace se guardan en claro (la web los muestra). Mitigado con TTL, revocación y tope.
+5. `develop` local quedó detrás de `origin/develop`; esta rama nació de `origin/develop`. Al integrar, usar esa base.
+
+## Siguiente acción
+
+`[manual: usuario]` — Decidir si autoriza integrar la rama en `develop` (merge local y push) y, antes de la demo,
+exportar una clave de Mistral autorizada en su terminal para el smoke (T6).
+
+`[agente]` — Con la clave exportada, ejecutar una llamada real por agente contra datos sintéticos y registrar el
+resultado (aceptado/rechazado por el esquema, latencia, trazas) en este handoff; si Mistral rechaza el esquema,
+ajustar `provider_schema()`.
+
+## Criterios de aceptación pendientes
+
+- [ ] Smoke real de Smart Profile, Smart Filter, Smart Enrichment y evaluación con Mistral.
+- [ ] Web adaptada a los cambios incompatibles y a la página de enlace compartido.
+- [ ] Integración en `develop` autorizada y registrada (actualizar este handoff con el SHA del merge).
+- [ ] Agente 3 consume `evaluation_proposal.v1` desde el flujo de evaluación.
+
+## Prompt de continuación
+
+```text
+Lee AGENTS.md, docs/README.md y el handoff del slug `release-passport-llm`.
+Acción manual: autorizar el merge a develop y exportar una clave de Mistral en tu terminal.
+Acción de agente: ejecutar el smoke real de los cuatro agentes y registrar el resultado.
+Si el prompt y el handoff discrepan, manda el handoff. Confirma la acción manual antes de ejecutar.
+```

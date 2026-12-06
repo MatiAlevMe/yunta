@@ -779,7 +779,10 @@ def add_availability_rule(
             actor_id=worker_id,
             data={"source": "passport_availability", "rule_id": rule_id, "rule_kind": rule_kind},
         )
-        for ws, we, wstate in windows_to_insert:
+        # Las reglas WEEKLY son la fuente de verdad; el snapshot las materializa
+        # en memoria para su horizonte y no se guardan ventanas que puedan quedar obsoletas.
+        materialized = windows_to_insert if rule_kind != "WEEKLY" else []
+        for ws, we, wstate in materialized:
             conn.execute(
                 "INSERT INTO worker_availability (id, tenant_id, worker_id, start_at, end_at, "
                 "state, source_event_id, confirmed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -812,6 +815,13 @@ def delete_availability_rule(
             conn.execute(
                 "DELETE FROM worker_availability WHERE tenant_id = ? AND worker_id = ? AND start_at = ? AND end_at = ?",
                 (tenant_id, worker_id, rule["start_at"], rule["end_at"]),
+            )
+        if rule["rule_kind"] == "WEEKLY":
+            conn.execute(
+                "DELETE FROM worker_availability WHERE tenant_id = ? AND worker_id = ? "
+                "AND source_event_id IN (SELECT id FROM operational_events WHERE tenant_id = ? "
+                "AND data_minimal LIKE '%passport_availability%' AND data_minimal LIKE '%WEEKLY%')",
+                (tenant_id, worker_id, tenant_id),
             )
         conn.execute(
             "UPDATE workers SET profile_version = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",

@@ -14,7 +14,6 @@ import type { YuntaApiClient } from '../api';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { AssignmentStatusChip } from '../components/StatusChip';
-import { WorkerProfileAssistant } from '../components/WorkerProfileAssistant';
 import {
   formatDateTimeInZone,
   formatDeclaredPay,
@@ -697,16 +696,6 @@ export function WorkerView({
         onConfirm={(text) => void handleConfirmModal(text)}
       />
 
-      {!readOnly && (
-        <WorkerProfileAssistant
-          api={api}
-          workerId={selectedWorkerId}
-          isOffline={isOffline}
-          onUpdated={onMutated}
-          onNotify={setFeedback}
-          onError={setError}
-        />
-      )}
     </div>
   );
 }

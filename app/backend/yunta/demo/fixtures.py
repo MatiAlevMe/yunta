@@ -97,11 +97,12 @@ def seed_demo(
             conn.execute(
                 "INSERT INTO workers (id, tenant_id, alias, language, profile_version, active, opt_in, "
                 "skills_declared, transport_preferences, created_at, updated_at) "
-                "VALUES (?, ?, ?, 'es-CL', 1, 1, 0, ?, '[]', ?, ?)",
+                "VALUES (?, ?, ?, 'es-CL', 1, 1, ?, ?, '[]', ?, ?)",
                 (
                     worker_id,
                     TENANT,
                     f"Trabajador {worker_id}",
+                    0 if worker_id == "W09" else 1,
                     dump(list(skills)),
                     moment,
                     moment,

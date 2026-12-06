@@ -10,11 +10,14 @@ Invariante ADR 0003 D23:
 from __future__ import annotations
 
 import hashlib
+import hmac
+import json
 import logging
 import uuid
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import parse_qsl
+from xml.sax.saxutils import escape as xml_escape
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse, Response
@@ -36,6 +39,7 @@ from yunta.integrations.contracts import (
     InboundEnvelope,
     InboundEventKind,
     OutboundMessage,
+    SendResult,
     TranscribeInput,
     VoicePort,
 )
@@ -214,87 +218,218 @@ def build_channels_router() -> APIRouter:
         request: Request,
         clock: Clock = Depends(get_clock),
     ) -> Response:
-        """Recibe webhooks form-urlencoded firmados de Twilio Sandbox WhatsApp (es/ht, D23)."""
-        settings = request.app.state.settings
-        raw_body = await request.body()
-        raw_text = raw_body.decode("utf-8", errors="replace")
-        form_params = dict(parse_qsl(raw_text, keep_blank_values=True))
+        """Recibe webhooks POST form-urlencoded firmados de Twilio WhatsApp (es/ht, D23)."""
+        return await _handle_twilio_webhook(request, clock, is_get=False)
 
-        signature = request.headers.get("X-Twilio-Signature")
-        candidates: list[str] = []
-        if getattr(settings, "twilio_webhook_url", ""):
-            candidates.append(settings.twilio_webhook_url)
-        forwarded_proto = (request.headers.get("X-Forwarded-Proto") or "").split(",", 1)[0].strip()
-        forwarded_host = (
-            request.headers.get("X-Forwarded-Host") or request.headers.get("Host") or ""
-        ).split(",", 1)[0].strip()
-        if forwarded_proto and forwarded_host:
-            suffix = request.url.path + (f"?{request.url.query}" if request.url.query else "")
-            candidates.append(f"{forwarded_proto}://{forwarded_host}{suffix}")
-        candidates.append(str(request.url))
-
-        if not any(
-            verify_twilio_signature(url, form_params, signature, settings.twilio_auth_token)
-            for url in candidates
-        ):
-            logger.warning(
-                "Firma Twilio inválida (sig_present=%s, token_configured=%s, candidates=%s)",
-                bool(signature),
-                bool(settings.twilio_auth_token),
-                candidates,
-            )
-            raise HTTPException(status_code=401, detail="Invalid Twilio signature")
-
-        channel_adapter: ChannelPort = request.app.state.channel_adapter
-        voice_adapter: VoicePort = request.app.state.voice_adapter
-        translator: TranslationPort = request.app.state.translator
-        inbox_store: ChannelInboxStore = request.app.state.inbox_store
-        echo_store: VoiceEchoStore = request.app.state.echo_store
-        lang_store: LanguagePreferenceStore = request.app.state.lang_store
-        resolver: ChannelIdentityResolver = request.app.state.identity_resolver
-        llm_client = getattr(request.app.state, "llm_client", None)
-
-        twilio_adapter = (
-            channel_adapter
-            if isinstance(channel_adapter, TwilioWhatsAppAdapter)
-            else TwilioWhatsAppAdapter(
-                account_sid=settings.twilio_account_sid,
-                auth_token=settings.twilio_auth_token,
-                whatsapp_from=settings.twilio_whatsapp_from,
-                allowed_numbers=settings.whatsapp_allowed_numbers,
-            )
-        )
-
-        now = clock.now()
-        payload_hash = hashlib.sha256(raw_body).hexdigest()
-        envelopes = twilio_adapter.parse_webhook(form_params, received_at=now, epoch="demo")
-
-        for env in envelopes:
-            if not inbox_store.record_if_new(env):
-                continue
-            await _handle_envelope(
-                env,
-                settings=settings,
-                clock=clock,
-                voice_adapter=voice_adapter,
-                channel_adapter=channel_adapter,
-                translator=translator,
-                media_adapter=twilio_adapter,
-                echo_store=echo_store,
-                lang_store=lang_store,
-                resolver=resolver,
-                payload_hash=payload_hash,
-                now=now,
-                llm_client=llm_client,
-            )
-
-        return Response(
-            content='<?xml version="1.0" encoding="UTF-8"?><Response></Response>',
-            media_type="text/xml",
-            status_code=200,
-        )
+    @router.get("/webhooks/twilio", operation_id="twilio_webhook_receive_get")
+    async def twilio_webhook_receive_get(
+        request: Request,
+        clock: Clock = Depends(get_clock),
+    ) -> Response:
+        """Recibe webhooks GET firmados de Twilio WhatsApp cuando Custom usa GET (es/ht, D23)."""
+        return await _handle_twilio_webhook(request, clock, is_get=True)
 
     return router
+
+
+class _TwilioWebhookReplyAdapter:
+    """Envuelve el adaptador de canal en webhooks Twilio para caer a TwiML `<Message>` si REST falla."""
+
+    def __init__(
+        self,
+        inner: ChannelPort,
+        *,
+        inbound_senders: set[str],
+        twiml_replies: list[str],
+    ) -> None:
+        self._inner = inner
+        self._inbound_senders = inbound_senders
+        self._twiml_replies = twiml_replies
+
+    @property
+    def inner(self) -> ChannelPort:
+        return self._inner
+
+    @property
+    def is_configured(self) -> bool:
+        return bool(getattr(self._inner, "is_configured", False))
+
+    async def send(self, message: OutboundMessage) -> SendResult:
+        res = await self._inner.send(message)
+        target = normalize_phone(message.recipient_ref)
+        if (
+            res.status != "SUBMITTED"
+            and target
+            and target in self._inbound_senders
+            and (message.text or "").strip()
+        ):
+            self._twiml_replies.append((message.text or "").strip())
+            logger.info(
+                "Respuesta Twilio redirigida a TwiML fallback (motivo=%s)",
+                res.error_code,
+            )
+            return SendResult(
+                provider_message_id="twiml_reply",
+                status="SUBMITTED",
+                retryable=False,
+                error_code=None,
+                checked_at=res.checked_at,
+                provenance="live",
+            )
+        return res
+
+    def capability_report(self):
+        return self._inner.capability_report()
+
+
+async def _handle_twilio_webhook(
+    request: Request,
+    clock: Clock,
+    *,
+    is_get: bool,
+) -> Response:
+    settings = request.app.state.settings
+    content_type = (request.headers.get("content-type") or "").split(";", 1)[0].strip().lower()
+    body_hash_ok = True
+    if is_get:
+        form_params = dict(request.query_params)
+        sig_params: dict[str, str] | list[tuple[str, str]] = {}
+        raw_body = (request.url.query or "").encode("utf-8")
+    else:
+        raw_body = await request.body()
+        raw_text = raw_body.decode("utf-8", errors="replace")
+        if content_type == "application/json":
+            try:
+                parsed_json = json.loads(raw_text) if raw_text else {}
+            except ValueError:
+                parsed_json = {}
+            form_params = (
+                {str(k): str(v) for k, v in parsed_json.items() if v is not None}
+                if isinstance(parsed_json, dict)
+                else {}
+            )
+            body_sha256 = (request.query_params.get("bodySHA256") or "").strip()
+            if body_sha256:
+                body_hash_ok = hmac.compare_digest(
+                    hashlib.sha256(raw_body).hexdigest(),
+                    body_sha256,
+                )
+            sig_params = {}
+        else:
+            raw_pairs = parse_qsl(raw_text, keep_blank_values=True)
+            form_params = dict(raw_pairs)
+            sig_params = raw_pairs
+
+    signature = request.headers.get("X-Twilio-Signature")
+    candidates: list[str] = []
+    configured_url = getattr(settings, "twilio_webhook_url", "")
+    if configured_url:
+        if (is_get or content_type == "application/json") and request.url.query and "?" not in configured_url:
+            candidates.append(f"{configured_url}?{request.url.query}")
+        candidates.append(configured_url)
+    forwarded_proto = (request.headers.get("X-Forwarded-Proto") or "").split(",", 1)[0].strip()
+    forwarded_host = (
+        request.headers.get("X-Forwarded-Host") or request.headers.get("Host") or ""
+    ).split(",", 1)[0].strip()
+    if forwarded_proto and forwarded_host:
+        suffix = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+        candidates.append(f"{forwarded_proto}://{forwarded_host}{suffix}")
+    candidates.append(str(request.url))
+
+    prev_diag = getattr(request.app.state, "twilio_webhook_diag", None) or {}
+    hits = int(prev_diag.get("hits", 0)) + 1
+    sig_ok = body_hash_ok and any(
+        verify_twilio_signature(url, sig_params, signature, settings.twilio_auth_token)
+        for url in candidates
+    )
+
+    def _record_diag(status_code: int, envelopes_count: int = 0, twiml_count: int = 0) -> None:
+        # Solo metadatos operacionales sin valores crudos, teléfonos, cuerpos ni secretos.
+        request.app.state.twilio_webhook_diag = {
+            "hits": hits,
+            "last_method": "GET" if is_get else "POST",
+            "last_content_type": content_type,
+            "last_sig_present": bool(signature),
+            "last_sig_ok": bool(sig_ok),
+            "last_status": status_code,
+            "last_envelopes": envelopes_count,
+            "last_twiml_count": twiml_count,
+            "last_keys": sorted(form_params.keys())[:30],
+            "last_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        }
+
+    if not sig_ok:
+        _record_diag(401)
+        logger.warning(
+            "Firma Twilio inválida (method=%s, sig_present=%s, token_configured=%s, candidates=%s)",
+            "GET" if is_get else "POST",
+            bool(signature),
+            bool(settings.twilio_auth_token),
+            candidates,
+        )
+        raise HTTPException(status_code=401, detail="Invalid Twilio signature")
+
+    channel_adapter: ChannelPort = request.app.state.channel_adapter
+    voice_adapter: VoicePort = request.app.state.voice_adapter
+    translator: TranslationPort = request.app.state.translator
+    inbox_store: ChannelInboxStore = request.app.state.inbox_store
+    echo_store: VoiceEchoStore = request.app.state.echo_store
+    lang_store: LanguagePreferenceStore = request.app.state.lang_store
+    resolver: ChannelIdentityResolver = request.app.state.identity_resolver
+    llm_client = getattr(request.app.state, "llm_client", None)
+
+    twilio_adapter = (
+        channel_adapter
+        if isinstance(channel_adapter, TwilioWhatsAppAdapter)
+        else TwilioWhatsAppAdapter(
+            account_sid=settings.twilio_account_sid,
+            auth_token=settings.twilio_auth_token,
+            whatsapp_from=settings.twilio_whatsapp_from,
+            allowed_numbers=settings.whatsapp_allowed_numbers,
+        )
+    )
+
+    now = clock.now()
+    payload_hash = hashlib.sha256(raw_body).hexdigest()
+    envelopes = twilio_adapter.parse_webhook(form_params, received_at=now, epoch="demo")
+    inbound_senders = {
+        normalize_phone(env.reply_target or "")
+        for env in envelopes
+        if env.reply_target
+    }
+    twiml_replies: list[str] = []
+    reply_adapter: ChannelPort = _TwilioWebhookReplyAdapter(
+        channel_adapter,
+        inbound_senders=inbound_senders,
+        twiml_replies=twiml_replies,
+    )
+
+    for env in envelopes:
+        if not inbox_store.record_if_new(env):
+            continue
+        await _handle_envelope(
+            env,
+            settings=settings,
+            clock=clock,
+            voice_adapter=voice_adapter,
+            channel_adapter=reply_adapter,
+            translator=translator,
+            media_adapter=twilio_adapter,
+            echo_store=echo_store,
+            lang_store=lang_store,
+            resolver=resolver,
+            payload_hash=payload_hash,
+            now=now,
+            llm_client=llm_client,
+        )
+
+    _record_diag(200, envelopes_count=len(envelopes), twiml_count=len(twiml_replies))
+    if twiml_replies:
+        messages_xml = "".join(f"<Message>{xml_escape(text)}</Message>" for text in twiml_replies)
+        xml_payload = f'<?xml version="1.0" encoding="UTF-8"?><Response>{messages_xml}</Response>'
+    else:
+        xml_payload = '<?xml version="1.0" encoding="UTF-8"?><Response></Response>'
+    return Response(content=xml_payload, media_type="text/xml", status_code=200)
 
 
 async def _send_reply(
@@ -420,11 +555,12 @@ async def _execute_core_and_reply(
         return False
 
     # Nota: los botones nativos interactivos aplican sobre Meta WhatsApp Cloud API.
+    raw_channel_adapter = getattr(channel_adapter, "inner", channel_adapter)
     reply_buttons = (
         outcome.reply_buttons
         if (
             getattr(settings, "whatsapp_interactive_buttons", False)
-            and isinstance(channel_adapter, WhatsAppCloudAdapter)
+            and isinstance(raw_channel_adapter, WhatsAppCloudAdapter)
         )
         else ()
     )
@@ -438,7 +574,7 @@ async def _execute_core_and_reply(
 
     if outcome.should_dispatch_outbox:
         dispatcher = CoreOutboxDispatcher(
-            channel_adapter=channel_adapter,
+            channel_adapter=raw_channel_adapter,
             voice_adapter=voice_adapter,
             lang_store=lang_store,
             resolver=resolver,

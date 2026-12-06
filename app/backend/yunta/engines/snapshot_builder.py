@@ -99,7 +99,10 @@ def build_snapshot(
 
     availability_rows = conn.execute(
         "SELECT worker_id, start_at, end_at, state FROM worker_availability "
-        "WHERE tenant_id = ? ORDER BY worker_id, start_at",
+        "WHERE tenant_id = ? AND NOT EXISTS ("
+        "SELECT 1 FROM operational_events e WHERE e.id = worker_availability.source_event_id "
+        "AND e.data_minimal LIKE '%passport_availability%' AND e.data_minimal LIKE '%WEEKLY%'"
+        ") ORDER BY worker_id, start_at",
         (tenant_id,),
     ).fetchall()
     avail_by_worker: dict[str, list[Window]] = {}
@@ -138,10 +141,12 @@ def build_snapshot(
         extra_skills_by_worker.setdefault(str(crow["worker_id"]), []).append(str(crow["activity_code"]))
 
     pref_rows = conn.execute(
-        "SELECT worker_id, continuity_opt_in FROM worker_passport_profiles WHERE tenant_id = ?",
+        "SELECT worker_id, continuity_opt_in, preferred_zones_json, max_travel_minutes, "
+        "min_pay_minor, min_pay_unit, preferred_pickup_zones_json FROM worker_passport_profiles WHERE tenant_id = ?",
         (tenant_id,),
     ).fetchall()
     continuity_by_worker = {str(r["worker_id"]): bool(r["continuity_opt_in"]) for r in pref_rows}
+    pref_by_worker = {str(r["worker_id"]): r for r in pref_rows}
 
     resource_rows = conn.execute(
         "SELECT id, capacity FROM transport_resources WHERE tenant_id = ? ORDER BY id",
@@ -300,7 +305,7 @@ def build_snapshot(
                 id=wid,
                 availability=availability,
                 skills=merged_skills,
-                allows_contact=True,
+                allows_contact=bool(wrow["opt_in"]) or wid in waitlist_avail_by_worker,
                 wait_minutes=wait_minutes_by_worker.get(wid, 0),
             )
         )
@@ -343,6 +348,21 @@ def build_snapshot(
         for wrow in worker_rows:
             wid = str(wrow["id"])
             cid = f"OPT-{wid}-{fid}"
+            prefs = pref_by_worker.get(wid)
+            min_pay = int(prefs["min_pay_minor"]) if prefs and prefs["min_pay_minor"] is not None else None
+            pay_unit = str(prefs["min_pay_unit"] or "") if prefs else ""
+            hard_pay_ok = min_pay is None or pay_unit != str(frow["pay_unit"]) or int(frow["declared_pay_minor"]) >= min_pay
+            max_travel = int(prefs["max_travel_minutes"]) if prefs and prefs["max_travel_minutes"] is not None else None
+            estimated_travel = 30
+            hard_travel_ok = max_travel is None or estimated_travel <= max_travel
+            preferred_zones = _load_json_list(prefs["preferred_zones_json"]) if prefs else ()
+            zone_preference = 2 if preferred_zones and any(z.lower() in str(frow["location_label"]).lower() for z in preferred_zones) else 0
+            pickup_preferences = _load_json_list(prefs["preferred_pickup_zones_json"]) if prefs else ()
+            matching_transport = [t for t in t_options if not pickup_preferences or any(z.lower() in str(t["pickup_zone"]).lower() for z in pickup_preferences)]
+            transport_ok = not pickup_preferences or bool(matching_transport)
+            contact_allowed = bool(wrow["opt_in"]) or wid in waitlist_avail_by_worker
+            terms_allowed = hard_pay_ok and hard_travel_ok and transport_ok and contact_allowed
+            preference_score = zone_preference + (1 if matching_transport and t_options else 0)
             candidates.append(
                 Candidate(
                     id=cid,
@@ -350,10 +370,10 @@ def build_snapshot(
                     shift_id=fid,
                     occupancy=fwin,
                     resources=res_pairs,
-                    preference=1 if t_options else 0,
-                    travel_minutes=30 if t_options else 0,
+                    preference=preference_score,
+                    travel_minutes=estimated_travel,
                     continuity=continuity_by_worker.get(wid, False),
-                    terms_allowed=True,
+                    terms_allowed=terms_allowed,
                 )
             )
             candidate_meta[cid] = {"worker_id": wid, "faena_id": fid}

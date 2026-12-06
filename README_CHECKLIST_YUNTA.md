@@ -12,7 +12,7 @@
 | Smart Recovery dinámico (`F07`) con cola de espera y ventana de continuidad | **M5** | `yunta/services/recovery.py`, `engines/recovery_adapter.py`, `/api/faenas/{id}/recovery-plan`, UI y E2E |
 | What-If prescriptivo, economía y aplicación guardada por bandera (`F08`/`F14`) | **M5** | `yunta/engines/what_if_adapter.py`, `ADR 0007` (`WHAT_IF_APPLY_ENABLED=false` por defecto), aritmética `Decimal`, UI `Inteligencia` |
 | Confianza, Evidencia, Cadena Proof v1->v2 y Croma fail-closed (`F09`/`F10`/`F13`) | **M4–M5** | `yunta/engines/confidence_adapter.py`, PII guard local, `/api/evidence/*`, `/api/proof/*`, `/api/trust-card/*`, UI `Confianza` (Croma live requiere `CROMA_API_KEY`) |
-| Agentes cerrados `es`/`ht`: Smart Profile (`F02`), Smart Filter (`F03`), Smart Enrichment (`F04`) | **M5** | `yunta/agents/`, `/api/agents/*`, `ContractorAgentsPanel.tsx` (+ Prellenar Crear Faena), `WorkerProfileAssistant.tsx` |
+| Agentes cerrados `es`/`ht`: Smart Profile (`F02`), Smart Filter (`F03`), Smart Enrichment (`F04`) | **M5** | `yunta/agents/`, `/api/agents/*`, `ContractorAgentsPanel.tsx` (+ Prellenar Crear Faena); entrevista de trabajador exclusivamente por WhatsApp |
 | Terreno Offline real con IndexedDB y recarga sin red (`F12`/`F16`) + Export CSV seguro | **M5** | `app/web/public/sw.js`, `arrivalsStore.ts`, `FieldOfflineView.tsx`, neutralización `=+-@` en CSV, Edge offline reload E2E |
 | Benchmark discreto de impacto F15 con CRN, tuning/holdout y S01–S13 | **M5** | `optimization/simulation/`, `optimization/simulation/artifacts/latest/`, `test_simulation.py` (S01–S13), UI `Simulación F15` |
 | Canales WhatsApp y Voz (`es`/`ht`) bajo bandera `D23` | **M3** | `yunta/integrations/` y tests sin red; pruebas live externas pendientes de credenciales Meta/ElevenLabs (`B-010`/`B-124`) |
@@ -45,7 +45,7 @@ KPI primario basado únicamente en verdad de terreno (`FINISH / jornadas requeri
 ## 4. Evidencia de verificación
 
 - **Suite unificada (`app/backend/tests`, `optimization/tests`, `tests/test_voice.py -k "not live"`):** `197 passed, 3 deselected, 29 subtests passed`.
-- **Backend aislado (`cd app/backend && pytest -q tests`):** `128 passed`.
+- **Backend aislado (`cd app/backend && pytest -q tests`):** `158 passed` en la verificación actual.
 - **Simulación & OR (`optimization/tests`):** `65 passed, 29 subtests passed` (incluye S01–S13).
 - **Frontend (`app/web`):** `npm run typecheck` y `VITE_API_MODE=http npm run build` exit `0` con `dist/sw.js`.
 - **CLI demo (`yunta.demo reset --yes`, `smoke`, `inspect`):** `{"estado": "OK", "violaciones": []}`.

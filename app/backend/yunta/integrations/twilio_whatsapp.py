@@ -13,7 +13,7 @@ import ipaddress
 import logging
 from datetime import UTC, datetime
 from typing import Any
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urljoin, urlparse, urlsplit, urlunsplit
 
 import httpx
 
@@ -72,9 +72,42 @@ def validate_twilio_media_url(url: str, *, require_twilio_host: bool = True) -> 
     return parsed.geturl()
 
 
-def compute_twilio_signature(url: str, params: dict[str, str], auth_token: str) -> str:
-    """Calcula la firma oficial HMAC-SHA1 en Base64 de Twilio para webhooks form-urlencoded."""
-    payload = url + "".join(f"{key}{params[key]}" for key in sorted(params))
+def _url_port_variants(url: str) -> list[str]:
+    """Genera variantes con/sin puerto estándar (:443/:80) según RequestValidator oficial de Twilio."""
+    variants: list[str] = [url]
+    parsed = urlsplit(url)
+    host = parsed.hostname
+    if not host or parsed.scheme not in {"http", "https"}:
+        return variants
+    netloc_base = f"[{host}]" if ":" in host else host
+    default_port = 443 if parsed.scheme == "https" else 80
+    if parsed.port is None:
+        with_port = urlunsplit((parsed.scheme, f"{netloc_base}:{default_port}", parsed.path, parsed.query, parsed.fragment))
+        variants.append(with_port)
+    elif parsed.port == default_port:
+        without_port = urlunsplit((parsed.scheme, netloc_base, parsed.path, parsed.query, parsed.fragment))
+        variants.append(without_port)
+    return list(dict.fromkeys(variants))
+
+
+def compute_twilio_signature(
+    url: str,
+    params: dict[str, str] | list[tuple[str, str]],
+    auth_token: str,
+) -> str:
+    """Calcula la firma oficial HMAC-SHA1 en Base64 de Twilio para webhooks form-urlencoded o multi-valor."""
+    if isinstance(params, dict):
+        tail = "".join(f"{key}{params[key]}" for key in sorted(params))
+    else:
+        grouped: dict[str, list[str]] = {}
+        for key, value in params:
+            grouped.setdefault(key, []).append(value)
+        tail = "".join(
+            f"{key}{value}"
+            for key in sorted(grouped)
+            for value in sorted(grouped[key])
+        )
+    payload = url + tail
     digest = hmac.new(
         auth_token.encode("utf-8"),
         payload.encode("utf-8"),
@@ -85,15 +118,18 @@ def compute_twilio_signature(url: str, params: dict[str, str], auth_token: str) 
 
 def verify_twilio_signature(
     url: str,
-    params: dict[str, str],
+    params: dict[str, str] | list[tuple[str, str]],
     signature_header: str | None,
     auth_token: str,
 ) -> bool:
-    """Valida ``X-Twilio-Signature`` en tiempo constante."""
+    """Valida ``X-Twilio-Signature`` en tiempo constante (incluyendo variantes de puerto estándar)."""
     if not auth_token or not signature_header or not url:
         return False
-    expected = compute_twilio_signature(url, params, auth_token)
-    return hmac.compare_digest(expected, signature_header.strip())
+    clean_sig = signature_header.strip()
+    return any(
+        hmac.compare_digest(compute_twilio_signature(candidate, params, auth_token), clean_sig)
+        for candidate in _url_port_variants(url)
+    )
 
 
 class TwilioWhatsAppAdapter:

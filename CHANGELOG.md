@@ -1,5 +1,17 @@
 # Changelog
 
+## Publicado en `develop` — 2026-12-06 · QA de integración del Pasaporte
+
+- Eliminadas ventanas `WEEKLY` materializadas como fuente de verdad; el snapshot renueva reglas activas
+  y excluye materializaciones obsoletas.
+- `allows_contact` consume consentimiento real (`workers.opt_in` o opt-in explícito de espera); se
+  aplican remuneración mínima, transporte, zona, traslado máximo y continuidad en elegibilidad.
+- Retirado el asistente conversacional de `WorkerView`; la entrevista queda en WhatsApp y la web conserva
+  edición estructurada, rectificación, disputa y retiro de evaluaciones.
+- Verificación: **158 pruebas backend**, **65 optimización / 29 subtests**, `npm run typecheck` y `npm run build` OK.
+- Bloqueos no simulados: Mistral/WhatsApp live, Playwright independiente y Docker requieren credenciales,
+  servidor y herramientas autorizadas.
+
 ## Publicado en `develop` â€” 2026-12-06 Â· Pasaporte Laboral y cierre de integraciÃ³n
 
 ### Estado y verificaciÃ³n

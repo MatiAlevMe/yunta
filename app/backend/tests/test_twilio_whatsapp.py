@@ -25,6 +25,7 @@ from yunta.integrations.contracts import OutboundMessage
 from yunta.integrations.twilio_whatsapp import (
     TwilioWhatsAppAdapter,
     compute_twilio_signature,
+    verify_twilio_signature,
 )
 from yunta.integrations.voice import ElevenLabsVoiceAdapter
 from yunta.main import create_app
@@ -341,3 +342,72 @@ def test_twilio_send_extracts_error_code_and_shallow_config_path_safe(monkeypatc
     assert res.status == "FAILED"
     assert res.retryable is False
     assert res.error_code == "http_400:63007"
+
+
+def test_twilio_trial_21654_falls_back_to_twiml_reply_and_supports_get(tmp_path: Path) -> None:
+    async def trial_21654_handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            400,
+            json={"code": 21654, "message": "ContentSid Required"},
+            request=request,
+        )
+
+    app, settings, clock = _build_twilio_app(tmp_path, twilio_handler=trial_21654_handler)
+    with TestClient(app) as client:
+        conn = connect(settings.database_path)
+        seed_demo(conn, clock, access_code="DEMO")
+        conn.close()
+
+        # 1. POST con rechazo REST 21654 -> responde directamente vía TwiML <Message>.
+        post_resp = _post_twilio(
+            client,
+            {"MessageSid": "SM_TWIML_1", "From": f"whatsapp:+{W01_PHONE}", "Body": "ESTADO"},
+        )
+        assert post_resp.status_code == 200
+        assert post_resp.headers.get("content-type", "").startswith("text/xml")
+        assert "<Response><Message>" in post_resp.text
+        assert "ofertas ni cupos registrados" in post_resp.text
+        assert "</Message></Response>" in post_resp.text
+
+        # 2. GET firmado con query params -> también procesa y responde vía TwiML <Message>.
+        query = urlencode({"MessageSid": "SM_TWIML_GET_1", "From": f"whatsapp:+{W01_PHONE}", "Body": "AYUDA"})
+        full_get_url = f"{PUBLIC_WEBHOOK_URL}?{query}"
+        get_sig = compute_twilio_signature(full_get_url, {}, AUTH_TOKEN)
+        get_resp = client.get(
+            f"/api/webhooks/twilio?{query}",
+            headers={
+                "X-Twilio-Signature": get_sig,
+                "X-Forwarded-Proto": "https",
+                "X-Forwarded-Host": "yunta-production.up.railway.app",
+            },
+        )
+        assert get_resp.status_code == 200
+        assert get_resp.headers.get("content-type", "").startswith("text/xml")
+        assert "<Response><Message>" in get_resp.text
+        assert "Comandos válidos:" in get_resp.text
+        assert "SI &lt;codigo&gt;" in get_resp.text
+
+        # 3. Variante de puerto :443 aceptada + diagnóstico en /api/salud sin PII ni secretos.
+        port_url = "https://yunta-production.up.railway.app:443/api/webhooks/twilio"
+        port_params = {"MessageSid": "SM_PORT_443", "From": f"whatsapp:+{W01_PHONE}", "Body": "ESTADO"}
+        assert verify_twilio_signature(
+            PUBLIC_WEBHOOK_URL,
+            port_params,
+            compute_twilio_signature(port_url, port_params, AUTH_TOKEN),
+            AUTH_TOKEN,
+        )
+        port_resp = _post_twilio(client, port_params, sign_url=port_url)
+        assert port_resp.status_code == 200
+        assert "<Response><Message>" in port_resp.text
+
+        salud = client.get("/api/salud").json()
+        diag = salud["capacidades"]["canal"]["diagnostico_webhook"]
+        assert diag["hits"] >= 3
+        assert diag["last_sig_ok"] is True
+        assert diag["last_status"] == 200
+        assert diag["last_twiml_count"] == 1
+        assert "Body" in diag["last_keys"]
+        salud_text = str(salud).lower()
+        assert W01_PHONE not in salud_text
+        for forbidden in ("token", "password", "secret", "api_key", "authorization"):
+            assert forbidden not in salud_text

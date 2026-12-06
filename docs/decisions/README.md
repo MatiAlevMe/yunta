@@ -14,5 +14,5 @@
 | [`0004-alcance-ampliado-por-etapas.md`](0004-alcance-ampliado-por-etapas.md) | La visión ampliada es hoja de ruta por etapas; el P0 sigue congelado y sus especificaciones viven en el slug |
 | [`0005-cierre-seleccion-sin-evidencia.md`](0005-cierre-seleccion-sin-evidencia.md) | Cierre administrativo de selección sin evidencia consolidada; deuda de validación abierta |
 | [`0006-autenticacion-demo.md`](0006-autenticacion-demo.md) | Login demo con usuarios, contraseñas hasheadas, roles y sesiones persistidas en SQLite; no es autenticación de producción |
-| [`0007-extensiones-operacionales-por-bandera.md`](0007-extensiones-operacionales-por-bandera.md) | Propuesta: banderas fail-closed para olas F05, aplicación What-If, LLM y jobs autónomos sin alterar `FIFO_COMPATIBLE` por defecto |
+| [`0007-extensiones-operacionales-por-bandera.md`](0007-extensiones-operacionales-por-bandera.md) | Banderas fail-closed aceptadas para olas F05, aplicación What-If, LLM, jobs autónomos y Croma; todas permanecen apagadas por defecto |
 | [`0008-voz-habilitada-en-demo.md`](0008-voz-habilitada-en-demo.md) | El entorno de demo mantiene la voz activa; precisa D23 y conserva eco escrito, sin rutas HTTP ni retención de audio |

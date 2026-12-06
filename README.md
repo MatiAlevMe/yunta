@@ -4,7 +4,7 @@ Base abierta de investigación y experimentación para construir agentes de IA q
 industrias que sostienen al país: agricultura, transporte, mantención, energía, construcción y
 servicios rurales.
 
-> **Yunta ya eligió una dirección, pero todavía no es una aplicación ni un producto validado.** El
+> **Yunta ya tiene un MVP funcional en `develop`, pero todavía no es un producto validado con usuarios.** El
 > primer MVP será coordinación de cupos y recuperación de cuadrillas agrícolas. Existe un motor matemático
 > experimental aislado para propuestas sobre datos sintéticos. Antes de escribir código
 > de producto se validan usuario, canal y alcance; la decisión y sus límites viven en el
@@ -70,6 +70,12 @@ La hipótesis de coordinación de cuadrillas y sus límites están en
 [`docs/knowledge/coordinacion-cuadrillas.md`](docs/knowledge/coordinacion-cuadrillas.md).
 La tesis de ejecución está en [`docs/knowledge/ejecucion-rural.md`](docs/knowledge/ejecucion-rural.md)
 y los ejemplos físicos con NFC en [`docs/knowledge/nfc-campo.md`](docs/knowledge/nfc-campo.md).
+
+## Estado actual verificable
+
+El MVP funcional en `develop` incluye Pasaporte Laboral, agentes Mistral estructurados, Proof, evaluaciÃ³n
+bilateral, disponibilidad recurrente y consulta por rol. Las pruebas locales estÃ¡n documentadas en el
+handoff del slug `worker-intelligence-passport`; no se presentan integraciones live sin credenciales.
 
 ## Equipo
 

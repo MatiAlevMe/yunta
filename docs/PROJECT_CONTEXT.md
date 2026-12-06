@@ -43,11 +43,20 @@ persona responsable.
 
 ## Stack y arquitectura
 
+### Estado de implementaciÃ³n verificado
+
+`develop` contiene un backend FastAPI y una UI React/Vite funcionales. El Pasaporte Laboral y los
+agentes Mistral estÃ¡n integrados con confirmaciÃ³n humana, Proof y evaluaciÃ³n bilateral. La UI expone
+el Pasaporte al trabajador autenticado y una consulta restringida al contratista. La verificaciÃ³n local
+actual es 148 pruebas backend, 65 pruebas de optimizaciÃ³n, typecheck y build web; los smoke live de
+proveedores, Playwright independiente y Docker requieren un entorno autorizado.
+
 El stack del MVP está fijado en el
 [`ADR 0003`](decisions/0003-arquitectura-mvp-cuadrillas.md): Python 3.14 + FastAPI, React + Vite, SQLite,
 WhatsApp Cloud API, PWA y Railway con respaldo Fly.io. La base sigue siendo documental salvo el backend
-del MVP (`app/backend`) y el paquete experimental `optimization/`. El motor no usa HTTP, base de datos,
-OR-Tools ni proveedores externos. Su estado y pruebas viven en el archivo congelado
+del MVP (`app/backend`) y el paquete matemático puro `optimization/`. El backend integra Pasaporte Laboral,
+agentes Mistral fail-closed, Proof, evaluaciones, WhatsApp/Twilio y snapshots con disponibilidad recurrente.
+El motor no usa HTTP, base de datos, OR-Tools ni proveedores externos. Su estado y pruebas viven en el archivo congelado
 [`docs/archive/optimization-engine/HANDOFF.md`](archive/optimization-engine/HANDOFF.md).
 
 ## Módulos documentales

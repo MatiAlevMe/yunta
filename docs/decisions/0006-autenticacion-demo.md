@@ -120,4 +120,4 @@ suplantación ni un selector que cambie de rol dentro de la misma sesión.
 - OWASP, *Session Management Cheat Sheet*: preferir cookies `HttpOnly; Secure; SameSite` y no guardar
   tokens en `localStorage`/`sessionStorage`.
 - [`ADR 0003`](0003-arquitectura-mvp-cuadrillas.md), D10 (SQLite), D16 (acceso demo) y D22 (Railway).
-- [`PLAN.md` del slug](../archive/acceso-demo/PLAN.md) y [`HANDOFF.md`](../archive/acceso-demo/HANDOFF.md).
+- [`PLAN.md` del slug archivado](../archive/acceso-demo/PLAN.md) y [`HANDOFF.md`](../archive/acceso-demo/HANDOFF.md).

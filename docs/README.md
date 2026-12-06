@@ -48,14 +48,17 @@ Pueden coexistir varios slugs, uno por flujo de trabajo independiente. No hay un
 cada uno tiene responsable de rol, alcance y `HANDOFF.md` propios. Este índice debe listarlos todos y
 retirar los que se archiven.
 
+**No hay slugs activos.** El MVP se cerró en su mínimo crítico y se archivó; el trabajo futuro se abre
+como un slug nuevo con alcance y responsable explícitos.
+
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
-| [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Coordinación documental provisional: Matías; roles nominales en vacío explícito | Activo; T0 cerrada; ADR 0007 aceptado con banderas `false`; P0 implementado, E2E local/deploy y migraciones; falta demo ensayada, evidencia live de canal (delegada), reset limpio y persistencia entre despliegues (B-135/B-136) |
+| — | — | — | Sin trabajo activo |
 
-En este cierre se archivaron `release-passport-llm`, `croma-live-validation`, `release-core-or`,
-`agentes-dev` y `release-ui-qa` porque su trabajo está en `develop`. Antes se archivaron `acceso-demo`,
-`competitive-release-90`, `verificacion-core`, `worker-intelligence-passport` y `release-trust-proof`. Su
-detalle histórico vive en [`archive/`](archive/) y su deuda operativa en `BACKLOG.md`.
+En este cierre se archivaron `mvp-cuadrillas`, `release-passport-llm`, `croma-live-validation`,
+`release-core-or`, `agentes-dev` y `release-ui-qa` porque su trabajo está en `develop`. Antes se archivaron
+`acceso-demo`, `competitive-release-90`, `verificacion-core`, `worker-intelligence-passport` y
+`release-trust-proof`. Su detalle histórico vive en [`archive/`](archive/) y su deuda operativa en `BACKLOG.md`.
 
 Si dos personas necesitan el mismo slug, dividen el trabajo en slugs separados o coordinan para no
 editar el mismo alcance. Un slug sin trabajo real se cierra y se archiva; no se mantiene “activo” por
@@ -84,9 +87,9 @@ inercia.
 | Revisar el login demo y sus límites | `decisions/0006-autenticacion-demo.md` |
 | Revisar por qué la voz está activa en la demo | `decisions/0008-voz-habilitada-en-demo.md` |
 | Ver el alcance y las pruebas del MVP | `plans/2026-12-05-mvp-cuadrillas.md` |
-| Ejecutar el MVP, la demo y el pitch | `work/mvp-cuadrillas/PLAN.md` |
+| Ejecutar el MVP, la demo y el pitch | `archive/mvp-cuadrillas/PLAN.md` |
 | Revisar la validación live de Mistral y el Pasaporte | `archive/release-passport-llm/VALIDACION_MISTRAL_LIVE.md` |
-| Ensayar la demo de 90 s y el pitch de 1:30 | `work/mvp-cuadrillas/DEMO-90S.md` |
+| Ensayar la demo de 90 s y el pitch de 1:30 | `archive/mvp-cuadrillas/DEMO-90S.md` |
 | Revisar el track y la rúbrica | `knowledge/track-4.md` |
 | Evaluar coordinación de cuadrillas | `knowledge/coordinacion-cuadrillas.md` |
 | Revisar fundamentación matemática OR y análisis de solvers (insumo T1/T10) | `knowledge/fundamentacion-matematica-motor-optimizacion.md` |

@@ -1,5 +1,14 @@
 # Changelog
 
+## Publicado en `develop` — 2026-12-06 · Cierre del MVP de cuadrillas
+
+- `mvp-cuadrillas` cerrado en su mínimo crítico y archivado en `docs/archive/mvp-cuadrillas/`.
+- Evidencia confirmada: canal real de ida y vuelta con dos teléfonos; demo de 90 s y pitch de 1:30
+  ensayados con grabación de respaldo; reset y persistencia verificados en local/Docker.
+- Deuda aceptada y trasladada a `BACKLOG.md`: B-150 (T-01..T-11 y matriz), B-151 (comparación
+  tradicional vs Yunta) y B-152 (comprensión con contratista y trabajador). B-135/B-136 siguen abiertas.
+- No hay slugs activos. El código, la demo y el despliegue viven en `develop`; `main` no se tocó.
+
 ## Publicado en `develop` — 2026-12-06 · Cierre del Pasaporte Inteligente y archivo de slugs
 
 - Validación live del Pasaporte Inteligente con Mistral real en Railway (`088a27e`): **61/61 casos**,

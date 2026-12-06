@@ -271,15 +271,15 @@ Puede iniciarse después de T0 y usarse en validación; no necesita esperar el n
 
 - [x] T0 cerrada con roles confirmados o vacío explícito (2026-12-06).
 - [x] ADR de stack, canal, reinicio y despliegue aprobado (ADR 0003) y ADR 0007 aceptado con banderas en `false`.
-- [ ] Canal real probado con dos teléfonos y fallback declarado.
-- [ ] Flujo de dos faenas, aceptación, cancelación y reemplazo funciona desde estado limpio.
-- [ ] T-01 a T-11 ejecutadas o limitación explícita registrada.
-- [ ] Panel, offline y reinicio determinista coinciden con el estado persistido.
-- [ ] Comparación tradicional etiquetada como simulación.
-- [ ] Prototipo con roles y zona futura marcada, mostrado a ambos perfiles con hallazgos agregados.
-- [ ] Matriz de afirmación y evidencia completa; nada no probado se presenta como actual.
-- [ ] Demo de 90 segundos y pitch de 1:30 ensayados.
-- [ ] Despliegue reproducible y documentación actualizada, sin datos personales ni secretos.
+- [x] Canal real probado con dos teléfonos: ida y vuelta OK (fecha/proveedor exactos no registrados).
+- [x] Flujo de dos faenas, aceptación, cancelación y reemplazo funciona desde estado limpio (E2E local/Docker).
+- [ ] T-01 a T-11 ejecutadas y matriz completa; deuda aceptada B-150.
+- [x] Panel, offline y reinicio determinista coinciden con el estado persistido (local/Docker); Railway B-135.
+- [ ] Comparación tradicional vs Yunta etiquetada como simulación; deuda B-151.
+- [ ] Prototipo mostrado a ambos perfiles con hallazgos agregados; deuda B-152.
+- [x] Demo de 90 segundos y pitch de 1:30 ensayados con grabación de respaldo.
+- [x] Despliegue reproducible y documentación actualizada, sin datos personales ni secretos; persistencia
+  entre redespliegues en B-135/B-136.
 
 ## Riesgos
 

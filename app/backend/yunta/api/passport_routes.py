@@ -260,6 +260,7 @@ def view_shared_passport(
         conn,
         clock,
         token,
+        tenant_id=session.tenant_id,
         evaluation_min_sample=_min_sample(request),
     )
 

@@ -3,7 +3,7 @@
 > Máximo ~300 líneas. Si no cabe, el trabajo son dos slugs.
 
 **Slug:** `frontend-mvp` · **Actualizado:** `2026-12-06`
-**Repositorio:** Yunta · **Rama/base:** `feat/frontend-mvp` desde `develop` (`d02b4b5`)
+**Repositorio:** Yunta · **Rama/base:** `feat/frontend-mvp` → `develop` (sincronizada con `39f45c6`)
 **Responsable:** Gabriel (prototipo y frontend P0 en `app/web/`)
 
 ## Objetivo
@@ -25,7 +25,7 @@ Construir el prototipo/frontend P0 en `app/web/` (React + Vite + TypeScript + Ta
 
 **Fuera:**
 
-- Tocar `app/backend/`, `voice/`, `docs/plans/`, `docs/decisions/`, `docs/work/mvp-cuadrillas/`, `docs/work/seleccion-proyecto/`, `Dockerfile` o `main`.
+- Tocar `app/backend/`, `optimization/`, `voice/`, `docs/plans/`, `docs/decisions/`, `docs/archive/`, `docs/work/mvp-cuadrillas/`, `docs/work/optimization-engine/`, `Dockerfile` o `main`.
 - Motor de optimización, WhatsApp Cloud API real, voz/ElevenLabs, autenticación real, base de datos SQLite en frontend o endpoint `POST /api/demo/reset` (D13).
 - Estado `RESERVADA` (excluido por ADR 0003 D1 y ADR 0004).
 - Estados optimistas antes de confirmación del servidor.
@@ -66,7 +66,7 @@ Construir el prototipo/frontend P0 en `app/web/` (React + Vite + TypeScript + Ta
 ## Propiedad de archivos
 
 - **Propios de este slug:** `docs/work/frontend-mvp/PLAN.md`, `docs/work/frontend-mvp/HANDOFF.md`, `app/web/**`, y únicamente la fila propia en `docs/README.md`.
-- **De otros dueños (no tocar):** `app/backend/**`, `voice/**`, `Dockerfile`, `docs/plans/**`, `docs/decisions/**`, `docs/work/mvp-cuadrillas/**`, `docs/work/seleccion-proyecto/**`.
+- **De otros dueños (no tocar):** `app/backend/**`, `optimization/**`, `voice/**`, `Dockerfile`, `docs/plans/**`, `docs/decisions/**`, `docs/archive/**`, `docs/work/mvp-cuadrillas/**`, `docs/work/optimization-engine/**`.
 
 ## Decisiones cerradas
 

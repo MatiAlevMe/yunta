@@ -2,8 +2,8 @@
 
 > Máximo ~175 líneas. No es bitácora.
 
-**Slug:** `frontend-mvp` · **Actualizado:** `2026-12-06` · **Sesión:** scaffold, prototipo P0 y build verificados
-**Rama / base:** `feat/frontend-mvp` desde `develop` (`d02b4b5`) · **Repositorio:** Yunta
+**Slug:** `frontend-mvp` · **Actualizado:** `2026-12-06` · **Sesión:** integración en `develop` y resolución de discrepancias
+**Rama / base:** `feat/frontend-mvp` → integrada en `develop` (base `39f45c6`) · **Repositorio:** Yunta
 
 ## Objetivo
 
@@ -11,11 +11,11 @@ Construir el prototipo/frontend P0 en `app/web/` (React + Vite + TypeScript + Ta
 
 ## Estado actual
 
-- **Git:** rama `feat/frontend-mvp` creada desde `develop` (`d02b4b5`), commits atómicos sin tocar `app/backend/`, `voice/`, `Dockerfile`, `docs/plans/`, `docs/decisions/` ni `docs/work/mvp-cuadrillas/`.
+- **Git:** rama `feat/frontend-mvp` sincronizada con `origin/develop` (`39f45c6`, ADR 0005 y `optimization-engine`) e integrada en `develop` sin tocar `app/backend/`, `optimization/`, `voice/`, `Dockerfile`, `docs/plans/`, `docs/decisions/`, `docs/archive/` ni otros slugs.
 - **Implementación:** `app/web/` operativo en modo **mock local con datos sintéticos** (`MockYuntaApiClient`). **NO está conectado al backend real.**
 - **Vistas implementadas:** Contratista (`ContractorView`), Trabajador (`WorkerView`), Terreno Offline con IndexedDB (`FieldOfflineView`) y Zona Futura separada (`FutureZoneView` rotulada `Futuro / no implementado / sin validez`).
 - **Pendiente inmediato:** recorrido manual en navegador y futura conexión con `HttpYuntaApiClient` cuando el backend exponga los endpoints de dominio.
-- **Pendiente de autorización:** push o merge a `develop`/`main`, despliegue público o cambios fuera de `app/web/` y `docs/work/frontend-mvp/`.
+- **Pendiente de autorización:** push a `main`, despliegue público o cambios fuera de `app/web/` y `docs/work/frontend-mvp/`.
 
 ### Estado por fase
 
@@ -34,7 +34,10 @@ Construir el prototipo/frontend P0 en `app/web/` (React + Vite + TypeScript + Ta
 - Definidos contratos tipados (`src/contracts/types.ts`, `formatters.ts` con packs `cl` y `lab` D21), fixtures deterministas `W01`–`W09` y Faenas A/B, adaptador `MockYuntaApiClient` con latencia simulada y sin estado optimista, cliente `HttpYuntaApiClient` listo para `/api/*` y cola persistente IndexedDB (`src/offline/arrivalQueue.ts`).
 - Implementados componentes accesibles y las 4 vistas sin `RESERVADA` ni `POST /api/demo/reset`.
 
-**No se tocó:** `app/backend/`, `voice/`, `Dockerfile`, `docs/plans/`, `docs/decisions/`, `docs/work/mvp-cuadrillas/`, `docs/work/seleccion-proyecto/` ni `main`.
+- Resuelto conflicto en `docs/README.md` conservando los 3 slugs activos (`mvp-cuadrillas`, `optimization-engine`, `frontend-mvp`) y sin reintroducir `seleccion-proyecto` archivado (ADR 0005).
+- Corregidos en `mockAdapter.ts` el estado `FILLED_OTHER` en `waitlist` ante doble compromiso y el aislamiento de errores por ítem en `syncArrivals`.
+
+**No se tocó:** `app/backend/`, `optimization/`, `voice/`, `Dockerfile`, `docs/plans/`, `docs/decisions/`, `docs/archive/`, `docs/work/mvp-cuadrillas/`, `docs/work/optimization-engine/` ni `main`.
 
 ## Verificación real
 

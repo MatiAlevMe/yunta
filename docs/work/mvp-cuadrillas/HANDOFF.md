@@ -2,8 +2,8 @@
 
 > Máximo ~175 líneas. No es bitácora.
 
-**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06` · **Sesión:** reconciliación de slugs y delegación del núcleo
-**Rama / base:** `develop`; el núcleo vive en la rama local `feat/backend-core` · **Repositorio:** `yunta`
+**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06` · **Sesión:** despliegue de `develop` en Railway
+**Rama / base:** `develop`; Railway despliega `develop` · **Repositorio:** `yunta`
 
 ## Objetivo
 
@@ -14,14 +14,13 @@ dependencia, back office legal y redes sociales quedan fuera.
 
 ## Estado actual
 
-- **Git:** ADR e higiene y `feat/mvp-cuadrillas` integrados en `develop`; la rama agrega `app/backend` y el `Dockerfile`.
+- **Git:** `feat/mvp-cuadrillas` integrada en `develop` y ya ausente de `origin`; Railway sigue a `develop`.
 - **Producto:** P0 congelado conforme al ADR 0002 y a la especificación del MVP. No se reabre por los
   blueprints v5–v8.
 - **Selección:** `seleccion-proyecto` archivado el 2026-12-06 sin evidencia consolidada (ADR 0005); B-002 y B-010 abiertos.
 - **Implementación:** stack decidido en el ADR 0003 (Python 3.14 + FastAPI, React + Vite, SQLite,
-  WhatsApp, PWA, Railway con respaldo Fly.io). Hay un backend mínimo (FastAPI, `GET /api/salud`,
-  contador de arranques en SQLite) en Railway; el núcleo se construye en `backend-core` y el frontend en
-  `app/web` (mock); no hay canal.
+  WhatsApp, PWA, Railway con respaldo Fly.io). Railway sirve el Core de `develop` (cerrado READY en
+  `backend-core`) sin datos de demo; el frontend sigue en `app/web` (mock); no hay canal.
 - **Documentación:** la propuesta funcional ampliada (`features/`) y la integración de backend
   (`backend/`) viven en este slug; no son ADR ni alcance aprobado (ADR 0004).
 - **Roles:** se definen en T0. Tomás es candidato a Product Owner por acceso y contexto; no está confirmado.
@@ -35,13 +34,11 @@ dependencia, back office legal y redes sociales quedan fuera.
 
 ## Completado en esta sesión
 
-- Backend mínimo con pruebas (`pytest`: 3 pasan) y dependencias fijadas en `app/backend/`, autorizadas.
-- Proyecto de Railway creado por Tomás; Matías instaló la app de Railway de GitHub solo para `yunta`.
-- Servicio desde `feat/mvp-cuadrillas`, volumen en `/data`, dominio público al puerto 8080.
-- Corregido `--host ::` → `0.0.0.0`: con `::` Uvicorn usa `asyncio.create_server`, que fija
-  `IPV6_V6ONLY`, y el dominio público respondía 502.
+- Railway pasó de `feat/mvp-cuadrillas` (borrada de `origin`) a `develop`, mismo volumen `/data`.
+- Simulación previa: `develop` migró dos veces una copia de la base de la fase 1 sin perder datos.
+- Sin datos de demo en Railway a propósito: los códigos de `X-Demo-Access` son fijos y públicos.
 
-**No se tocó:** núcleo de cupos, frontend, canal, Meta, Fly.io, marca ni validación.
+**No se tocó:** código, variables de Railway, frontend, canal, Meta, Fly.io, marca ni validación.
 
 ## Próxima reunión del equipo
 
@@ -107,12 +104,14 @@ de WhatsApp contra el puerto de canal.
 | Railway con `--host ::`, 2026-12-06 04:13–04:19 UTC | `/api/salud` → 502 “Application failed to respond” |
 | Railway con `0.0.0.0` (`8d2138e`), 04:21:56 UTC | 200; Python 3.14.10, SQLite 3.46.1; `arranques` 2 con `primer_arranque` del despliegue de 04:11:46; `salida_https.alcanzable` true (HTTP 400) |
 | Railway tras redesplegar (`b5d3bdc`), 04:24:10 UTC | 200; `arranques` 3, mismo `primer_arranque`; salida HTTPS true (HTTP 400). **Puerta D22 aprobada**; corte breve sin respuesta durante el cambio |
+| Railway desde `develop` (cabeza `03b87dc` al verificar), 06:53:03 UTC | `/api/salud` 200; 4 migraciones aplicadas sobre el volumen; `arranques` 7 con el mismo `primer_arranque` (04:11:46); salida HTTPS true (HTTP 400); `/openapi.json` 12 rutas y `/docs` 200; `/api/faenas` 401 sin código y con `DEMO-C`; `/api/voice/x` y `/api/ready` 404 |
 | gitleaks 8.30.1 (41 commits, árbol y cambios preparados) | Sin hallazgos |
 | Datos personales | Sin contactos, documentos ni respuestas; fuentes privadas no trackeadas |
 
 El valor `arranques = 1` no se pudo leer por HTTP (502); se infiere del `primer_arranque` conservado.
 
-**No verificado:** roles, canal, núcleo, prototipo, demo, Croma, validación, piloto, marca e impacto.
+**No verificado:** roles, canal, recorrido del núcleo en Railway, prototipo, demo, Croma, validación,
+piloto, marca e impacto.
 
 ## Problemas conocidos y bloqueos
 
@@ -120,13 +119,14 @@ El valor `arranques = 1` no se pudo leer por HTTP (502); se infiere del `primer_
 2. ADR 0003 aceptado; dependencias y cuentas (Meta, Railway, `cloudflared`) requieren autorización en el momento.
 3. El canal real no está probado.
 4. La validación de selección sigue pendiente y puede ajustar mensajes.
-5. Núcleo y fixtures en `backend-core` (H1 sin iniciar); frontend en `app/web` (mock); no hay demo.
+5. El Core en Railway aún no sirve para la demo: sin datos; acceso con códigos fijos y públicos (el PLAN
+   de `backend-core` pedía secreto de entorno, D16); faltan `/api/ready`, `/api/session` y otras de §8.1.
 6. El alcance legal de Croma no está definido.
 7. Redes sociales no tiene responsable ni slug todavía.
 8. La CLI de Railway (`@railway/cli` 5.77.2, global por npm) la bloquea el Control de aplicaciones de
    Windows; no se intenta evitar. Se opera desde el panel web. `flyctl` podría chocar igual (no probado).
-9. Railway muestra “Custom domains are not available on the free plan”: la cuenta podría estar en Free,
-   que duerme sin tráfico, y no en Trial como asume D22. No confirmado.
+9. Railway avisa que el plan gratis no admite dominios propios y mostró el servicio “Sleeping”: la
+   cuenta podría estar en Free y no en Trial como asume D22. No confirmado.
 
 ## Criterios de aceptación pendientes
 

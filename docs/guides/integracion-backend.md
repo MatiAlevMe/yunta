@@ -15,7 +15,7 @@
 | Idempotencia, outbox, callbacks y jobs | Implementado | `yunta/services/idempotency.py`, `yunta/jobs/` |
 | Fixtures, reset, smoke y CLI | Implementado | `yunta/demo/` |
 | OpenAPI y contrato de extensiones | Implementado | `/openapi.json`, `yunta/contracts/extensions.py` |
-| Canal real de WhatsApp | **No implementado** | Solo adaptador simulado rotulado |
+| Canal WhatsApp y Voz D23 (`es` ↔ `ht`) | Implementado (pruebas live Meta/ElevenLabs pendientes) | `yunta/integrations/` (`whatsapp.py`, `voice.py`, `core_bridge.py`, `webhook_router.py`) |
 | Optimizador, perfil, evidencia, Proof, evaluación, export | **No implementado** | Propuesta F02–F16 |
 
 ## 2. Conectar el frontend

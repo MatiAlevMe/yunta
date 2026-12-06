@@ -25,6 +25,14 @@ from yunta.integrations.contracts import (
     TranscribeResult,
     VoicePort,
 )
+from yunta.integrations.core_bridge import (
+    ChannelIdentityResolver,
+    CoreChannelBridge,
+    CoreChannelPortBridge,
+    CoreCommandExecutionResult,
+    CoreOutboxDispatcher,
+    CoreVoicePortBridge,
+)
 from yunta.integrations.registry import PortRegistry
 from yunta.integrations.relay import BidirectionalRelayService, RelayResult
 from yunta.integrations.translation import (
@@ -53,8 +61,14 @@ __all__ = [
     "BidirectionalRelayService",
     "CapabilityReport",
     "CapabilityStatus",
+    "ChannelIdentityResolver",
     "ChannelPort",
     "CommandKind",
+    "CoreChannelBridge",
+    "CoreChannelPortBridge",
+    "CoreCommandExecutionResult",
+    "CoreOutboxDispatcher",
+    "CoreVoicePortBridge",
     "DeliveryState",
     "DisabledPort",
     "DisabledTranslator",

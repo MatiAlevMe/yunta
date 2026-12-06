@@ -39,6 +39,7 @@ from yunta.integrations.translation import (
     render_system_message,
     voice_echo_buttons,
 )
+from yunta.jobs.outbox import offer_suppression_reason, suppress_outbox
 
 MAX_WEB_AUDIO_BYTES = 10 * 1024 * 1024
 
@@ -296,6 +297,7 @@ def sync_outbox_to_web_chat(
     store: WebChatStore,
     lang_store: LanguagePreferenceStore,
     *,
+    clock: Clock,
     tenant_id: str,
     worker_id: str | None = None,
 ) -> int:
@@ -304,11 +306,12 @@ def sync_outbox_to_web_chat(
     conn = connect(database_path)
     try:
         query = (
-            "SELECT o.id, o.recipient_ref, o.template_code, o.payload_minimal, o.created_at, w.language "
+            "SELECT o.*, w.language "
             "FROM outbox o "
             "JOIN workers w ON w.tenant_id = o.tenant_id AND w.id = o.recipient_ref "
             "LEFT JOIN web_channel_messages m ON m.source_outbox_id = o.id "
             "WHERE o.tenant_id = ? AND w.active = 1 AND m.id IS NULL "
+            "AND NOT EXISTS (SELECT 1 FROM outbox_suppressions s WHERE s.outbox_id = o.id) "
         )
         params: list[object] = [tenant_id]
         if worker_id is not None:
@@ -318,6 +321,10 @@ def sync_outbox_to_web_chat(
         rows = conn.execute(query, params).fetchall()
         pending_items: list[dict[str, Any]] = []
         for row in rows:
+            reason = offer_suppression_reason(conn, row, now=clock.now())
+            if reason is not None:
+                suppress_outbox(conn, clock, row, reason=reason)
+                continue
             wid = str(row["recipient_ref"])
             default_lang = normalize_language_code(str(row["language"])) or "es"
             lang = lang_store.get_preference(web_subject_ref(tenant_id, wid), default=default_lang)
@@ -627,6 +634,7 @@ def _execute_core_chat_command(
             database_path,
             store,
             lang_store,
+            clock=clock,
             tenant_id=tenant_id,
             worker_id=None,
         )

@@ -112,6 +112,32 @@ def test_web_chat_role_isolation_and_openapi_guardrails(tmp_path: Path) -> None:
             )
 
 
+def test_web_chat_outbox_omite_oferta_pendiente_tras_retirar_consentimiento(tmp_path: Path) -> None:
+    app, settings, clock = _build_chat_app(tmp_path)
+    codes = access_codes(SECRET)
+    worker_headers = {"X-Demo-Access": codes["W01"]}
+    with TestClient(app) as client:
+        conn = connect(settings.database_path)
+        try:
+            seed_demo(conn, clock, access_code=SECRET)
+        finally:
+            conn.close()
+        offered = client.post(
+            "/api/assignments/offer",
+            headers={"X-Demo-Access": codes["C01"]},
+            json={"faena_id": "A", "worker_id": "W01"},
+        )
+        assert offered.status_code == 201, offered.text
+        withdrawn = client.patch(
+            "/api/workers/W01", headers=worker_headers,
+            json={"expected_profile_version": 1, "opt_in": False},
+        )
+        assert withdrawn.status_code == 200, withdrawn.text
+        messages = client.get("/api/channel/chat/messages", headers=worker_headers)
+        assert messages.status_code == 200, messages.text
+        assert all(message["kind"] != "OFFER" for message in messages.json()["messages"])
+
+
 def test_web_chat_outbox_accept_d4_cancel_and_ht_recovery(tmp_path: Path) -> None:
     app, settings, clock = _build_chat_app(tmp_path)
     codes = access_codes(SECRET)

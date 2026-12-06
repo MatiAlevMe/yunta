@@ -40,6 +40,7 @@ def build_web_chat_router() -> APIRouter:
     async def list_web_chat_threads(
         request: Request,
         session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER")),
+        clock: Clock = Depends(get_clock),
     ) -> dict[str, Any]:
         """Lista hilos del chat operativo embebido sincronizados con outbox (solo tenant actual)."""
         settings = request.app.state.settings
@@ -49,6 +50,7 @@ def build_web_chat_router() -> APIRouter:
             settings.database_path,
             chat_store,
             lang_store,
+            clock=clock,
             tenant_id=session.tenant_id,
         )
         return {
@@ -85,6 +87,7 @@ def build_web_chat_router() -> APIRouter:
             settings.database_path,
             chat_store,
             lang_store,
+            clock=clock,
             tenant_id=session.tenant_id,
             worker_id=target_worker,
         )
@@ -132,6 +135,7 @@ def build_web_chat_router() -> APIRouter:
             settings.database_path,
             chat_store,
             lang_store,
+            clock=clock,
             tenant_id=session.tenant_id,
             worker_id=target_worker,
         )
@@ -184,6 +188,7 @@ def build_web_chat_router() -> APIRouter:
             settings.database_path,
             chat_store,
             lang_store,
+            clock=clock,
             tenant_id=session.tenant_id,
             worker_id=target_worker,
         )

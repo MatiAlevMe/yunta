@@ -6,7 +6,11 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from dotenv import load_dotenv
+try:
+    from dotenv import load_dotenv
+except ImportError:  # pragma: no cover - entornos slim/Docker usan variables de entorno nativas
+    def load_dotenv(*_args, **_kwargs) -> bool:
+        return False
 
 
 def _normalize_url_prefix(prefix: str) -> str:

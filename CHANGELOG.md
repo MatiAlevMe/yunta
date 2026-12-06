@@ -40,6 +40,9 @@ en los handoffs de los slugs activos y lo histórico en este archivo.
 - `pytest -q app/backend/tests`: **135 pasan** (Python 3.14.5).
 - `pytest -q optimization/tests`: **52 pasan**, 29 subtests passed.
 - `npm run typecheck`, `VITE_API_MODE=http npm run build`: exit 0.
+- `docker build --build-arg VITE_API_MODE=http`: exit 0; contenedor con volumen `/data` sirve `/` y
+  `/api/salud` 200, `/assets/no-existe.js` 404 y `/api/demo/reset` 404.
+- `npm run e2e:demo` contra el contenedor (`BASE_URL=http://127.0.0.1:8792`): **15 pasos OK**.
 - Playwright local con Chrome y la build HTTP servida por Uvicorn (`npm run e2e:demo`): **15 pasos
   OK** (login, dos faenas, cuatro ofertas, tres confirmaciones, W04 en espera, cancelación con motivo,
   recuperación, aceptación de W04, offline con IndexedDB y recarga, sincronización única, revisor y

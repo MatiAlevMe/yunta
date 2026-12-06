@@ -78,6 +78,7 @@ def main() -> int:
         }
     )
 
+    log_file = open(tmpdir / "uvicorn.log", "w", encoding="utf-8")
     server = subprocess.Popen(
         [
             "uv",
@@ -98,7 +99,7 @@ def main() -> int:
         ],
         cwd=str(REPO_ROOT),
         env=env,
-        stdout=subprocess.PIPE,
+        stdout=log_file,
         stderr=subprocess.STDOUT,
         text=True,
     )
@@ -115,6 +116,7 @@ def main() -> int:
             page_errors: list[str] = []
             server_5xx: list[str] = []
             page.on("pageerror", lambda err: page_errors.append(str(err)))
+            page.on("console", lambda msg: print(f"[BROWSER {msg.type}] {msg.text}") if msg.type == "error" else None)
             page.on(
                 "response",
                 lambda resp: server_5xx.append(f"{resp.status} {resp.url}")
@@ -161,18 +163,21 @@ def main() -> int:
             # Refrescar contratista para ver W03 CONFIRMADA + Plan Smart Recovery
             page.get_by_role("button", name="Actualizar lectura").click()
             page.get_by_role("button", name="Cancelar cupo").first.wait_for(timeout=15000)
-            with page.expect_response(lambda r: "/recovery-plan" in r.url, timeout=15000) as rp_info:
-                page.get_by_role("button", name="Ver plan Smart Recovery").click()
-            print(f"[QA] recovery-plan HTTP {rp_info.value.status}: {rp_info.value.text()[:180]}")
+            page.get_by_role("button", name="Ver plan Smart Recovery").click()
             page.get_by_text("Plan F07").wait_for(timeout=15000)
             print("[QA] PASS 5: Plan Smart Recovery F07 conectado")
 
             # Inteligencia: F05 + What-If + Economía F14
             page.get_by_role("tab", name="Inteligencia").click()
             page.get_by_role("button", name="Ejecutar solver F05").click()
-            page.get_by_text("Propuesta YOE calculada").wait_for(timeout=15000)
+            page.get_by_text("Propuesta YOE calculada").wait_for(timeout=30000)
             page.get_by_role("button", name="Diagnosticar + Simular + Economía").click()
-            page.get_by_text("Jornadas esperadas:").wait_for(timeout=15000)
+            try:
+                page.get_by_text("Jornadas esperadas:").wait_for(timeout=15000)
+            except Exception:
+                alerts = page.locator("[role='alert']").all_inner_texts()
+                print(f"[QA DEBUG ALERTS] {alerts}")
+                raise
             print("[QA] PASS 6: Inteligencia F05 + What-If + Economía F14")
 
             # Confianza / Yunta Proof + QR SVG

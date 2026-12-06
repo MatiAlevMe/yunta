@@ -51,57 +51,66 @@ export function OperationalDashboardPanel({
       .catch(() => {});
   }, [api, isOffline]);
 
-  const loadExtendedIndicators = useCallback(async () => {
+  // Consultas livianas al cambiar el snapshot (sin saturar el solver MILP en cada actualización)
+  const loadLightIndicators = useCallback(async () => {
     if (isOffline || api.mode !== 'http') return;
-    setLoadingExt(true);
     try {
-      const [optRes, diagRes, workersRes] = await Promise.allSettled([
-        api.proposeOptimization(),
-        api.diagnoseWhatIf(),
-        api.listWorkers(),
-      ]);
-      if (optRes.status === 'fulfilled') setProposal(optRes.value);
-      if (diagRes.status === 'fulfilled') setDiagnosis(diagRes.value);
-      if (workersRes.status === 'fulfilled') setWorkers(workersRes.value.workers);
-
-      // Consultar Proof real para asignaciones confirmadas o asistidas
-      const targetAssignments = dashboard.faenas
-        .flatMap((f) => f.assignments)
-        .filter((a) => a.state === 'CONFIRMADA' || a.state === 'ASISTIO')
-        .slice(0, 20);
-      if (targetAssignments.length > 0) {
-        const proofResults = await Promise.allSettled(
-          targetAssignments.map((a) => api.getProof(a.id)),
-        );
-        setProofs(
-          proofResults
-            .filter((r): r is PromiseFulfilledResult<ProofSummaryItem> => r.status === 'fulfilled')
-            .map((r) => r.value),
-        );
-      } else {
-        setProofs([]);
+      const workersRes = await api.listWorkers();
+      setWorkers(workersRes.workers);
+    } catch {
+      // Silencioso
+    }
+    const targetAssignments = dashboard.faenas
+      .flatMap((f) => f.assignments)
+      .filter((a) => a.state === 'CONFIRMADA' || a.state === 'ASISTIO')
+      .slice(0, 20);
+    if (targetAssignments.length > 0) {
+      const proofResults = await Promise.allSettled(
+        targetAssignments.map((a) => api.getProof(a.id)),
+      );
+      setProofs(
+        proofResults
+          .filter((r): r is PromiseFulfilledResult<ProofSummaryItem> => r.status === 'fulfilled')
+          .map((r) => r.value),
+      );
+    } else {
+      setProofs([]);
+    }
+    if (dashboard.contractor_id) {
+      try {
+        const ev = await api.listEvidence('CONTRACTOR', dashboard.contractor_id);
+        setDocAlerts(ev.records.filter((r) => r.effective_status !== 'EVIDENCIA_REVISADA'));
+      } catch {
+        setDocAlerts([]);
       }
-
-      // Consultar alertas documentales reales del contratista
-      if (dashboard.contractor_id) {
-        try {
-          const ev = await api.listEvidence('CONTRACTOR', dashboard.contractor_id);
-          setDocAlerts(
-            ev.records.filter((r) => r.effective_status !== 'EVIDENCIA_REVISADA'),
-          );
-        } catch {
-          setDocAlerts([]);
-        }
-      }
-    } finally {
-      setLoadingExt(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, dashboard.contractor_id, dashboard.snapshot_version, isOffline]);
 
+  // Consultas de solver (F05 + diagnóstico What-If) secuenciales para no saturar SQLite/CPU
+  const loadExtendedIndicators = useCallback(async () => {
+    if (isOffline || api.mode !== 'http') return;
+    setLoadingExt(true);
+    try {
+      await loadLightIndicators();
+      try {
+        setProposal(await api.proposeOptimization());
+      } catch {
+        // Silencioso si F05 falla
+      }
+      try {
+        setDiagnosis(await api.diagnoseWhatIf());
+      } catch {
+        // Silencioso si diagnóstico falla
+      }
+    } finally {
+      setLoadingExt(false);
+    }
+  }, [api, isOffline, loadLightIndicators]);
+
   useEffect(() => {
-    void loadExtendedIndicators();
-  }, [loadExtendedIndicators]);
+    void loadLightIndicators();
+  }, [loadLightIndicators]);
 
   // Cálculo estrictamente derivado de datos reales del snapshot (nunca inventado)
   const metrics = useMemo(() => {

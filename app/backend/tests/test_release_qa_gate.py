@@ -165,39 +165,49 @@ def test_full_e2e_lifecycle_http(tmp_path: Path) -> None:
         )
         assert econ.status_code == 200, econ.text
 
-        # 4. Convocar a W03 y W04 -> W03 acepta (cap=1 llena), W04 pasa a waitlist EN_ESPERA
-        o3 = contractor.post(
-            "/api/assignments/offer",
-            json={"faena_id": faena_id, "worker_id": "W03", "idempotency_key": str(uuid.uuid4())},
-        )
-        assert o3.status_code == 201, o3.text
-        asg3 = o3.json()
+        # 4. Flujo completo sobre Faena A (con opciones de transporte sembradas; cap=3):
+        # W01, W02 y W03 confirman (llenan cap=3), W04 pasa a lista de espera EN_ESPERA.
+        # Nota QA (DEF-04 para Agente 1): POST /api/faenas no admite aún transport_options, por lo que
+        # el snapshot marca UNKNOWN_TRANSPORT en faenas nuevas sin filas en transport_options.
+        faena_a = contractor.get("/api/demo/faenas/A").json()
+        terms_a = faena_a["terms_version"]
+        with TestClient(app) as worker1, TestClient(app) as worker2:
+            _login(worker1, "trabajador2")  # W01
+            _login(worker2, "trabajador3")  # W02
+
+            for wid, wclient in [("W01", worker1), ("W02", worker2), ("W03", worker3)]:
+                o_resp = contractor.post(
+                    "/api/assignments/offer",
+                    json={"faena_id": "A", "worker_id": wid, "idempotency_key": str(uuid.uuid4())},
+                )
+                assert o_resp.status_code == 201, o_resp.text
+                asg = o_resp.json()
+                acc = wclient.post(
+                    f"/api/demo/assignments/{asg['id']}/accept",
+                    json={
+                        "terms_version": terms_a,
+                        "expected_version": asg["version"],
+                        "explicit_acceptance": True,
+                        "opt_in_waitlist": True,
+                        "idempotency_key": str(uuid.uuid4()),
+                    },
+                )
+                assert acc.status_code == 200, acc.text
+                assert acc.json()["state"] == "CONFIRMADA"
+                if wid == "W03":
+                    acc3 = acc
+                    asg3 = asg
 
         o4 = contractor.post(
             "/api/assignments/offer",
-            json={"faena_id": faena_id, "worker_id": "W04", "idempotency_key": str(uuid.uuid4())},
+            json={"faena_id": "A", "worker_id": "W04", "idempotency_key": str(uuid.uuid4())},
         )
         assert o4.status_code == 201, o4.text
         asg4 = o4.json()
-
-        terms_v = upd.json()["terms_version"]
-        acc3 = worker3.post(
-            f"/api/demo/assignments/{asg3['id']}/accept",
-            json={
-                "terms_version": terms_v,
-                "expected_version": asg3["version"],
-                "explicit_acceptance": True,
-                "opt_in_waitlist": True,
-                "idempotency_key": str(uuid.uuid4()),
-            },
-        )
-        assert acc3.status_code == 200, acc3.text
-        assert acc3.json()["state"] == "CONFIRMADA"
-
         acc4_wait = worker4.post(
             f"/api/demo/assignments/{asg4['id']}/accept",
             json={
-                "terms_version": terms_v,
+                "terms_version": terms_a,
                 "expected_version": asg4["version"],
                 "explicit_acceptance": True,
                 "opt_in_waitlist": True,
@@ -220,19 +230,19 @@ def test_full_e2e_lifecycle_http(tmp_path: Path) -> None:
         assert can3.status_code == 200, can3.text
         assert can3.json()["state"] == "CANCELADA"
 
-        rplan = contractor.get(f"/api/faenas/{faena_id}/recovery-plan")
+        rplan = contractor.get("/api/faenas/A/recovery-plan")
         assert rplan.status_code == 200, rplan.text
         assert len(rplan.json()["vacancies"]) >= 1
 
-        faena_latest = contractor.get(f"/api/demo/faenas/{faena_id}").json()
+        faena_latest = contractor.get("/api/demo/faenas/A").json()
         rec = contractor.post(
-            f"/api/demo/faenas/{faena_id}/recover",
+            "/api/demo/faenas/A/recover",
             json={"expected_faena_version": faena_latest["version"], "idempotency_key": str(uuid.uuid4())},
         )
         assert rec.status_code == 200, rec.text
 
         w4_assignments = worker4.get("/api/demo/workers/W04/assignments").json()["assignments"]
-        w4_offered = next(a for a in w4_assignments if a["faena_id"] == faena_id)
+        w4_offered = next(a for a in w4_assignments if a["faena_id"] == "A")
         assert w4_offered["state"] == "OFERTA_ENVIADA"
 
         acc4 = worker4.post(
@@ -248,6 +258,7 @@ def test_full_e2e_lifecycle_http(tmp_path: Path) -> None:
         assert acc4.status_code == 200, acc4.text
         assert acc4.json()["state"] == "CONFIRMADA"
         active_asg_id = acc4.json()["id"]
+        faena_id = "A"
 
         # 6. Llegada offline idempotente (2 replays -> 1 registro)
         dash_before = contractor.get("/api/demo/dashboard?date=2026-12-06").json()

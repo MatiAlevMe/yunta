@@ -120,6 +120,25 @@ Evitar preguntas hipotéticas del tipo “¿usarías una app?” sin pedir una h
 - ¿Cómo se consulta el estado de un caso?
 - ¿Qué parte del trabajo administrativo es más lenta?
 
+## Validar confianza sin inducir respuestas
+
+La confianza es una hipótesis de valor. No se convierte en sello, certificación, puntaje ni prioridad por
+una recomendación externa.
+
+- Preguntar por una ocasión concreta en que la información disponible no bastó para confiar.
+- Distinguir qué hecho faltó, quién podía comprobarlo y qué consecuencia tuvo.
+- Preguntar qué dato aceptaría entregar y cuál temería que se usara para excluirlo.
+- Preguntar cómo corregiría un dato erróneo y cómo pediría revisión de una decisión.
+- Separar la conversación con contratista y con trabajador; no trasladar una respuesta a ambos perfiles.
+- No preguntar “¿pagarías por un sello?” ni presentar la certificación como solución existente.
+- No inducir evaluaciones generales de “seriedad”, “actitud”, salud, origen o situación migratoria.
+- Si aparece una necesidad de verificación, registrar el hecho acotado y la fuente posible; no diseñar el
+  producto durante la entrevista.
+- Ninguna respuesta autoriza a publicar datos personales, listas, rankings ni antecedentes.
+
+La eventual verificación real requiere fuente autorizada, vigencia, corrección, apelación, revisión legal y
+un ADR nuevo. Una entrevista solo aporta evidencia sobre el problema y el lenguaje, no sobre viabilidad.
+
 ## Cómo registrar
 
 No guardar transcripciones crudas en el repositorio. Usar una ficha por conversación fuera de Git:

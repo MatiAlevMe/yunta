@@ -7,10 +7,13 @@
 
 ## Fuente y límites
 
-- **Fuente privada:** transcripción de audio conservada fuera de Git. No se incorporan el audio, la
-  transcripción cruda ni datos de contacto.
-- **Calidad:** la transcripción automática contiene errores, frases incompletas y nombres de instituciones
-  distorsionados. No se usan citas textuales ni cifras del audio como evidencia.
+- **Fuente privada:** audio y transcripción conservados fuera de Git. No se incorporan el audio, el DOCX,
+  la transcripción cruda ni datos de contacto.
+- **Revisión directa:** la transcripción disponible se revisó completa y llega hasta `05:45`. Es automática,
+  contiene errores, frases incompletas y nombres de instituciones distorsionados; no se usan citas
+  textuales ni cifras del audio como evidencia.
+- **Atribución:** el DOCX no identifica formalmente a los hablantes. La separación entre equipo y mentor se
+  infiere del diálogo y coincide con esta síntesis; no se verificó la identidad por voz.
 - **Naturaleza:** opiniones y recomendaciones de un mentor externo. No constituyen compromiso de Corfo,
   Startup Chile, una institución pública ni un empleador.
 - **Regla:** cualquier idea que cambie el MVP requiere análisis, evidencia y un ADR; no se implementa por
@@ -25,9 +28,32 @@
 | Formalización | Digitalizar y ordenar la relación podría reducir explotación y dar visibilidad al empleador y a la autoridad. | Es una hipótesis de valor con consecuencias laborales, migratorias y de privacidad. Requiere revisión legal antes de mostrarse como solución. |
 | Confianza y verificación | El empleador necesita confiar en que las personas están aptas, son responsables y tienen sus papeles en orden; se propone un sello o certificación. | La confianza puede ser un diferenciador, pero “verificado” exige una fuente real, alcance, vigencia, corrección y apelación. Un sello visual no verifica por sí solo. |
 | Modelo de negocio | No está resuelto quién paga: se exploran suscripción del empleador, un pago bajo del trabajador y financiamiento público. | Sigue siendo una hipótesis abierta. La decisión vigente del canvas es que el trabajador no paga; no se cambia sin evidencia. |
-| Financiamiento | Se mencionan Startup Chile y Corfo como posibles vías. | Son pistas de financiamiento, no postulaciones, contactos ni compromisos. No deben aparecer como respaldo en el pitch. |
+| Financiamiento | Se recomienda con énfasis explorar Startup Chile y Corfo. | Es una recomendación de financiamiento, no una ruta validada, postulación, contacto ni compromiso. No debe aparecer como respaldo en el pitch. |
 | Alcance internacional | La aplicación podría conectar personas desde su país de origen con empleadores chilenos y dar visibilidad pública. | Es una visión de largo plazo con requisitos migratorios, laborales, de datos y de interoperabilidad no disponibles. Fuera del P0. |
 | Diferenciación | La confianza y la formalización podrían distinguir a Yunta de un portal o una app de matching. | Hipótesis a validar; la competencia declara funciones de verificación y cumplimiento, por lo que no se afirma exclusividad. |
+
+## Verificación directa de atribuciones
+
+La revisión de la transcripción permite precisar el alcance de lo conversado:
+
+| Tema | Lectura verificada |
+|---|---|
+| Confianza | El mentor insistió en la confianza y en algún tipo de verificación o certificación como posible diferenciación y argumento de venta. Es una recomendación fuerte, no una validación de disposición de pago. |
+| Formalización | Planteó que ordenar o formalizar la relación podría reducir explotación y dar visibilidad. Es una hipótesis de impacto; no demuestra que una aplicación produzca ese resultado. |
+| Trabajo internacional | Mencionó trabajadores nacionales y extranjeros, incluidos temporeros bolivianos, pero reconoció no saber cuántos son ni si ya vienen contratados. Preguntó por visas sin resolver el punto. |
+| Prearribo | Sugirió explorar que una persona conozca desde su país al empleador y las condiciones antes de viajar. No especificó canal, voz, verificación de visas ni integración pública. |
+| Financiamiento | Recomendó con énfasis explorar Startup Chile y Corfo. No afirmó elegibilidad, contacto, postulación ni respaldo institucional. |
+| Modelo de negocio | Exploró un cobro bajo al trabajador y luego se inclinó por que paguen los empleadores. No cerró un modelo ni validó disposición de pago. |
+| Nicho | Mencionó productores medianos que entran en cereza y avellano europeo como posible segmento. Es una pista de prospección, no una medición de mercado. |
+
+La conversación **no especifica ni respalda** las implementaciones concretas de audio, WhatsApp,
+ElevenLabs, Croma, *swipe*, boletas o liquidaciones, evaluación bidireccional, prioridad por historial,
+*What-If*, B0/B1/B2, exportaciones a ERP o un stack determinado. Tampoco contiene el caso de “100 personas
+para 50 cupos”. Esos elementos pueden tener otras fuentes, pero no deben atribuirse a esta mentoría.
+
+La recomendación de certificar la calidad general de una persona es más amplia que verificar un hecho
+acotado. Adoptarla como sello, ranking o criterio de asignación abriría riesgos de discriminación,
+privacidad, represalias y falsa confianza. El P0 solo registra hechos operacionales y no crea un sello.
 
 ## Propuestas del equipo derivadas de la mentoría
 
@@ -76,16 +102,16 @@ El P0 incorpora un **prototipo para mostrar el producto a contratistas y trabaja
 plataforma laboral completa:
 
 - Dos roles visuales: contratista que administra faenas y trabajador que busca y acepta cupos.
-- El contratista es el cliente pagador; el trabajador accede a oportunidades. No se crea un tercer rol
-  “empleador” en el P0 salvo que el equipo lo defina después.
-- Pantallas de confianza y verificación muestran estados ficticios y la etiqueta de prototipo; no afirman
-  antecedentes comprobados.
+- La hipótesis vigente es que el contratista sea el cliente pagador y el trabajador acceda sin pago; no está
+  validada. No se crea un tercer rol “empleador” en el P0 salvo que el equipo lo defina después.
+- Confianza y verificación permanecen en la zona futura y no afirman antecedentes comprobados; no muestran
+  sellos ni estados que parezcan verificación real.
 - Boletas, liquidaciones, facturas y trámites aparecen solo como flujo futuro o maqueta, sin validez legal ni
   integración real con Croma.
 - El descubrimiento tipo *swipe* y el alcance internacional quedan fuera del corte vertical.
 - No se usan documentos, visas, antecedentes ni datos reales de trabajadores.
 
-## Riesgos que debe analizar Plan mode
+## Riesgos de producto, legales y de confianza
 
 1. **Intermediación laboral:** no convertirse en empleador, agencia de colocación ni responsable de
    contratación sin marco legal.
@@ -103,7 +129,7 @@ plataforma laboral completa:
 8. **Prototipo confundido con producto:** toda pantalla ficticia debe llevar marca visible y una explicación
    de lo que no hace.
 
-## Preguntas para la próxima sesión en Plan mode
+## Preguntas abiertas para validación y producto
 
 1. ¿La confianza y la verificación son un dolor principal del contratista o una hipótesis del mentor?
 2. ¿Qué significa “verificado” de forma observable, corregible y no discriminatoria?

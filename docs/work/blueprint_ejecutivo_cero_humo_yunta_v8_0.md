@@ -1,5 +1,13 @@
 # Yunta — Blueprint Ejecutivo "Cero Humo" (v8.0)
 
+> **Documento de propuesta, no vigente.** No modifica el
+> [`ADR 0002`](../decisions/0002-seleccion-coordinacion-cuadrillas.md) ni el
+> [`MVP aprobado`](../plans/2026-12-05-mvp-cuadrillas.md). Las afirmaciones sobre impacto, validación,
+> competidores, Croma, nómina, verificación, financiamiento y pila técnica no están verificadas. Se
+> rescatan la matriz afirmación–prueba, el congelamiento de funciones no probadas, el timebox de canal y el
+> reinicio determinista seguro. Audio, Croma, evaluación, *What-If*, exportaciones y funciones de impacto
+> quedan fuera del P0. El alcance activo está en [`mvp-cuadrillas`](mvp-cuadrillas/PLAN.md).
+
 ## Regla de Oro: 100% de lo mencionado en el pitch debe funcionar en vivo
 
 **Competencia:** Hack Infra Futuro 2026 · **Track 04:** Industrias Olvidadas  

@@ -1,7 +1,7 @@
 # MVP — coordinación de cupos y recuperación de cuadrillas
 
 - **Fecha:** 2026-12-05
-- **Estado:** Aprobada como corte de hackathon; validación de usuarios y canal pendiente
+- **Estado:** Aprobada como corte de hackathon; P0 congelado el 2026-12-05; validación de usuarios y canal pendiente
 - **Dirección:** [`ADR 0002`](../decisions/0002-seleccion-coordinacion-cuadrillas.md)
 - **Producto de trabajo:** Yunta — coordinación de cuadrillas
 
@@ -13,6 +13,10 @@ cancela, la vacante se ofrece al siguiente trabajador compatible.
 
 La demo debe probar el estado operacional, no solo mostrar mensajes. La acción final es una confirmación
 trazable y una vacante recuperada, sin contrato, pago ni certificación oficial.
+
+La aceptación registrada es un **hecho operacional**: indica que la persona respondió afirmativamente a
+una oferta. No es un contrato, un consentimiento informado legal ni una verificación de identidad,
+documentos, competencias o condiciones.
 
 ## Usuarios y alcance
 
@@ -123,9 +127,11 @@ El sistema debe conservar, como mínimo:
 | `EXPIRADA` | Venció el plazo sin aceptación |
 | `CANCELADA` | Una confirmación dejó de estar vigente |
 | `ASISTIO` | Llegada registrada y sincronizada |
-| `NO_ASISTIO` | Cierre operacional sin llegada registrada |
+| `NO_ASISTIO` | Cierre operacional revisado por una persona, sin llegada registrada |
 
-**Aceptación:** falta de respuesta no se transforma en rechazo, asistencia ni confirmación.
+**Aceptación:** falta de respuesta no se transforma en rechazo, asistencia ni confirmación. El cierre de
+`NO_ASISTIO` requiere revisión humana; no se infiere por silencio, falta de conexión ni un único evento.
+El estado operacional no se convierte en evaluación, puntaje ni historial público.
 
 ### FR-07 · Recuperar una vacante
 
@@ -174,6 +180,15 @@ No se etiqueta como nómina, contrato ni archivo compatible con un sistema exter
 
 **Aceptación:** el CSV no contiene campos inventados de remuneración, documentos ni seguridad social.
 
+### FR-13 · Reinicio determinista del escenario
+
+La demo debe poder volver a un estado inicial conocido y reproducible sin conservar ofertas,
+confirmaciones, llegadas ni conflictos de una corrida anterior.
+
+**Aceptación:** dos reinicios desde estados sucios distintos producen los mismos identificadores, cupos,
+personas y condiciones iniciales. La operación está restringida al entorno de demo, exige autorización y
+no puede eliminar datos de un entorno real. Su implementación concreta se decide en el ADR técnico.
+
 ## Requisitos no funcionales
 
 1. **Idempotencia:** el mismo evento externo no duplica ofertas, confirmaciones ni llegadas.
@@ -187,6 +202,10 @@ No se etiqueta como nómina, contrato ni archivo compatible con un sistema exter
 7. **Núcleo internacional:** fechas, horas, moneda, identificadores y textos no se hardcodean a Chile;
    la demo usa un `country-pack` chileno y un fixture de segundo país.
 8. **Trazabilidad:** aceptación, cancelación y recuperación dejan eventos con fecha, actor y motivo.
+9. **Honestidad de confianza:** ningún sello, índice, documento o estado ficticio puede presentarse como
+   verificación real; las pantallas futuras se separan del flujo actual y declaran que no tienen validez.
+10. **Reproducibilidad:** el escenario de demo se reinicia de forma determinista y no depende de estado
+    oculto, servicios externos ni datos de corridas anteriores.
 
 ## Arquitectura candidata, sin stack elegido
 
@@ -202,6 +221,18 @@ No se etiqueta como nómina, contrato ni archivo compatible con un sistema exter
 
 El lenguaje, framework, base de datos, proveedor de canal y mecanismo de sincronización requieren un ADR
 de arquitectura y stack. Esta especificación no los elige.
+
+## Límites de confianza y validez
+
+- La confianza del P0 es **consistencia operacional**, no certificación de personas ni empresas.
+- No se implementan badge, sello “verificado”, índice de cumplimiento, ranking, score ni prioridad por
+  historial.
+- Identidad, antecedentes, visas, competencias, boletas, liquidaciones, facturas y trámites quedan fuera.
+- Las pantallas futuras se agrupan en una sección separada con rótulo visible
+  “Futuro / no implementado / sin validez”, sin valores que parezcan documentos o verificaciones reales.
+- `ASISTIO` y `NO_ASISTIO` son estados operacionales corregibles; no alimentan reputación ni acceso futuro.
+- Las métricas de cupos, cancelaciones y recuperación describen la demo. No demuestran viajes evitados,
+  ahorro, formalización, continuidad laboral ni impacto.
 
 ## Escenario de aceptación
 
@@ -228,8 +259,12 @@ de arquitectura y stack. Esta especificación no los elige.
 | T-08 | Falla de canal | Se muestra error honesto; no se inventa entrega |
 | T-09 | CSV o exportación | No incluye campos legales o de pago no verificados |
 | T-10 | Segundo país de laboratorio | Fechas, moneda y textos no dependen de Chile |
+| T-11 | Reinicio determinista | Dos reinicios desde estados distintos recuperan el mismo fixture, sin datos residuales |
 
 ## Demo de 90 segundos
+
+Cada corrida parte de un reinicio determinista. Las funciones no ejecutadas en el recorrido no se nombran
+como parte del producto actual.
 
 1. **0–15 s:** problema: personas viajan sin cupo mientras otra faena queda incompleta.
 2. **15–30 s:** el contratista crea o activa las dos faenas.
@@ -262,8 +297,10 @@ Antes de cerrar la implementación:
 1. Un empleador o contratista confirma el problema y el flujo.
 2. Un trabajador confirma el canal y la comprensión de “no viajes”.
 3. El canal real funciona entre dos teléfonos.
-4. Las pruebas T-02, T-03, T-04 y T-05 pasan.
+4. Las pruebas T-02, T-03, T-04, T-05 y T-11 pasan.
 5. Se distingue captura local de coordinación en vivo.
+6. Cada afirmación del pitch tiene una prueba viva y evidencia registrada; si no la tiene, se retira del
+   discurso actual o se traslada al roadmap.
 
 Si fallan el acceso al contratista o el canal, se evalúa AgroRecovery como fallback según la ADR 0002.
 No se presenta el MVP como piloto, integración oficial ni producto validado.

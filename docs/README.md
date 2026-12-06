@@ -70,6 +70,7 @@ inercia.
 | Revisar la decisión de producto | `decisions/0002-seleccion-coordinacion-cuadrillas.md` |
 | Revisar el alcance por etapas | `decisions/0004-alcance-ampliado-por-etapas.md` |
 | Revisar el login demo y sus límites | `decisions/0006-autenticacion-demo.md` |
+| Revisar por qué la voz está activa en la demo | `decisions/0008-voz-habilitada-en-demo.md` |
 | Ver el alcance y las pruebas del MVP | `plans/2026-12-05-mvp-cuadrillas.md` |
 | Ejecutar el MVP, la demo y el pitch | `work/mvp-cuadrillas/PLAN.md` |
 | Ensayar la demo de 90 s y el pitch de 1:30 | `work/mvp-cuadrillas/DEMO-90S.md` |

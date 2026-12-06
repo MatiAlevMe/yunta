@@ -122,6 +122,9 @@ contrato entre ambos se fija con esquemas Pydantic expuestos como OpenAPI.
     registra el texto interpretado. La política completa sigue en B-006.
   - Las voces del equipo no se graban para el pitch ni se publican sin autorización (AGENTS.md §7).
 
+> **Actualización 2026-12-06:** el entorno de demo mantiene `VOICE_ENABLED=true` por
+> [`ADR 0008`](0008-voz-habilitada-en-demo.md), que precisa esta decisión sin reescribirla.
+
 Esto no reabre el P0: el ADR 0002 trata la voz como “mejora posterior, no un requisito”, y el extra
 cumple esa condición. Si no está listo a tiempo, se retira del discurso.
 

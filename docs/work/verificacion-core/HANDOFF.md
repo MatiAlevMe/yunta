@@ -79,8 +79,8 @@ producción.
 
 ## Problemas conocidos y bloqueos
 
-1. `VOICE_ENABLED` está activo en el despliegue y el ADR 0003 D23 lo exige apagado hasta aprobar T-01 a
-   T-06 y el canal real (B-129).
+1. La voz sigue activa por decisión registrada en `ADR 0008`; falta la prueba en vivo (B-124) con
+   `VERIFY_VOICE_PROVIDER=true` para pasar de `configured_not_probed` a `LIVE_TESTED`.
 2. La recuperación solo considera la lista de espera; no llega a compatibles sin respuesta (B-130).
 3. Las sesiones legacy de demo se reactivan en cada arranque (B-131).
 4. `INTEGRACION_BACKEND.md` describe estados, rutas y ejemplos que no coinciden con el código (B-132).
@@ -91,11 +91,12 @@ producción.
 
 ## Siguiente acción
 
-`[manual: usuario]` — Decidir la voz del despliegue: apagar `VOICE_ENABLED` o registrar la autorización
-que la mantiene activa. Es un cambio en el panel de Railway y no se hace sin autorización.
+`[manual: usuario]` — Agregar `VERIFY_VOICE_PROVIDER=true` a las variables del servicio en Railway y
+reiniciar. No se versiona el valor; el agente solo comprueba el estado de `/api/salud`.
 
-`[agente]` — Reconciliar `INTEGRACION_BACKEND.md`, `app/backend/README.md` y `.env.example` con el código
-(B-132), empezando por estados de vacante, rutas inexistentes y tabla de variables.
+`[agente]` — Tras el reinicio, confirmar en `/api/salud` que `voz.status` pasa a `LIVE_TESTED` con
+`provider_reachable` y registrar el resultado en B-124. Si queda `DEGRADED`, registrar la causa sin
+afirmar que la voz funciona.
 
 ## Criterios de aceptación pendientes
 
@@ -105,8 +106,8 @@ que la mantiene activa. Es un cambio en el panel de Railway y no se hace sin aut
 - [x] `ROADMAP.md` sin afirmaciones de progreso.
 - [x] Handoff de `mvp-cuadrillas` corregido contra el código y el despliegue.
 - [x] Entorno de pruebas reproducible desde un clon limpio.
+- [x] Voz del despliegue registrada como excepción en el ADR 0008.
 - [ ] Segundo nivel de recuperación (B-130).
-- [ ] Voz del despliegue alineada con el ADR 0003 (B-129).
 - [ ] Contrato y variables reconciliados (B-132).
 - [ ] ElevenLabs verificado en vivo o declarado bloqueado con causa.
 

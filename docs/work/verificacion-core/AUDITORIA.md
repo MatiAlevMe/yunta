@@ -102,13 +102,15 @@ existe. Los hallazgos corregidos tienen prueba que falla con el código anterior
   cambio de una línea.
 - **Registro:** `BACKLOG.md` B-130.
 
-### P-02 · La voz está activa en el despliegue contra el ADR 0003 D23
+### P-02 · La voz está activa en el despliegue contra el ADR 0003 D23 — aceptado
 
 - **Documento:** D23 exige `VOICE_ENABLED=false` hasta aprobar T-01 a T-06 y el canal real.
 - **Observado:** `/api/salud` responde `configured_not_probed`, motivo que solo emite el adaptador de
   ElevenLabs cuando la bandera está activa y hay clave. El `Dockerfile` la fija en `false`, así que una
   variable de servicio la sobrescribe.
-- **Estado:** pendiente de decisión. Apagarla o justificarla corresponde a quien administra Railway.
+- **Resolución 2026-12-06:** el equipo decide mantenerla activa y registrar la excepción en
+  [`ADR 0008`](../../decisions/0008-voz-habilitada-en-demo.md). Se conservan el eco escrito, la ausencia
+  de rutas HTTP de voz y la retención cero. El P0 no afirma cumplir D23.
 
 ### P-03 · Los códigos demo legacy no se pueden revocar de forma duradera
 

@@ -71,6 +71,7 @@ inercia.
 | Ejecutar el MVP, la demo y el pitch | `work/mvp-cuadrillas/PLAN.md` |
 | Revisar el track y la rúbrica | `knowledge/track-4.md` |
 | Evaluar coordinación de cuadrillas | `knowledge/coordinacion-cuadrillas.md` |
+| Revisar fundamentación matemática OR y análisis de solvers (insumo T1/T10) | `knowledge/fundamentacion-matematica-motor-optimizacion.md` |
 | Revisar las hipótesis comerciales | `knowledge/estrategia-comercial.md` |
 | Revisar confianza, verificación y mentoría | `knowledge/mentoria-joaquin-lavin-2026-12-05.md` |
 | Comparar las ideas | `knowledge/candidatos.md` |

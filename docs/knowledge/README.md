@@ -12,6 +12,7 @@ Investigación, evidencia y requisitos reutilizables.
 |---|---|
 | [`track-4.md`](track-4.md) | Track 04, sus seis focos y la rúbrica de evaluación |
 | [`coordinacion-cuadrillas.md`](coordinacion-cuadrillas.md) | Dirección elegida, ciclo de cupos, límites, evaluación diferida y competencia |
+| [`fundamentacion-matematica-motor-optimizacion.md`](fundamentacion-matematica-motor-optimizacion.md) | Fundamentación OR, arquitectura híbrida CP-SAT + MILP/LP y métricas de simulación (insumo T1/T10) |
 | [`estrategia-comercial.md`](estrategia-comercial.md) | Canvas comercial, hipótesis de negocio y límites del pitch |
 | [`mentoria-joaquin-lavin-2026-12-05.md`](mentoria-joaquin-lavin-2026-12-05.md) | Confianza, verificación, formalización y prototipo; síntesis no literal |
 | [`investigacion-chile.md`](investigacion-chile.md) | Evidencia pública de problemas y contexto |

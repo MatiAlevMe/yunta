@@ -34,8 +34,10 @@ presentarse como contexto citado con revisión humana, nunca como certificación
 
 **Estado Railway:** al cierre de esta corrida, `https://yunta-production.up.railway.app/api/salud`
 seguía reportando `"croma": "deshabilitado"` (último arranque `2026-12-06T13:29:28Z`). La validación
-live se ejecutó desde el backend local con la misma clave real; la consulta desde el despliegue queda
-pendiente de que Railway tenga `CROMA_ENABLED=true` y la clave efectiva. No se presenta como verificada.
+live se ejecutó desde el backend local con la misma clave real. Hay dos condiciones pendientes:
+(1) `CROMA_ENABLED=true` y la clave efectiva en el servicio; (2) desplegar el adaptador corregido, porque
+el backend público sigue `develop` y no contiene los commits de este slug. Habilitar solo la bandera
+haría que el adaptador antiguo devolviera `SCHEMA_ERROR`. No se presenta como verificado desde Railway.
 
 ## 2. Capacidades reales verificadas
 
@@ -317,8 +319,9 @@ fast-forward a `origin/develop` sin conflictos antes de crear el worktree.
 ## 11. Limitaciones
 
 1. **Railway no quedó live-tested.** El backend público reportó `croma: deshabilitado` durante la
-   corrida. La API real se probó desde el backend local con la misma clave; la consulta desde Railway
-   requiere habilitar la bandera y redesplegar.
+   corrida y sigue desplegando `develop`, que no incluye este adaptador. La API real se probó desde el
+   backend local con la misma clave; la consulta desde Railway requiere habilitar la bandera y desplegar
+   los commits `5c72ac7`/`2925f9c` (merge autorizado a `develop` o despliegue directo de la rama).
 2. **Ley Chile no expone los códigos consolidados en la práctica observada.** `type=codigo` devolvió 0
    resultados y `norm_id=207436` (Código del Trabajo) devolvió `found=false` el 2026-12-06. Sí se
    recuperan las leyes que modifican el Código y sus artículos mediante `norm_id`.

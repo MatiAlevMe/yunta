@@ -82,7 +82,8 @@ las citas a una faena concreta.
 
 1. El backend público `https://yunta-production.up.railway.app` responde `/api/salud` con
    `croma: deshabilitado`. La clave local funciona, pero la bandera efectiva del despliegue no está
-   activa o el servicio no tomó la variable.
+   activa o el servicio no tomó la variable. Además, Railway sigue `develop`, que no contiene el
+   adaptador corregido (`5c72ac7`/`2925f9c`); habilitar solo la bandera devolvería `SCHEMA_ERROR`.
 2. La cuenta demo pública exige credenciales que no están en el repositorio; para una consulta desde
    Railway hace falta una sesión temporal autorizada.
 3. Ley Chile no devolvió los códigos consolidados: `type=codigo` dio 0 y `norm_id=207436` dio
@@ -94,12 +95,15 @@ las citas a una faena concreta.
 
 ## Siguiente acción
 
-`[manual: usuario]` — en Railway, confirmar `CROMA_ENABLED=true` y la clave en el servicio, redesplegar
-y verificar que `/api/salud` muestre `croma: activo`. Si se quiere una consulta real desde Railway,
-entregar una sesión demo temporal (no una contraseña personal). No pegar la clave en el chat.
+`[manual: usuario]` — autorizar el despliegue del adaptador corregido (merge local a `develop` y push
+a `origin/develop`, o despliegue directo de la rama) y, en Railway, confirmar `CROMA_ENABLED=true` y la
+clave. Redesplegar y verificar que `/api/salud` muestre `croma: activo`. Si se quiere una consulta real
+desde Railway, entregar una sesión demo temporal (no una contraseña personal). No pegar la clave en el
+chat.
 
-`[agente]` — al confirmar Railway, ejecutar `POST /api/evidence/normative-query` con `norm_id=1191554`
-y actualizar la sección Railway del informe; si no hay sesión, dejar la limitación explícita.
+`[agente]` — con autorización de integración, hacer merge a `develop` y push; luego ejecutar
+`POST /api/evidence/normative-query` con `norm_id=1191554` desde Railway y actualizar la sección Railway
+del informe. Si no hay sesión, dejar la limitación explícita.
 
 ## Criterios de aceptación
 

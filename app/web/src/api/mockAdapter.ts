@@ -4,6 +4,9 @@ import {
   type ArrivalSyncItemResult,
   type ArrivalSyncResponse,
   type AssignmentRecord,
+  type AuthMeResponse,
+  type AuthSessionResponse,
+  type AuthUser,
   type CapabilitiesResponse,
   type DashboardSnapshot,
   type FaenaDetail,
@@ -26,6 +29,7 @@ import type {
   WaitlistOptInPayload,
   YuntaApiClient,
 } from './client';
+import { MockExtensionsBase } from './mockExtensions';
 
 function clone<T>(value: T): T {
   return structuredClone(value);
@@ -39,20 +43,55 @@ function intervalsOverlap(s1: string, e1: string, s2: string, e2: string): boole
  * Adaptador mock en memoria (fuera de React) con latencia simulada y reglas deterministas D1-D4/D18.
  * Nunca confirma de forma optimista ni reemplaza un backend real.
  */
-export class MockYuntaApiClient implements YuntaApiClient {
+export class MockYuntaApiClient extends MockExtensionsBase implements YuntaApiClient {
   public readonly mode = 'mock' as const;
   private snapshot: DashboardSnapshot = createInitialDashboardSnapshot();
   private capabilities: CapabilitiesResponse = createInitialCapabilities();
   private eventSeq = 100;
-  private idempotencyStore = new Map<string, { payloadHash: string; result: unknown }>();
   private processedArrivals = new Set<string>();
+  private authUser: AuthUser = {
+    username: 'contratista',
+    display_name: 'Contratista demo (mock)',
+    role: 'CONTRACTOR',
+    actor_id: 'C01',
+  };
 
-  private async simulateLatency(ms = 280): Promise<void> {
-    await new Promise((resolve) => setTimeout(resolve, ms));
+  public async login(username: string, password: string): Promise<AuthSessionResponse> {
+    await this.simulateLatency(120);
+    if (!username.trim() || !password.trim()) {
+      throw new YuntaApiError(401, {
+        code: 'UNAUTHORIZED',
+        message: 'Usuario o contraseña incorrectos',
+        retryable: false,
+      });
+    }
+    this.authUser = {
+      ...this.authUser,
+      username: username.trim(),
+    };
+    return {
+      authenticated: true,
+      user: this.authUser,
+      expires_at: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString(),
+    };
   }
 
-  private nowIso(): string {
-    return new Date().toISOString();
+  public async logout(): Promise<void> {
+    await this.simulateLatency(80);
+  }
+
+  public async me(): Promise<AuthMeResponse> {
+    await this.simulateLatency(80);
+    return {
+      authenticated: true,
+      user_id: 'usr-mock',
+      username: this.authUser.username,
+      display_name: this.authUser.display_name,
+      tenant_id: 'T01',
+      actor_type: this.authUser.role,
+      actor_id: this.authUser.actor_id,
+      role: this.authUser.role,
+    };
   }
 
   private appendEvent(
@@ -132,15 +171,11 @@ export class MockYuntaApiClient implements YuntaApiClient {
 
     this.snapshot.as_of = this.nowIso();
     this.snapshot.snapshot_version += 1;
-    this.snapshot.summary = {
-      published_total: publishedTotal,
-      confirmed_total: confirmedTotal,
-      available_total: availableTotal,
-      waitlist_total: waitlistTotal,
-      active_offers_total: activeOffersTotal,
-      cancellations_total: cancellationsTotal,
-      recovered_vacancies_total: recoveredTotal,
-      arrivals_synced_total: arrivalsSyncedTotal,
+      this.snapshot.summary = {
+      published_total: publishedTotal, confirmed_total: confirmedTotal,
+      available_total: availableTotal, waitlist_total: waitlistTotal,
+      active_offers_total: activeOffersTotal, cancellations_total: cancellationsTotal,
+      recovered_vacancies_total: recoveredTotal, arrivals_synced_total: arrivalsSyncedTotal,
     };
   }
 
@@ -150,38 +185,9 @@ export class MockYuntaApiClient implements YuntaApiClient {
   } {
     for (const faena of this.snapshot.faenas) {
       const assignment = faena.assignments.find((a) => a.id === assignmentId);
-      if (assignment) {
-        return { faena, assignment };
-      }
+      if (assignment) return { faena, assignment };
     }
-    throw new YuntaApiError(404, {
-      code: 'ASSIGNMENT_NOT_FOUND',
-      message: `No existe la asignación ${assignmentId}`,
-      retryable: false,
-    });
-  }
-
-  private checkIdempotency<T>(key: string, payload: unknown): T | null {
-    const payloadHash = JSON.stringify(payload);
-    const existing = this.idempotencyStore.get(key);
-    if (!existing) {
-      return null;
-    }
-    if (existing.payloadHash !== payloadHash) {
-      throw new YuntaApiError(409, {
-        code: 'IDEMPOTENCY_CONFLICT',
-        message: 'La clave de idempotencia ya fue usada con otro payload.',
-        retryable: false,
-      });
-    }
-    return clone(existing.result as T);
-  }
-
-  private saveIdempotency(key: string, payload: unknown, result: unknown): void {
-    this.idempotencyStore.set(key, {
-      payloadHash: JSON.stringify(payload),
-      result: clone(result),
-    });
+    throw new YuntaApiError(404, { code: 'ASSIGNMENT_NOT_FOUND', message: `No existe la asignación ${assignmentId}`, retryable: false });
   }
 
   private dispatchSingleRecoveryOffer(faena: FaenaDetail, vacancy: VacancyRecord): boolean {
@@ -959,22 +965,13 @@ export class MockYuntaApiClient implements YuntaApiClient {
       );
 
       results.push({
-        local_id: item.local_id,
-        assignment_id: item.assignment_id,
-        status: 'SYNCED',
-        server_recorded_at: recordedAt,
-        current_state: assignment.state,
-        current_version: assignment.version,
+        local_id: item.local_id, assignment_id: item.assignment_id, status: 'SYNCED',
+        server_recorded_at: recordedAt, current_state: assignment.state, current_version: assignment.version,
         message: 'Llegada recibida y persistida una sola vez.',
       });
     }
-
     this.recomputeServerProjections();
-    return {
-      as_of: this.snapshot.as_of,
-      demo_run_id: this.snapshot.demo_run_id,
-      results,
-    };
+    return { as_of: this.snapshot.as_of, demo_run_id: this.snapshot.demo_run_id, results };
   }
 
   public async resetLocalMockFixtures(): Promise<DashboardSnapshot> {

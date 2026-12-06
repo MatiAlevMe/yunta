@@ -26,6 +26,7 @@ dist/
 build/
 coverage/
 *.log
+app/web/e2e-artifacts/
 
 # Bases de datos locales (SQLite de demo y pruebas; ADR 0003)
 *.sqlite

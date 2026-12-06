@@ -14,6 +14,7 @@ import os
 import sys
 from pathlib import Path
 
+from yunta.auth.users import generate_missing_passwords, passwords_from_settings
 from yunta.config import get_settings
 from yunta.contracts.clock import SystemClock
 from yunta.db import connect
@@ -45,6 +46,8 @@ def main(argv: list[str] | None = None) -> int:
     settings = get_settings()
 
     if args.command == "reset":
+        passwords = passwords_from_settings(settings)
+        generated = generate_missing_passwords(passwords)
         try:
             result = reset_demo(
                 path,
@@ -52,16 +55,30 @@ def main(argv: list[str] | None = None) -> int:
                 demo_mode=settings.demo_mode,
                 force=args.yes,
                 access_code=settings.demo_access_code or None,
+                passwords=passwords,
             )
         except ResetRefused as exc:
             print(f"reset rechazado: {exc}", file=sys.stderr)
             return 2
         if not settings.demo_access_code:
             print(
-                "aviso: sin DEMO_ACCESS_CODE (>= 16 caracteres) no se crean sesiones; la API queda cerrada",
+                "aviso: sin DEMO_ACCESS_CODE (>= 16 caracteres) no se crean sesiones D16; el login web "
+                "sigue disponible con las credenciales demo",
                 file=sys.stderr,
             )
         print(json.dumps(result, ensure_ascii=False, indent=2, default=str))
+        if generated:
+            print(
+                json.dumps(
+                    {"credenciales_generadas_una_vez": generated},
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            )
+            print(
+                "aviso: guarda estas credenciales fuera de Git; no se vuelven a mostrar",
+                file=sys.stderr,
+            )
         return 0
 
     conn = connect(path)

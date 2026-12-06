@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from datetime import timedelta
 
 import pytest
@@ -55,6 +56,16 @@ def setup(conn, clock):
     make_worker(conn, clock, "W01")
     make_faena(conn, clock, "A", capacity=2)
     make_faena(conn, clock, "B", capacity=2)
+
+
+def test_conexion_se_cierra_en_otro_hilo(tmp_path):
+    """FastAPI puede crear y cerrar la dependencia sync en hilos distintos del threadpool."""
+    conn = connect(tmp_path / "cross-thread.sqlite")
+    assert conn.execute("SELECT 1").fetchone()[0] == 1
+    worker = threading.Thread(target=conn.close)
+    worker.start()
+    worker.join(timeout=5)
+    assert not worker.is_alive()
 
 
 def test_c06_replay_de_oferta_devuelve_lo_mismo(conn, clock):

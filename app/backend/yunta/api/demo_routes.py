@@ -35,6 +35,11 @@ def _now_iso() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
+def _channel_mode(request: Request) -> str:
+    settings = getattr(request.app.state, "settings", None)
+    return str(getattr(settings, "channel_mode", "") or "simulated")
+
+
 def _demo_run_id(conn: sqlite3.Connection) -> str | None:
     row = conn.execute("SELECT demo_run_id FROM demo_meta WHERE id = 1").fetchone()
     return row["demo_run_id"] if row else None
@@ -77,46 +82,63 @@ def _capability(report) -> dict:
 
 @router.get("/dashboard", operation_id="demo_dashboard")
 def demo_dashboard(
+    request: Request,
     date: str | None = Query(default=None),
     session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER")),
     conn: sqlite3.Connection = Depends(get_db),
 ):
-    return dashboard_snapshot(conn, session.tenant_id, date)
+    return dashboard_snapshot(
+        conn,
+        session.tenant_id,
+        date,
+        channel_mode=_channel_mode(request),
+    )
 
 
 @router.get("/faenas", operation_id="demo_list_faenas")
 def demo_list_faenas(
+    request: Request,
     session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER", "WORKER")),
     conn: sqlite3.Connection = Depends(get_db),
 ):
-    return list_faenas_projection(conn, session.tenant_id)
+    return list_faenas_projection(
+        conn, session.tenant_id, channel_mode=_channel_mode(request)
+    )
 
 
 @router.get("/faenas/{faena_id}", operation_id="demo_get_faena")
 def demo_get_faena(
     faena_id: str,
+    request: Request,
     session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER", "WORKER")),
     conn: sqlite3.Connection = Depends(get_db),
 ):
     row = load_faena(conn, faena_id, session.tenant_id)
-    return faena_detail(conn, row)
+    return faena_detail(conn, row, channel_mode=_channel_mode(request))
 
 
 @router.get("/workers/{worker_id}/assignments", operation_id="demo_worker_assignments")
 def demo_worker_assignments(
     worker_id: str,
+    request: Request,
     session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER", "WORKER")),
     conn: sqlite3.Connection = Depends(get_db),
 ):
     if session.role == "WORKER" and session.actor_id != worker_id:
         raise YuntaError(ErrorCode.FORBIDDEN, "La vista pertenece a otra persona")
-    return worker_assignments(conn, session.tenant_id, worker_id)
+    return worker_assignments(
+        conn,
+        session.tenant_id,
+        worker_id,
+        channel_mode=_channel_mode(request),
+    )
 
 
 @router.post("/assignments/{assignment_id}/accept", operation_id="demo_accept_assignment")
 def demo_accept_assignment(
     assignment_id: str,
     body: AcceptRequest,
+    request: Request,
     session=Depends(require_role("WORKER")),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
@@ -135,13 +157,19 @@ def demo_accept_assignment(
         idempotency_key=body.idempotency_key,
         demo_run_id=_demo_run_id(conn),
     )
-    return assignment_record(conn, assignment_id, session.tenant_id)
+    return assignment_record(
+        conn,
+        assignment_id,
+        session.tenant_id,
+        channel_mode=_channel_mode(request),
+    )
 
 
 @router.post("/assignments/{assignment_id}/decline", operation_id="demo_decline_assignment")
 def demo_decline_assignment(
     assignment_id: str,
     body: DeclineRequest,
+    request: Request,
     session=Depends(require_role("WORKER")),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
@@ -169,13 +197,19 @@ def demo_decline_assignment(
             expected_version=body.expected_version,
         ),
     )
-    return assignment_record(conn, assignment_id, session.tenant_id)
+    return assignment_record(
+        conn,
+        assignment_id,
+        session.tenant_id,
+        channel_mode=_channel_mode(request),
+    )
 
 
 @router.post("/assignments/{assignment_id}/cancel", operation_id="demo_cancel_assignment")
 def demo_cancel_assignment(
     assignment_id: str,
     body: CancelRequest,
+    request: Request,
     session=Depends(require_role("WORKER", "CONTRACTOR", "SYSTEM")),
     conn: sqlite3.Connection = Depends(get_db),
     clock: Clock = Depends(get_clock),
@@ -240,7 +274,12 @@ def demo_cancel_assignment(
         payload=payload,
         action=action,
     )
-    return assignment_record(conn, assignment_id, session.tenant_id)
+    return assignment_record(
+        conn,
+        assignment_id,
+        session.tenant_id,
+        channel_mode=_channel_mode(request),
+    )
 
 
 @router.post("/faenas/{faena_id}/recover", operation_id="demo_recover_faena")
@@ -285,7 +324,11 @@ def demo_recover_faena(
         clock,
         only_templates={"recovery.offered"},
     )
-    return faena_detail(conn, load_faena(conn, faena_id, session.tenant_id))
+    return faena_detail(
+        conn,
+        load_faena(conn, faena_id, session.tenant_id),
+        channel_mode=_channel_mode(request),
+    )
 
 
 @router.get("/capabilities", operation_id="demo_capabilities")
@@ -300,14 +343,22 @@ async def demo_capabilities(
         getattr(request.app.state, "voice_capability_cached", None)
         or (await voice.capability_report(verify_provider=False) if voice is not None else None)
     )
+    settings = request.app.state.settings
     return {
         "mode": "http",
         "provenance": "synthetic",
+        "feature_flags": {
+            "optimized_waves_enabled": settings.optimized_waves_enabled,
+            "what_if_apply_enabled": settings.what_if_apply_enabled,
+            "llm_enabled": bool(settings.llm_enabled and settings.llm_api_key),
+            "background_jobs_enabled": settings.background_jobs_enabled,
+            "croma_enabled": bool(settings.croma_enabled and settings.croma_api_key),
+        },
         "capabilities": {
             "core_quotas": {
-                "status": "LIVE_UNVERIFIED",
+                "status": "LIVE_VERIFIED",
                 "mode": "core-http",
-                "reason_code": "E2E_PENDING",
+                "reason_code": "CORE_HTTP_ACTIVE",
                 "checked_at": _now_iso(),
             },
             "whatsapp_channel": _capability(channel_report)

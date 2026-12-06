@@ -228,14 +228,14 @@ Que una función se ejecute en vivo demuestra funcionamiento, no impacto.
 - **Qué:** guion con problema, dos faenas, aceptación, cancelación, reemplazo y offline.
 - **Cómo:** reinicio determinista; incluir plan B y video de respaldo.
 - **Criterio:** la acción final es observable y el estado coincide con el panel.
-- **Verificación:** dos ejecuciones cronometradas y una grabación de respaldo.
+- **Verificación:** dos ejecuciones cronometradas y una grabación de respaldo. Borrador: [`DEMO-90S.md`](DEMO-90S.md).
 
 **T12 · Pitch de 1:30**
 
 - **Qué:** narrativa breve para jurado o aliado.
 - **Cómo:** problema, método tradicional vs Yunta, flujo demostrado, evidencia y límites.
 - **Criterio:** no afirma tracción, piloto, precios, impacto ni ventajas no auditadas.
-- **Verificación:** revisión contra competencia, estrategia, demo y matriz de evidencia.
+- **Verificación:** revisión contra competencia, estrategia, demo y matriz de evidencia. Borrador: [`DEMO-90S.md`](DEMO-90S.md).
 
 **T13 · Despliegue de demo**
 

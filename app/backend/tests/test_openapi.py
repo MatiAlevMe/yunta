@@ -48,8 +48,11 @@ def test_c19_auth_documentada_y_rutas_futuras_separadas():
     schemes = schema["components"]["securitySchemes"]
     assert schemes["DemoAccess"]["in"] == "header"
     assert schemes["DemoAccess"]["name"] == "X-Demo-Access"
+    assert schemes["CookieSession"]["in"] == "cookie"
+    assert schemes["CookieSession"]["name"] == "yunta_session"
     operation = schema["paths"]["/api/dashboard"]["get"]
-    assert operation["security"] == [{"DemoAccess": []}]
+    assert operation["security"] == [{"CookieSession": []}, {"DemoAccess": []}]
+    assert schema["paths"]["/api/auth/login"]["post"].get("security") is None
     assert schema["x-future-routes"]["functions"] == list(FUTURE_FUNCTIONS)
     assert "/api/optimizer/propose" not in schema["paths"]
 

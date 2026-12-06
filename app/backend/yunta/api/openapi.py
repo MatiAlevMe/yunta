@@ -10,6 +10,7 @@ from fastapi.openapi.utils import get_openapi
 from yunta.contracts.extensions import CONTRACT_VERSION
 
 DEMO_SECURITY_SCHEME = "DemoAccess"
+COOKIE_SECURITY_SCHEME = "CookieSession"
 FUTURE_TAG = "future"
 
 FUTURE_FUNCTIONS = (
@@ -42,14 +43,25 @@ def build_openapi(app: FastAPI) -> dict[str, Any]:
         "type": "apiKey",
         "in": "header",
         "name": "X-Demo-Access",
-        "description": "Código de acceso de demo (D16). No es autenticación de producción.",
+        "description": "Código de acceso de demo (D16). Fallback oculto; no es autenticación de producción.",
+    }
+    components["securitySchemes"][COOKIE_SECURITY_SCHEME] = {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "yunta_session",
+        "description": "Sesión demo con cookie HttpOnly creada por /api/auth/login (ADR 0006).",
     }
     for path, operation in schema.get("paths", {}).items():
         if path.endswith("/salud") or path.endswith("/ready") or path.endswith("/webhooks/whatsapp"):
             continue
+        if path.endswith("/auth/login"):
+            continue
         for method in operation.values():
             if isinstance(method, dict) and "operationId" in method:
-                method.setdefault("security", [{DEMO_SECURITY_SCHEME: []}])
+                method.setdefault(
+                    "security",
+                    [{COOKIE_SECURITY_SCHEME: []}, {DEMO_SECURITY_SCHEME: []}],
+                )
     schema.setdefault("x-future-routes", {"tag": FUTURE_TAG, "functions": list(FUTURE_FUNCTIONS)})
     app.openapi_schema = schema
     return schema

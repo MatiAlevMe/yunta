@@ -8,6 +8,7 @@ import platform
 import sqlite3
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from urllib.parse import urlsplit
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
@@ -15,12 +16,17 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from yunta import __version__
+from yunta.agents.smart_profile import ProfileAgentPortBridge
+from yunta.api.agents_routes import router as agents_router
+from yunta.api.auth_routes import router as auth_router
 from yunta.api.demo_routes import router as demo_router
 from yunta.api.engines_routes import router as engines_router
 from yunta.api.routes import router as api_router
+from yunta.auth.rate_limit import LoginRateLimiter
+from yunta.auth.users import ensure_demo_auth, passwords_from_settings
 from yunta.config import Settings, get_settings
 from yunta.contracts.errors import YuntaError
-from yunta.contracts.extensions import register_extension
+from yunta.contracts.extensions import CONTRACT_VERSION, ExtensionManifest, register_extension
 from yunta.contracts.ports import Capability
 from yunta.db import connect, read_runtime, register_boot
 from yunta.engines.confidence_adapter import CROMA_MANIFEST, CromaSourceAdapter
@@ -30,8 +36,10 @@ from yunta.integrations.contracts import ChannelPort, VoicePort
 from yunta.integrations.core_bridge import (
     ChannelIdentityResolver,
     CoreChannelPortBridge,
+    CoreOutboxDispatcher,
     CoreVoicePortBridge,
 )
+from yunta.jobs.worker import background_worker_loop
 from yunta.integrations.registry import PortRegistry
 from yunta.integrations.translation import (
     LanguagePreferenceStore,
@@ -108,6 +116,7 @@ def seed_if_empty(settings: Settings) -> str:
             demo_mode=settings.demo_mode,
             force=True,
             access_code=settings.demo_access_code,
+            passwords=passwords_from_settings(settings),
         )
     except ResetRefused as exc:
         logger.warning("Siembra de demo rechazada: %s", exc)
@@ -133,6 +142,12 @@ def create_app(
         migrate_path(active_settings.database_path)
         app_instance.state.migrations = _migration_status(active_settings.database_path)
         app_instance.state.demo_seed = seed_if_empty(active_settings)
+        app_instance.state.auth_seed = ensure_demo_auth(active_settings)
+        app_instance.state.login_limiter = LoginRateLimiter(
+            max_failures=active_settings.login_rate_limit_max_failures,
+            window_seconds=active_settings.login_rate_limit_window_seconds,
+            ip_max_failures=active_settings.login_rate_limit_ip_max_failures,
+        )
         register_boot(active_settings.database_path)
 
         active_voice = voice_adapter or build_voice_adapter(active_settings)
@@ -147,6 +162,12 @@ def create_app(
         app_instance.state.identity_resolver = ChannelIdentityResolver(
             active_settings.whatsapp_worker_map
         )
+        app_instance.state.outbox_dispatcher = CoreOutboxDispatcher(
+            channel_adapter=active_channel,
+            voice_adapter=active_voice,
+            lang_store=app_instance.state.lang_store,
+            resolver=app_instance.state.identity_resolver,
+        )
         app_instance.state.voice_capability_cached = None
 
         if active_settings.voice_enabled:
@@ -160,6 +181,18 @@ def create_app(
                 CoreChannelPortBridge(configured=True),
             )
         register_extension(app_instance.state.ports, OPTIMIZER_MANIFEST, YoeOptimizerAdapter())
+        register_extension(
+            app_instance.state.ports,
+            ExtensionManifest(
+                extension_id="yunta.smart_profile",
+                version="1.0.0",
+                capability=Capability.PROFILE_AGENT,
+                contract_version=CONTRACT_VERSION,
+                description="Agente conversacional de perfil laboral F03 (es/ht, confirmación explícita).",
+                enabled=True,
+            ),
+            ProfileAgentPortBridge(enabled=True),
+        )
         croma_adapter = CromaSourceAdapter(active_settings)
         if croma_adapter.available():
             register_extension(
@@ -171,6 +204,7 @@ def create_app(
 
         app_instance.state.egress = {"estado": "no verificado"}
         tasks: list[asyncio.Task[None]] = []
+        worker_stop = asyncio.Event()
         if active_settings.verify_egress:
             async def _run_egress() -> None:
                 app_instance.state.egress = await check_egress(active_settings)
@@ -185,8 +219,12 @@ def create_app(
 
             tasks.append(asyncio.create_task(_run_voice_probe()))
 
+        if active_settings.background_jobs_enabled:
+            tasks.append(asyncio.create_task(background_worker_loop(app_instance.state, worker_stop)))
+
         yield
 
+        worker_stop.set()
         for task in tasks:
             if not task.done():
                 task.cancel()
@@ -205,17 +243,46 @@ def create_app(
         return build_openapi(application)
 
     application.openapi = custom_openapi
+    application.include_router(auth_router)
     application.include_router(api_router)
     application.include_router(demo_router)
     application.include_router(engines_router)
+    application.include_router(agents_router)
     application.include_router(build_channels_router())
 
     @application.exception_handler(YuntaError)
     async def yunta_error_handler(request: Request, exc: YuntaError) -> JSONResponse:
+        headers = (
+            {"Retry-After": str(exc.retry_after_seconds)}
+            if exc.retry_after_seconds is not None
+            else None
+        )
         return JSONResponse(
             status_code=exc.http_status,
             content=exc.to_body(request.headers.get("X-Request-ID")),
+            headers=headers,
         )
+
+    @application.middleware("http")
+    async def same_origin_guard(request: Request, call_next):
+        """Defensa CSRF: las mutaciones con `Origin` deben venir del mismo host (ADR 0006)."""
+        if request.method in {"POST", "PUT", "PATCH", "DELETE"} and request.url.path.startswith("/api/"):
+            if not request.url.path.endswith("/webhooks/whatsapp"):
+                origin = request.headers.get("origin")
+                if origin and urlsplit(origin).netloc != request.headers.get("host", ""):
+                    return JSONResponse(
+                        status_code=403,
+                        content={
+                            "error": {
+                                "code": "FORBIDDEN",
+                                "message": "Origen no permitido",
+                                "details": {},
+                                "request_id": request.headers.get("X-Request-ID"),
+                                "retryable": False,
+                            }
+                        },
+                    )
+        return await call_next(request)
 
     @application.get("/api/salud", operation_id="get_salud")
     async def salud() -> dict:
@@ -243,6 +310,7 @@ def create_app(
             },
             "migraciones": application.state.migrations,
             "siembra_demo": getattr(application.state, "demo_seed", "DESACTIVADA"),
+            "auth_demo": getattr(application.state, "auth_seed", "DESACTIVADA"),
             "salida_https": application.state.egress,
             "capacidades": {
                 "voz": {
@@ -287,7 +355,7 @@ def create_app(
             full_path = request.url.path.lstrip("/")
             if (
                 full_path == "api"
-                or full_path.startswith(("api/", "static/"))
+                or full_path.startswith(("api/", "static/", "assets/"))
                 or full_path in {"openapi.json", "docs", "redoc"}
             ):
                 return response

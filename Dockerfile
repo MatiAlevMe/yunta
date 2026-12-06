@@ -26,6 +26,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     CHANNEL_MODE=simulated \
     TRANSLATION_ENABLED=false \
     CROMA_ENABLED=false \
+    SESSION_COOKIE_SECURE=true \
+    SESSION_TTL_HOURS=168 \
+    OPTIMIZED_WAVES_ENABLED=false \
+    WHAT_IF_APPLY_ENABLED=false \
+    LLM_ENABLED=false \
+    BACKGROUND_JOBS_ENABLED=false \
     PYTHONPATH=/srv:/srv/optimization \
     WEB_DIST=/srv/web
 

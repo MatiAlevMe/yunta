@@ -1,0 +1,188 @@
+import {
+  YuntaApiError,
+  type ContinuityResponse,
+  type CoreCapabilitiesDetail,
+  type DispatchProposalResult,
+  type EconomicsResult,
+  type EnrichmentAnswerResponse,
+  type EnrichmentPlanResponse,
+  type EvaluationAggregateResponse,
+  type EvidenceRecordItem,
+  type FaenaCreatePayload,
+  type FaenaDetail,
+  type FilterParseResponse,
+  type JobsCycleResponse,
+  type NormativeQueryResponse,
+  type OpportunityCostResult,
+  type OptimizationProposal,
+  type ProfileConfirmResponse,
+  type ProfileInterviewResponse,
+  type ProofEventsResponse,
+  type ProofSummaryItem,
+  type RecoveryPlanResponse,
+  type ScenarioApplyResponse,
+  type ScenarioCompareResponse,
+  type ScenarioResultItem,
+  type SimulationResponse,
+  type TrustCardResponse,
+  type WorkerDirectoryItem,
+} from '../contracts/types';
+
+function mockDisabled(): never {
+  throw new YuntaApiError(503, {
+    code: 'MOCK_MODE_LIMITED',
+    message: 'En modo mock local este endpoint requiere backend HTTP real (`VITE_API_MODE=http`).',
+    retryable: false,
+  });
+}
+
+export class MockExtensionsBase {
+  protected idempotencyStore = new Map<string, { payloadHash: string; result: unknown }>();
+
+  protected cloneValue<T>(value: T): T {
+    return structuredClone(value);
+  }
+
+  protected async simulateLatency(ms = 280): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  protected nowIso(): string {
+    return new Date().toISOString();
+  }
+
+  protected checkIdempotency<T>(key: string, payload: unknown): T | null {
+    const payloadHash = JSON.stringify(payload);
+    const existing = this.idempotencyStore.get(key);
+    if (!existing) return null;
+    if (existing.payloadHash !== payloadHash) {
+      throw new YuntaApiError(409, {
+        code: 'IDEMPOTENCY_CONFLICT',
+        message: 'La clave de idempotencia ya fue usada con otro payload.',
+        retryable: false,
+      });
+    }
+    return this.cloneValue(existing.result as T);
+  }
+
+  protected saveIdempotency(key: string, payload: unknown, result: unknown): void {
+    this.idempotencyStore.set(key, {
+      payloadHash: JSON.stringify(payload),
+      result: this.cloneValue(result),
+    });
+  }
+
+  public async getCoreCapabilities(): Promise<CoreCapabilitiesDetail> {
+    return {
+      capabilities: { optimizer: false, source: false, profile_agent: false },
+      future_functions: [],
+      feature_flags: {
+        optimized_waves_enabled: false,
+        what_if_apply_enabled: false,
+        llm_enabled: false,
+        background_jobs_enabled: false,
+        croma_enabled: false,
+      },
+      engines: {},
+    };
+  }
+  public async listWorkers(): Promise<{ workers: WorkerDirectoryItem[] }> {
+    return { workers: [] };
+  }
+  public async createAndPublishFaena(_payload: FaenaCreatePayload): Promise<FaenaDetail> {
+    return mockDisabled();
+  }
+  public async offerBatchFifo(): Promise<DispatchProposalResult> {
+    return mockDisabled();
+  }
+  public async downloadRosterCsv(): Promise<void> {
+    mockDisabled();
+  }
+  public async proposeOptimization(): Promise<OptimizationProposal> {
+    return mockDisabled();
+  }
+  public async getOpportunityCost(): Promise<OpportunityCostResult> {
+    return mockDisabled();
+  }
+  public async dispatchOptimizationProposal(): Promise<DispatchProposalResult> {
+    return mockDisabled();
+  }
+  public async getRecoveryPlan(): Promise<RecoveryPlanResponse> {
+    return mockDisabled();
+  }
+  public async getWorkerContinuity(workerId: string): Promise<ContinuityResponse> {
+    return { tenant_id: 'T01', worker_id: workerId, as_of: new Date().toISOString(), continuity: [] };
+  }
+  public async diagnoseWhatIf(): Promise<ScenarioResultItem> {
+    return mockDisabled();
+  }
+  public async simulateScenario(): Promise<ScenarioResultItem> {
+    return mockDisabled();
+  }
+  public async compareScenarios(): Promise<ScenarioCompareResponse> {
+    return mockDisabled();
+  }
+  public async evaluateEconomics(): Promise<EconomicsResult> {
+    return mockDisabled();
+  }
+  public async applyScenario(): Promise<ScenarioApplyResponse> {
+    return mockDisabled();
+  }
+  public async listEvidence(): Promise<{ records: EvidenceRecordItem[] }> {
+    return { records: [] };
+  }
+  public async createEvidence(): Promise<EvidenceRecordItem> {
+    return mockDisabled();
+  }
+  public async appealEvidence(): Promise<EvidenceRecordItem> {
+    return mockDisabled();
+  }
+  public async queryNormative(): Promise<NormativeQueryResponse> {
+    return mockDisabled();
+  }
+  public async getProof(): Promise<ProofSummaryItem> {
+    return mockDisabled();
+  }
+  public async getProofEvents(): Promise<ProofEventsResponse> {
+    return mockDisabled();
+  }
+  public async recordProofEvent(): Promise<ProofSummaryItem> {
+    return mockDisabled();
+  }
+  public async correctProof(): Promise<ProofSummaryItem> {
+    return mockDisabled();
+  }
+  public async submitEvaluation(): Promise<Record<string, unknown>> {
+    return mockDisabled();
+  }
+  public async getEvaluationAggregates(subjectId: string): Promise<EvaluationAggregateResponse> {
+    return { subject_id: subjectId, min_sample: 1, aggregates: [] };
+  }
+  public async getTrustCard(): Promise<TrustCardResponse> {
+    return mockDisabled();
+  }
+  public async interviewProfile(): Promise<ProfileInterviewResponse> {
+    return mockDisabled();
+  }
+  public async confirmProfile(): Promise<ProfileConfirmResponse> {
+    return mockDisabled();
+  }
+  public async parseFilterQuery(): Promise<FilterParseResponse> {
+    return mockDisabled();
+  }
+  public async createEnrichmentPlan(): Promise<EnrichmentPlanResponse> {
+    return mockDisabled();
+  }
+  public async answerEnrichmentPlan(): Promise<EnrichmentAnswerResponse> {
+    return mockDisabled();
+  }
+  public async getLatestSimulation(): Promise<SimulationResponse> {
+    return mockDisabled();
+  }
+  public async runSimulation(): Promise<SimulationResponse> {
+    return mockDisabled();
+  }
+  public async runJobsCycle(): Promise<JobsCycleResponse> {
+    return { expired_offers: 0, faenas_checked: 0, recovered_vacancies: [], outbox: {} };
+  }
+}

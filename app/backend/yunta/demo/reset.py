@@ -16,6 +16,10 @@ from yunta.demo.fixtures import demo_epoch, logical_state_hash, seed_demo
 from yunta.persistence.migrator import apply_migrations
 
 _DELETE_ORDER = (
+    "scenario_applications",
+    "enrichment_plans",
+    "match_queries",
+    "interview_sessions",
     "scenarios",
     "evaluations",
     "proof_events",
@@ -40,6 +44,7 @@ _DELETE_ORDER = (
     "worker_channels",
     "worker_availability",
     "sessions",
+    "users",
     "workers",
     "demo_meta",
     "tenants",
@@ -58,6 +63,7 @@ def reset_demo(
     force: bool = False,
     run_id: str | None = None,
     access_code: str | None = None,
+    passwords: dict[str, str] | None = None,
 ) -> dict:
     if not demo_mode:
         raise ResetRefused("DEMO_MODE debe estar activo")
@@ -72,7 +78,13 @@ def reset_demo(
         with write_tx(conn):
             for table in _DELETE_ORDER:
                 conn.execute(f"DELETE FROM {table}")
-        seeded = seed_demo(conn, clock, run_id=run_id, access_code=access_code)
+        seeded = seed_demo(
+            conn,
+            clock,
+            run_id=run_id,
+            access_code=access_code,
+            passwords=passwords,
+        )
         seeded["hash"] = logical_state_hash(conn)
         seeded["epoch"] = demo_epoch(conn)
         return seeded
@@ -89,6 +101,7 @@ def inspect_demo(conn: sqlite3.Connection) -> dict:
         "hash": logical_state_hash(conn),
         "counts": {
             "tenants": count("tenants"),
+            "users": count("users"),
             "workers": count("workers"),
             "faenas": count("faenas"),
             "assignments": count("assignments"),

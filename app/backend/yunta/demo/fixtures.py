@@ -12,6 +12,7 @@ import json
 import sqlite3
 from datetime import timedelta
 
+from yunta.auth.users import upsert_demo_users
 from yunta.contracts.clock import Clock, iso
 from yunta.db import write_tx
 from yunta.services.common import dump, new_id
@@ -44,8 +45,40 @@ def access_codes(access_code: str) -> dict[str, str]:
     return codes
 
 
+def ensure_demo_sessions(
+    conn: sqlite3.Connection,
+    clock: Clock,
+    *,
+    tenant_id: str,
+    access_code: str,
+    ttl_days: int = 30,
+) -> int:
+    """Crea o renueva los códigos D16 sin borrar datos (fallback oculto de ADR 0006)."""
+    now = clock.now()
+    expires_at = iso(now + timedelta(days=ttl_days))
+    written = 0
+    with write_tx(conn):
+        for actor_id, code in access_codes(access_code).items():
+            role = "CONTRACTOR" if actor_id == CONTRACTOR else "WORKER"
+            conn.execute(
+                "INSERT INTO sessions (id, tenant_id, actor_type, actor_id, role, expires_at, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT (id) DO UPDATE SET "
+                "expires_at = CASE WHEN excluded.expires_at > sessions.expires_at "
+                "THEN excluded.expires_at ELSE sessions.expires_at END, "
+                "revoked_at = NULL",
+                (code, tenant_id, role, actor_id, role, expires_at, iso(now)),
+            )
+            written += 1
+    return written
+
+
 def seed_demo(
-    conn: sqlite3.Connection, clock: Clock, run_id: str | None = None, access_code: str | None = None
+    conn: sqlite3.Connection,
+    clock: Clock,
+    run_id: str | None = None,
+    access_code: str | None = None,
+    passwords: dict[str, str] | None = None,
 ) -> dict:
     """Siembra el escenario. Sin `access_code` no crea sesiones: la API queda cerrada (D16)."""
     codes = access_codes(access_code) if access_code else {}
@@ -149,6 +182,10 @@ def seed_demo(
             (epoch, moment, moment),
         )
 
+    # Los usuarios demo se crean después de los fixtures; la tabla `users` referencia al tenant.
+    if passwords:
+        upsert_demo_users(conn, clock, tenant_id=TENANT, passwords=passwords)
+
     return {
         "tenant_id": TENANT,
         "contractor_id": CONTRACTOR,
@@ -157,6 +194,7 @@ def seed_demo(
         "workers": [worker for worker, _ in WORKERS],
         # Cantidad, nunca los códigos: la salida de la CLI puede quedar en logs del hosting.
         "sesiones": len(codes),
+        "usuarios": len(passwords or {}),
         "hash": logical_state_hash(conn),
     }
 

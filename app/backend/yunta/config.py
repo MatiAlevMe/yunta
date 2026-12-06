@@ -89,12 +89,38 @@ class Settings:
     web_dist: Path | None = None
     # Acceso demo (D16): los códigos se derivan de este secreto; sin él, la siembra no crea sesiones.
     demo_access_code: str = ""
+    # Login demo (ADR 0006): usuarios sembrados y sesión persistida en SQLite.
+    demo_password_contratista: str = ""
+    demo_password_trabajador: str = ""
+    demo_password_trabajador2: str = ""
+    demo_password_trabajador3: str = ""
+    demo_password_trabajador4: str = ""
+    demo_password_revisor: str = ""
+    session_ttl_hours: int = 168
+    session_cookie_name: str = "yunta_session"
+    session_cookie_secure: bool = True
+    # Mitigación de fuerza bruta en memoria (B-127): no es distribuida ni de producción.
+    login_rate_limit_max_failures: int = 5
+    login_rate_limit_window_seconds: int = 300
+    login_rate_limit_ip_max_failures: int = 50
+    # Detrás de un proxy (Railway), confiar en X-Forwarded-For solo si se habilita explícitamente.
+    trust_proxy_headers: bool = False
     # Siembra el escenario sintético al arrancar si la base está vacía (hosting sin CLI).
     demo_seed_if_empty: bool = False
     # Croma normativo contextual (F09): fail-closed por defecto.
     croma_enabled: bool = False
     croma_api_key: str = ""
-    croma_base_url: str = "https://api.usecroma.com"
+    croma_base_url: str = "https://api.croma.run"
+    # Extensiones operacionales gobernadas por bandera (ADR 0007 propuesta): apagadas por defecto.
+    optimized_waves_enabled: bool = False
+    what_if_apply_enabled: bool = False
+    llm_enabled: bool = False
+    llm_api_key: str = ""
+    llm_base_url: str = "https://api.openai.com/v1"
+    llm_model: str = "gpt-4o-mini"
+    background_jobs_enabled: bool = False
+    jobs_poll_seconds: int = 30
+    simulation_artifacts_dir: Path | None = None
 
 
 def get_settings() -> Settings:
@@ -162,10 +188,40 @@ def get_settings() -> Settings:
         twilio_webhook_url=os.getenv("TWILIO_WEBHOOK_URL", "").strip(),
         web_dist=_path_env("WEB_DIST"),
         demo_access_code=_access_code(os.getenv("DEMO_ACCESS_CODE", "")),
+        demo_password_contratista=os.getenv("DEMO_PASSWORD_CONTRATISTA", "").strip(),
+        demo_password_trabajador=os.getenv("DEMO_PASSWORD_TRABAJADOR", "").strip(),
+        demo_password_trabajador2=os.getenv("DEMO_PASSWORD_TRABAJADOR2", "").strip(),
+        demo_password_trabajador3=os.getenv("DEMO_PASSWORD_TRABAJADOR3", "").strip(),
+        demo_password_trabajador4=os.getenv("DEMO_PASSWORD_TRABAJADOR4", "").strip(),
+        demo_password_revisor=os.getenv("DEMO_PASSWORD_REVISOR", "").strip(),
+        session_ttl_hours=_int_env("SESSION_TTL_HOURS", 168, minimum=1),
+        session_cookie_name=os.getenv("SESSION_COOKIE_NAME", "yunta_session").strip() or "yunta_session",
+        session_cookie_secure=_flag("SESSION_COOKIE_SECURE", True),
+        login_rate_limit_max_failures=_int_env(
+            "LOGIN_RATE_LIMIT_MAX_FAILURES",
+            _int_env("LOGIN_RATE_LIMIT_MAX", 5, minimum=1),
+            minimum=1,
+        ),
+        login_rate_limit_window_seconds=_int_env(
+            "LOGIN_RATE_LIMIT_WINDOW_SECONDS", 300, minimum=1
+        ),
+        login_rate_limit_ip_max_failures=_int_env(
+            "LOGIN_RATE_LIMIT_IP_MAX_FAILURES", 50, minimum=1
+        ),
+        trust_proxy_headers=_flag("TRUST_PROXY_HEADERS", False),
         demo_seed_if_empty=_flag("DEMO_SEED_IF_EMPTY", False),
         croma_enabled=_flag("CROMA_ENABLED", False),
         croma_api_key=os.getenv("CROMA_API_KEY", "").strip(),
-        croma_base_url=os.getenv("CROMA_BASE_URL", "https://api.usecroma.com").strip() or "https://api.usecroma.com",
+        croma_base_url=os.getenv("CROMA_BASE_URL", "https://api.croma.run").strip() or "https://api.croma.run",
+        optimized_waves_enabled=_flag("OPTIMIZED_WAVES_ENABLED", False),
+        what_if_apply_enabled=_flag("WHAT_IF_APPLY_ENABLED", False),
+        llm_enabled=_flag("LLM_ENABLED", False),
+        llm_api_key=(os.getenv("LLM_API_KEY", "").strip() or os.getenv("OPENAI_API_KEY", "").strip()),
+        llm_base_url=(os.getenv("LLM_BASE_URL", "").strip() or "https://api.openai.com/v1"),
+        llm_model=(os.getenv("LLM_MODEL", "").strip() or "gpt-4o-mini"),
+        background_jobs_enabled=_flag("BACKGROUND_JOBS_ENABLED", False),
+        jobs_poll_seconds=_int_env("JOBS_POLL_SECONDS", 30, minimum=5),
+        simulation_artifacts_dir=_path_env("SIMULATION_ARTIFACTS_DIR"),
     )
 
 

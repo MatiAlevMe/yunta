@@ -75,6 +75,47 @@ python -m yunta.demo --db data/demo.sqlite smoke
 `smoke` sale con código 0 si las invariantes se cumplen y con 1 si detecta sobrecupo, doble compromiso,
 confirmación sin recibo, transporte excedido o llegada duplicada.
 
+## Login demo y roles (ADR 0006)
+
+La web ya no pide códigos de acceso. Se entra con usuario y contraseña; la sesión vive en una cookie
+`HttpOnly` y se puede revocar desde el backend.
+
+| Usuario | Rol | Actor | Uso recomendado |
+|---|---|---|---|
+| `contratista` | `CONTRACTOR` | `C01` | Panel, convocatoria, cancelación y recuperación |
+| `trabajador` | `WORKER` | `W03` | Aceptar, rechazar o cancelar en Faena A (PODA) |
+| `trabajador2` | `WORKER` | `W01` | Reemplazo y recuperación en Faena A |
+| `trabajador3` | `WORKER` | `W02` | Completar el tercer cupo de Faena A antes de la recuperación |
+| `trabajador4` | `WORKER` | `W04` | Entrar en lista de espera y aceptar la vacante recuperada |
+| `revisor` | `REVIEWER` | `R01` | Lectura del panel y auditoría, sin mutaciones |
+
+Las contraseñas se cargan en `DEMO_PASSWORD_CONTRATISTA`, `DEMO_PASSWORD_TRABAJADOR`,
+`DEMO_PASSWORD_TRABAJADOR2`, `DEMO_PASSWORD_TRABAJADOR3`, `DEMO_PASSWORD_TRABAJADOR4` y
+`DEMO_PASSWORD_REVISOR`. Nunca se commitean ni se muestran en logs HTTP.
+En local, `reset` genera las que falten y las imprime una vez.
+
+**Límite de intentos (B-127):** tras 5 fallos para el mismo usuario desde la misma IP (300 s por
+defecto), `POST /api/auth/login` responde `429 RATE_LIMITED` con `Retry-After` y la web muestra el
+mensaje. Es una mitigación en memoria por proceso; no es un control distribuido. Detrás de Railway,
+`TRUST_PROXY_HEADERS=true` hace que el límite use la IP real del encabezado `X-Forwarded-For`.
+
+**Recorrido con dos roles:** una cookie por origen se comparte entre pestañas. Usa la ventana normal para
+`contratista` y una ventana incógnita para `trabajador`/`trabajador2`/`trabajador3`/`trabajador4`. Así cada
+perfil conserva su propia sesión y el contratista puede refrescar el panel mientras el trabajador acepta.
+`revisor` puede abrirse en una tercera ventana o después de cerrar sesión.
+
+**Recuperación demostrable:** con Faena A (3 cupos), confirma W03, W01 y W02; ofrece a W04 y acepta con
+lista de espera (`EN_ESPERA`). Cancela W02 desde contratista, pulsa «Reintentar recuperación» y W04 recibe
+la oferta. W04 inicia sesión y acepta la vacante. La vista del trabajador tiene «Actualizar estado» para
+ver una oferta nueva sin recargar el navegador.
+
+**Automatización:** `cd app/web && npm run e2e:demo` recorre todos esos pasos con Playwright; requiere
+la base recién reiniciada, la build HTTP servida y los `DEMO_PASSWORD_*` en el entorno. Ver
+[`app/web/README.md`](../../app/web/README.md#e2e-por-la-ui-npm-run-e2edemo).
+
+La sesión no es autenticación de producción: no hay registro, recuperación de contraseña, MFA ni
+verificación de identidad. Si la URL y las credenciales se publican, rótalas antes del pitch.
+
 ## Pruebas obligatorias
 
 ### Flujo principal

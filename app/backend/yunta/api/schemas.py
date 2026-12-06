@@ -202,3 +202,49 @@ class EvaluationCreateRequest(StrictRequest):
     assignment_id: str = Field(min_length=1)
     direction: str
     answers: list[EvaluationAnswerItem] = Field(min_length=1)
+
+
+class OfferBatchRequest(StrictRequest):
+    faena_id: str = Field(min_length=1)
+    worker_ids: list[str] | None = None
+    max_offers: int | None = Field(default=None, ge=1, le=50)
+    idempotency_key: str | None = None
+
+
+class OptimizationDispatchRequest(StrictRequest):
+    expected_snapshot_hash: str = Field(min_length=1)
+    approve: bool = False
+    option_ids: list[str] | None = None
+    fallback_to_fifo: bool = False
+    idempotency_key: str | None = None
+    timeout_seconds: float = Field(default=2.0, ge=0.0, le=10.0)
+
+
+class ScenarioCompareRequest(StrictRequest):
+    alternatives: list[ScenarioInterventionInput] = Field(min_length=1)
+    timeout_seconds: float = Field(default=2.0, ge=0.0, le=10.0)
+
+
+class ScenarioApplyRequest(StrictRequest):
+    approve: bool = False
+    expected_version: int = Field(ge=1)
+    expected_snapshot_hash: str = Field(min_length=1)
+    idempotency_key: str = Field(min_length=1)
+    dispatch_offers: bool = False
+    fallback_to_fifo: bool = True
+
+
+class NormativeQueryRequest(StrictRequest):
+    query: str = Field(min_length=1, max_length=240)
+    jurisdiction: str = Field(default="cl", min_length=2, max_length=8)
+    per_page: int = Field(default=5, ge=1, le=10)
+
+
+class ProofCorrectRequest(StrictRequest):
+    reason: str = Field(min_length=1, max_length=400)
+
+
+class SimulationRunRequest(StrictRequest):
+    replicates: int = Field(default=30, ge=3, le=120)
+    seed: int = Field(default=20261206, ge=1)
+    scenarios: list[str] | None = None

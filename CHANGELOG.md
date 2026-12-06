@@ -3,6 +3,62 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
 
+## Pendiente de publicación — 2026-12-06 · login demo: rate limiting y recuperación demostrable
+
+### Added
+
+- `app/backend/yunta/auth/rate_limit.py`: limitador de intentos de login en memoria por
+  IP+usuario y por IP, con ventana deslizante y limpieza al autenticar correctamente. Reemplaza el
+  limitador inline que traía `competitive-release-90`; `LOGIN_RATE_LIMIT_MAX` se conserva como alias
+  legado de `LOGIN_RATE_LIMIT_MAX_FAILURES`.
+- `POST /api/auth/login` responde `429 RATE_LIMITED` con `Retry-After` y
+  `details.retry_after_seconds`; se configura con `LOGIN_RATE_LIMIT_MAX_FAILURES`,
+  `LOGIN_RATE_LIMIT_WINDOW_SECONDS`, `LOGIN_RATE_LIMIT_IP_MAX_FAILURES` y `TRUST_PROXY_HEADERS`.
+- `app/backend/tests/test_auth_rate_limit.py`: fuerza bruta por usuario, aislamiento entre
+  identidades, limpieza tras login válido, límite por IP y manejo de `X-Forwarded-For`.
+- Dos usuarios demo nuevos, `trabajador3` (W02) y `trabajador4` (W04), para que la recuperación
+  (3 confirmados → W04 en espera → cancelación → oferta → aceptación) se pueda demostrar con la UI.
+- Botón «Actualizar estado» en la vista del trabajador para refrescar ofertas sin recargar.
+- `app/web/scripts/e2e-demo.cjs` y `npm run e2e:demo` (Playwright como devDependency): recorrido
+  reproducible por la UI con credenciales solo desde el entorno y artefactos ignorados por Git.
+
+### Fixed
+
+- Un asset ausente bajo `/assets/*` devuelve `404`; antes el fallback de SPA devolvía `index.html`
+  con `200`.
+- El panel muestra el canal real de la oferta y del evento (`channel_mode` del servidor) en lugar de
+  rotular siempre «canal simulado».
+
+### Changed
+
+- ADR 0006, `app/backend/README.md`, `.env.example`, la guía de demo, la guía de integración y el
+  handoff de `acceso-demo` documentan los seis usuarios, el límite de login y sus límites.
+- `tests/test_auth.py` verifica que los seis usuarios inician sesión y que una base con cuatro
+  usuarios gana W02/W04 sin borrar faenas ni trabajadores.
+- `tests/test_web_static.py` cubre el 404 de assets ausentes.
+
+### Verification
+
+- `pytest -q app/backend/tests`: **142 pasan** (Python 3.14.6).
+- `pytest -q optimization/tests`: **65 pasan**, 29 subtests passed.
+- `pytest -q --ignore=tests/test_voice.py` desde la raíz: **207 pasan**, 29 subtests passed.
+- `npm run typecheck`, `VITE_API_MODE=http npm run build`: exit 0.
+- `docker build --build-arg VITE_API_MODE=http`: exit 0; contenedor con volumen `/data` sirve `/` y
+  `/api/salud` 200, `/assets/no-existe.js` 404 y `/api/demo/reset` 404.
+- `npm run e2e:demo` contra el contenedor (`BASE_URL=http://127.0.0.1:8792`): **15 pasos OK**.
+- Repetibilidad: dos corridas E2E desde bases sucias distintas; `reset` converge al hash
+  `104b22b4…` y ambas terminan OK (16 s y 14 s de automatización).
+- E2E de 15 pasos contra el contenedor Docker del merge (`competitive-release-90` + hardening):
+  OK, con 7 migraciones.
+- Playwright local con Chrome y la build HTTP servida por Uvicorn (`npm run e2e:demo`): **15 pasos
+  OK** (login, dos faenas, cuatro ofertas, tres confirmaciones, W04 en espera, cancelación con motivo,
+  recuperación, aceptación de W04, offline con IndexedDB y recarga, sincronización única, revisor y
+  `429`).
+- Smoke del deploy público: `/` 200 con formulario, `/api/salud` y `/api/ready` 200,
+  `/api/auth/me` y `/api/demo/dashboard` 401, `/api/demo/reset` y `/api/voice/health` 404.
+- **Pendiente manual:** cargar `DEMO_PASSWORD_TRABAJADOR3/4`, redesplegar `develop` y reiniciar la
+  base del deploy antes de la demo; el build público actual aún no incluye este cambio.
+
 ## Pendiente de publicación — 2026-12-06 · correcciones HTTP demo-e2e
 
 ### Fixed

@@ -82,6 +82,9 @@ OR-Tools ni proveedores externos. Su estado y pruebas viven en el archivo congel
 10. **Motor matemático experimental.** `optimization/yunta_opt/` calcula propuestas potenciales sobre
     snapshots inmutables mediante una política lexicográfica, restricciones de capacidad, conflictos,
     recursos compartidos y compromisos fijos. El backend sigue siendo la autoridad operacional.
+11. **Acceso a la demo.** Login con usuarios, contraseñas hasheadas y sesiones persistidas en SQLite,
+    con cookie `HttpOnly`; no es autenticación de producción
+    ([`ADR 0006`](decisions/0006-autenticacion-demo.md)).
 
 ## Dónde vive el estado
 

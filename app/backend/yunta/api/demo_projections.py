@@ -90,11 +90,47 @@ def _compatibility_explanation(worker: sqlite3.Row, faena: sqlite3.Row) -> str:
     return f"Faltan datos para evaluar compatibilidad: {missing}."
 
 
-def _offer_dict(row: sqlite3.Row | None) -> dict | None:
+_OUTBOX_DELIVERY = {
+    "PENDING": "PREPARED",
+    "SENT": "SENT",
+    "FAILED": "FAILED",
+    "UNKNOWN": "UNKNOWN",
+}
+
+
+def _outbox_delivery_state(
+    conn: sqlite3.Connection, assignment_id: str, vacancy_id: str | None
+) -> str:
+    """Lee el estado real del envío en `outbox`; no confunde preparado con enviado."""
+    row = conn.execute(
+        """
+        SELECT o.state
+        FROM outbox o
+        JOIN operational_events e ON e.id = o.event_id
+        WHERE (e.aggregate_id = ? AND e.type = 'assignment.offered')
+           OR (e.aggregate_id = ? AND e.type = 'recovery.offered')
+        ORDER BY o.created_at DESC, o.id DESC
+        LIMIT 1
+        """,
+        (assignment_id, vacancy_id or ""),
+    ).fetchone()
+    if row is None:
+        return "PREPARED"
+    return _OUTBOX_DELIVERY.get(str(row["state"]).upper(), "PREPARED")
+
+
+def _offer_dict(
+    conn: sqlite3.Connection,
+    row: sqlite3.Row | None,
+    *,
+    channel_mode: str = "simulated",
+) -> dict | None:
     if row is None:
         return None
-    # El Core registra el envío, no la entrega del proveedor. No se afirma DELIVERED/READ.
-    delivery_state = "PREPARED" if row["sent_at"] is None else "SENT"
+    # El Core registra el intento; el proveedor no confirma entrega ni lectura.
+    delivery_state = _outbox_delivery_state(
+        conn, str(row["assignment_id"]), row["vacancy_id"]
+    )
     return {
         "id": row["id"],
         "assignment_id": row["assignment_id"],
@@ -105,7 +141,7 @@ def _offer_dict(row: sqlite3.Row | None) -> dict | None:
         "expires_at": row["expires_at"],
         "state": row["state"],
         "delivery_state": delivery_state,
-        "channel_mode": "simulated",
+        "channel_mode": channel_mode,
     }
 
 
@@ -123,6 +159,7 @@ def _receipt_dict(conn: sqlite3.Connection, assignment_id: str) -> dict | None:
         "terms_version": row["terms_version"],
         "terms_hash": row["terms_hash"],
         "accepted_at": row["accepted_at"],
+        # El Core no persiste el canal de aceptación; no se atribuye a WhatsApp.
         "channel": "simulated",
         "operational_note": "Comprobante operacional: no es contrato ni consentimiento legal.",
     }
@@ -135,6 +172,7 @@ def _assignment_dict(
     worker: sqlite3.Row,
     faena: sqlite3.Row,
     transports: dict[str, sqlite3.Row],
+    channel_mode: str = "simulated",
 ) -> dict:
     offer = conn.execute(
         "SELECT * FROM offers WHERE assignment_id = ? ORDER BY prepared_at DESC, id DESC LIMIT 1",
@@ -165,7 +203,7 @@ def _assignment_dict(
         "acceptance_receipt": _receipt_dict(conn, assignment["id"]),
         "transport_option_id": assignment["transport_option_id"],
         "transport_label": transport_label,
-        "offer": _offer_dict(offer),
+        "offer": _offer_dict(conn, offer, channel_mode=channel_mode),
         "compatibility_explanation": _compatibility_explanation(worker, faena),
     }
 
@@ -243,7 +281,11 @@ def _vacancies(conn: sqlite3.Connection, faena_id: str) -> list[dict]:
 
 
 def faena_detail(
-    conn: sqlite3.Connection, faena: sqlite3.Row, *, include_children: bool = True
+    conn: sqlite3.Connection,
+    faena: sqlite3.Row,
+    *,
+    include_children: bool = True,
+    channel_mode: str = "simulated",
 ) -> dict:
     faena_id = str(faena["id"])
     transports, transport_by_id = _transport_options(conn, faena_id, str(faena["timezone"]))
@@ -274,6 +316,7 @@ def faena_detail(
                         worker=worker,
                         faena=faena,
                         transports=transport_by_id,
+                        channel_mode=channel_mode,
                     )
                 )
     meeting = transports[0]["pickup_zone"] if transports else str(faena["location_label"])
@@ -322,10 +365,14 @@ def _demo_meta(conn: sqlite3.Connection) -> dict | None:
 
 
 def dashboard_snapshot(
-    conn: sqlite3.Connection, tenant_id: str, date: str | None = None
+    conn: sqlite3.Connection,
+    tenant_id: str,
+    date: str | None = None,
+    *,
+    channel_mode: str = "simulated",
 ) -> dict:
     rows = _faena_rows(conn, tenant_id)
-    faenas = [faena_detail(conn, row) for row in rows]
+    faenas = [faena_detail(conn, row, channel_mode=channel_mode) for row in rows]
     events_count = conn.execute(
         "SELECT COUNT(*) FROM operational_events WHERE tenant_id = ?", (tenant_id,)
     ).fetchone()[0]
@@ -355,7 +402,7 @@ def dashboard_snapshot(
             ),
         },
         "faenas": faenas,
-        "recent_events": _recent_events(conn, tenant_id),
+        "recent_events": _recent_events(conn, tenant_id, channel_mode=channel_mode),
     }
 
 
@@ -369,7 +416,9 @@ def _event_summary(row: sqlite3.Row) -> str:
     return f"{base} ({detail})" if detail else base
 
 
-def _recent_events(conn: sqlite3.Connection, tenant_id: str) -> list[dict]:
+def _recent_events(
+    conn: sqlite3.Connection, tenant_id: str, *, channel_mode: str = "simulated"
+) -> list[dict]:
     rows = conn.execute(
         "SELECT * FROM operational_events WHERE tenant_id = ? "
         "ORDER BY recorded_at DESC, id DESC LIMIT 40",
@@ -386,7 +435,7 @@ def _recent_events(conn: sqlite3.Connection, tenant_id: str) -> list[dict]:
             "recorded_at": row["recorded_at"],
             "actor": {"type": row["actor_type"], "id": row["actor_id"]},
             "provenance": row["provenance"],
-            "channel_mode": "simulated",
+            "channel_mode": channel_mode,
             "demo_run_id": row["demo_run_id"] or "",
             "summary": _event_summary(row),
         }
@@ -395,7 +444,11 @@ def _recent_events(conn: sqlite3.Connection, tenant_id: str) -> list[dict]:
 
 
 def assignment_record(
-    conn: sqlite3.Connection, assignment_id: str, tenant_id: str
+    conn: sqlite3.Connection,
+    assignment_id: str,
+    tenant_id: str,
+    *,
+    channel_mode: str = "simulated",
 ) -> dict:
     assignment = conn.execute(
         "SELECT * FROM assignments WHERE id = ? AND tenant_id = ?",
@@ -417,12 +470,21 @@ def assignment_record(
         )
     _, transports = _transport_options(conn, str(faena["id"]), str(faena["timezone"]))
     return _assignment_dict(
-        conn, assignment, worker=worker, faena=faena, transports=transports
+        conn,
+        assignment,
+        worker=worker,
+        faena=faena,
+        transports=transports,
+        channel_mode=channel_mode,
     )
 
 
 def worker_assignments(
-    conn: sqlite3.Connection, tenant_id: str, worker_id: str
+    conn: sqlite3.Connection,
+    tenant_id: str,
+    worker_id: str,
+    *,
+    channel_mode: str = "simulated",
 ) -> dict:
     worker = conn.execute(
         "SELECT * FROM workers WHERE id = ? AND tenant_id = ?", (worker_id, tenant_id)
@@ -430,7 +492,23 @@ def worker_assignments(
     if worker is None:
         raise YuntaError(ErrorCode.NOT_FOUND, "Trabajador no encontrado", {"worker_id": worker_id})
 
-    faenas = [faena_detail(conn, row) for row in _faena_rows(conn, tenant_id)]
+    faenas = []
+    for row in _faena_rows(conn, tenant_id):
+        detail = faena_detail(conn, row, channel_mode=channel_mode)
+        faenas.append(
+            {
+                **detail,
+                # El detalle completo contiene asignaciones de otras personas. La vista
+                # del trabajador conserva la metadata de la faena, no las filas ajenas.
+                "assignments": [
+                    assignment
+                    for assignment in detail["assignments"]
+                    if assignment["worker_id"] == worker_id
+                ],
+                "waitlist": [],
+                "vacancies": [],
+            }
+        )
     assignments = [
         assignment
         for faena in faenas
@@ -493,7 +571,7 @@ def worker_assignments(
             "pickup_zones": pickup_zones,
             "declared_restrictions": [],
             "availability_interval": availability,
-            "channel_mode": "simulated",
+            "channel_mode": channel_mode,
             "profile_version": worker["profile_version"],
         },
         "faenas": faenas,
@@ -502,5 +580,10 @@ def worker_assignments(
     }
 
 
-def faenas(conn: sqlite3.Connection, tenant_id: str) -> list[dict]:
-    return [faena_detail(conn, row) for row in _faena_rows(conn, tenant_id)]
+def faenas(
+    conn: sqlite3.Connection, tenant_id: str, *, channel_mode: str = "simulated"
+) -> list[dict]:
+    return [
+        faena_detail(conn, row, channel_mode=channel_mode)
+        for row in _faena_rows(conn, tenant_id)
+    ]

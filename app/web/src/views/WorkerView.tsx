@@ -6,6 +6,7 @@ import {
   Clock,
   FileCheck2,
   MapPin,
+  RefreshCw,
   ShieldAlert,
   User,
 } from 'lucide-react';
@@ -13,6 +14,7 @@ import type { YuntaApiClient } from '../api';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { AssignmentStatusChip } from '../components/StatusChip';
+import { WorkerProfileAssistant } from '../components/WorkerProfileAssistant';
 import {
   formatDateTimeInZone,
   formatDeclaredPay,
@@ -32,8 +34,11 @@ type WorkerLang = 'es' | 'ht';
 
 const WORKER_I18N = {
   es: {
+    readOnlyBanner:
+      'Modo solo lectura: esta vista muestra el estado del trabajador, pero las acciones de aceptar, rechazar y cancelar pertenecen a la sesión del propio trabajador.',
     title: 'Vista del trabajador de temporada (demo sintética)',
     subtitle: 'IDs sintéticos W01–W09 · Sin nombres reales, teléfonos ni domicilios exactos.',
+    refreshBtn: 'Actualizar estado',
     workerLabel: 'Trabajador:',
     langLabel: 'Idioma:',
     pickupZones: 'Paraderos',
@@ -94,8 +99,11 @@ const WORKER_I18N = {
     cancelReasonDefault: 'Cancelación explícita del trabajador',
   },
   ht: {
+    readOnlyBanner:
+      'Mòd lekti sèlman: ekran sa a montre eta travayè a, men aksyon aksepte, refize ak anile yo fèt sèlman ak sesyon travayè a li menm.',
     title: 'Ekran travayè sezonye (demo sentetik)',
     subtitle: 'Idantifyan sentetik W01–W09 · San non reyèl, san telefòn ni adrès egzak.',
+    refreshBtn: 'Rafrechi eta a',
     workerLabel: 'Travayè:',
     langLabel: 'Lang:',
     pickupZones: 'Estasyon',
@@ -164,6 +172,8 @@ interface WorkerViewProps {
   pack: CountryPack;
   isOffline: boolean;
   onMutated: () => Promise<void>;
+  readOnly: boolean;
+  canSelectWorker: boolean;
 }
 
 type WorkerModalState =
@@ -179,6 +189,8 @@ export function WorkerView({
   pack,
   isOffline,
   onMutated,
+  readOnly,
+  canSelectWorker,
 }: WorkerViewProps) {
   const [data, setData] = useState<WorkerAssignmentsResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -299,6 +311,15 @@ export function WorkerView({
 
   return (
     <div className="space-y-6">
+      {readOnly && (
+        <div
+          role="status"
+          className="rounded-lg border border-slate-400 bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-800"
+        >
+          {t.readOnlyBanner}
+        </div>
+      )}
+
       {/* Selector de trabajador sintético e idioma */}
       <section className="rounded-xl border border-slate-300 bg-white p-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -312,7 +333,20 @@ export function WorkerView({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={loading || busy}
+              onClick={() => {
+                setFeedback(null);
+                void loadWorker();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              {t.refreshBtn}
+            </button>
+
             <label className="flex items-center gap-2 text-sm font-bold text-slate-900">
               <span>{t.langLabel}</span>
               <select
@@ -326,24 +360,26 @@ export function WorkerView({
               </select>
             </label>
 
-            <label className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              <span>{t.workerLabel}</span>
-              <select
-                aria-label="Seleccionar trabajador sintético"
-                value={selectedWorkerId}
-                onChange={(e) => {
-                  setFeedback(null);
-                  onSelectWorkerId(e.target.value);
-                }}
-                className="rounded-md border border-slate-400 bg-white px-3 py-2 text-sm font-bold text-slate-950"
-              >
-                {DEMO_WORKERS.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.id} — {w.zone_label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {canSelectWorker && (
+              <label className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                <span>{t.workerLabel}</span>
+                <select
+                  aria-label="Seleccionar trabajador sintético"
+                  value={selectedWorkerId}
+                  onChange={(e) => {
+                    setFeedback(null);
+                    onSelectWorkerId(e.target.value);
+                  }}
+                  className="rounded-md border border-slate-400 bg-white px-3 py-2 text-sm font-bold text-slate-950"
+                >
+                  {DEMO_WORKERS.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.id} — {w.zone_label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </div>
         </div>
 
@@ -520,7 +556,7 @@ export function WorkerView({
 
                 {/* Acciones */}
                 <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-200 pt-3">
-                  {canRespondOffer && (
+                  {!readOnly && canRespondOffer && (
                     <>
                       <button
                         type="button"
@@ -541,7 +577,7 @@ export function WorkerView({
                     </>
                   )}
 
-                  {asg.state === 'CONFIRMADA' && (
+                  {!readOnly && asg.state === 'CONFIRMADA' && (
                     <button
                       type="button"
                       disabled={busy || isOffline}
@@ -660,6 +696,17 @@ export function WorkerView({
         onCancel={() => setModal(null)}
         onConfirm={(text) => void handleConfirmModal(text)}
       />
+
+      {!readOnly && (
+        <WorkerProfileAssistant
+          api={api}
+          workerId={selectedWorkerId}
+          isOffline={isOffline}
+          onUpdated={onMutated}
+          onNotify={setFeedback}
+          onError={setError}
+        />
+      )}
     </div>
   );
 }

@@ -42,7 +42,7 @@ retirar los que se archiven.
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
 | [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Por definir en reunión; Matías — coordinación documental provisional | Activo; P0 congelado; ADR 0003 aceptado; backend mínimo en Railway; propuesta funcional y de backend en el slug; T0 pendiente; núcleo en `backend-core` y frontend mock en `app/web` (slug `frontend-mvp` archivado) |
-| [`work/backend-core/`](work/backend-core/) | Backend Core READY: núcleo de cupos, contratos y puerta C01–C24 del P0 | Por confirmar en T0 | Activo; H1–H3 integrados; H4 verificado en rama local; H5 siguiente |
+| [`work/backend-core/`](work/backend-core/) | Backend Core READY: núcleo de cupos, contratos y puerta C01–C24 del P0 | Por confirmar en T0 | Activo; H1–H4 integrados en `develop`; H5 siguiente; rama local `feat/backend-core` |
 | [`work/optimization-engine/`](work/optimization-engine/) | Calcular propuestas multifaena, diagnóstico y What-If sintético | Responsable del motor matemático YOE/F05 | Activo; BUILD verificado y publicado en `develop`; integración y simulación F15 pendientes; estado en el `HANDOFF.md` |
 | [`work/smart-recovery-engine/`](work/smart-recovery-engine/) | Evaluar recuperación FIFO, continuidad voluntaria y costo de oportunidad de F07 | Responsable de Smart Recovery F07 | Activo. Motor y reintentos verificados. Pendientes la conexión con H2 y F15. |
 

@@ -84,66 +84,47 @@ def offer(
     scope = (
         IdempotencyScope(tenant_id, actor_id, "offer", idempotency_key, epoch) if idempotency_key else None
     )
-    payload = {
-        "faena_id": faena_id,
-        "worker_id": worker_id,
-        "transport_option_id": transport_option_id,
-        "allow_waitlist_consent": allow_waitlist_consent,
-    }
-    if scope is not None:
-        found = lookup(conn, scope, payload)
-        if found is not None:
-            return found
-
-    faena = load_faena(conn, faena_id, tenant_id)
-    worker = load_worker(conn, worker_id, tenant_id)
-    if faena["status"] != "PUBLISHED":
-        raise YuntaError(ErrorCode.INVALID_STATE, "La faena no está publicada", {"estado": faena["status"]})
-    _compatibility(worker, faena)
-
-    if not _contact_allowed(
-        conn, tenant_id=tenant_id, worker_id=worker_id,
-        faena_id=faena_id, allow_waitlist_consent=allow_waitlist_consent,
-    ):
-        raise YuntaError(ErrorCode.FORBIDDEN, "El trabajador no autorizó el contacto para esta faena")
+    payload: dict[str, str | bool] = {"faena_id": faena_id, "worker_id": worker_id}
     if transport_option_id is not None:
-        _validate_transport_option(
-            conn, tenant_id=tenant_id, faena_id=faena_id, transport_option_id=transport_option_id
-        )
+        payload["transport_option_id"] = transport_option_id
+    if allow_waitlist_consent:
+        payload["allow_waitlist_consent"] = True
 
-    existing = conn.execute(
-        "SELECT id FROM assignments WHERE worker_id = ? AND faena_id = ? AND state IN "
-        "('OFERTA_ENVIADA', 'EN_ESPERA', 'CONFIRMADA')",
-        (worker_id, faena_id),
-    ).fetchone()
-    if existing is not None:
-        raise YuntaError(ErrorCode.CONFLICT, "Ya existe un intento activo para esta faena")
-
-    now = clock.now()
-    expires = policy.offer_expiry(now, policy.parse(faena["start_at"]))
-    if expires is None:
-        raise YuntaError(ErrorCode.CONFLICT, "Fuera del plazo para ofrecer")
-
-    assignment_id = new_id("A-")
-    offer_id = new_id("O-")
-    with write_tx(conn):
+    with write_tx(conn, allow_nested=True):
         if scope is not None:
             replay = lookup(conn, scope, payload)
             if replay is not None:
                 return replay
-        # Revalidar consentimiento y ruta bajo el mismo bloqueo que crea la oferta.
+
         worker = load_worker(conn, worker_id, tenant_id)
         faena = load_faena(conn, faena_id, tenant_id)
+        if faena["status"] != "PUBLISHED":
+            raise YuntaError(ErrorCode.INVALID_STATE, "La faena no está publicada", {"estado": faena["status"]})
         _compatibility(worker, faena)
         if not _contact_allowed(
             conn, tenant_id=tenant_id, worker_id=worker_id,
             faena_id=faena_id, allow_waitlist_consent=allow_waitlist_consent,
         ):
-            raise YuntaError(ErrorCode.FORBIDDEN, "El consentimiento de contacto ya no está vigente")
+            raise YuntaError(ErrorCode.FORBIDDEN, "El trabajador no autorizó el contacto para esta faena")
         if transport_option_id is not None:
             _validate_transport_option(
                 conn, tenant_id=tenant_id, faena_id=faena_id, transport_option_id=transport_option_id
             )
+
+        existing = conn.execute(
+            "SELECT 1 FROM assignments WHERE worker_id = ? AND faena_id = ? AND state IN "
+            "('OFERTA_ENVIADA', 'EN_ESPERA', 'CONFIRMADA')",
+            (worker_id, faena_id),
+        ).fetchone()
+        if existing is not None:
+            raise YuntaError(ErrorCode.CONFLICT, "Ya existe un intento activo para esta faena")
+
+        now = clock.now()
+        expires = policy.offer_expiry(now, policy.parse(faena["start_at"]))
+        if expires is None:
+            raise YuntaError(ErrorCode.CONFLICT, "Fuera del plazo para ofrecer")
+        assignment_id = new_id("A-")
+        offer_id = new_id("O-")
         conn.execute(
             "INSERT INTO assignments (id, tenant_id, worker_id, faena_id, state, version, "
             "transport_option_id, created_at, updated_at) "

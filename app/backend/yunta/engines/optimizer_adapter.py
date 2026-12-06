@@ -11,6 +11,7 @@ from yunta.contracts.clock import Clock
 from yunta.contracts.errors import ErrorCode, YuntaError
 from yunta.contracts.extensions import CONTRACT_VERSION, ExtensionManifest
 from yunta.contracts.ports import Capability
+from yunta.db import write_tx
 from yunta.domain import policy
 from yunta.domain.compatibility import CompatibilityStatus, evaluate
 from yunta.engines import ensure_optimization_on_path
@@ -399,113 +400,114 @@ def dispatch_approved_proposal(
             "Se requiere aprobación operacional explícita (`approve=true`) para convocar.",
         )
 
-    if not settings.optimized_waves_enabled:
-        if fallback_to_fifo:
-            faena_rows = conn.execute(
-                "SELECT id FROM faenas WHERE tenant_id = ? AND status = 'PUBLISHED' ORDER BY start_at, id",
-                (tenant_id,),
-            ).fetchall()
-            all_dispatched: list[dict[str, Any]] = []
-            all_skipped: list[dict[str, str]] = []
-            for frow in faena_rows:
-                batch = offer_batch_fifo(
+    with write_tx(conn, allow_nested=True):
+        if not settings.optimized_waves_enabled:
+            if fallback_to_fifo:
+                faena_rows = conn.execute(
+                    "SELECT id FROM faenas WHERE tenant_id = ? AND status = 'PUBLISHED' ORDER BY start_at, id",
+                    (tenant_id,),
+                ).fetchall()
+                all_dispatched: list[dict[str, Any]] = []
+                all_skipped: list[dict[str, str]] = []
+                for frow in faena_rows:
+                    batch = offer_batch_fifo(
+                        conn,
+                        clock,
+                        tenant_id=tenant_id,
+                        faena_id=str(frow["id"]),
+                        actor_id=actor_id,
+                        idempotency_key=idempotency_key,
+                    )
+                    all_dispatched.extend(batch["dispatched"])
+                    all_skipped.extend(batch["skipped"])
+                return {
+                    "mode": "FIFO_COMPATIBLE_FALLBACK",
+                    "optimized_waves_enabled": False,
+                    "snapshot_hash": expected_snapshot_hash,
+                    "dispatched": all_dispatched,
+                    "skipped": all_skipped,
+                    "mutates_state": bool(all_dispatched),
+                    "note": "OPTIMIZED_WAVES_ENABLED=false; convocatoria ejecutada mediante baseline FIFO_COMPATIBLE.",
+                }
+            raise YuntaError(
+                ErrorCode.FORBIDDEN,
+                "Las olas optimizadas F05 están apagadas (OPTIMIZED_WAVES_ENABLED=false; ADR 0006). "
+                "Usa FIFO_COMPATIBLE o activa la bandera tras autorización.",
+                {"feature_flag": "OPTIMIZED_WAVES_ENABLED"},
+            )
+
+        built = build_snapshot(conn, clock, tenant_id)
+        problem = prepare(built.snapshot)
+        plan = solve(problem, timeout_seconds=timeout_seconds)
+        validate_plan(plan, problem)
+
+        if plan.snapshot_hash != expected_snapshot_hash:
+            raise YuntaError(
+                ErrorCode.CONFLICT,
+                "Snapshot obsoleto antes de convocar: recalcula la propuesta YOE.",
+                {
+                    "reason_code": "STALE_SNAPSHOT",
+                    "expected": expected_snapshot_hash,
+                    "actual": plan.snapshot_hash,
+                },
+            )
+
+        chosen_ids = list(plan.option_ids)
+        if option_ids is not None:
+            allowed = set(plan.option_ids)
+            invalid = [oid for oid in option_ids if oid not in allowed]
+            if invalid:
+                raise YuntaError(
+                    ErrorCode.VALIDATION_ERROR,
+                    "Las opciones seleccionadas no pertenecen al plan vigente.",
+                    {"invalid_option_ids": invalid},
+                )
+            chosen_ids = list(option_ids)
+
+        residual_map = dict(problem.residual)
+        dispatched: list[dict[str, Any]] = []
+        skipped: list[dict[str, str]] = []
+
+        for oid in chosen_ids:
+            meta = built.candidate_meta.get(oid)
+            if not meta:
+                skipped.append({"option_id": oid, "reason": "UNKNOWN_OPTION"})
+                continue
+            fid = meta["faena_id"]
+            wid = meta["worker_id"]
+            if residual_map.get(fid, 0) <= 0:
+                skipped.append({"option_id": oid, "worker_id": wid, "faena_id": fid, "reason": "NO_RESIDUAL_CAPACITY"})
+                continue
+            item_key = f"{idempotency_key}:{oid}" if idempotency_key else None
+            try:
+                res = assignments.offer(
                     conn,
                     clock,
                     tenant_id=tenant_id,
-                    faena_id=str(frow["id"]),
+                    faena_id=fid,
+                    worker_id=wid,
                     actor_id=actor_id,
-                    idempotency_key=idempotency_key,
+                    idempotency_key=item_key,
+                    transport_option_id=meta.get("transport_option_id"),
                 )
-                all_dispatched.extend(batch["dispatched"])
-                all_skipped.extend(batch["skipped"])
-            return {
-                "mode": "FIFO_COMPATIBLE_FALLBACK",
-                "optimized_waves_enabled": False,
-                "snapshot_hash": expected_snapshot_hash,
-                "dispatched": all_dispatched,
-                "skipped": all_skipped,
-                "mutates_state": bool(all_dispatched),
-                "note": "OPTIMIZED_WAVES_ENABLED=false; convocatoria ejecutada mediante baseline FIFO_COMPATIBLE.",
-            }
-        raise YuntaError(
-            ErrorCode.FORBIDDEN,
-            "Las olas optimizadas F05 están apagadas (OPTIMIZED_WAVES_ENABLED=false; ADR 0006). "
-            "Usa FIFO_COMPATIBLE o activa la bandera tras autorización.",
-            {"feature_flag": "OPTIMIZED_WAVES_ENABLED"},
-        )
+                dispatched.append(
+                    {
+                        "option_id": oid,
+                        "assignment_id": res["id"],
+                        "worker_id": wid,
+                        "faena_id": fid,
+                        "state": res["state"],
+                    }
+                )
+            except YuntaError as exc:
+                skipped.append({"option_id": oid, "worker_id": wid, "faena_id": fid, "reason": exc.code.value})
 
-    built = build_snapshot(conn, clock, tenant_id)
-    problem = prepare(built.snapshot)
-    plan = solve(problem, timeout_seconds=timeout_seconds)
-    validate_plan(plan, problem)
-
-    if plan.snapshot_hash != expected_snapshot_hash:
-        raise YuntaError(
-            ErrorCode.CONFLICT,
-            "Snapshot obsoleto antes de convocar: recalcula la propuesta YOE.",
-            {
-                "reason_code": "STALE_SNAPSHOT",
-                "expected": expected_snapshot_hash,
-                "actual": plan.snapshot_hash,
-            },
-        )
-
-    chosen_ids = list(plan.option_ids)
-    if option_ids is not None:
-        allowed = set(plan.option_ids)
-        invalid = [oid for oid in option_ids if oid not in allowed]
-        if invalid:
-            raise YuntaError(
-                ErrorCode.VALIDATION_ERROR,
-                "Las opciones seleccionadas no pertenecen al plan vigente.",
-                {"invalid_option_ids": invalid},
-            )
-        chosen_ids = list(option_ids)
-
-    residual_map = dict(problem.residual)
-    dispatched: list[dict[str, Any]] = []
-    skipped: list[dict[str, str]] = []
-
-    for oid in chosen_ids:
-        meta = built.candidate_meta.get(oid)
-        if not meta:
-            skipped.append({"option_id": oid, "reason": "UNKNOWN_OPTION"})
-            continue
-        fid = meta["faena_id"]
-        wid = meta["worker_id"]
-        if residual_map.get(fid, 0) <= 0:
-            skipped.append({"option_id": oid, "worker_id": wid, "faena_id": fid, "reason": "NO_RESIDUAL_CAPACITY"})
-            continue
-        item_key = f"{idempotency_key}:{oid}" if idempotency_key else None
-        try:
-            res = assignments.offer(
-                conn,
-                clock,
-                tenant_id=tenant_id,
-                faena_id=fid,
-                worker_id=wid,
-                actor_id=actor_id,
-                idempotency_key=item_key,
-                transport_option_id=meta.get("transport_option_id"),
-            )
-            dispatched.append(
-                {
-                    "option_id": oid,
-                    "assignment_id": res["id"],
-                    "worker_id": wid,
-                    "faena_id": fid,
-                    "state": res["state"],
-                }
-            )
-        except YuntaError as exc:
-            skipped.append({"option_id": oid, "worker_id": wid, "faena_id": fid, "reason": exc.code.value})
-
-    return {
-        "mode": "OPTIMIZED_WAVES",
-        "optimized_waves_enabled": True,
-        "snapshot_hash": plan.snapshot_hash,
-        "dispatched": dispatched,
-        "skipped": skipped,
-        "mutates_state": bool(dispatched),
-        "note": "Ofertas enviadas sin reserva de cupo; requiere aceptación explícita del trabajador.",
-    }
+        return {
+            "mode": "OPTIMIZED_WAVES",
+            "optimized_waves_enabled": True,
+            "snapshot_hash": plan.snapshot_hash,
+            "dispatched": dispatched,
+            "skipped": skipped,
+            "mutates_state": bool(dispatched),
+            "note": "Ofertas enviadas sin reserva de cupo; requiere aceptación explícita del trabajador.",
+        }

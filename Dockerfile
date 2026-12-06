@@ -42,6 +42,10 @@ COPY app/backend/yunta ./yunta
 COPY voice ./voice
 COPY optimization ./optimization
 COPY --from=web /web/dist ./web
+RUN mkdir -p /data
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.getenv(\"PORT\", \"8000\")}/api/ready', timeout=3)"
 
 # Railway define PORT. IPv4: con "::" Uvicorn llama a asyncio.create_server, que fija IPV6_V6ONLY,
 # y el dominio público de Railway respondió 502 (2026-12-06).

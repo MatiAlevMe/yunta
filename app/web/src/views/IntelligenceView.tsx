@@ -58,6 +58,8 @@ export function IntelligenceView({
   const [marginPerJourney, setMarginPerJourney] = useState(24000);
   const [realizationBps, setRealizationBps] = useState(8000);
   const [approveApply, setApproveApply] = useState(false);
+  const [enrStartTime, setEnrStartTime] = useState('08:00');
+  const [enrEndTime, setEnrEndTime] = useState('17:00');
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<ApiErrorDetail | string | null>(null);
@@ -188,12 +190,15 @@ export function IntelligenceView({
   const handleApplyEnrichmentAnswer = (workerId: string, field: string) =>
     runAction(`enr-${workerId}`, async () => {
       if (!enrichment) return;
+      const isAvail = field === 'availability_windows';
       const res = await api.answerEnrichmentPlan(enrichment.plan_id, {
         worker_id: workerId,
         approve: true,
         skills_add: field === 'skills' ? ['cosecha'] : [],
         transport_add: field === 'transport_preferences' ? ['BUS'] : [],
-        available_next_days: field === 'availability_windows' ? 3 : undefined,
+        available_next_days: isAvail ? 3 : undefined,
+        day_start_time: isAvail ? enrStartTime : undefined,
+        day_end_time: isAvail ? enrEndTime : undefined,
       });
       setEnrichmentRes(res);
       setNotice(
@@ -591,10 +596,32 @@ export function IntelligenceView({
 
         {enrichment && (
           <div className="mt-4 space-y-3 text-xs">
-            <p className="text-slate-700">
-              Plan <code>{enrichment.plan_id}</code> · Cobertura base: <strong>{enrichment.baseline_coverage}</strong> ·{' '}
-              {enrichment.questions.length} preguntas generadas.
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-slate-700">
+                Plan <code>{enrichment.plan_id}</code> · Cobertura base: <strong>{enrichment.baseline_coverage}</strong> ·{' '}
+                {enrichment.questions.length} preguntas generadas.
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="flex items-center gap-1 font-semibold text-slate-800">
+                  Inicio:
+                  <input
+                    type="time"
+                    value={enrStartTime}
+                    onChange={(e) => setEnrStartTime(e.target.value)}
+                    className="rounded border border-slate-300 px-1.5 py-0.5"
+                  />
+                </label>
+                <label className="flex items-center gap-1 font-semibold text-slate-800">
+                  Fin:
+                  <input
+                    type="time"
+                    value={enrEndTime}
+                    onChange={(e) => setEnrEndTime(e.target.value)}
+                    className="rounded border border-slate-300 px-1.5 py-0.5"
+                  />
+                </label>
+              </div>
+            </div>
             <div className="grid gap-2 md:grid-cols-2">
               {enrichment.questions.slice(0, 6).map((q) => (
                 <div key={q.id} className="rounded border border-slate-200 bg-slate-50 p-2.5">

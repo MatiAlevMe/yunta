@@ -15,21 +15,27 @@ import {
   type EnrichmentAnswerResponse,
   type EnrichmentPlanResponse,
   type EvaluationAggregateResponse,
+  type EvaluationQuestionCatalogResponse,
   type EvidenceRecordItem,
   type FaenaCreatePayload,
   type FaenaDetail,
+  type FaenaUpdatePayload,
   type FilterParseResponse,
   type HealthResponse,
   type ContractorWorkerPassport,
   type JobsCycleResponse,
   type LaborPassport,
-  type PassportAvailabilityInput,
-  type PassportCompetencyInput,
-  type PassportProfileUpdate,
   type LocalArrivalEvent,
+  type LocalOfflineEvent,
   type NormativeQueryResponse,
   type OpportunityCostResult,
   type OptimizationProposal,
+  type PassportAvailabilityInput,
+  type PassportCompetencyInput,
+  type PassportOpportunitiesResponse,
+  type PassportProfileUpdate,
+  type PassportRevisionsResponse,
+  type PassportShareCreated,
   type ProfileConfirmResponse,
   type ProfileInterviewResponse,
   type ProofEventsResponse,
@@ -38,11 +44,13 @@ import {
   type ScenarioApplyResponse,
   type ScenarioCompareResponse,
   type ScenarioResultItem,
+  type SharedPassportViewDTO,
   type SimulationResponse,
   type TrustCardResponse,
   type WebChatThreadResponse,
   type WebChatThreadSummary,
   type WorkerAssignmentsResponse,
+  type WorkerCreatePayload,
   type WorkerDirectoryItem,
 } from '../contracts/types';
 
@@ -96,13 +104,18 @@ export interface YuntaApiClient {
   cancelAssignment(assignmentId: string, payload: CancelAssignmentPayload): Promise<AssignmentRecord>;
   joinWaitlist(assignmentId: string, payload: WaitlistOptInPayload): Promise<AssignmentRecord>;
   recoverFaena(faenaId: string, payload: RecoverFaenaPayload): Promise<FaenaDetail>;
-  syncArrivals(events: LocalArrivalEvent[], idempotencyKey: string): Promise<ArrivalSyncResponse>;
+  syncArrivals(
+    events: Array<LocalArrivalEvent | LocalOfflineEvent>,
+    idempotencyKey: string,
+  ): Promise<ArrivalSyncResponse>;
   dispatchWhatsApp?(): Promise<DispatchJobsResponse>;
   /** Solo disponible en modo mock local para restaurar los fixtures del navegador. Nunca llama a HTTP /reset (D13). */
   resetLocalMockFixtures?: () => Promise<DashboardSnapshot>;
   getCoreCapabilities(): Promise<CoreCapabilitiesDetail>;
   listWorkers(): Promise<{ workers: WorkerDirectoryItem[] }>;
+  createWorker(payload: WorkerCreatePayload): Promise<WorkerDirectoryItem>;
   createAndPublishFaena(payload: FaenaCreatePayload): Promise<FaenaDetail>;
+  updateFaena(faenaId: string, payload: FaenaUpdatePayload): Promise<FaenaDetail>;
   applyToFaena(faenaId: string): Promise<Record<string, unknown>>;
   offerBatchFifo(faenaId: string, workerIds?: string[], maxOffers?: number): Promise<DispatchProposalResult>;
   downloadRosterCsv(faenaId: string): Promise<void>;
@@ -162,9 +175,17 @@ export interface YuntaApiClient {
   getProofEvents(assignmentId: string): Promise<ProofEventsResponse>;
   recordProofEvent(
     assignmentId: string,
-    payload: { kind: string; summary_version?: number; reason?: string; actorMode?: 'contractor' | 'worker' },
+    payload: {
+      kind: string;
+      summary_version?: number;
+      reason?: string;
+      actorMode?: 'contractor' | 'worker';
+      client_event_id?: string;
+      occurred_at?: string;
+    },
   ): Promise<ProofSummaryItem>;
   correctProof(assignmentId: string, reason: string): Promise<ProofSummaryItem>;
+  getEvaluationQuestions(): Promise<EvaluationQuestionCatalogResponse>;
   submitEvaluation(payload: {
     assignment_id: string;
     direction: 'WORKER_TO_CONTRACTOR' | 'CONTRACTOR_TO_WORKER';
@@ -189,22 +210,26 @@ export interface YuntaApiClient {
       skills_add?: string[];
       transport_add?: string[];
       available_next_days?: number;
+      day_start_time?: string;
+      day_end_time?: string;
+      availability_windows?: Array<{ start_at: string; end_at: string }>;
     },
   ): Promise<EnrichmentAnswerResponse>;
   getLatestSimulation(): Promise<SimulationResponse>;
   runSimulation(replicates?: number): Promise<SimulationResponse>;
   runJobsCycle(): Promise<JobsCycleResponse>;
   getMyPassport(): Promise<LaborPassport>;
+  getPassportRevisions(): Promise<PassportRevisionsResponse>;
+  getPassportOpportunities(): Promise<PassportOpportunitiesResponse>;
+  getSharedPassport(token: string): Promise<SharedPassportViewDTO>;
   getSkillsCatalog(): Promise<{ catalog: Array<{ code: string; label_es: string; label_ht: string }> }>;
   updateMyPassportProfile(payload: PassportProfileUpdate): Promise<LaborPassport>;
   addPassportCompetency(payload: PassportCompetencyInput): Promise<LaborPassport>;
+  updatePassportCompetency(id: string, payload: PassportCompetencyInput): Promise<LaborPassport>;
   deletePassportCompetency(id: string): Promise<LaborPassport>;
   addPassportAvailability(payload: PassportAvailabilityInput): Promise<LaborPassport>;
   deletePassportAvailability(id: string): Promise<LaborPassport>;
-  createPassportShare(
-    sections: string[],
-    ttlHours?: number,
-  ): Promise<{ id: string; token: string; expires_at: string; disclaimer: string }>;
+  createPassportShare(sections: string[], ttlHours?: number): Promise<PassportShareCreated>;
   revokePassportShare(id: string): Promise<{ id: string; revoked_at: string }>;
   getContractorWorkerPassport(workerId: string): Promise<ContractorWorkerPassport>;
   rectifyEvaluation(
@@ -221,7 +246,7 @@ export interface YuntaApiClient {
     worker_id?: string;
     language?: 'es' | 'ht';
   }): Promise<WebChatThreadResponse>;
-  sendChatAudio(audioBlob: Blob): Promise<WebChatThreadResponse>;
+  sendChatAudio(audioBlob: Blob, workerId?: string): Promise<WebChatThreadResponse>;
 }
 
 export class HttpYuntaApiClient implements YuntaApiClient {
@@ -387,7 +412,7 @@ export class HttpYuntaApiClient implements YuntaApiClient {
   }
 
   public syncArrivals(
-    events: LocalArrivalEvent[],
+    events: Array<LocalArrivalEvent | LocalOfflineEvent>,
     idempotencyKey: string,
   ): Promise<ArrivalSyncResponse> {
     const payload = events.map((event) => ({
@@ -413,6 +438,13 @@ export class HttpYuntaApiClient implements YuntaApiClient {
     return this.request<{ workers: WorkerDirectoryItem[] }>('/api/workers');
   }
 
+  public createWorker(payload: WorkerCreatePayload): Promise<WorkerDirectoryItem> {
+    return this.request<WorkerDirectoryItem>('/api/workers', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
   public async createAndPublishFaena(payload: FaenaCreatePayload): Promise<FaenaDetail> {
     const created = await this.request<{ id: string; version: number }>('/api/faenas', {
       method: 'POST',
@@ -423,6 +455,14 @@ export class HttpYuntaApiClient implements YuntaApiClient {
       body: JSON.stringify({ expected_version: created.version }),
     });
     return this.getFaena(created.id);
+  }
+
+  public async updateFaena(faenaId: string, payload: FaenaUpdatePayload): Promise<FaenaDetail> {
+    await this.request<unknown>(`/api/faenas/${encodeURIComponent(faenaId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+    return this.getFaena(faenaId);
   }
 
   public applyToFaena(faenaId: string): Promise<Record<string, unknown>> {
@@ -610,7 +650,14 @@ export class HttpYuntaApiClient implements YuntaApiClient {
 
   public recordProofEvent(
     assignmentId: string,
-    payload: { kind: string; summary_version?: number; reason?: string; actorMode?: 'contractor' | 'worker' },
+    payload: {
+      kind: string;
+      summary_version?: number;
+      reason?: string;
+      actorMode?: 'contractor' | 'worker';
+      client_event_id?: string;
+      occurred_at?: string;
+    },
   ): Promise<ProofSummaryItem> {
     return this.request<ProofSummaryItem>(`/api/proof/${encodeURIComponent(assignmentId)}/event`, {
       method: 'POST',
@@ -618,7 +665,8 @@ export class HttpYuntaApiClient implements YuntaApiClient {
         kind: payload.kind,
         summary_version: payload.summary_version,
         reason: payload.reason,
-        client_event_id: crypto.randomUUID(),
+        occurred_at: payload.occurred_at,
+        client_event_id: payload.client_event_id ?? crypto.randomUUID(),
       }),
     });
   }
@@ -628,6 +676,10 @@ export class HttpYuntaApiClient implements YuntaApiClient {
       method: 'POST',
       body: JSON.stringify({ reason }),
     });
+  }
+
+  public getEvaluationQuestions(): Promise<EvaluationQuestionCatalogResponse> {
+    return this.request<EvaluationQuestionCatalogResponse>('/api/agents/evaluations/questions');
   }
 
   public submitEvaluation(payload: {
@@ -697,6 +749,9 @@ export class HttpYuntaApiClient implements YuntaApiClient {
       skills_add?: string[];
       transport_add?: string[];
       available_next_days?: number;
+      day_start_time?: string;
+      day_end_time?: string;
+      availability_windows?: Array<{ start_at: string; end_at: string }>;
     },
   ): Promise<EnrichmentAnswerResponse> {
     return this.request<EnrichmentAnswerResponse>(
@@ -735,6 +790,18 @@ export class HttpYuntaApiClient implements YuntaApiClient {
     return this.request<LaborPassport>('/api/passport/me');
   }
 
+  public getPassportRevisions(): Promise<PassportRevisionsResponse> {
+    return this.request<PassportRevisionsResponse>('/api/passport/me/revisions');
+  }
+
+  public getPassportOpportunities(): Promise<PassportOpportunitiesResponse> {
+    return this.request<PassportOpportunitiesResponse>('/api/passport/me/opportunities');
+  }
+
+  public getSharedPassport(token: string): Promise<SharedPassportViewDTO> {
+    return this.request<SharedPassportViewDTO>(`/api/passport/shared/${encodeURIComponent(token)}`);
+  }
+
   public getSkillsCatalog(): Promise<{ catalog: Array<{ code: string; label_es: string; label_ht: string }> }> {
     return this.request('/api/skills/catalog');
   }
@@ -745,6 +812,13 @@ export class HttpYuntaApiClient implements YuntaApiClient {
 
   public addPassportCompetency(payload: PassportCompetencyInput): Promise<LaborPassport> {
     return this.request<LaborPassport>('/api/passport/me/competencies', { method: 'POST', body: JSON.stringify(payload) });
+  }
+
+  public updatePassportCompetency(id: string, payload: PassportCompetencyInput): Promise<LaborPassport> {
+    return this.request<LaborPassport>(`/api/passport/me/competencies/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
   }
 
   public deletePassportCompetency(id: string): Promise<LaborPassport> {
@@ -759,11 +833,11 @@ export class HttpYuntaApiClient implements YuntaApiClient {
     return this.request<LaborPassport>(`/api/passport/me/availability/${encodeURIComponent(id)}`, { method: 'DELETE' });
   }
 
-  public createPassportShare(
-    sections: string[],
-    ttlHours = 72,
-  ): Promise<{ id: string; token: string; expires_at: string; disclaimer: string }> {
-    return this.request('/api/passport/me/shares', { method: 'POST', body: JSON.stringify({ sections, ttl_hours: ttlHours }) });
+  public createPassportShare(sections: string[], ttlHours = 72): Promise<PassportShareCreated> {
+    return this.request<PassportShareCreated>('/api/passport/me/shares', {
+      method: 'POST',
+      body: JSON.stringify({ sections, ttl_hours: ttlHours }),
+    });
   }
 
   public revokePassportShare(id: string): Promise<{ id: string; revoked_at: string }> {
@@ -821,8 +895,9 @@ export class HttpYuntaApiClient implements YuntaApiClient {
     });
   }
 
-  public async sendChatAudio(audioBlob: Blob): Promise<WebChatThreadResponse> {
-    const response = await fetch(`${this.baseUrl}/api/channel/chat/audio`, {
+  public async sendChatAudio(audioBlob: Blob, workerId?: string): Promise<WebChatThreadResponse> {
+    const query = workerId ? `?worker_id=${encodeURIComponent(workerId)}` : '';
+    const response = await fetch(`${this.baseUrl}/api/channel/chat/audio${query}`, {
       method: 'POST',
       credentials: 'same-origin',
       headers: {

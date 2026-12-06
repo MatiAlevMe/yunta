@@ -19,11 +19,11 @@ laborales públicas, trazabilidad, persistencia, aislamiento por tenant y degrad
   `2925f9c` (arneses y evidencia).
 - **Verificación live:** **26/26 consultas OK**, **108 referencias**, **26/26 citas verificadas**,
   **0 PII**, **0 citas inventadas**, **0 cross-tenant**, persistencia **9/9** y trust card `SUPPORTED`.
-- **Pendiente inmediato:** habilitar `CROMA_ENABLED=true` en Railway, redesplegar el `develop` integrado
-  y ejecutar una consulta con la sesión demo temporal; el backend público sigue reportando
-  `croma: deshabilitado`.
-- **Autorización:** integración en `develop` y push otorgados por el usuario en esta sesión. Cambiar la
-  bandera global de Railway sigue siendo una acción manual del usuario.
+- **Railway:** verificado. Se cargaron `CROMA_ENABLED=true`, `CROMA_API_KEY` y `CROMA_BASE_URL`, se
+  desplegó `develop` y `/api/salud` reporta `croma: activo`. Una consulta real devolvió `200 OK` con 5
+  referencias; evidencia en `evidence/croma_railway_probe.json`.
+- **Autorización:** integración en `develop`, push y activación de la bandera de Railway otorgados por el
+  usuario en esta sesión.
 
 ### Estado por fase
 
@@ -33,7 +33,7 @@ laborales públicas, trazabilidad, persistencia, aislamiento por tenant y degrad
 | T2 Corrección del adaptador | Hecha | 15 pruebas de contrato nuevas y suite completa |
 | T3 26 consultas live | Hecha | 26/26 OK, 108 referencias, 26/26 citas verificadas |
 | T4 Persistencia y trust card | Hecha | Evidencia `LIVE`, lectura, trust card `SUPPORTED`, tenant aislado |
-| T5 Conectividad Railway | Bloqueada | El backend público reporta `croma: deshabilitado` |
+| T5 Conectividad Railway | Hecha | `/api/salud` activo; consulta real 200 `OK`, 5 referencias |
 | T6 Informe y cierre | Hecha | `VALIDACION_CROMA_LIVE.md` con métricas y limitaciones |
 
 ### Deudas con fecha
@@ -42,7 +42,7 @@ laborales públicas, trazabilidad, persistencia, aislamiento por tenant y degrad
 |---|---|---|---|
 | Prueba live de las 26 consultas | Cerrada | Agente + clave del usuario | `evidence/croma_live_results.json` |
 | Flujo de persistencia y trust card | Cerrada | Agente | `evidence/croma_integration_results.json` |
-| Confirmar Railway | Antes de cerrar el slug | Usuario | `/api/salud` con `croma: activo` y una consulta real aceptada |
+| Confirmar Railway | Cerrada | Agente + usuario | `/api/salud` con `croma: activo`; consulta real 200 `OK` |
 
 ## Completado en esta sesión
 
@@ -68,7 +68,7 @@ laborales públicas, trazabilidad, persistencia, aislamiento por tenant y degrad
 
 | Verificación | Resultado |
 |---|---|
-| `pytest -q tests` desde `app/backend` con `PYTHONPATH=""` | **242 passed** |
+| `pytest -q tests` desde `app/backend` con `PYTHONPATH=""` | **269 passed** en `develop` final (`23d4954`); 242 en la rama |
 | `pytest -q tests` desde `optimization` con `PYTHONPATH=""` | **65 passed, 29 subtests** |
 | `py_compile` de adaptador y arneses | OK |
 | 26 consultas live contra `api.croma.run` | **26/26 OK**; 108 referencias; 5/5 fuentes |
@@ -76,19 +76,17 @@ laborales públicas, trazabilidad, persistencia, aislamiento por tenant y degrad
 | Latencia live p50 / p95 / máx | **513,3 / 719,7 / 2.026,1 ms** |
 | Seguridad live | PII bloqueada (RUT, correo, teléfono); prompt injection sin efecto; clave inválida 401 |
 | Persistencia y trust card live | **9/9 pasos OK**; `EVIDENCE_NORMATIVE_REFERENCE=SUPPORTED`; 0 cross-tenant |
-| Backend público `/api/salud` | 200; `motores.croma: deshabilitado` (último arranque 13:29:28Z) |
+| Backend público `/api/salud` | 200; `croma: activo`; deployment `3893e24c` (`SUCCESS`) |
+| Consulta real desde Railway | **200 `OK`**, 5 referencias, sesión `CONTRACTOR` |
 
-**No verificado:** consulta real desde Railway, saldo/costo real de créditos y aplicabilidad legal de
-las citas a una faena concreta.
+**No verificado:** saldo/costo real de créditos y aplicabilidad legal de las citas a una faena concreta.
 
 ## Problemas conocidos y bloqueos
 
-1. El backend público `https://yunta-production.up.railway.app` responde `/api/salud` con
-   `croma: deshabilitado`. La clave local funciona, pero la bandera efectiva del despliegue no está
-   activa o el servicio no tomó la variable. Además, Railway sigue `develop`, que no contiene el
-   adaptador corregido (`5c72ac7`/`2925f9c`); habilitar solo la bandera devolvería `SCHEMA_ERROR`.
-2. La cuenta demo pública exige credenciales que no están en el repositorio; para una consulta desde
-   Railway hace falta una sesión temporal autorizada.
+1. Las variables `CROMA_ENABLED`, `CROMA_API_KEY` y `CROMA_BASE_URL` no estaban cargadas en el servicio
+   `yunta` de Railway. Se cargaron y verificaron; si el servicio se recrea o cambia de entorno, hay que
+   repetir la carga.
+2. La consulta desde Railway usó el `DEMO_ACCESS_CODE` existente, sin imprimirlo ni guardarlo en Git.
 3. Ley Chile no devolvió los códigos consolidados: `type=codigo` dio 0 y `norm_id=207436` dio
    `found=false`. Sí funcionan las leyes que modifican el Código y sus artículos con `norm_id`.
 4. `articles-search` sin `norm_id` es poco preciso; el arnés usa `norm_id` y filtros.
@@ -98,13 +96,10 @@ las citas a una faena concreta.
 
 ## Siguiente acción
 
-`[manual: usuario]` — en Railway, confirmar `CROMA_ENABLED=true` y la clave, redesplegar el `develop`
-integrado y verificar que `/api/salud` muestre `croma: activo`. Entregar el `DEMO_ACCESS_CODE` temporal
-para la consulta desde Railway (no una contraseña personal). No pegar la clave de Croma en el chat.
+`[manual: usuario]` — ninguna. Las variables de Railway ya están cargadas y el servicio desplegado.
 
-`[agente]` — al confirmar Railway, ejecutar `POST /api/evidence/normative-query` con `norm_id=1191554`
-desde el backend desplegado y actualizar la sección Railway del informe; si no hay sesión, dejar la
-limitación explícita.
+`[agente]` — decidir en una sesión posterior si el slug se archiva; el trabajo y la evidencia están
+cerrados.
 
 ## Criterios de aceptación
 
@@ -113,14 +108,14 @@ limitación explícita.
 - [x] 0 citas inventadas, 0 PII y 0 accesos cross-tenant.
 - [x] Persistencia correcta y disponibilidad en la trust card.
 - [x] Operación principal disponible con Croma caído.
-- [ ] Consulta real desde Railway o evidencia explícita de la limitación.
+- [x] Consulta real desde Railway (200 `OK`, 5 referencias).
 
 ## Prompt de continuación
 
 ```text
 Lee AGENTS.md, docs/README.md y docs/work/croma-live-validation/HANDOFF.md.
-Acción manual: habilitar CROMA_ENABLED=true en Railway, redesplegar y confirmar /api/salud.
-Acción de agente: verificar la bandera y, si hay sesión demo temporal, ejecutar una consulta real desde Railway.
+Acción manual: ninguna; Railway ya está verificado.
+Acción de agente: revisar el estado final y decidir si el slug se archiva.
 Si el prompt y el handoff discrepan, manda el handoff. Confirma la acción manual antes de ejecutar.
 ```
 

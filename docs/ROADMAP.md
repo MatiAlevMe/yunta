@@ -71,4 +71,11 @@ captura offline, pruebas end-to-end y validación con usuarios.
 - Construir varios flujos en paralelo.
 - Prometer pagos, contratos, diagnóstico o despacho oficial sin integración y validación.
 - Publicar datos sensibles.
+
+## Estado de implementaciÃ³n en `develop`
+
+El backend y frontend del MVP ya incluyen coordinaciÃ³n, canales configurables, Proof, agentes
+estructurados y Pasaporte Laboral. La implementaciÃ³n estÃ¡ cubierta por 148 pruebas backend, 65 pruebas
+del paquete de optimizaciÃ³n, typecheck y build web. Esto no cierra la fase: siguen siendo necesarias
+validaciÃ³n con usuarios, smoke live de proveedores, Playwright independiente y despliegue verificado.
 - Reescribir historial sin backup y autorización.

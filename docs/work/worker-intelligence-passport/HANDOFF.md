@@ -10,6 +10,9 @@ automáticas ni secretos.
 
 ## Estado actual
 
+La integraciÃ³n funcional estÃ¡ publicada en `develop`. La vista WORKER usa la sesiÃ³n real y la vista
+CONTRACTOR consulta un contrato restringido. La evidencia de pruebas y los lÃ­mites live estÃ¡n abajo.
+
 - **Git:** integración publicada en `develop` en SHA `a99098847726cb533163ab534758f9d3180ad0ec`.
 - **Documentación:** este plan/handoff creado.
 - **Decisiones:** Mistral configurable, fail-closed sin key, confirmación humana obligatoria.
@@ -24,7 +27,7 @@ automáticas ni secretos.
 | Agentes LLM | Completa | Schema estricto, trazas, errores explícitos |
 | Seguridad | Completa | Actor y dirección de evaluación verificados |
 | Integración motores | Completa | Snapshot e historial consumen pasaporte |
-| Frontend | Implementada | Vista/componentes sin verificación de build web |
+| Frontend | Verificada | `WorkerPassportView` para WORKER y consulta autorizada desde CONTRACTOR; typecheck/build OK |
 | Integración externa | Bloqueada | Requiere credenciales/contrato aprobados |
 
 ## Completado en esta sesión

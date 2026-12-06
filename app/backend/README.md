@@ -86,6 +86,14 @@ TTS→STT en `es` y `ht` sin exponer rutas HTTP de voz.
   resultado `SYNCED`/`CONFLICT`/`FAILED`.
 - **Seguridad D23:** `/api/voice/*` y `/static/audio` **no** se montan.
 
+## Pasaporte Laboral y agentes
+
+El backend expone el Pasaporte bajo `/api/passport/*` y `/api/contractors/workers/{worker_id}/passport`.
+La sesiÃ³n WORKER solo muta su propio pasaporte; CONTRACTOR recibe una vista autorizada y sin datos
+confidenciales. Proof exige tenant y participaciÃ³n efectiva, y F10 exige un cierre Proof vÃ¡lido antes
+de aceptar evaluaciones. `LLM_ENABLED=true` activa Mistral mediante `MISTRAL_API_KEY`; sin credencial el
+agente falla cerrado con `LLM_UNAVAILABLE` y no usa regex como sustituto.
+
 ## Variables de entorno
 
 | Variable | Por defecto | Uso |

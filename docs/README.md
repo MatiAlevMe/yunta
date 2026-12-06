@@ -35,6 +35,15 @@ durable, decisiones, procedimientos y trabajo activo.
 
 ## Trabajos activos
 
+### Estado verificado de `develop` (2026-12-06)
+
+El Pasaporte Laboral estÃ¡ integrado en `develop` y accesible desde ambas sesiones: WORKER mediante
+`WorkerPassportView` y CONTRACTOR mediante la consulta autorizada del Pasaporte. Proof aplica tenant,
+rol y participaciÃ³n; las evaluaciones requieren cierre Proof; la disponibilidad semanal se renueva al
+construir snapshots; los enlaces compartidos respetan tenant, expiraciÃ³n y revocaciÃ³n. VerificaciÃ³n:
+148 pruebas backend, 65 pruebas de optimizaciÃ³n, typecheck y build web aprobados. Mistral/WhatsApp live,
+Playwright independiente y Docker quedan condicionados a credenciales/herramientas externas.
+
 Pueden coexistir varios slugs, uno por flujo de trabajo independiente. No hay un “slug activo único”:
 cada uno tiene responsable de rol, alcance y `HANDOFF.md` propios. Este índice debe listarlos todos y
 retirar los que se archiven.
@@ -44,7 +53,7 @@ retirar los que se archiven.
 | [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Por definir en reunión; Matías — coordinación documental provisional | Activo; P0 congelado; ADR 0003 aceptado; Core READY + WhatsApp/Voz integrados (T2 live en B-010/B-124); T0 pendiente; UI HTTP pública con convocatoria; E2E local de 15 pasos y guion de demo (B-126/B-127 cerrados); deploy pendiente de redesplegar el hardening |
 | [`work/acceso-demo/`](work/acceso-demo/) | Login demo con usuarios, contraseñas, roles y sesiones persistidas en SQLite | Por definir; Matías — coordinación documental provisional | Activo; ADR 0006; backend, web y Playwright local/deploy verificados; rate limiting en memoria (B-127) y seis usuarios demo (W01–W04); E2E local de 15 pasos OK; falta cargar `DEMO_PASSWORD_TRABAJADOR3/4`, redesplegar y reiniciar la base para una demo limpia |
 | [`work/competitive-release-90/`](work/competitive-release-90/) | Integración end-to-end de motores OR/What-If/Confianza, agentes, benchmark F15 CRN y PWA offline real | Equipo integral Yunta (integrado en `develop`) | Integrado en `develop`; `ADR 0007` propuesto; banderas apagadas por defecto; pendiente validar rollout en Railway y eventual PR a `main` |
-| [`work/worker-intelligence-passport/`](work/worker-intelligence-passport/) | Pasaporte Laboral, agentes LLM estructurados, confianza bilateral e integración de evidencia | Responsable: equipo Yunta | Activo en `feat/pasaporte-yunta`; 128 pruebas backend en verde; pendientes build web y credenciales externas |
+| [`work/worker-intelligence-passport/`](work/worker-intelligence-passport/) | Pasaporte Laboral, agentes LLM estructurados, confianza bilateral e integración de evidencia | Equipo Yunta | Integrado en `develop`; UI WORKER/CONTRACTOR, permisos Proof, disponibilidad y shares verificados; live Mistral/WhatsApp, Playwright independiente y Docker requieren entorno/credenciales |
 
 Si dos personas necesitan el mismo slug, dividen el trabajo en slugs separados o coordinan para no
 editar el mismo alcance. Un slug sin trabajo real se cierra y se archiva; no se mantiene “activo” por

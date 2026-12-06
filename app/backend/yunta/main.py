@@ -314,7 +314,7 @@ def create_app(
             full_path = request.url.path.lstrip("/")
             if (
                 full_path == "api"
-                or full_path.startswith(("api/", "static/"))
+                or full_path.startswith(("api/", "static/", "assets/"))
                 or full_path in {"openapi.json", "docs", "redoc"}
             ):
                 return response

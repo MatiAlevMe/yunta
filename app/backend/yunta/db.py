@@ -26,7 +26,14 @@ CREATE TABLE IF NOT EXISTS runtime_meta (
 
 def connect(path: Path) -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path, isolation_level=None, timeout=BUSY_TIMEOUT_MS / 1000)
+    # FastAPI ejecuta dependencias sync en el threadpool: la conexión puede crearse y cerrarse en
+    # hilos distintos. Cada request usa su propia conexión, sin acceso concurrente compartido.
+    conn = sqlite3.connect(
+        path,
+        isolation_level=None,
+        timeout=BUSY_TIMEOUT_MS / 1000,
+        check_same_thread=False,
+    )
     conn.row_factory = sqlite3.Row
     conn.execute(f"PRAGMA busy_timeout = {BUSY_TIMEOUT_MS}")
     conn.execute("PRAGMA foreign_keys = ON")

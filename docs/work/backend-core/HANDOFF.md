@@ -13,8 +13,8 @@ vertical del P0 con canal simulado, puerta C01–C24 y contratos tipados para co
 
 ## Estado actual
 
-- **Git:** H1–H4 están integrados en `develop` (`a44f7f1`). H5 está commiteado en la rama local
-  `feat/backend-core` y pendiente de aprobación; la rama no se publica, según `AGENTS.md`.
+- **Git:** H1–H5 están integrados en `develop` (`9b292a7`). La rama local `feat/backend-core`
+  continúa para H6 y no se publica, según `AGENTS.md`.
 - **Código H1:** `yunta/contracts/` (enums, DTO estrictos, errores, eventos, reloj y puertos),
   `yunta/persistence/` (migrador con checksum y migraciones 001–004), `yunta/country_packs/` (`cl` y
   `lab`) y `db.write_tx` con rollback ante fallo de `COMMIT`. `GET /api/salud` informa migraciones.
@@ -122,6 +122,7 @@ y resultados C01–C24; no declarar READY sin ejecución registrada.
 - [x] H2 integrado en `develop` con aprobación (2026-12-06).
 - [x] H3 integrado en `develop` con aprobación (2026-12-06).
 - [x] H4 integrado en `develop` con aprobación (2026-12-06).
+- [x] H5 integrado en `develop` con aprobación (2026-12-06).
 
 ## Prompt de continuación
 

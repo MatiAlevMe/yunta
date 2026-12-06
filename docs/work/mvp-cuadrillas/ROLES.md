@@ -46,7 +46,7 @@ concretas: prioridades, relación con contratistas, aceptación de historias y l
   especificación.
 - **Custodiar la relación con contratistas.** Es el canal humano para validar el problema y el flujo
   con el cliente propuesto. En `seleccion-proyecto` ya aparece coordinando la aplicación de formularios
-  con contactos (`docs/work/seleccion-proyecto/HANDOFF.md:18-19,41-42`). Por eso es candidato: tiene
+  con contactos (`docs/archive/seleccion-proyecto/HANDOFF.md`). Por eso es candidato: tiene
   acceso y contexto, no porque el rol esté asignado.
 - **Fijar los límites de lo que puede decir el pitch.** No redacta necesariamente el pitch (eso es
   Growth), pero debe impedir que se prometa tracción, piloto, precios, impacto o verificación no
@@ -262,7 +262,7 @@ y las afirmaciones no excedan la evidencia (`PLAN.md:71`).
   inicial y que la matriz afirmación–evidencia esté completa antes de la demo (`PLAN.md:130-132`).
 - **Apoyar la revisión de privacidad de formularios.** En `seleccion-proyecto` figura junto a Tomás en
   la revisión de privacidad y sesgo antes de difundir
-  (`docs/work/seleccion-proyecto/HANDOFF.md:41`).
+  (`docs/archive/seleccion-proyecto/HANDOFF.md`).
 
 **Entregables y evidencia**
 

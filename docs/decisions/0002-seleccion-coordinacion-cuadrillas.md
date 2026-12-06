@@ -103,4 +103,4 @@ dos direcciones como validada por el solo hecho de esta ADR.
 - [`../knowledge/coordinacion-cuadrillas.md`](../knowledge/coordinacion-cuadrillas.md)
 - [`../knowledge/competencia.md`](../knowledge/competencia.md)
 - [`../plans/2026-12-05-mvp-cuadrillas.md`](../plans/2026-12-05-mvp-cuadrillas.md)
-- [`../work/seleccion-proyecto/HANDOFF.md`](../work/seleccion-proyecto/HANDOFF.md)
+- [`../archive/seleccion-proyecto/HANDOFF.md`](../archive/seleccion-proyecto/HANDOFF.md)

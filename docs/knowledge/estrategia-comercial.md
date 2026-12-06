@@ -104,7 +104,7 @@ comercial permanente.
 4. **Expansión:** sumar contratistas de la misma zona antes de cruzar faenas.
 
 El mínimo de validación vigente sigue siendo el del
-[`HANDOFF`](../work/seleccion-proyecto/HANDOFF.md): al menos una conversación por cada perfil
+[`HANDOFF`](../archive/seleccion-proyecto/HANDOFF.md): al menos una conversación por cada perfil
 —empleador/contratista, trabajador y agricultor/referente INDAP— o una limitación registrada. Las metas
 del canvas no sustituyen esa puerta.
 

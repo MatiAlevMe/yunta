@@ -183,6 +183,33 @@ def test_invalid_structured_output_is_rejected_and_traced(trace_conn, response):
     assert row["status"] == "INVALID_OUTPUT" and row["error_code"] == "LLM_INVALID_OUTPUT"
 
 
+@pytest.mark.parametrize("payload", [[], {"choices": {"no": "es-lista"}}])
+def test_malformed_response_envelope_fails_closed_as_invalid_output(trace_conn, payload):
+    """Un 200 con sobre inválido es salida inválida (503), nunca un AttributeError/KeyError sin tipar."""
+    client = MistralLLMClient(
+        _settings(), transport=httpx.MockTransport(lambda r: httpx.Response(200, json=payload)), sleep=lambda _s: None
+    )
+    with pytest.raises(YuntaError) as err:
+        _call(client, trace_conn, FrozenClock(BASE))
+    assert err.value.code == ErrorCode.PROVIDER_UNAVAILABLE
+    assert err.value.details["reason_code"] == "LLM_INVALID_OUTPUT"
+    assert err.value.details["manual_edit_available"] is True
+    row = trace_conn.execute("SELECT status, error_code FROM llm_traces").fetchone()
+    assert row["status"] == "INVALID_OUTPUT" and row["error_code"] == "LLM_INVALID_OUTPUT"
+
+
+def test_malformed_usage_is_ignored_when_content_is_valid():
+    """Los contadores son metadatos: si vienen mal, la salida válida se acepta con tokens en cero."""
+    payload = {
+        "choices": [{"message": {"content": json.dumps({"competencies": []})}, "finish_reason": "stop"}],
+        "usage": {"prompt_tokens": "no-es-numero", "completion_tokens": None},
+    }
+    client = MistralLLMClient(_settings(), transport=httpx.MockTransport(lambda r: httpx.Response(200, json=payload)))
+    result = _call(client)
+    assert result.input_tokens == 0 and result.output_tokens == 0
+    assert result.parsed.competencies == []
+
+
 def test_markdown_fenced_json_is_accepted_but_validated():
     fenced = "```json\n" + json.dumps({"competencies": [{"activity_code": "riego"}]}) + "\n```"
     client = MistralLLMClient(_settings(), transport=httpx.MockTransport(lambda r: _ok(fenced)))

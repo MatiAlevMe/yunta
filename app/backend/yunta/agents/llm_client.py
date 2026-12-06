@@ -147,6 +147,14 @@ def _sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def _int_or_zero(value: Any) -> int:
+    """Normaliza contadores del proveedor: un tipo inesperado no debe romper el fallo cerrado."""
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def provider_schema(model: type[BaseModel]) -> dict[str, Any]:
     """Esquema JSON autocontenido para el proveedor: sin ``$ref``, con todos los campos requeridos.
 
@@ -371,13 +379,26 @@ class MistralLLMClient:
             trace("ERROR", last_error, latency_ms=latency_ms)
             raise _unavailable(self.settings, "LLM_PROVIDER_ERROR", detalle=last_error, retryable=True)
 
-        choice = (response_data.get("choices") or [{}])[0]
+        if not isinstance(response_data, dict):
+            # Un 200 con un sobre que no es objeto (p. ej. ``[]``) es salida inválida, no un 500:
+            # el contrato de fallo cerrado exige 503 LLM_INVALID_OUTPUT y edición manual disponible.
+            trace(
+                "INVALID_OUTPUT", "LLM_INVALID_OUTPUT", latency_ms=latency_ms,
+                response_sha256=_sha256(json.dumps(response_data, ensure_ascii=False, sort_keys=True)),
+            )
+            raise _unavailable(
+                self.settings, "LLM_INVALID_OUTPUT", detalle="INVALID_RESPONSE_ENVELOPE", retryable=True
+            )
+
+        choices = response_data.get("choices")
+        choice = choices[0] if isinstance(choices, list) and choices else {}
         choice = choice if isinstance(choice, dict) else {}
         message = choice.get("message") if isinstance(choice.get("message"), dict) else {}
         raw_content = str(message.get("content") or "").strip()
-        usage = response_data.get("usage") or {}
-        in_tok = int(usage.get("prompt_tokens") or 0)
-        out_tok = int(usage.get("completion_tokens") or 0)
+        usage_value = response_data.get("usage")
+        usage = usage_value if isinstance(usage_value, dict) else {}
+        in_tok = _int_or_zero(usage.get("prompt_tokens"))
+        out_tok = _int_or_zero(usage.get("completion_tokens"))
         cost = (Decimal(in_tok) * Decimal("0.0000002") + Decimal(out_tok) * Decimal("0.0000006")).quantize(
             Decimal("0.000001")
         )

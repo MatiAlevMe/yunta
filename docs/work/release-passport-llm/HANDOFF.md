@@ -57,12 +57,23 @@ humana antes de persistir y fallo cerrado. Contratos para Agentes 1, 3 y 4 en `C
 
 **No se tocó:** `engines/`, `integrations/` (WhatsApp, voz), `optimization/`, `app/web/` ni ADR.
 
+## Continuación 2026-12-06
+
+- `llm_client`: un `200` con un sobre JSON que no es objeto (o `choices`/`usage` con un tipo inesperado) ya no
+  provoca un error sin tipar; responde `503 LLM_INVALID_OUTPUT` con `manual_edit_available=true` y deja traza
+  `INVALID_OUTPUT`. El contrato de fallo cerrado no cambia: ahora también se cumple en ese borde.
+- Documentación: `app/backend/README.md` y `.env.example` dejan de declarar un cliente OpenAI inexistente y
+  describen el cliente Mistral (`MISTRAL_API_KEY` con prioridad sobre `LLM_API_KEY`).
+- Rama local `fix/llm-envelope-fail-closed`; no integrada en `develop` ni publicada.
+
 ## Verificación real
 
 | Verificación | Resultado |
 |---|---|
 | `pytest app/backend/tests` | 224 pasan (159 previas + 65 nuevas); tras el merge con Twilio (431714e), backend + optimización: 289 pasan |
 | `pytest optimization/tests` | 65 pasan |
+| `test_llm_provider.py` en `fix/llm-envelope-fail-closed` | 22 pasan (19 + 3 nuevas de sobre y contadores inválidos) |
+| `pytest app/backend/tests optimization/tests` en `fix/llm-envelope-fail-closed` | 292 pasan |
 | `pytest tests` (raíz) | 6 pasan; 1 falla: `test_live_tts_to_stt_roundtrip` exige clave de ElevenLabs (ajeno a este slug) |
 | Cliente Mistral | Contrato HTTP, reintentos, salidas inválidas y trazas con `httpx.MockTransport` |
 | Agentes | LLM guionado (`ScriptedLLM`): confirmación humana, validación en servidor, fail-closed, inyección |

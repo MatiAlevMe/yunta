@@ -446,6 +446,13 @@ def _format_outbox_text(
 ) -> str:
     lang = normalize_language_code(language) or "es"
     faena_id = str(payload.get("faena_id") or "")
+    if not faena_id and payload.get("assignment_id"):
+        arow = conn.execute(
+            "SELECT faena_id FROM assignments WHERE id = ?",
+            (str(payload["assignment_id"]),),
+        ).fetchone()
+        if arow is not None:
+            faena_id = str(arow["faena_id"])
     faena = conn.execute("SELECT * FROM faenas WHERE id = ?", (faena_id,)).fetchone() if faena_id else None
 
     if template_code in {"assignment.offered", "recovery.offered"} and faena is not None:

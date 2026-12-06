@@ -12,7 +12,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime
 
-from fastapi import Depends, Header
+from fastapi import Depends, Header, Request
 
 from yunta.config import Settings, get_settings
 from yunta.contracts.clock import Clock, SystemClock
@@ -33,7 +33,8 @@ def get_clock() -> Clock:
     return SystemClock()
 
 
-def get_db(settings: Settings = Depends(get_settings)) -> Iterator[sqlite3.Connection]:
+def get_db(request: Request) -> Iterator[sqlite3.Connection]:
+    settings: Settings = getattr(request.app.state, "settings", None) or get_settings()
     conn = connect(settings.database_path)
     try:
         yield conn

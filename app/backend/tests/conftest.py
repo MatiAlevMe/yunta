@@ -2,9 +2,20 @@
 
 from __future__ import annotations
 
+import sys
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
+
+# `yunta.integrations.voice` importa el paquete `voice/` de la raíz del repositorio.
+# Se agregan la raíz y `app/backend` para que las pruebas funcionen desde ambos directorios.
+_BACKEND_ROOT = Path(__file__).resolve().parents[1]
+_REPO_ROOT = _BACKEND_ROOT.parents[1]
+for _candidate in (_REPO_ROOT, _BACKEND_ROOT):
+    _path = str(_candidate)
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
 
 from yunta.contracts.clock import FrozenClock, iso
 from yunta.db import connect

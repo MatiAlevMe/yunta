@@ -1,4 +1,4 @@
-"""Aplicación FastAPI. Por ahora solo expone /api/salud para la puerta de Railway (ADR 0003, D22)."""
+"""Aplicación FastAPI del MVP de Yunta (Backend Core READY + canales/voz D23)."""
 
 from __future__ import annotations
 
@@ -18,7 +18,17 @@ from yunta.api.routes import router as api_router
 from yunta.config import Settings, get_settings
 from yunta.contracts.errors import YuntaError
 from yunta.db import connect, read_runtime, register_boot
+from yunta.integrations.command_parser import VoiceEchoStore
+from yunta.integrations.contracts import ChannelPort, VoicePort
 from yunta.integrations.registry import PortRegistry
+from yunta.integrations.translation import (
+    LanguagePreferenceStore,
+    TranslationPort,
+    build_translator,
+)
+from yunta.integrations.voice import build_voice_adapter
+from yunta.integrations.webhook_router import build_channels_router
+from yunta.integrations.whatsapp import ChannelInboxStore, build_channel_adapter
 from yunta.persistence.migrator import migrate_path, migration_status
 
 logger = logging.getLogger("yunta")
@@ -38,76 +48,141 @@ async def check_egress(settings: Settings) -> dict:
     try:
         async with httpx.AsyncClient(timeout=settings.egress_timeout_s) as client:
             response = await client.get(settings.egress_url)
-        return {"destino": settings.egress_url, "alcanzable": True,
-                "http_status": response.status_code, "verificado_en": checked_at}
+        return {
+            "destino": settings.egress_url,
+            "alcanzable": True,
+            "http_status": response.status_code,
+            "verificado_en": checked_at,
+        }
     except httpx.HTTPError as exc:
         logger.warning("Salida HTTPS fallida hacia %s: %s", settings.egress_url, type(exc).__name__)
-        return {"destino": settings.egress_url, "alcanzable": False,
-                "error": type(exc).__name__, "verificado_en": checked_at}
+        return {
+            "destino": settings.egress_url,
+            "alcanzable": False,
+            "error": type(exc).__name__,
+            "verificado_en": checked_at,
+        }
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    settings = get_settings()
-    app.state.settings = settings
-    app.state.ports = PortRegistry()
-    migrate_path(settings.database_path)
-    app.state.migrations = _migration_status(settings.database_path)
-    register_boot(settings.database_path)
-    app.state.egress = {"estado": "no verificado"}
-    task = None
-    if settings.verify_egress:
-        async def _run() -> None:
-            app.state.egress = await check_egress(settings)
-        task = asyncio.create_task(_run())
-    yield
-    if task is not None and not task.done():
-        task.cancel()
+def create_app(
+    *,
+    settings: Settings | None = None,
+    voice_adapter: VoicePort | None = None,
+    channel_adapter: ChannelPort | None = None,
+    translator: TranslationPort | None = None,
+) -> FastAPI:
+    """Construye la aplicación FastAPI del Core + webhooks firmados (sin /api/voice/* ni /static/audio)."""
 
+    @asynccontextmanager
+    async def lifespan(app_instance: FastAPI):
+        active_settings = settings or get_settings()
+        app_instance.state.settings = active_settings
+        app_instance.state.ports = PortRegistry()
+        migrate_path(active_settings.database_path)
+        app_instance.state.migrations = _migration_status(active_settings.database_path)
+        register_boot(active_settings.database_path)
 
-app = FastAPI(
-    title="Yunta — coordinación de cuadrillas",
-    version=__version__,
-    lifespan=lifespan,
-    openapi_url="/openapi.json",
-    docs_url="/docs",
-)
+        active_voice = voice_adapter or build_voice_adapter(active_settings)
+        active_channel = channel_adapter or build_channel_adapter(active_settings)
+        active_translator = translator or build_translator(active_settings)
+        app_instance.state.voice_adapter = active_voice
+        app_instance.state.channel_adapter = active_channel
+        app_instance.state.translator = active_translator
+        app_instance.state.inbox_store = ChannelInboxStore(active_settings.database_path)
+        app_instance.state.echo_store = VoiceEchoStore(active_settings.database_path)
+        app_instance.state.lang_store = LanguagePreferenceStore(active_settings.database_path)
+        app_instance.state.voice_capability_cached = None
 
+        app_instance.state.egress = {"estado": "no verificado"}
+        tasks: list[asyncio.Task[None]] = []
+        if active_settings.verify_egress:
+            async def _run_egress() -> None:
+                app_instance.state.egress = await check_egress(active_settings)
 
-def custom_openapi():
-    from yunta.api.openapi import build_openapi
+            tasks.append(asyncio.create_task(_run_egress()))
 
-    return build_openapi(app)
+        if active_settings.voice_enabled and active_settings.verify_voice_provider:
+            async def _run_voice_probe() -> None:
+                app_instance.state.voice_capability_cached = await active_voice.capability_report(
+                    verify_provider=True
+                )
 
+            tasks.append(asyncio.create_task(_run_voice_probe()))
 
-app.openapi = custom_openapi
-app.include_router(api_router)
+        yield
 
+        for task in tasks:
+            if not task.done():
+                task.cancel()
 
-@app.exception_handler(YuntaError)
-async def yunta_error_handler(request: Request, exc: YuntaError) -> JSONResponse:
-    return JSONResponse(
-        status_code=exc.http_status,
-        content=exc.to_body(request.headers.get("X-Request-ID")),
+    application = FastAPI(
+        title="Yunta — coordinación de cuadrillas",
+        version=__version__,
+        lifespan=lifespan,
+        openapi_url="/openapi.json",
+        docs_url="/docs",
     )
 
+    def custom_openapi():
+        from yunta.api.openapi import build_openapi
 
-@app.get("/api/salud")
-def salud() -> dict:
-    settings: Settings = app.state.settings
-    runtime = read_runtime(settings.database_path)
-    return {
-        "estado": "ok",
-        "version": __version__,
-        "modo_demo": settings.demo_mode,
-        "python": platform.python_version(),
-        "sqlite": sqlite3.sqlite_version,
-        "base": {
-            "archivo": settings.database_path.name,
-            "arranques": runtime["boot_count"] if runtime else 0,
-            "primer_arranque": runtime["first_boot_at"] if runtime else None,
-            "ultimo_arranque": runtime["last_boot_at"] if runtime else None,
-        },
-        "migraciones": app.state.migrations,
-        "salida_https": app.state.egress,
-    }
+        return build_openapi(application)
+
+    application.openapi = custom_openapi
+    application.include_router(api_router)
+    application.include_router(build_channels_router())
+
+    @application.exception_handler(YuntaError)
+    async def yunta_error_handler(request: Request, exc: YuntaError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.http_status,
+            content=exc.to_body(request.headers.get("X-Request-ID")),
+        )
+
+    @application.get("/api/salud", operation_id="get_salud")
+    async def salud() -> dict:
+        active_settings: Settings = application.state.settings
+        runtime = read_runtime(active_settings.database_path)
+        cached_voice = getattr(application.state, "voice_capability_cached", None)
+        voice_cap = cached_voice or await application.state.voice_adapter.capability_report(
+            verify_provider=False
+        )
+        channel_cap = application.state.channel_adapter.capability_report()
+        translation_cap = application.state.translator.capability_report()
+        return {
+            "estado": "ok",
+            "version": __version__,
+            "modo_demo": active_settings.demo_mode,
+            "python": platform.python_version(),
+            "sqlite": sqlite3.sqlite_version,
+            "base": {
+                "archivo": active_settings.database_path.name,
+                "arranques": runtime["boot_count"] if runtime else 0,
+                "primer_arranque": runtime["first_boot_at"] if runtime else None,
+                "ultimo_arranque": runtime["last_boot_at"] if runtime else None,
+            },
+            "migraciones": application.state.migrations,
+            "salida_https": application.state.egress,
+            "capacidades": {
+                "voz": {
+                    "estado": voice_cap.status.value,
+                    "modo": voice_cap.mode,
+                    "motivo": voice_cap.reason_code,
+                },
+                "canal": {
+                    "estado": channel_cap.status.value,
+                    "modo": channel_cap.mode,
+                    "motivo": channel_cap.reason_code,
+                },
+                "traduccion": {
+                    "estado": translation_cap.status.value,
+                    "modo": translation_cap.mode,
+                    "motivo": translation_cap.reason_code,
+                },
+            },
+        }
+
+    return application
+
+
+app = create_app()

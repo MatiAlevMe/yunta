@@ -145,7 +145,7 @@ def offer(
             aggregate_version=1,
             actor_type=ActorType.CONTRACTOR,
             actor_id=actor_id,
-            data={"faena_id": faena_id, "expires_at": iso(expires)},
+            data={"faena_id": faena_id, "offer_id": offer_id, "expires_at": iso(expires)},
             demo_run_id=demo_run_id,
             recipient_ref=worker_id,
             template_code="assignment.offered",

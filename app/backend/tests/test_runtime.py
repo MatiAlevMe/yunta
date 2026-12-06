@@ -7,7 +7,7 @@ from datetime import timedelta
 
 import pytest
 
-from conftest import BASE, seed_tenant
+from conftest import BASE, seed_tenant, seed_transport
 from yunta.contracts.enums import DeliveryState
 from yunta.contracts.errors import ErrorCode, YuntaError
 from yunta.contracts.ports import Capability, SendResult
@@ -17,6 +17,7 @@ from yunta.integrations.registry import PortRegistry
 from yunta.jobs.outbox import dispatch_pending, handle_callback
 from yunta.services import assignments as cupos
 from yunta.services import faenas as faenas_svc
+from yunta.services import recovery
 from yunta.services import workers as workers_svc
 
 TENANT = "T01"
@@ -85,6 +86,34 @@ def test_c06_replay_de_oferta_devuelve_lo_mismo(conn, clock):
         == 1
     )
     assert conn.execute("SELECT COUNT(*) FROM outbox").fetchone()[0] == 1
+
+
+def test_recovery_dos_vacantes_convoca_trabajadores_distintos_y_suprime_ofertas_viejas(conn, clock):
+    seed_tenant(conn)
+    make_faena(conn, clock, "A", capacity=2)
+    seed_transport(conn, "TR-A", "A", seats=2)
+    for index in range(1, 5):
+        worker_id = f"W{index:02d}"
+        make_worker(conn, clock, worker_id)
+        assignment = cupos.offer(conn, clock, tenant_id=TENANT, faena_id="A", worker_id=worker_id)
+        accepted = cupos.accept(
+            conn, clock, tenant_id=TENANT, worker_id=worker_id, assignment_id=assignment["id"],
+            terms_version=1, opt_in_waitlist=index > 2,
+        )
+        assert accepted["state"] == ("CONFIRMADA" if index <= 2 else "EN_ESPERA")
+
+    for row in conn.execute("SELECT id, worker_id FROM assignments WHERE state = 'CONFIRMADA'").fetchall():
+        cupos.cancel(conn, clock, tenant_id=TENANT, assignment_id=row["id"], worker_id=row["worker_id"])
+
+    results = recovery.recover(conn, clock, tenant_id=TENANT, faena_id="A")
+    assert len(results) == 2
+    assert {item["worker_id"] for item in results} == {"W03", "W04"}
+    dispatch_pending(conn, clock, SimulatedChannel(DeliveryState.DELIVERED))
+    sent_offers = conn.execute(
+        "SELECT template_code, recipient_ref FROM outbox "
+        "WHERE state = 'SENT' AND template_code IN ('assignment.offered', 'recovery.offered')"
+    ).fetchall()
+    assert {tuple(row) for row in sent_offers} == {("recovery.offered", "W03"), ("recovery.offered", "W04")}
 
 
 def test_c06_misma_clave_otro_payload_devuelve_409(conn, clock):

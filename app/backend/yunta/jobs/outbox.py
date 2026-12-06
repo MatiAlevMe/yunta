@@ -61,12 +61,25 @@ def offer_suppression_reason(
     if str(assignment["faena_status"]) != "PUBLISHED":
         return "FAENA_NOT_PUBLISHED"
     offer = conn.execute(
-        "SELECT terms_version, expires_at FROM offers WHERE assignment_id = ? "
+        "SELECT id, vacancy_id, terms_version, expires_at FROM offers WHERE assignment_id = ? "
         "AND state IN ('PREPARED', 'SENT') ORDER BY prepared_at DESC, id DESC LIMIT 1",
         (assignment_id,),
     ).fetchone()
     if offer is None:
         return "OFFER_NOT_ACTIVE"
+    event_offer_id = event_data.get("offer_id")
+    if event_offer_id is not None:
+        if event_offer_id != offer["id"]:
+            return "OFFER_NOT_ACTIVE"
+    else:
+        # Los eventos históricos identificaban la oferta por su vencimiento y su tipo.
+        if event_data.get("expires_at") != offer["expires_at"]:
+            return "OFFER_NOT_ACTIVE"
+        if outbox_row["template_code"] == "recovery.offered":
+            if event["aggregate_id"] != offer["vacancy_id"]:
+                return "OFFER_NOT_ACTIVE"
+        elif offer["vacancy_id"] is not None:
+            return "OFFER_NOT_ACTIVE"
     if policy.parse(str(offer["expires_at"])) <= now:
         return "OFFER_EXPIRED"
     if int(offer["terms_version"]) != int(assignment["terms_version"]):

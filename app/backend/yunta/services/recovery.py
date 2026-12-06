@@ -47,10 +47,10 @@ def recover(
     demo_run_id: str | None = None,
 ) -> list[dict]:
     """Ejecuta el ciclo de recuperación F07 para todas las vacantes abiertas/ofrecidas de una faena."""
-    load_faena(conn, faena_id, tenant_id)
-    _expire_due_recovery_offers(conn, clock, faena_id=faena_id)
     with _write_if_needed(conn):
         # El read model, decisión FIFO y escritura de la oferta comparten el bloqueo SQLite.
+        load_faena(conn, faena_id, tenant_id)
+        _expire_due_recovery_offers(conn, clock, faena_id=faena_id)
         return _recover_locked(
             conn, clock, tenant_id=tenant_id, faena_id=faena_id, demo_run_id=demo_run_id
         )
@@ -175,20 +175,24 @@ def _recover_locked(
 
     results: list[dict] = []
     for row in rows:
-        results.append(
-            _advance(
-                conn,
-                clock,
-                faena,
-                dict(row),
-                eligible_snapshot=eligible_snapshot,
-                first_yes=bounded_first_yes,
-                tie_break_ids=tie_break_ids,
-                waitlist_by_worker=waitlist_by_worker,
-                candidate_meta=built.candidate_meta,
-                demo_run_id=demo_run_id,
-            )
+        result = _advance(
+            conn,
+            clock,
+            faena,
+            dict(row),
+            eligible_snapshot=eligible_snapshot,
+            first_yes=bounded_first_yes,
+            tie_break_ids=tie_break_ids,
+            waitlist_by_worker=waitlist_by_worker,
+            candidate_meta=built.candidate_meta,
+            demo_run_id=demo_run_id,
         )
+        results.append(result)
+        if result["state"] == "OFFERED":
+            eligible_snapshot = replace(
+                eligible_snapshot,
+                candidates=tuple(c for c in eligible_snapshot.candidates if c.worker_id != result["worker_id"]),
+            )
     return results
 
 
@@ -252,7 +256,7 @@ def _expire_due_recovery_offers(conn: sqlite3.Connection, clock: Clock, *, faena
         (faena_id, now_iso),
     ).fetchall()
     for row in stale_rows:
-        with write_tx(conn):
+        with _write_if_needed(conn):
             conn.execute("UPDATE offers SET state = 'EXPIRED' WHERE id = ?", (row["offer_id"],))
             conn.execute(
                 "UPDATE assignments SET state = 'EXPIRADA', version = version + 1, updated_at = ? WHERE id = ?",
@@ -417,6 +421,7 @@ def _advance(
             actor_id="SYSTEM",
             data={
                 "assignment_id": assignment_id,
+                "offer_id": offer_id,
                 "worker_id": chosen_worker_id,
                 "expires_at": iso(expires),
                 "snapshot_hash": decision.snapshot_hash,

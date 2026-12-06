@@ -6,8 +6,8 @@
 ## Objetivo
 
 Calcular y validar propuestas deterministas de cobertura residual en snapshots sintéticos. El fixture
-F05 debe proponer W03/W04 para A y W01/W02 para B, con cobertura óptima de 4/4 certificada por
-enumeración independiente. What-If debe recomputar cobertura sobre una copia con cambios declarados.
+F05 propone W03/W04 para A y W01/W02 para B, con cobertura óptima de 4/4 certificada por enumeración
+independiente. What-If recomputa cobertura sobre una copia con cambios declarados.
 
 ## Alcance
 
@@ -22,7 +22,7 @@ enumeración independiente. What-If debe recomputar cobertura sobre una copia co
 **Fuera**
 
 - HTTP, persistencia, escrituras, ofertas, reservas, aceptaciones, mensajes y recuperación operativa.
-- OR-Tools, dependencias, configuración de infraestructura, simulación dinámica F15, scoring,
+- OR-Tools, dependencias nuevas, configuración de infraestructura, simulación dinámica F15, scoring,
   historial punitivo y métricas de jornadas efectivas.
 
 ## Contexto que hay que leer
@@ -47,7 +47,7 @@ enumeración independiente. What-If debe recomputar cobertura sobre una copia co
 | Tema | YOE v1.0 | F05 y adyacentes | Propuestas 18/19 | ADR 0003 / 0004 | Aplicación en este slug |
 |---|---|---|---|---|---|
 | Autoridad | Compromisos fijados; propone commit transaccional afuera | F06/F07 prevén reserva con cupo y reemplazo | D1–D4; núcleo escritor único, oferta sin reserva | 0003 regula cupos; 0004 preserva el P0 | Compromisos fijos de lectura; una reserva vigente solo como prueba matemática sintética de YOE T05 |
-| Algoritmo | CP-SAT, restricciones globales, solución exacta | Admite backtracking pequeño | 18 admite exacto pequeño, OR-Tools sujeto a aprobación | 0003 no aprueba OR-Tools | Búsqueda exacta estándar con poda y límite explícito |
+| Algoritmo | CP-SAT, restricciones globales, solución exacta | Admite backtracking pequeño | 18 admite exacto pequeño, OR-Tools sujeto a aprobación | 0003 no aprueba OR-Tools | Ramificación y acotación exacta con presupuesto de tiempo |
 | Objetivos | Cobertura, déficit residual relativo, preferencia, espera, traslado, estabilidad, continuidad, IDs | Cobertura, preferencias/oportunidad, continuidad/traslado; espera al desempatar | 18 orden alternativo; 19 describe el puerto | 0003 y 0004 fijan FIFO operativo | Orden matemático YOE como política experimental; continuidad voluntaria declarada |
 | Contrato | Campos matemáticos y rutas candidatas | `solve(input)` puro y `validate_solution` | 18 define precedencia de API; 19 bosqueja DTO y puerto | 0003 usa OpenAPI del backend | Modelos mínimos internos; futuro adaptador mapea al contrato acordado en 18 |
 | Convocatoria | Horizonte rodante y diagnóstico | F06/F07 controlan ofertas y recuperación | 18 requiere ADR para `OPTIMIZED_WAVES`; 19 conserva FIFO | D1 difusión; D2 FIFO | Diagnóstico prescriptivo y benchmark |
@@ -59,8 +59,9 @@ enumeración independiente. What-If debe recomputar cobertura sobre una copia co
 
 1. ADR 0002/0003/0004 y plan MVP son vinculantes para operación. La integración fusionada prevalece
    para el futuro contrato API; YOE prevalece para la matemática. El motor usa modelos internos en memoria.
-2. Versionar la política experimental y canonizar hash y empates. Ante límite o timeout, reportar
-   estado, cobertura del incumbente y cota disponible. `forced` pertenece al diagnóstico.
+2. Versionar la política experimental y canonizar hash y empates. Al agotar el presupuesto,
+   reportar el mejor plan factible, las cotas y el prefijo de objetivos certificados.
+   `forced` pertenece al diagnóstico.
 3. Trabajar con IDs opacos y datos sintéticos. La cobertura es potencial. Para la demo, la preferencia
    ausente usa el punto medio 50, la espera se acota a 7 días y el traslado usa un valor neutral común
    cuando falta algún dato en el lote. La continuidad refleja una preferencia voluntaria declarada.
@@ -79,12 +80,18 @@ enumeración independiente. What-If debe recomputar cobertura sobre una copia co
 
 | Tarea | Qué y cómo | Criterio de aceptación y verificación |
 |---|---|---|
-| T1 | Contratos, snapshot UTC, hash canónico y residual de cupos/asientos | Negativos, duplicados, referencias y tiempos inválidos rechazados; YOE T04/T05/T08 |
-| T2 | Construir opciones de candidatos declarados y explicar descartes | Habilidades, disponibilidad y recursos verificados; conflictos con compromisos y entre opciones |
-| T3 | Búsqueda exacta y objetivos lexicográficos; límite y timeout medibles | YOE T01–T03, T06–T07, T09–T13, T15 y F05 4/4; oráculo independiente hasta 16 opciones |
-| T4 | Validador separado y diagnóstico por opción forzada | YOE T14; detectar planes manipulados y calcular delta solo con ambos óptimos |
-| T5 | What-If con recursos y alternativas explícitas | YOE T16/T17; mismo `solve`, composición y snapshot original intacto |
-| T6 | Ejecutar pruebas, registrar límites, completar handoff e indexar | Pytest si disponible sin instalar; unittest compatible; índice en commit separado |
+| T1 | Contratos, snapshot UTC, hash canónico y residual de cupos/asientos | Completada; negativos, duplicados, referencias y tiempos inválidos cubiertos |
+| T2 | Construir opciones de candidatos declarados y explicar descartes | Completada; habilidades, disponibilidad, recursos y motivos verificables |
+| T3 | Acotar ramas por trabajador, faena, recurso y objetivos lexicográficos | Completada; F05 4/4, oráculo hasta 16 opciones y casos de mayor tamaño |
+| T4 | Validador separado y diagnóstico por opción forzada | Completada; planes manipulados rechazados y delta condicionado a cotas certificadas |
+| T5 | What-If con recursos y alternativas explícitas | Completada; mismo `solve`, copia inmutable y pruebas T16/T17 |
+| T6 | Ejecutar pruebas, registrar límites, completar handoff e indexar | Completada; 27 pruebas pasadas, handoff actualizado e índice publicado |
+
+### Trabajo posterior autorizado por etapa
+
+- Adaptar `Plan` y `Snapshot` al puerto del Core cuando exista autorización de integración.
+- Implementar simulación dinámica F15 con políticas B0/B1/B2 y semillas reproducibles.
+- Medir escala con escenarios declarados y registrar resultados sin presentar fixtures como impacto real.
 
 ## Propiedad de archivos
 
@@ -97,7 +104,7 @@ enumeración independiente. What-If debe recomputar cobertura sobre una copia co
 
 | Riesgo | Impacto | Mitigación |
 |---|---|---|
-| Búsqueda exponencial | Tiempo y memoria al crecer el lote | Limitar opciones y tiempo; reportar cota y estado |
+| Búsqueda exponencial en el peor caso | Tiempo y memoria al crecer el lote | Presupuesto configurable, poda, cotas de ramas y estado `FEASIBLE/TIMEOUT` |
 | Divergencia YOE/Core | Interpretación incorrecta de estados, objetivos o métricas | Política explícita, frontera interna y ADR como autoridad operativa |
 | Snapshot obsoleto | Propuesta no aplicable a estado nuevo | Hash reproducible; futura revalidación corresponde al Core |
 | Interpretación del fixture como impacto | Afirmación sin evidencia | Cobertura potencial sintética y oráculo independiente |

@@ -82,8 +82,10 @@ hasta la reunión. La exploración de redes de Álvaro es insumo posterior, no a
   rótulo “Futuro / no implementado / sin validez”; sin sellos, índices, RUT, montos ni documentos aparentes.
 - Datos sintéticos y etiqueta “prototipo, sin validez real”; nunca evidencia de adopción.
 
-Los pilares Agent/Trust/Optimizer/Recovery/Compliance son un mapa de visión, no módulos aprobados; su
+Los pilares Agent/Trust/Optimizer/Recovery/Compliance son un mapa de visión para el producto; su
 detalle y límites viven en [`coordinacion-cuadrillas.md`](../../knowledge/coordinacion-cuadrillas.md).
+El motor matemático experimental del Optimizer existe en `optimization/`, pero su integración
+operacional requiere autorización de etapa.
 
 ## Decisiones cerradas
 

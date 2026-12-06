@@ -3,6 +3,50 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
 
+## Publicado — 2026-12-06 · motor matemático experimental
+
+### Added
+
+- `optimization/yunta_opt/`: contratos inmutables, elegibilidad, snapshots con hash canónico,
+  política lexicográfica YOE, solver exacto con ramificación y acotación, validador independiente,
+  costo de oportunidad y What-If de solo lectura.
+- `optimization/tests/test_engine.py`: 27 pruebas sintéticas con fixture F05, enumeración exhaustiva,
+  recursos compartidos, conflictos, timeout, cotas y determinismo.
+
+### Changed
+
+- `README.md`, `docs/PROJECT_CONTEXT.md`, `docs/ROADMAP.md`, `docs/README.md` y los documentos de
+  los slugs `optimization-engine` y `mvp-cuadrillas` reflejan el estado verificado y separan el módulo
+  puro de la integración con Core y la simulación dinámica F15.
+
+### Verification
+
+- 27 pruebas pasaron en Python 3.10.11 y Python 3.14.5.
+- Commit publicado en `develop`: `aff5889`.
+- No se instalaron dependencias ni se habilitaron OR-Tools, HTTP, persistencia o convocatorias optimizadas.
+
+## Publicado — 2026-12-06 · motor matemático experimental
+
+### Added
+
+- `optimization/yunta_opt/`: contratos inmutables, elegibilidad, snapshots con hash canónico,
+  política lexicográfica YOE, solver exacto con ramificación y acotación, validador independiente,
+  costo de oportunidad y What-If de solo lectura.
+- `optimization/tests/test_engine.py`: 27 pruebas sintéticas con fixture F05, enumeración exhaustiva,
+  recursos compartidos, conflictos, timeout, cotas y determinismo.
+
+### Changed
+
+- `docs/PROJECT_CONTEXT.md`, `docs/ROADMAP.md`, `docs/README.md` y los documentos del slug
+  `optimization-engine`: reflejar el estado verificado y separar el módulo puro de la integración
+  con Core y la simulación dinámica F15.
+
+### Verification
+
+- 27 pruebas pasaron en Python 3.10.11 y Python 3.14.5.
+- Commit publicado en `develop`: `aff5889`.
+- No se instalaron dependencias ni se habilitaron OR-Tools, HTTP, persistencia o convocatorias optimizadas.
+
 ## Pendiente de publicación — 2026-12-06 · cierre de selección
 
 ### Added

@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from itertools import combinations
 from random import Random
 import unittest
+from unittest.mock import patch
 
 from yunta_opt import opportunity_cost, prepare, solve, validate_plan, what_if
 from yunta_opt.contracts import Candidate, Commitment, Resource, Shift, Snapshot, Window, Worker
@@ -196,7 +197,7 @@ class OptimizationTest(unittest.TestCase):
         self.assertIn("W01-A", answer.alternative.option_ids)
         self.assertEqual(answer.baseline.snapshot_hash, answer.alternative.snapshot_hash)
 
-    def test_t15_timeout_and_work_limit(self):
+    def test_t15_timeout_and_no_option_cutoff(self):
         problem = prepare(adversarial())
         timed = solve(problem, timeout_seconds=0)
         self.assertEqual((timed.solver_status, timed.reasons, timed.bounds),
@@ -204,10 +205,50 @@ class OptimizationTest(unittest.TestCase):
         validate_plan(timed, problem)
         self.assertIsNone(opportunity_cost(problem, "W01-A", timeout_seconds=0).coverage_delta)
         large = prepare(sample(candidate("W01", "A", suffix=f"-{i:02}") for i in range(25)))
-        limited = solve(large)
-        self.assertEqual((limited.solver_status, limited.reasons), ("FEASIBLE", ("OPTION_LIMIT",)))
+        solved = solve(large)
+        self.assertEqual((solved.solver_status, solved.coverage, solved.bounds), ("OPTIMAL", 1, (1, 1)))
+        self.assertTrue(all(bound.proven for bound in solved.objective_bounds))
+        self.assertFalse(timed.objective_bounds[0].proven)
+        self.assertIsNone(timed.objective_bounds[1].upper)
         with self.assertRaises(ValueError):
             solve(problem, timeout_seconds=float("nan"))
+
+    def test_scale_with_many_workers_shared_resource_and_canonical_tie(self):
+        problem = prepare(sample(
+            (candidate(f"W{i:03}", "A", resources=(("BUS", 1),)) for i in range(100, 200)),
+            workers=199, capacity=(20, 0), resources=(Resource("BUS", 10),),
+        ))
+        result = solve(problem)
+        self.assertEqual(result.solver_status, "OPTIMAL")
+        self.assertEqual(result.option_ids, tuple(f"W{i}-A" for i in range(100, 110)))
+        self.assertTrue(all(bound.proven for bound in result.objective_bounds))
+
+    def test_timeout_bounds_contain_exact_optimum(self):
+        problem = prepare(adversarial())
+        exact = solve(problem)
+        partial = []
+        for budget in range(1, 15):
+            ticks = iter(range(100))
+            with patch("yunta_opt.solver.monotonic", side_effect=lambda: next(ticks)):
+                result = solve(problem, timeout_seconds=budget)
+            validate_plan(result, problem)
+            if result.solver_status == "FEASIBLE":
+                partial.append(result)
+            for certificate, optimum in zip(result.objective_bounds, exact.stage_values):
+                if certificate.lower is not None:
+                    self.assertLessEqual(certificate.lower, optimum)
+                    self.assertLessEqual(optimum, certificate.upper)
+        self.assertTrue(any(result.coverage > 0 for result in partial))
+        self.assertTrue(any(result.objective_bounds[0].proven for result in partial))
+
+    def test_scale_balance_with_two_alternatives_per_worker(self):
+        problem = prepare(sample(
+            (candidate(f"W{i:02}", shift) for i in range(1, 41) for shift in ("A", "B")),
+            workers=40, capacity=(60, 60),
+        ))
+        result = solve(problem)
+        self.assertEqual(result.solver_status, "OPTIMAL")
+        self.assertEqual(result.deficits, (("A", 40), ("B", 40)))
 
     def test_t16_what_if_respects_seats_and_preserves_snapshot(self):
         snap = sample(capacity=(0, 3), resources=(Resource("BUS", 2),))

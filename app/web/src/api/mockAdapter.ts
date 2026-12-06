@@ -359,6 +359,88 @@ export class MockYuntaApiClient implements YuntaApiClient {
     };
   }
 
+  public async offerAssignment(faenaId: string, workerId: string): Promise<void> {
+    await this.simulateLatency(220);
+    const faena = this.snapshot.faenas.find((item) => item.id === faenaId);
+    if (!faena) {
+      throw new YuntaApiError(404, {
+        code: 'FAENA_NOT_FOUND',
+        message: `No existe la faena ${faenaId}`,
+        retryable: false,
+      });
+    }
+    const worker = DEMO_WORKERS.find((item) => item.id === workerId);
+    if (!worker) {
+      throw new YuntaApiError(404, {
+        code: 'WORKER_NOT_FOUND',
+        message: `No existe el trabajador sintético ${workerId}`,
+        retryable: false,
+      });
+    }
+    const active = faena.assignments.find(
+      (item) =>
+        item.worker_id === workerId &&
+        ['OFERTA_ENVIADA', 'EN_ESPERA', 'CONFIRMADA', 'ASISTIO'].includes(item.state),
+    );
+    if (active) {
+      throw new YuntaApiError(409, {
+        code: 'ACTIVE_ASSIGNMENT',
+        message: `${worker.alias} ya tiene una asignación activa en Faena ${faena.code}.`,
+        retryable: false,
+      });
+    }
+
+    const now = this.nowIso();
+    const offerId = `OFR-${faena.code}-${workerId}-${++this.eventSeq}`;
+    const assignmentId = `ASG-${faena.code}-${workerId}-${this.eventSeq}`;
+    const transport = faena.transport_options[0] ?? null;
+    const assignment: AssignmentRecord = {
+      id: assignmentId,
+      faena_id: faena.id,
+      faena_code: faena.code,
+      worker_id: worker.id,
+      worker_alias: worker.alias,
+      state: 'OFERTA_ENVIADA',
+      reason_code: null,
+      reason_label: null,
+      version: 1,
+      terms_version: faena.terms_version,
+      confirmed_at: null,
+      cancelled_at: null,
+      cancel_reason: null,
+      acceptance_receipt_id: null,
+      acceptance_receipt: null,
+      transport_option_id: transport?.id ?? null,
+      transport_label: transport
+        ? `${transport.mode === 'BUS' ? 'Bus' : 'Movilización propia'} ${transport.pickup_zone}`
+        : 'Sin transporte asignado',
+      offer: {
+        id: offerId,
+        assignment_id: assignmentId,
+        terms_version: faena.terms_version,
+        vacancy_id: null,
+        prepared_at: now,
+        sent_at: now,
+        expires_at: new Date(Date.now() + faena.offer_ttl_minutes_demo * 60_000).toISOString(),
+        state: 'SENT',
+        delivery_state: 'DELIVERED',
+        channel_mode: 'simulated',
+      },
+      compatibility_explanation:
+        'Oferta creada desde la vista contratista; no reserva cupo hasta aceptación (D1).',
+    };
+    faena.assignments.push(assignment);
+    this.appendEvent(
+      'assignment.offered',
+      assignmentId,
+      1,
+      'CONTRACTOR',
+      'CONTRATISTA-DEMO-01',
+      `Oferta enviada a ${worker.alias} en Faena ${faena.code} (no reserva cupo).`,
+    );
+    this.recomputeServerProjections();
+  }
+
   public async acceptAssignment(
     assignmentId: string,
     payload: AcceptAssignmentPayload,

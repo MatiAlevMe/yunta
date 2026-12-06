@@ -3,6 +3,26 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
 
+## Pendiente de publicación — 2026-12-06 · convocatoria desde la UI
+
+### Added
+
+- `ContractorView`: botón y selector “Convocar trabajador” por faena. Llama a
+  `POST /api/assignments/offer` con la sesión de contratista; la oferta no reserva cupo y el servidor
+  valida compatibilidad, transporte y doble compromiso.
+- `MockYuntaApiClient`: `offerAssignment` para que el modo mock también permita crear ofertas.
+
+### Changed
+
+- `HttpYuntaApiClient` y el contrato `YuntaApiClient`: nueva operación `offerAssignment`.
+- `app/web/README.md`, `BACKLOG.md` (B-126) y `docs/README.md`: convocatoria y estado del recorrido.
+
+### Verification
+
+- `npm run typecheck`, `npm run build` y `VITE_API_MODE=http npm run build`: exit 0.
+- `pytest -q tests` en `app/backend`: **105 pasan**.
+- No verificado: clic real en la URL pública con códigos válidos; queda en B-126.
+
 ## Pendiente de publicación — 2026-12-06 · archivo de demo-e2e y build HTTP
 
 ### Changed

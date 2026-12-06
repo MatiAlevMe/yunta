@@ -30,14 +30,25 @@ What-If sobre datos sintéticos.
 - `prepare(snapshot)` valida insumos, descuenta compromisos fijos, filtra alternativas declaradas
   y calcula un hash canónico. La alternativa debe traer su ocupación de turno y traslado.
 - `solve(problem)` devuelve IDs de alternativas, cobertura potencial, déficit por faena abierta,
-  valores por etapa, cotas inferior/superior de cobertura y motivos de exclusión o término.
+  valores por etapa, cotas de cobertura, `objective_bounds` y motivos de exclusión o término.
   `validate_plan(plan, problem)` comprueba factibilidad y consistencia del resultado.
-- `opportunity_cost` calcula el costo de forzar una alternativa cuando ambos óptimos están certificados.
+- `opportunity_cost` calcula el costo de forzar una alternativa cuando ambas coberturas están certificadas.
   `what_if` agrega itinerarios declarados o capacidad a recursos existentes mediante una copia.
+- La búsqueda acota cobertura por trabajadores, faenas y recursos. Acota el balance al repartir
+  las plazas restantes y relaja cada suma por separado. Si el tiempo se agota, conserva la mejor
+  solución factible y acota hasta el primer objetivo incierto. Los intervalos posteriores quedan
+  pendientes hasta certificar el prefijo lexicográfico. El desempate por IDs se certifica al cerrar
+  las ramas que todavía podrían mejorarlo.
 - El fixture sintético F05 da 4/4 óptimo (A: W03/W04, B: W01/W02). El orden local A-first del fixture
   da 2/4. El oráculo comprobó hasta 16 alternativas. Estas cifras miden propuestas en el fixture.
 
 ## Verificación real
+
+El endurecimiento del solver se verificó con 27 pruebas en Python 3.10 y 3.14. Incluyen un caso
+de 100 alternativas con 20 plazas y 10 asientos (óptimo 10), otro de 80 alternativas con 40
+trabajadores y dos faenas (20 propuestas por faena), y cortes controlados contrastados con el
+óptimo exacto. Se conserva el oráculo exhaustivo de instancias pequeñas. Las corridas iniciales
+del prototipo quedan registradas abajo.
 
 | Comando o comprobación | Resultado |
 |---|---|
@@ -54,10 +65,10 @@ Con pytest disponible, basta con anteponer `optimization` a `PYTHONPATH` y ejecu
 
 ## Problemas conocidos y bloqueos
 
-- Búsqueda exponencial, con máximo de 24 opciones elegibles y 2 s de presupuesto de búsqueda por
-  llamada como valores predeterminados. Superar el umbral devuelve un incumbente factible trivial
-  y etiqueta `OPTION_LIMIT`; agotar el tiempo devuelve `FEASIBLE` con `TIMEOUT` y el incumbente disponible.
-  Las cotas corresponden a cobertura. What-If y costo de oportunidad calculan delta solo entre óptimos.
+- El presupuesto de búsqueda predeterminado es de 2 s por llamada y es configurable. La búsqueda
+  puede seguir siendo exponencial en el peor caso. Al agotar el presupuesto con ramas relevantes
+  pendientes, devuelve `FEASIBLE` con `TIMEOUT`. What-If y costo de oportunidad calculan delta
+  cuando se certifican las dos coberturas, incluso si quedan desempates pendientes.
 - Cobertura de pruebas local para YOE T01–T17, sin prueba de integración del Core, medición de escala
   productiva ni simulación dinámica B0/B1/B2. El experimento T05 usa ocupación fija sintética;
   corresponde al backend gestionar el ciclo de vida real.

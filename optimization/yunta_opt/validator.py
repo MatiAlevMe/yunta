@@ -4,7 +4,7 @@ from collections import Counter
 
 from .contracts import Plan
 from .options import Problem
-from .policy import stage_values
+from .policy import STAGES, stage_values
 
 
 def validate_plan(plan: Plan, problem: Problem) -> None:
@@ -17,7 +17,8 @@ def validate_plan(plan: Plan, problem: Problem) -> None:
     if len(selected) != len(plan.option_ids) or not selected <= options.keys():
         raise ValueError("duplicate or unknown option")
     if plan.solver_status in {"UNKNOWN", "INFEASIBLE"}:
-        if selected or plan.coverage is not None or plan.deficits or plan.stage_values or plan.bounds:
+        if (selected or plan.coverage is not None or plan.deficits or plan.stage_values
+                or plan.bounds or plan.objective_bounds):
             raise ValueError("unexpected incumbent")
         return
     if plan.solver_status not in {"OPTIMAL", "FEASIBLE"}:
@@ -55,3 +56,21 @@ def validate_plan(plan: Plan, problem: Problem) -> None:
         raise ValueError("invalid coverage bounds")
     if plan.solver_status == "OPTIMAL" and lower != upper:
         raise ValueError("optimal coverage bounds must coincide")
+    if plan.objective_bounds:
+        if tuple(bound.name for bound in plan.objective_bounds) != STAGES:
+            raise ValueError("invalid objective names")
+        coverage_bound = plan.objective_bounds[0]
+        if (coverage_bound.lower, coverage_bound.upper) != plan.bounds:
+            raise ValueError("inconsistent objective coverage bounds")
+        prefix_proven = True
+        for bound, value in zip(plan.objective_bounds, plan.stage_values):
+            if bound.value != value:
+                raise ValueError("invalid objective value")
+            if prefix_proven:
+                if bound.lower is None or bound.upper is None or not bound.lower <= value <= bound.upper:
+                    raise ValueError("invalid objective interval")
+            elif bound.lower is not None or bound.upper is not None:
+                raise ValueError("objective bound requires a proven prefix")
+            prefix_proven = bound.proven
+        if plan.solver_status == "OPTIMAL" and not prefix_proven:
+            raise ValueError("optimal plan requires proven objective bounds")

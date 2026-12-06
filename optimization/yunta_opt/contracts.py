@@ -108,6 +108,20 @@ class Snapshot:
 
 
 @dataclass(frozen=True)
+class ObjectiveBound:
+    """Interval conditioned on all preceding objectives reaching their optimum."""
+
+    name: str
+    value: int
+    lower: int | None
+    upper: int | None
+
+    @property
+    def proven(self) -> bool:
+        return self.lower is not None and self.lower == self.upper
+
+
+@dataclass(frozen=True)
 class Plan:
     snapshot_hash: str
     solver_status: str
@@ -119,3 +133,4 @@ class Plan:
     reasons: tuple[str, ...] = ()
     forced_option_id: str | None = None
     excluded: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    objective_bounds: tuple[ObjectiveBound, ...] = ()

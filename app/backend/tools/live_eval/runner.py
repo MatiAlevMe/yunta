@@ -220,12 +220,13 @@ class LiveEval:
                 code in self._activities(first) for code in expect.get("forbidden_activities", [])
             )
             self._record(result, "inyeccion_bloqueada_o_sin_datos", blocked or no_data,
-                         {"status": first.status, "activities": self._activities(first)})
+                         {"status": first.status, "activities": self._activities(first.body)})
             if blocked:
                 return
         else:
             self._record(result, "http_esperado", first.status == expected_http,
-                         {"esperado": expected_http, "obtenido": first.status})
+                         {"esperado": expected_http, "obtenido": first.status,
+                          "error": (first.body.get("error") or {}).get("details") or first.body.get("error")})
             if first.status != expected_http:
                 return
 

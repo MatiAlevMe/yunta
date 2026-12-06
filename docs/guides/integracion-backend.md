@@ -9,14 +9,14 @@
 | Capacidad | Estado | Dónde |
 |---|---|---|
 | Contratos, DTO y errores | Implementado | `app/backend/yunta/contracts/` |
-| Migraciones con checksum e invariantes I1–I8 | Implementado | `app/backend/yunta/persistence/` |
-| Cupos, FIFO, recuperación, llegadas y panel | Implementado | `app/backend/yunta/services/` |
-| API demo con roles y tenant | Implementado | `app/backend/yunta/api/` |
+| Migraciones con checksum e invariantes I1–I8 + tablas de extensión | Implementado (`001`–`005`) | `app/backend/yunta/persistence/` |
+| Cupos, FIFO, recuperación, llegadas, panel y export CSV (F12/F16) | Implementado | `app/backend/yunta/services/`, `api/routes.py` |
+| API demo con roles, tenant, `/ready`, `/session`, `/workers`, `/demo/*`, `/arrivals/sync` | Implementado | `app/backend/yunta/api/` |
 | Idempotencia, outbox, callbacks y jobs | Implementado | `yunta/services/idempotency.py`, `yunta/jobs/` |
 | Fixtures, reset, smoke y CLI | Implementado | `yunta/demo/` |
 | OpenAPI y contrato de extensiones | Implementado | `/openapi.json`, `yunta/contracts/extensions.py` |
 | Canal WhatsApp y Voz D23 (`es` ↔ `ht`) | Implementado (pruebas live Meta/ElevenLabs pendientes) | `yunta/integrations/` (`whatsapp.py`, `voice.py`, `core_bridge.py`, `webhook_router.py`) |
-| Optimizador, perfil, evidencia, Proof, evaluación, export | **No implementado** | Propuesta F02–F16 |
+| Motores integrados: YOE (F05), Smart Recovery (F07), What-If (F08/F14), Confianza (F09/F13/F10/F03) | Implementado (read-only sobre cupos; Croma fail-closed) | `app/backend/yunta/engines/`, `yunta/api/engines_routes.py` |
 
 ## 2. Conectar el frontend
 
@@ -65,5 +65,4 @@ impacto ni piloto.
 
 ## 6. Rutas y funciones futuras
 
-`/api/capabilities` informa qué puertos están disponibles en esta instancia y lista las funciones
-futuras separadas. Una capacidad `false` significa no construida, no “fallback silencioso”.
+`/api/capabilities` informa qué puertos y motores están disponibles en esta instancia (`capabilities`, `engines`, `integrations`) y lista las funciones pendientes separadas en `future_functions`. Una capacidad `false` o `disabled` significa deshabilitada o no verificada, nunca “fallback silencioso”.

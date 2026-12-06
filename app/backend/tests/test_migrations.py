@@ -17,7 +17,7 @@ from yunta.persistence.migrator import (
     split_statements,
 )
 
-EXPECTED_VERSIONS = [1, 2, 3, 4]
+EXPECTED_VERSIONS = [1, 2, 3, 4, 5]
 
 
 def test_migraciones_se_aplican_una_sola_vez(db_path):
@@ -68,7 +68,7 @@ def test_salud_sigue_siendo_compatible_y_reporta_migraciones(tmp_path, monkeypat
     assert body["estado"] == "ok"
     assert body["base"]["arranques"] == 1
     assert body["migraciones"]["aplicadas"] == len(EXPECTED_VERSIONS)
-    assert body["migraciones"]["ultima"] == 4
+    assert body["migraciones"]["ultima"] == 5
 
 
 def test_base_en_archivo_sobrevive_al_reinicio(tmp_path):

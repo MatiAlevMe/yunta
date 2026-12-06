@@ -94,6 +94,10 @@ El motor no usa HTTP, base de datos, OR-Tools ni proveedores externos. Su estado
 11. **Acceso a la demo.** Login con usuarios, contraseñas hasheadas y sesiones persistidas en SQLite,
     con cookie `HttpOnly`; no es autenticación de producción
     ([`ADR 0006`](decisions/0006-autenticacion-demo.md)).
+12. **Etapa de confianza y Proof.** La confianza, verificación, Yunta Proof, evaluación bilateral y
+    sincronización offline se implementan y prueban con datos sintéticos; los datos reales, la identidad
+    de proveedor y la consulta normativa live siguen bajo puerta
+    ([`ADR 0009`](decisions/0009-etapa-confianza-verificacion-yunta-proof.md)).
 
 ## Dónde vive el estado
 

@@ -51,6 +51,7 @@ retirar los que se archiven.
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
 | [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Coordinación documental provisional: Matías; roles nominales en vacío explícito | Activo; T0 cerrada; ADR 0007 aceptado con banderas `false`; P0 implementado, E2E local/deploy y 8 migraciones; falta demo ensayada, evidencia live de canal (delegada), reset limpio y persistencia entre despliegues (B-135) |
+| [`work/release-trust-proof/`](work/release-trust-proof/) | Completar y verificar confianza, verificación, Proof, evaluación bilateral y offline backend con datos sintéticos | Coordinación documental provisional: Matías | Activo; rama `feat/release-trust-proof`; ADR 0009 autoriza la etapa con puertas para datos reales |
 
 En este cierre se archivaron `acceso-demo`, `competitive-release-90`, `verificacion-core` y
 `worker-intelligence-passport` porque su código ya está en `develop`. Su detalle histórico vive en

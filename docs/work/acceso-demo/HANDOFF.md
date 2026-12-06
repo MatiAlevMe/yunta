@@ -12,9 +12,9 @@ convertirlo en autenticación de producción ni ampliar el P0 de cupos.
 
 ## Estado actual
 
-- **Git:** `feat/acceso-demo` integrada en `develop` y publicada en `origin/develop`. El hardening
-  actual vive en la rama local `demo-hardening`, basada en `develop` (`c8a9707`) más
-  `fix/demo-scope-canal` (`5e2cf67`); no se publicó ni se integró.
+- **Git:** `feat/acceso-demo` integrada en `develop` y publicada en `origin/develop`. El hardening de
+  esta sesión se integró desde la rama local `demo-hardening` (basada en `develop` `c8a9707` más
+  `fix/demo-scope-canal` `5e2cf67`) y se publicó en `origin/develop` el 2026-12-06.
 - **Decisión:** ADR 0006 aceptado para la demo; no habilita autenticación productiva.
 - **Fix asociado:** `ff5542a` permite cerrar la conexión SQLite en otro hilo del threadpool de FastAPI; el navegador había expuesto `500` intermitentes.
 - **Backend:** migración `006`, tabla `users`, sesiones con token opaco, `scrypt`, cookie `HttpOnly`,

@@ -282,6 +282,8 @@ export interface AuthUser {
   display_name: string;
   role: ActorRole;
   actor_id: string;
+  tenant_id?: string;
+  user_id?: string | null;
 }
 
 export interface AuthSessionResponse {
@@ -976,6 +978,7 @@ export interface ContractorWorkerPassport {
   trust: LaborPassport['trust'];
 }
 
+export * from './releaseTypes';
 export type {
   WebChatButton,
   WebChatMessage,

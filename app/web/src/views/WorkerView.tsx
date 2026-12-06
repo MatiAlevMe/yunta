@@ -13,6 +13,7 @@ import {
 import type { YuntaApiClient } from '../api';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorBanner } from '../components/ErrorBanner';
+import { QrCodeSvg } from '../components/QrCodeSvg';
 import { AssignmentStatusChip } from '../components/StatusChip';
 import {
   formatDateTimeInZone,
@@ -23,11 +24,14 @@ import {
   YuntaApiError,
   type ApiErrorDetail,
   type AssignmentRecord,
+  type AuthUser,
   type CountryPack,
   type FaenaSummary,
   type WorkerAssignmentsResponse,
+  type WorkerDirectoryItem,
 } from '../contracts/types';
 import { DEMO_WORKERS } from '../fixtures/demoScenario';
+import { getOfflineCache, putOfflineCache } from '../offline/arrivalQueue';
 
 type WorkerLang = 'es' | 'ht';
 
@@ -184,6 +188,7 @@ const WORKER_I18N = {
 
 interface WorkerViewProps {
   api: YuntaApiClient;
+  user?: AuthUser | null;
   selectedWorkerId: string;
   onSelectWorkerId: (workerId: string) => void;
   pack: CountryPack;
@@ -201,6 +206,7 @@ type WorkerModalState =
 
 export function WorkerView({
   api,
+  user,
   selectedWorkerId,
   onSelectWorkerId,
   pack,
@@ -210,6 +216,8 @@ export function WorkerView({
   canSelectWorker,
 }: WorkerViewProps) {
   const [data, setData] = useState<WorkerAssignmentsResponse | null>(null);
+  const [cachedSavedAt, setCachedSavedAt] = useState<string | null>(null);
+  const [directoryWorkers, setDirectoryWorkers] = useState<WorkerDirectoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiErrorDetail | string | null>(null);
@@ -220,6 +228,16 @@ export function WorkerView({
   const [lang, setLang] = useState<WorkerLang>('es');
 
   const t = WORKER_I18N[lang];
+  const cacheTenant = user?.tenant_id ?? 'T_DEMO';
+  const cacheUser = user?.user_id ?? user?.username ?? selectedWorkerId;
+
+  useEffect(() => {
+    if (!canSelectWorker || isOffline || api.mode !== 'http') return;
+    void api
+      .listWorkers()
+      .then((res) => setDirectoryWorkers(res.workers))
+      .catch(() => {});
+  }, [api, canSelectWorker, isOffline]);
 
   const loadWorker = useCallback(
     async (silent = false) => {
@@ -230,6 +248,8 @@ export function WorkerView({
       try {
         const res = await api.getWorkerAssignments(selectedWorkerId);
         setData(res);
+        setCachedSavedAt(null);
+        await putOfflineCache(cacheTenant, cacheUser, 'worker_assignments', res.demo_run_id, res);
         if (!silent && res.worker.language.toLowerCase().startsWith('ht')) {
           setLang('ht');
         }
@@ -238,14 +258,24 @@ export function WorkerView({
           if (err instanceof YuntaApiError) {
             setError(err.detail);
           } else {
-            setError(WORKER_I18N.es.loadError);
+            const cached = await getOfflineCache<WorkerAssignmentsResponse>(
+              cacheTenant,
+              cacheUser,
+              'worker_assignments',
+            );
+            if (cached && cached.data.worker.id === selectedWorkerId) {
+              setData(cached.data);
+              setCachedSavedAt(cached.saved_at);
+            } else {
+              setError(WORKER_I18N.es.loadError);
+            }
           }
         }
       } finally {
         if (!silent) setLoading(false);
       }
     },
-    [api, selectedWorkerId],
+    [api, cacheTenant, cacheUser, selectedWorkerId],
   );
 
   useEffect(() => {
@@ -436,9 +466,12 @@ export function WorkerView({
                   }}
                   className="rounded-md border border-slate-400 bg-white px-3 py-2 text-sm font-bold text-slate-950"
                 >
-                  {DEMO_WORKERS.map((w) => (
+                  {(directoryWorkers.length > 0
+                    ? directoryWorkers.map((w) => ({ id: w.id, label: `${w.id} — ${w.alias}` }))
+                    : DEMO_WORKERS.map((w) => ({ id: w.id, label: `${w.id} — ${w.zone_label}` }))
+                  ).map((w) => (
                     <option key={w.id} value={w.id}>
-                      {w.id} — {w.zone_label}
+                      {w.label}
                     </option>
                   ))}
                 </select>
@@ -470,7 +503,10 @@ export function WorkerView({
           className="flex items-center gap-2.5 rounded-lg border-2 border-rose-700 bg-rose-50 p-3.5 text-sm font-bold text-rose-950"
         >
           <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
-          <span>{t.offlineBanner}</span>
+          <span>
+            {t.offlineBanner}
+            {cachedSavedAt ? ` (Última lectura guardada: ${formatDateTimeInZone(cachedSavedAt, pack)})` : ''}
+          </span>
         </div>
       )}
 
@@ -604,22 +640,32 @@ export function WorkerView({
                     </div>
                   )}
 
-                  {/* Comprobante operacional si está confirmado */}
+                  {/* Comprobante operacional + código QR Proof si está confirmado */}
                   {asg.acceptance_receipt && (
-                    <div className="mt-3 rounded-md border border-emerald-600 bg-emerald-50 p-3 text-xs text-emerald-950">
-                      <p className="flex items-center gap-1.5 font-bold">
-                        <FileCheck2 className="h-4 w-4" aria-hidden="true" />
-                        {t.receiptLabel} <code>{asg.acceptance_receipt.id}</code>
-                      </p>
-                      <p className="mt-1">
-                        {t.confirmedOnPrefix}{' '}
-                        {formatDateTimeInZone(asg.acceptance_receipt.accepted_at, pack)} ·{' '}
-                        {t.termsLabel}
-                        {asg.acceptance_receipt.terms_version}
-                      </p>
-                      <p className="mt-1 font-semibold">
-                        {lang === 'ht' ? t.operationalNoteModal : asg.acceptance_receipt.operational_note}
-                      </p>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-emerald-600 bg-emerald-50 p-3 text-xs text-emerald-950">
+                      <div className="min-w-0 flex-1">
+                        <p className="flex items-center gap-1.5 font-bold">
+                          <FileCheck2 className="h-4 w-4" aria-hidden="true" />
+                          {t.receiptLabel} <code>{asg.acceptance_receipt.id}</code>
+                        </p>
+                        <p className="mt-1">
+                          {t.confirmedOnPrefix}{' '}
+                          {formatDateTimeInZone(asg.acceptance_receipt.accepted_at, pack)} ·{' '}
+                          {t.termsLabel}
+                          {asg.acceptance_receipt.terms_version}
+                        </p>
+                        <p className="mt-1 font-mono text-[11px] break-all">
+                          Proof: YUNTA:PROOF:{asg.id}:{asg.acceptance_receipt.id}
+                        </p>
+                        <p className="mt-1 font-semibold">
+                          {lang === 'ht' ? t.operationalNoteModal : asg.acceptance_receipt.operational_note}
+                        </p>
+                      </div>
+                      <QrCodeSvg
+                        value={`YUNTA:PROOF:${asg.id}:${asg.acceptance_receipt.id}`}
+                        size={88}
+                        label={`Código QR Proof ${asg.id}`}
+                      />
                     </div>
                   )}
                 </div>

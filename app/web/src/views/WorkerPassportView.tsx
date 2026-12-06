@@ -7,41 +7,59 @@ import { PassportEvaluationsProofPanel } from '../components/passport/PassportEv
 import { PassportHistoryTrustPanel } from '../components/passport/PassportHistoryTrustPanel';
 import { PassportProfilePanel } from '../components/passport/PassportProfilePanel';
 import { PassportSharePanel } from '../components/passport/PassportSharePanel';
-import { T, type Lang } from '../components/passport/labels';
+import { fmtDate, T, type Lang } from '../components/passport/labels';
 import {
   YuntaApiError,
   type ApiErrorDetail,
+  type ContinuityResponse,
   type LaborPassport,
   type PassportAvailabilityInput,
   type PassportCompetencyInput,
+  type PassportOpportunitiesResponse,
   type PassportProfileUpdate,
+  type PassportRevisionItem,
 } from '../contracts/types';
 
 type TabKey = keyof typeof T;
 
 interface Props {
   api: YuntaApiClient;
+  workerId: string;
   isOffline: boolean;
   opportunities: ReactNode;
 }
 
 const TAB_ORDER: TabKey[] = ['profile', 'competencies', 'availability', 'opportunities', 'history', 'jornadas', 'share'];
 
-export function WorkerPassportView({ api, isOffline, opportunities }: Props) {
+export function WorkerPassportView({ api, workerId, isOffline, opportunities }: Props) {
   const [lang, setLang] = useState<Lang>('es');
   const [tab, setTab] = useState<TabKey>('opportunities');
   const [passport, setPassport] = useState<LaborPassport | null>(null);
   const [catalog, setCatalog] = useState<Array<{ code: string; label_es: string; label_ht: string }>>([]);
+  const [revisions, setRevisions] = useState<PassportRevisionItem[]>([]);
+  const [passportOpps, setPassportOpps] = useState<PassportOpportunitiesResponse | null>(null);
+  const [continuity, setContinuity] = useState<ContinuityResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiErrorDetail | string | null>(null);
 
   const reload = useCallback(async () => {
     try {
-      setPassport(await api.getMyPassport());
+      const data = await api.getMyPassport();
+      setPassport(data);
+      if (api.mode === 'http') {
+        const [revRes, oppRes, contRes] = await Promise.allSettled([
+          api.getPassportRevisions(),
+          api.getPassportOpportunities(),
+          api.getWorkerContinuity(workerId),
+        ]);
+        if (revRes.status === 'fulfilled') setRevisions(revRes.value.revisions);
+        if (oppRes.status === 'fulfilled') setPassportOpps(oppRes.value);
+        if (contRes.status === 'fulfilled') setContinuity(contRes.value);
+      }
     } catch (err) {
       setError(err instanceof YuntaApiError ? err.detail : 'No se pudo cargar tu pasaporte.');
     }
-  }, [api]);
+  }, [api, workerId]);
 
   useEffect(() => {
     void reload();
@@ -60,8 +78,14 @@ export function WorkerPassportView({ api, isOffline, opportunities }: Props) {
     setError(null);
     try {
       const res = await fn();
-      if (res && typeof res === 'object' && 'basic_info' in (res as object)) setPassport(res as LaborPassport);
-      else await reload();
+      if (res && typeof res === 'object' && 'basic_info' in (res as object)) {
+        setPassport(res as LaborPassport);
+        if (api.mode === 'http') {
+          void api.getPassportRevisions().then((r) => setRevisions(r.revisions)).catch(() => {});
+        }
+      } else {
+        await reload();
+      }
     } catch (err) {
       setError(err instanceof YuntaApiError ? err.detail : 'No se pudo guardar.');
     } finally {
@@ -108,7 +132,43 @@ export function WorkerPassportView({ api, isOffline, opportunities }: Props) {
 
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
 
-      {tab === 'opportunities' && opportunities}
+      {tab === 'opportunities' && (
+        <div className="space-y-4">
+          {opportunities}
+          {passportOpps && (
+            <section className="rounded-xl border border-slate-300 bg-white p-4 text-sm space-y-2">
+              <h2 className="font-extrabold text-slate-950">
+                {lang === 'ht' ? 'Konpatibilite Pasaj ou (pa rezève plas)' : 'Compatibilidad con tu Pasaporte (no reserva cupo)'}
+              </h2>
+              <p className="text-xs text-slate-600">
+                Compatibles: <strong>{passportOpps.compatible.length}</strong> · Excluidas:{' '}
+                <strong>{passportOpps.excluded.length}</strong>
+              </p>
+              {passportOpps.excluded.length > 0 && (
+                <ul className="space-y-1 text-xs text-slate-700">
+                  {passportOpps.excluded.map((ex) => (
+                    <li key={ex.faena_id} className="rounded bg-slate-50 px-2.5 py-1.5">
+                      <strong>{ex.title ?? ex.faena_id}</strong>: {(ex.reasons ?? []).join(', ') || 'No compatible'}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+          {continuity && continuity.continuity.length > 0 && (
+            <section className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-xs text-emerald-950 space-y-1">
+              <h2 className="font-extrabold">Continuidad operacional sugerida (F07)</h2>
+              {continuity.continuity.map((c) => (
+                <p key={c.commitment_id}>
+                  Tras <strong>{c.current_faena_id}</strong>:{' '}
+                  {c.routes.map((r) => r.faena_id).join(', ') || 'Sin rutas encadenadas'}
+                </p>
+              ))}
+            </section>
+          )}
+        </div>
+      )}
+
       {tab !== 'opportunities' && !passport && (
         <p className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-700">…</p>
       )}
@@ -127,6 +187,7 @@ export function WorkerPassportView({ api, isOffline, opportunities }: Props) {
           busy={busy}
           catalog={catalog}
           onAdd={(p: PassportCompetencyInput) => mutate(() => api.addPassportCompetency(p))}
+          onUpdate={(id, p) => mutate(() => api.updatePassportCompetency(id, p))}
           onDelete={(id) => mutate(() => api.deletePassportCompetency(id))}
         />
       )}
@@ -139,7 +200,28 @@ export function WorkerPassportView({ api, isOffline, opportunities }: Props) {
           onDelete={(id) => mutate(() => api.deletePassportAvailability(id))}
         />
       )}
-      {passport && tab === 'history' && <PassportHistoryTrustPanel passport={passport} lang={lang} />}
+      {passport && tab === 'history' && (
+        <div className="space-y-4">
+          <PassportHistoryTrustPanel passport={passport} lang={lang} />
+          {revisions.length > 0 && (
+            <section className="rounded-xl border border-slate-300 bg-white p-4 text-xs space-y-2">
+              <h3 className="text-sm font-extrabold text-slate-950">
+                {lang === 'ht' ? 'Istwa chanjman pwofil' : 'Historial inmutable de revisiones del Pasaporte'}
+              </h3>
+              <ul className="divide-y divide-slate-200">
+                {revisions.slice(0, 10).map((rev) => (
+                  <li key={rev.id} className="flex flex-wrap justify-between gap-2 py-1.5">
+                    <span>
+                      <strong>v{rev.profile_version}</strong> · {rev.source} ({rev.actor_type}:{rev.actor_id})
+                    </span>
+                    <span className="text-slate-600">{fmtDate(rev.created_at, lang)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
       {passport && tab === 'jornadas' && (
         <PassportEvaluationsProofPanel api={api} passport={passport} lang={lang} onChanged={reload} onError={setError} />
       )}
@@ -148,8 +230,16 @@ export function WorkerPassportView({ api, isOffline, opportunities }: Props) {
           passport={passport}
           lang={lang}
           busy={busy}
-          onCreate={(sections) => mutate(async () => { await api.createPassportShare(sections); })}
-          onRevoke={(id) => mutate(async () => { await api.revokePassportShare(id); })}
+          onCreate={(sections, ttlHours) =>
+            mutate(async () => {
+              await api.createPassportShare(sections, ttlHours);
+            })
+          }
+          onRevoke={(id) =>
+            mutate(async () => {
+              await api.revokePassportShare(id);
+            })
+          }
         />
       )}
     </div>

@@ -58,6 +58,7 @@ export function WorkerView({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [modal, setModal] = useState<WorkerModalState>(null);
   const [selectedTransportId, setSelectedTransportId] = useState<string | null>(null);
+  const [optInWaitlist, setOptInWaitlist] = useState<boolean>(true);
 
   const loadWorker = useCallback(async () => {
     setLoading(true);
@@ -84,6 +85,7 @@ export function WorkerView({
     setSelectedTransportId(
       assignment.transport_option_id ?? faena.transport_options[0]?.id ?? null,
     );
+    setOptInWaitlist(true);
     setModal({ kind: 'accept', assignment, faena });
   };
 
@@ -106,6 +108,7 @@ export function WorkerView({
           terms_version: modal.assignment.terms_version,
           expected_version: modal.assignment.version,
           explicit_acceptance: true,
+          opt_in_waitlist: optInWaitlist,
           transport_option_id: selectedTransportId,
           idempotency_key: idempotencyKey,
         });
@@ -448,6 +451,18 @@ export function WorkerView({
                     </option>
                   ))}
                 </select>
+              </label>
+              <label className="flex items-start gap-2 rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-950">
+                <input
+                  type="checkbox"
+                  checked={optInWaitlist}
+                  onChange={(event) => setOptInWaitlist(event.target.checked)}
+                  className="mt-0.5"
+                />
+                <span>
+                  Si los cupos se completan antes, anotarme en lista de espera (aviso{' '}
+                  <strong>NO VIAJES</strong> hasta confirmar vacante).
+                </span>
               </label>
               <p className="rounded bg-slate-100 p-2 text-xs font-semibold text-slate-800">
                 La aceptación registrada es un hecho operacional (términos v

@@ -193,7 +193,7 @@ export class HttpYuntaApiClient implements YuntaApiClient {
         method: 'POST',
         body: JSON.stringify(payload),
         idempotencyKey: payload.idempotency_key,
-        access: 'worker',
+        access: payload.actor_role === 'CONTRACTOR' ? 'contractor' : 'worker',
       },
     );
   }

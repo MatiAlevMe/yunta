@@ -526,7 +526,11 @@ def sync_arrivals(
         except YuntaError as exc:
             current = None
             try:
-                current = load_assignment(conn, event.assignment_id)
+                candidate = load_assignment(conn, event.assignment_id)
+                same_tenant = candidate["tenant_id"] == session.tenant_id
+                same_worker = session.role != "WORKER" or candidate["worker_id"] == session.actor_id
+                if same_tenant and same_worker:
+                    current = candidate
             except YuntaError:
                 current = None
             results.append(
@@ -540,9 +544,11 @@ def sync_arrivals(
                     "message": exc.message,
                 }
             )
+    meta = conn.execute("SELECT demo_run_id FROM demo_meta WHERE id = 1").fetchone()
+    server_demo_run_id = str(meta["demo_run_id"]) if meta is not None else body.events[0].demo_run_id
     return {
         "as_of": iso(clock.now()),
-        "demo_run_id": body.events[0].demo_run_id,
+        "demo_run_id": server_demo_run_id,
         "results": results,
     }
 

@@ -10,6 +10,8 @@ Invariante ADR 0003 D23:
 from __future__ import annotations
 
 import hashlib
+import hmac
+import json
 import logging
 import uuid
 from datetime import UTC, datetime
@@ -287,21 +289,42 @@ async def _handle_twilio_webhook(
     is_get: bool,
 ) -> Response:
     settings = request.app.state.settings
+    content_type = (request.headers.get("content-type") or "").split(";", 1)[0].strip().lower()
+    body_hash_ok = True
     if is_get:
         form_params = dict(request.query_params)
-        sig_params: dict[str, str] = {}
+        sig_params: dict[str, str] | list[tuple[str, str]] = {}
         raw_body = (request.url.query or "").encode("utf-8")
     else:
         raw_body = await request.body()
         raw_text = raw_body.decode("utf-8", errors="replace")
-        form_params = dict(parse_qsl(raw_text, keep_blank_values=True))
-        sig_params = form_params
+        if content_type == "application/json":
+            try:
+                parsed_json = json.loads(raw_text) if raw_text else {}
+            except ValueError:
+                parsed_json = {}
+            form_params = (
+                {str(k): str(v) for k, v in parsed_json.items() if v is not None}
+                if isinstance(parsed_json, dict)
+                else {}
+            )
+            body_sha256 = (request.query_params.get("bodySHA256") or "").strip()
+            if body_sha256:
+                body_hash_ok = hmac.compare_digest(
+                    hashlib.sha256(raw_body).hexdigest(),
+                    body_sha256,
+                )
+            sig_params = {}
+        else:
+            raw_pairs = parse_qsl(raw_text, keep_blank_values=True)
+            form_params = dict(raw_pairs)
+            sig_params = raw_pairs
 
     signature = request.headers.get("X-Twilio-Signature")
     candidates: list[str] = []
     configured_url = getattr(settings, "twilio_webhook_url", "")
     if configured_url:
-        if is_get and request.url.query and "?" not in configured_url:
+        if (is_get or content_type == "application/json") and request.url.query and "?" not in configured_url:
             candidates.append(f"{configured_url}?{request.url.query}")
         candidates.append(configured_url)
     forwarded_proto = (request.headers.get("X-Forwarded-Proto") or "").split(",", 1)[0].strip()
@@ -313,10 +336,30 @@ async def _handle_twilio_webhook(
         candidates.append(f"{forwarded_proto}://{forwarded_host}{suffix}")
     candidates.append(str(request.url))
 
-    if not any(
+    prev_diag = getattr(request.app.state, "twilio_webhook_diag", None) or {}
+    hits = int(prev_diag.get("hits", 0)) + 1
+    sig_ok = body_hash_ok and any(
         verify_twilio_signature(url, sig_params, signature, settings.twilio_auth_token)
         for url in candidates
-    ):
+    )
+
+    def _record_diag(status_code: int, envelopes_count: int = 0, twiml_count: int = 0) -> None:
+        # Solo metadatos operacionales sin valores crudos, teléfonos, cuerpos ni secretos.
+        request.app.state.twilio_webhook_diag = {
+            "hits": hits,
+            "last_method": "GET" if is_get else "POST",
+            "last_content_type": content_type,
+            "last_sig_present": bool(signature),
+            "last_sig_ok": bool(sig_ok),
+            "last_status": status_code,
+            "last_envelopes": envelopes_count,
+            "last_twiml_count": twiml_count,
+            "last_keys": sorted(form_params.keys())[:30],
+            "last_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        }
+
+    if not sig_ok:
+        _record_diag(401)
         logger.warning(
             "Firma Twilio inválida (method=%s, sig_present=%s, token_configured=%s, candidates=%s)",
             "GET" if is_get else "POST",
@@ -380,6 +423,7 @@ async def _handle_twilio_webhook(
             llm_client=llm_client,
         )
 
+    _record_diag(200, envelopes_count=len(envelopes), twiml_count=len(twiml_replies))
     if twiml_replies:
         messages_xml = "".join(f"<Message>{xml_escape(text)}</Message>" for text in twiml_replies)
         xml_payload = f'<?xml version="1.0" encoding="UTF-8"?><Response>{messages_xml}</Response>'

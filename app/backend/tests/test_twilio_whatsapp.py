@@ -25,6 +25,7 @@ from yunta.integrations.contracts import OutboundMessage
 from yunta.integrations.twilio_whatsapp import (
     TwilioWhatsAppAdapter,
     compute_twilio_signature,
+    verify_twilio_signature,
 )
 from yunta.integrations.voice import ElevenLabsVoiceAdapter
 from yunta.main import create_app
@@ -385,3 +386,28 @@ def test_twilio_trial_21654_falls_back_to_twiml_reply_and_supports_get(tmp_path:
         assert "<Response><Message>" in get_resp.text
         assert "Comandos válidos:" in get_resp.text
         assert "SI &lt;codigo&gt;" in get_resp.text
+
+        # 3. Variante de puerto :443 aceptada + diagnóstico en /api/salud sin PII ni secretos.
+        port_url = "https://yunta-production.up.railway.app:443/api/webhooks/twilio"
+        port_params = {"MessageSid": "SM_PORT_443", "From": f"whatsapp:+{W01_PHONE}", "Body": "ESTADO"}
+        assert verify_twilio_signature(
+            PUBLIC_WEBHOOK_URL,
+            port_params,
+            compute_twilio_signature(port_url, port_params, AUTH_TOKEN),
+            AUTH_TOKEN,
+        )
+        port_resp = _post_twilio(client, port_params, sign_url=port_url)
+        assert port_resp.status_code == 200
+        assert "<Response><Message>" in port_resp.text
+
+        salud = client.get("/api/salud").json()
+        diag = salud["capacidades"]["canal"]["diagnostico_webhook"]
+        assert diag["hits"] >= 3
+        assert diag["last_sig_ok"] is True
+        assert diag["last_status"] == 200
+        assert diag["last_twiml_count"] == 1
+        assert "Body" in diag["last_keys"]
+        salud_text = str(salud).lower()
+        assert W01_PHONE not in salud_text
+        for forbidden in ("token", "password", "secret", "api_key", "authorization"):
+            assert forbidden not in salud_text

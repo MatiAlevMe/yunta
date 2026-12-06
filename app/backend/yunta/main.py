@@ -302,6 +302,14 @@ def create_app(
         translation_cap = application.state.translator.capability_report()
         croma_adapter = getattr(application.state, "croma_adapter", None)
         web_dist_dir = getattr(active_settings, "web_dist", None)
+        canal_info: dict[str, object] = {
+            "estado": channel_cap.status.value,
+            "modo": channel_cap.mode,
+            "motivo": channel_cap.reason_code,
+        }
+        twilio_diag = getattr(application.state, "twilio_webhook_diag", None)
+        if channel_cap.mode == "twilio_whatsapp" or twilio_diag is not None:
+            canal_info["diagnostico_webhook"] = twilio_diag or {"hits": 0}
         return {
             "estado": "ok",
             "version": __version__,
@@ -324,11 +332,7 @@ def create_app(
                     "modo": voice_cap.mode,
                     "motivo": voice_cap.reason_code,
                 },
-                "canal": {
-                    "estado": channel_cap.status.value,
-                    "modo": channel_cap.mode,
-                    "motivo": channel_cap.reason_code,
-                },
+                "canal": canal_info,
                 "traduccion": {
                     "estado": translation_cap.status.value,
                     "modo": translation_cap.mode,

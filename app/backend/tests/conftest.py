@@ -6,11 +6,16 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from yunta.contracts.clock import iso
+from yunta.contracts.clock import FrozenClock, iso
 from yunta.db import connect
 from yunta.persistence.migrator import apply_migrations
 
 BASE = datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
+
+
+@pytest.fixture
+def clock():
+    return FrozenClock(BASE)
 
 
 @pytest.fixture

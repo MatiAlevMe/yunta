@@ -13,16 +13,19 @@ vertical del P0 con canal simulado, puerta C01–C24 y contratos tipados para co
 
 ## Estado actual
 
-- **Git:** H1 está integrado en `develop` (`b207228`). La rama local `feat/backend-core` continúa para
-  H2 y no se publica, según `AGENTS.md`.
+- **Git:** H1 está integrado en `develop` (`b207228`). H2 está commiteado en la rama local y pendiente de
+  aprobación para integrarse; la rama no se publica, según `AGENTS.md`.
 - **Código H1:** `yunta/contracts/` (enums, DTO estrictos, errores, eventos, reloj y puertos),
   `yunta/persistence/` (migrador con checksum y migraciones 001–004), `yunta/country_packs/` (`cl` y
   `lab`) y `db.write_tx` con rollback ante fallo de `COMMIT`. `GET /api/salud` informa migraciones.
+- **Código H2:** `yunta/domain/` (compatibilidad y política de plazos/capacidad) y `yunta/services/`
+  (trabajadores, faenas con términos, oferta/aceptación FIFO, espera, cancelación, recuperación,
+  llegadas idempotentes y panel calculado desde la base).
 - **Documentación:** la especificación técnica vive en `docs/work/mvp-cuadrillas/backend/` (ADR 0004 D3).
   Este slug la ejecuta y no la duplica.
 - **Decisiones:** el Core implementa el P0 de los ADR 0002 y 0003; las funciones F02–F16 quedan como
   contratos y capacidades deshabilitadas. La ratificación del Core como etapa autorizada queda para T0.
-- **Pendiente inmediato:** H2, servicios de dominio sobre los contratos de H1.
+- **Pendiente inmediato:** H3, idempotencia, inbox/outbox, job runner y canal simulado.
 - **Autorizado:** `tzdata==2026.6` para `zoneinfo` en los *country packs* (2026-12-06).
 
 ### Estado por hito
@@ -31,7 +34,7 @@ vertical del P0 con canal simulado, puerta C01–C24 y contratos tipados para co
 |---|---|---|
 | H0 Inventario | Completado | Baseline de salud ejecutado y registrado |
 | H1 Contratos y esquema | Verificado | C01, C05 y C16 pasan; triggers I1–I8 |
-| H2 Núcleo de dominio | No iniciado | — |
+| H2 Núcleo de dominio | Verificado | C02–C04, C07–C09, C13, C22 y C23 |
 | H3 Runtime | No iniciado | — |
 | H4 Recorrido vertical | No iniciado | — |
 | H5 Congelamiento | No iniciado | — |
@@ -39,10 +42,11 @@ vertical del P0 con canal simulado, puerta C01–C24 y contratos tipados para co
 
 ## Completado en esta sesión
 
-- `feat/backend-core` reconciliada con `origin/develop` (`eadb21c`).
-- H1: contratos, migraciones 001–004, triggers I1–I8, country packs, reloj inyectable y pruebas.
-- `tzdata==2026.6` agregado a `app/backend/requirements.txt` con autorización registrada.
-- `app/backend/README.md` documenta migraciones, country packs y las pruebas del Core.
+- H1 integrado en `develop` y documentado.
+- H2: servicios de dominio con oferta sin reserva, primer SÍ válido atómico, espera FIFO, expiración,
+  cancelación con vacante, recuperación de una sola oferta activa, llegadas idempotentes y panel.
+- Pruebas nuevas: C02, C03 (20 repeticiones concurrentes), C04, C07, C08, C09, C13, C22 y C23.
+- `app/backend/README.md` describe migraciones, country packs y pruebas del Core.
 
 **No se tocó:** `app/web/`, `optimization/`, `voice/`, `Dockerfile`, Railway, Meta ni datos.
 
@@ -50,14 +54,22 @@ vertical del P0 con canal simulado, puerta C01–C24 y contratos tipados para co
 
 | Verificación | Resultado |
 |---|---|
-| `pytest -q tests` en `app/backend` (Python 3.14.6, SQLite 3.50.4) | **28 pasan**; aviso de obsolescencia de Starlette |
+| `pytest -q tests` en `app/backend` (Python 3.14.6, SQLite 3.50.4) | **38 pasan**; aviso de obsolescencia de Starlette |
 | C01 · migraciones aplicadas y repetidas | 4 migraciones; segunda aplicación devuelve `[]`; checksum alterado aborta |
+| C02 · worker, faena, publicación y panel | Términos y versiones persistidos; `terms_hash` de 64 caracteres |
+| C03 · 2 cupos, 3 aceptaciones, 20 repeticiones | Siempre 2 `CONFIRMADA` y 1 `EN_ESPERA`; 0 sobrecupos |
+| C04 · doble compromiso y turno adyacente | A y B superpuestas: 1 confirmada y 1 `BLOQUEADA`; C adyacente permitida |
 | C05 · SQL inválido por triggers I1–I8 | Rechazado con `IntegrityError`; rollback completo sin filas huérfanas |
+| C07 · expiración, cutoff y silencio | Oferta vencida `EXPIRADA`; espera conservada; sin confirmación por silencio |
+| C08 · recuperación FIFO | Una vacante, una oferta activa, avance al rechazar y reemplazo confirmado |
+| C09 · plaza llenada por otra vía | Vacante `CLOSED`, no `FILLED`; sin sobrecupo ni doble conteo |
+| C13 · compatibilidad y perfil obsoleto | Razones `MISSING_SKILL`/`UNKNOWN_SKILL`; versión obsoleta devuelve conflicto |
 | C16 · country pack `lab` | Auckland con DST (+13/+12), `XTS` y `en-US`; `cl` no está hardcodeado |
-| `git status` tras H1 | Árbol limpio antes del commit |
+| C22 · cambio material con compromisos | Capacidad y pago bloqueados; título y aumento de cupos permitidos con versión |
+| C23 · transporte compartido | Recurso con capacidad 1 rechaza la segunda confirmación |
 
-**No verificado:** C02–C04, C06–C15, C17–C24, OpenAPI, servicio de dominio, build Docker de esta rama
-ni ejecución contra `app/web/`.
+**No verificado:** C06, C10–C15, C17–C21, C24, OpenAPI, canal real, build Docker de esta rama y ejecución
+contra `app/web/`.
 
 ## Problemas conocidos y bloqueos
 
@@ -73,13 +85,15 @@ ni ejecución contra `app/web/`.
 
 `[manual: usuario]` — En T0, confirmar responsable del slug y ratificar el Core como etapa autorizada.
 
-`[agente]` — En `feat/backend-core`: H2 con servicios de trabajadores, faenas, asignaciones FIFO,
-recuperación y llegadas sobre los contratos de H1; cubrir C02–C04, C07–C09, C13, C22 y C23.
+`[agente]` — En `feat/backend-core`: H3 con idempotencia, inbox/outbox persistente, job runner de
+expiración y recuperación, canal simulado rotulado y capacidades deshabilitadas; cubrir C06, C10–C12,
+C17, C18 y C21.
 
 ## Criterios de aceptación pendientes
 
 - [x] H1: C01, C05 y C16 ejecutados y registrados.
-- [ ] C02–C24 ejecutados y registrados con SHA y comandos.
+- [x] H2: C02–C04, C07–C09, C13, C22 y C23 ejecutados y registrados.
+- [ ] C06–C24 restantes ejecutados y registrados con SHA y comandos.
 - [ ] Comando de *smoke* falla con código no cero si se viola una invariante.
 - [ ] OpenAPI real, contrato de extensiones y guía de integración en la rama.
 - [ ] Sin secretos ni datos personales.
@@ -91,7 +105,7 @@ recuperación y llegadas sobre los contratos de H1; cubrir C02–C04, C07–C09,
 Lee AGENTS.md, docs/README.md y docs/work/backend-core/HANDOFF.md y PLAN.md. Después lee
 docs/work/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md y los ADR 0002, 0003 y 0004.
 Acción manual: en T0, responsable y ratificación del Core.
-Acción de agente: H2 en feat/backend-core (servicios de dominio) con C02–C04, C07–C09, C13, C22 y C23.
+Acción de agente: H3 en feat/backend-core (idempotencia, outbox, jobs y canal simulado) con C06, C10–C12, C17, C18 y C21.
 F02–F16 son propuesta: solo contratos y capacidades deshabilitadas. Si el prompt y el handoff
 discrepan, manda el handoff. Confirma la acción manual antes de ejecutar.
 ```

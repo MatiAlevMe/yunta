@@ -4,7 +4,8 @@ Python 3.14 + FastAPI + SQLite (`sqlite3` estándar), según el ADR 0003. Datos 
 
 Estado actual: contratos del Core (`yunta/contracts/`), migraciones con checksum
 (`yunta/persistence/migrations/`), invariantes I1–I8 por triggers, *country packs* `cl` y `lab`, y
-`GET /api/salud`. El recorrido vertical de cupos (H2–H4) aún no está implementado.
+servicios de dominio en `yunta/services/` (faenas, cupos, recuperación, llegadas y panel) con
+`GET /api/salud`. Faltan el runtime HTTP (H3), el recorrido E2E (H4) y el OpenAPI (H5).
 
 ## Ejecutar en local (desde `app/backend`)
 

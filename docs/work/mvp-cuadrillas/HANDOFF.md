@@ -3,7 +3,7 @@
 > Máximo ~175 líneas. No es bitácora.
 
 **Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-05` · **Sesión:** alcance congelado, fuentes y documentación
-**Rama / base:** `docs/mvp-cuadrillas-alcance` desde `develop` · **Repositorio:** `yunta`
+**Rama / base:** `develop` · **Repositorio:** `yunta`
 
 ## Objetivo
 
@@ -14,8 +14,7 @@ dependencia, back office legal y redes sociales quedan fuera.
 
 ## Estado actual
 
-- **Git:** rama local `docs/mvp-cuadrillas-alcance` creada desde `develop`; cambio documental atómico, sin
-  push ni integración. No hay rama de código ni implementación.
+- **Git:** documentación integrada y publicada en `develop`; no hay rama de código ni implementación.
 - **Producto:** P0 congelado conforme al ADR 0002 y a la especificación del MVP. No se reabre por los
   blueprints v5–v8.
 - **Selección:** `seleccion-proyecto` sigue activo hasta completar evidencia, formularios y canal.
@@ -25,7 +24,7 @@ dependencia, back office legal y redes sociales quedan fuera.
   fuera. v7 y v8 están rotulados como propuestas no vigentes. Los cinco pilares se documentan como visión.
 - **Prototipo:** requerido para contratista y trabajador; aún no existe. La zona futura de boletas,
   liquidaciones, facturas, trámites y verificación se muestra separada y sin validez.
-- **Pendiente de autorización:** push, integración, despliegue público y publicación de cuentas o contenidos.
+- **Pendiente de autorización:** despliegue público y publicación de cuentas o contenidos.
 
 ## Completado en esta sesión
 
@@ -33,6 +32,7 @@ dependencia, back office legal y redes sociales quedan fuera.
 - Transcripción privada revisada sin incorporarla; atribuciones y límites corregidos.
 - v8 rotulado como propuesta no vigente; prácticas útiles incorporadas al plan.
 - Documentación, backlog, guías, `PLAN.md`, `HANDOFF.md` e índice actualizados.
+- Integración documental en `develop` y publicación en `origin/develop` verificadas.
 
 **No se tocó:** código, stack, dependencias, canal, despliegue, marca, precios ni validación de mercado.
 
@@ -106,6 +106,7 @@ perfil, sin presentar módulos futuros como funciones reales.
 | Datos personales | Sin transcripción, contactos, documentos ni respuestas; fuentes privadas no trackeadas |
 | `gitleaks detect --no-git` | Sin hallazgos |
 | `git diff --check` | OK |
+| Integración | Merge documental en `develop` y publicación en `origin/develop` |
 | Aplicación/build | No aplica: cambio documental; no hay código |
 
 **No verificado:** roles, stack, canal, prototipo, demo, despliegue, Croma, validación, piloto, marca e
@@ -120,7 +121,6 @@ impacto.
 5. No hay código, fixtures, demo ni entorno desplegado.
 6. El alcance legal de Croma no está definido.
 7. Redes sociales no tiene responsable ni slug todavía.
-8. La rama documental requiere revisión del equipo antes de integrarse.
 
 ## Criterios de aceptación pendientes
 

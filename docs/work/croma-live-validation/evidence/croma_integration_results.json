@@ -1,7 +1,7 @@
 {
   "provider": "CROMA",
-  "started_at": "2026-12-06T13:30:49.263317+00:00",
-  "finished_at": "2026-12-06T13:30:50.723315+00:00",
+  "started_at": "2026-12-06T13:42:50.151048+00:00",
+  "finished_at": "2026-12-06T13:42:51.895160+00:00",
   "tenant_id": "T01",
   "steps": [
     {
@@ -14,14 +14,14 @@
       "ok": true,
       "status": 200,
       "provider_status": "OK",
-      "provider_request_id": "req_5589f01c-f101-4d29-a63a-1f3aed1e4e5f",
+      "provider_request_id": "req_0a1994a3-c193-4973-bc49-6eb2dbd6562e",
       "references": 5
     },
     {
       "step": "persist_evidence",
       "ok": true,
       "status": 201,
-      "evidence_id": "EV-85E41FBC7B9C",
+      "evidence_id": "EV-9EFE4F4DEE70",
       "version": 1,
       "source_reference": "LeyChile:1191554:10426155"
     },
@@ -37,7 +37,7 @@
       "status": 200,
       "claim_status": "SUPPORTED",
       "evidence_ids": [
-        "EV-85E41FBC7B9C"
+        "EV-9EFE4F4DEE70"
       ]
     },
     {
@@ -66,7 +66,7 @@
     }
   ],
   "evidence_created": {
-    "id": "EV-85E41FBC7B9C",
+    "id": "EV-9EFE4F4DEE70",
     "tenant_id": "T01",
     "subject_type": "WORKER",
     "subject_id": "W01",
@@ -74,12 +74,12 @@
     "status": "EVIDENCIA_REVISADA",
     "effective_status": "EVIDENCIA_REVISADA",
     "source": {
-      "id": "SRC-D5EC77CB649E",
+      "id": "SRC-192DC88662DF",
       "provider": "CROMA",
       "title": "Ley 21561",
       "reference": "LeyChile:1191554:10426155",
       "provenance": "LIVE",
-      "retrieved_at": "2026-12-06T13:30:49.794610+00:00",
+      "retrieved_at": "2026-12-06T13:42:50.850487+00:00",
       "data_as_of": "2023-04-26T00:00:00+00:00",
       "expires_at": null,
       "scope": "Ley Chile; norm_id=1191554; part_id=10426155",
@@ -90,9 +90,9 @@
     },
     "purpose": "contexto_normativo_faena",
     "summary": "\"Artículo 1.- Introdúcense las siguientes modificaciones en el Código del Trabajo: 1. En el artículo 22: a) Sustitúyense los incisos primero y segundo por los siguientes: \"Artículo 22.- La duración de la jornada ordinaria de trabajo no excederá de cuarenta horas semanales y su distribución se podrá efectuar en cada semana calendario o sobre la base de promedios semanales en lapsos de hasta cuatro semanas, con los límites y requisitos señalados en este capítulo. Quedarán excluidos de la limitación de jornada de trabajo los trabajadores que presten servicios como gerentes, administradores, apoderados con facultades de administración y todos aquellos que trabajen sin fiscalización superior inmediata en razón de la naturaleza de las labores desempeñadas. En caso de controversia y a petición de",
-    "reviewed_at": "2026-12-06T13:30:49.794610+00:00",
-    "valid_from": "2026-12-06T13:30:49.784473+00:00",
-    "valid_until": "2027-03-06T13:30:49.784473+00:00",
+    "reviewed_at": "2026-12-06T13:42:50.850487+00:00",
+    "valid_from": "2026-12-06T13:42:50.841011+00:00",
+    "valid_until": "2027-03-06T13:42:50.841011+00:00",
     "reviewer_ref": "C01",
     "limitations": [
       "normative_context_only_not_identity_verification"

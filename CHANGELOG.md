@@ -46,6 +46,8 @@ en los handoffs de los slugs activos y lo histórico en este archivo.
 - `docker build --build-arg VITE_API_MODE=http`: exit 0; contenedor con volumen `/data` sirve `/` y
   `/api/salud` 200, `/assets/no-existe.js` 404 y `/api/demo/reset` 404.
 - `npm run e2e:demo` contra el contenedor (`BASE_URL=http://127.0.0.1:8792`): **15 pasos OK**.
+- Repetibilidad: dos corridas E2E desde bases sucias distintas; `reset` converge al hash
+  `104b22b4…` y ambas terminan OK (16 s y 14 s de automatización).
 - Playwright local con Chrome y la build HTTP servida por Uvicorn (`npm run e2e:demo`): **15 pasos
   OK** (login, dos faenas, cuatro ofertas, tres confirmaciones, W04 en espera, cancelación con motivo,
   recuperación, aceptación de W04, offline con IndexedDB y recarga, sincronización única, revisor y

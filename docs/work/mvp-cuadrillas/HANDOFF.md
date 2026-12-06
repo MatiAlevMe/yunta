@@ -85,6 +85,7 @@ Objetivo: convertir el P0 documentado en responsabilidades y decisiones ejecutab
 | `yunta.demo reset --yes`, `smoke` e `inspect` + `voice_smoke` + `compileall` | Exit 0 (`{"estado": "OK", "violaciones": []}`) |
 | Railway previo a esta integración (`https://yunta-production.up.railway.app/`) | `/api/salud` 200 (Python 3.14.10, SQLite 3.46.1, 4 migraciones, `SEMBRADA`, egress OK), `/api/voice/health` 404, `/` 200 |
 | Playwright local 2026-12-06 (build HTTP + Uvicorn) | **15 pasos OK**: login, dos faenas, cuatro ofertas, tres confirmaciones, W04 en espera, cancelación, recuperación, aceptación de W04, offline/IndexedDB, sync única, revisor y `429` |
+| Ensayo mecánico de repetibilidad 2026-12-06 | Dos corridas E2E desde bases sucias distintas; `reset` converge al hash `104b22b4…` y ambas terminan OK (16 s y 14 s) |
 | Smoke del deploy 2026-12-06 | `/`, `/api/salud` y `/api/ready` 200; `/api/auth/me` y `/api/demo/dashboard` 401; reset y voz 404; formulario de login renderiza sin errores JS |
 | Docker build + contenedor 2026-12-06 (volumen `/data`) | Build `VITE_API_MODE=http` OK; siembra y 6 migraciones; `/` 200; E2E de 15 pasos OK contra el contenedor |
 
@@ -149,4 +150,4 @@ acción manual antes de ejecutar.
 - Contrato de backend: `docs/work/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md`
 - Proveedores y extensiones: `docs/work/mvp-cuadrillas/backend/PROVEEDORES_Y_EXTENSIONES.md`
 - Guías: demo, integración de backend, publicación y validación en `docs/guides/`
-- Guion de demo y pitch: [`DEMO-90S.md`](DEMO-90S.md)
+- Guion de demo y pitch: [`DEMO-90S.md`](DEMO-90S.md) · Canal real: [`../../guides/canal-whatsapp-live.md`](../../guides/canal-whatsapp-live.md)

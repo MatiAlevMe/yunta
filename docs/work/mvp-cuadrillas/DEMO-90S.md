@@ -64,8 +64,9 @@ demuestra adopción, ahorro ni reducción de inasistencia; eso requiere un pilot
 
 ## Ensayo y evidencia
 
-- [ ] Ensayo cronometrado 1 con la audiencia objetivo.
-- [ ] Ensayo cronometrado 2 desde un reinicio distinto.
+- [x] Ensayo mecánico: dos corridas E2E desde bases sucias distintas, reinicio al mismo hash
+  `104b22b4…` y resultado OK (16 s y 14 s de automatización).
+- [ ] Ensayo narrado y cronometrado de 90 s con la audiencia objetivo.
 - [ ] Grabación de respaldo.
 - [ ] Confirmar que cada frase del pitch apunta a una fila de la matriz.
 - [ ] Registrar el estado final de la base y no reutilizarlo como demo limpia.

@@ -41,9 +41,10 @@ retirar los que se archiven.
 
 | Slug | Objetivo | Responsable | Estado |
 |---|---|---|---|
-| [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Por definir en reunión; Matías — coordinación documental provisional | Activo; P0 congelado; ADR 0003 aceptado; Core READY + WhatsApp/Voz integrados (T2 live en B-010/B-124); T0 pendiente; UI HTTP pública con convocatoria; E2E local de 15 pasos y guion de demo (B-126/B-127 cerrados); deploy pendiente de redesplegar el hardening |
-| [`work/acceso-demo/`](work/acceso-demo/) | Login demo con usuarios, contraseñas, roles y sesiones persistidas en SQLite | Por definir; Matías — coordinación documental provisional | Activo; ADR 0006; backend, web y Playwright local/deploy verificados; rate limiting en memoria (B-127) y seis usuarios demo (W01–W04); E2E local de 15 pasos OK; falta cargar `DEMO_PASSWORD_TRABAJADOR3/4`, redesplegar y reiniciar la base para una demo limpia |
-| [`work/competitive-release-90/`](work/competitive-release-90/) | Integración end-to-end de motores OR/What-If/Confianza, agentes, benchmark F15 CRN y PWA offline real | Equipo integral Yunta (integrado en `develop`) | Integrado en `develop`; `ADR 0007` propuesto; banderas apagadas por defecto; pendiente validar rollout en Railway y eventual PR a `main` |
+| [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Coordinación documental provisional: Matías; roles nominales en vacío explícito | Activo; T0 cerrada; ADR 0007 aceptado con banderas `false`; P0 implementado y E2E local/deploy; falta demo ensayada, evidencia live de canal (delegada) y reset limpio |
+
+En este cierre se archivaron `acceso-demo` y `competitive-release-90` porque su código ya está en
+`develop`. Su detalle histórico vive en [`archive/`](archive/) y su deuda operativa en `BACKLOG.md`.
 
 Si dos personas necesitan el mismo slug, dividen el trabajo en slugs separados o coordinan para no
 editar el mismo alcance. Un slug sin trabajo real se cierra y se archiva; no se mantiene “activo” por
@@ -68,6 +69,7 @@ inercia.
 | Ver las fases | `ROADMAP.md` |
 | Revisar la decisión de producto | `decisions/0002-seleccion-coordinacion-cuadrillas.md` |
 | Revisar el alcance por etapas | `decisions/0004-alcance-ampliado-por-etapas.md` |
+| Revisar banderas y extensiones operacionales | `decisions/0007-extensiones-operacionales-por-bandera.md` |
 | Revisar el login demo y sus límites | `decisions/0006-autenticacion-demo.md` |
 | Ver el alcance y las pruebas del MVP | `plans/2026-12-05-mvp-cuadrillas.md` |
 | Ejecutar el MVP, la demo y el pitch | `work/mvp-cuadrillas/PLAN.md` |

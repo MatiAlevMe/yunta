@@ -7,6 +7,9 @@
 **Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-05`
 **Base:** `develop` · **Rama:** una por workstream, definida en T0
 
+> **T0 cerrada el 2026-12-06.** Este documento queda como antecedente del arranque. El estado real y las
+> decisiones vigentes viven en `HANDOFF.md`; los roles propuestos aquí no son asignaciones confirmadas.
+
 ## 0. Cómo usar este documento
 
 - Se lee antes de T0 y sirve para tomar decisiones, no para registrar estado.

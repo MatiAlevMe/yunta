@@ -137,12 +137,11 @@ Que una función se ejecute en vivo demuestra funcionamiento, no impacto.
 
 ### M0 · Arranque y decisiones técnicas
 
-**T0 · Reunión de arranque**
+**T0 · Reunión de arranque** — **Cerrada el 2026-12-06** con vacíos explícitos; acta en `HANDOFF.md`.
 
 - **Qué:** confirmar objetivo, roles, PO, disponibilidad, fuentes y primer hito.
 - **Cómo:** revisar este plan, ADR 0002, MVP, handoff y matriz de evidencia.
 - **Criterio:** cada rol tiene responsable confirmado o vacío explícito; el equipo acepta el P0.
-- **Verificación:** acta breve en `HANDOFF.md`, sin datos personales innecesarios.
 
 **T1 · ADR de arquitectura y stack**
 
@@ -270,7 +269,8 @@ Puede iniciarse después de T0 y usarse en validación; no necesita esperar el n
 
 ## Criterios de cierre
 
-- [ ] Roles y Product Owner confirmados; ADR de stack, canal, reinicio y despliegue aprobado.
+- [x] T0 cerrada con roles confirmados o vacío explícito (2026-12-06).
+- [x] ADR de stack, canal, reinicio y despliegue aprobado (ADR 0003) y ADR 0007 aceptado con banderas en `false`.
 - [ ] Canal real probado con dos teléfonos y fallback declarado.
 - [ ] Flujo de dos faenas, aceptación, cancelación y reemplazo funciona desde estado limpio.
 - [ ] T-01 a T-11 ejecutadas o limitación explícita registrada.

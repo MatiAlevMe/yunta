@@ -636,7 +636,7 @@ def build_channel_adapter(
     *,
     async_transport: httpx.AsyncBaseTransport | None = None,
 ) -> ChannelPort:
-    """Construye el adaptador de canal según CHANNEL_MODE (simulated | whatsapp)."""
+    """Construye el adaptador de canal según CHANNEL_MODE (simulated | whatsapp | twilio_whatsapp)."""
     if settings.channel_mode == "whatsapp":
         return WhatsAppCloudAdapter(
             access_token=settings.whatsapp_access_token,
@@ -644,6 +644,16 @@ def build_channel_adapter(
             app_secret=settings.whatsapp_app_secret,
             verify_token=settings.whatsapp_verify_token,
             graph_version=settings.whatsapp_graph_version,
+            allowed_numbers=settings.whatsapp_allowed_numbers,
+            async_transport=async_transport,
+        )
+    if settings.channel_mode == "twilio_whatsapp":
+        from yunta.integrations.twilio_whatsapp import TwilioWhatsAppAdapter
+
+        return TwilioWhatsAppAdapter(
+            account_sid=settings.twilio_account_sid,
+            auth_token=settings.twilio_auth_token,
+            whatsapp_from=settings.twilio_whatsapp_from,
             allowed_numbers=settings.whatsapp_allowed_numbers,
             async_transport=async_transport,
         )

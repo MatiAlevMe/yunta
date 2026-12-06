@@ -40,12 +40,17 @@ from yunta.integrations.translation import (
     render_canonical_offer,
     render_system_message,
 )
+from yunta.integrations.twilio_whatsapp import TwilioWhatsAppAdapter
 from yunta.integrations.whatsapp import (
     SimulatedChannelAdapter,
     WhatsAppCloudAdapter,
     mask_subject_ref,
     normalize_phone,
 )
+
+
+def _is_live_channel_adapter(adapter: Any) -> bool:
+    return isinstance(adapter, (WhatsAppCloudAdapter, TwilioWhatsAppAdapter))
 from yunta.services import assignments as cupos
 from yunta.services import recovery as recovery_svc
 
@@ -631,11 +636,11 @@ class CoreOutboxDispatcher:
         counts = {"sent": 0, "failed": 0, "unknown": 0, "audio_sent": 0}
         # 2. Despachar HTTP fuera de toda transacción SQLite.
         for item in prepared:
-            use_live = bool(item["phone"]) and isinstance(self._channel, WhatsAppCloudAdapter)
+            use_live = bool(item["phone"]) and _is_live_channel_adapter(self._channel)
             target_adapter: ChannelPort = self._channel if use_live else self._simulated_fallback
             recipient = item["phone"] if use_live else item["worker_id"]
             use_buttons = (
-                use_live
+                isinstance(self._channel, WhatsAppCloudAdapter)
                 and interactive_buttons
                 and item["template_code"] in {"assignment.offered", "recovery.offered"}
                 and bool(item["faena_id"])
@@ -656,6 +661,7 @@ class CoreOutboxDispatcher:
             if (
                 send_res.status == "SUBMITTED"
                 and include_tts_audio
+                and isinstance(self._channel, WhatsAppCloudAdapter)
                 and item["template_code"] in {"assignment.offered", "recovery.offered"}
             ):
                 tts = await self._voice.synthesize(
@@ -720,7 +726,7 @@ async def schedule_outbox_dispatch(
     if (
         settings is None
         or not getattr(settings, "whatsapp_auto_dispatch", False)
-        or not isinstance(channel_adapter, WhatsAppCloudAdapter)
+        or not _is_live_channel_adapter(channel_adapter)
         or not channel_adapter.is_configured
         or voice_adapter is None
         or lang_store is None

@@ -3,11 +3,11 @@
 Frontend del MVP de coordinación de cupos y recuperación de cuadrillas agrícolas (`ADR 0003 D9`).
 
 > **Estado actual:** Opera por defecto en modo **mock local con datos sintéticos**
-> (`MockYuntaApiClient`). En `VITE_API_MODE=http` las **lecturas** ya usan el read model
-> `/api/demo/*` con `X-Demo-Access`; las mutaciones (aceptar, rechazar, cancelar, recuperar y
-> llegadas) siguen pendientes de reconciliación en el slug `demo-e2e`. El `Dockerfile` compila
-> `app/web` y sirve la UI en el mismo origen que `/api`; la imagen compila por defecto
-> `VITE_API_MODE=http` (mock con `--build-arg VITE_API_MODE=mock`).
+> (`MockYuntaApiClient`). En `VITE_API_MODE=http` usa el read model y las mutaciones
+> `/api/demo/*` con `X-Demo-Access`, y `/api/arrivals/sync` para la cola offline. El `Dockerfile`
+> compila `app/web` y sirve la UI en el mismo origen que `/api`; la imagen compila por defecto
+> `VITE_API_MODE=http` (mock con `--build-arg VITE_API_MODE=mock`). El despliegue de esa UI en
+> Railway y el recorrido interactivo quedan en `BACKLOG.md` B-125/B-126.
 
 ## Requisitos
 

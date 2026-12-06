@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Download, PlusCircle, Play, Search, Users } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Download, Pencil, PlusCircle, Play, Search, UserPlus, Users } from 'lucide-react';
 import type { YuntaApiClient } from '../api';
 import {
   YuntaApiError,
@@ -30,6 +30,8 @@ export function ContractorAgentsPanel({
   const [filterResult, setFilterResult] = useState<FilterParseResponse | null>(null);
   const [workers, setWorkers] = useState<WorkerDirectoryItem[] | null>(null);
   const [showCreate, setShowCreate] = useState(false);
+  const [showEditFaena, setShowEditFaena] = useState(false);
+  const [showCreateWorker, setShowCreateWorker] = useState(false);
 
   const [newTitle, setNewTitle] = useState('Faena C — Cosecha Rápida');
   const [newZone, setNewZone] = useState('Curicó Sur');
@@ -37,7 +39,26 @@ export function ContractorAgentsPanel({
   const [newCapacity, setNewCapacity] = useState(3);
   const [newWage, setNewWage] = useState(25000);
   const [newPayUnit, setNewPayUnit] = useState<'JORNADA' | 'HORA' | 'TRATO'>('JORNADA');
+
+  const [editTitle, setEditTitle] = useState('');
+  const [editZone, setEditZone] = useState('');
+  const [editCapacity, setEditCapacity] = useState(2);
+  const [editWage, setEditWage] = useState(25000);
+
+  const [workerAlias, setWorkerAlias] = useState('');
+  const [workerLang, setWorkerLang] = useState<'es' | 'ht'>('es');
+  const [workerSkills, setWorkerSkills] = useState('cosecha');
+  const [workerTransport, setWorkerTransport] = useState<'BUS' | 'SELF'>('BUS');
+  const [workerOptIn, setWorkerOptIn] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!selectedFaena) return;
+    setEditTitle(selectedFaena.title);
+    setEditZone(selectedFaena.location_label);
+    setEditCapacity(selectedFaena.capacity);
+    setEditWage(selectedFaena.declared_pay_minor);
+  }, [selectedFaena]);
 
   const runSafe = async (key: string, fn: () => Promise<void>) => {
     if (isOffline) {
@@ -108,11 +129,53 @@ export function ContractorAgentsPanel({
       setWorkers(res.workers);
     });
 
+  const handleEditFaena = (e: FormEvent) => {
+    e.preventDefault();
+    if (!selectedFaena) return;
+    void runSafe('edit-faena', async () => {
+      const updated = await api.updateFaena(selectedFaena.id, {
+        expected_version: selectedFaena.version,
+        title: editTitle.trim(),
+        location_label: editZone.trim(),
+        capacity: Math.max(1, editCapacity),
+        declared_pay_minor: Math.max(1000, editWage),
+      });
+      await onRefresh();
+      setShowEditFaena(false);
+      onNotify(`Faena ${updated.id} actualizada (v${updated.version}, ${updated.capacity} cupos).`);
+    });
+  };
+
+  const handleCreateWorker = (e: FormEvent) => {
+    e.preventDefault();
+    if (!workerAlias.trim()) return;
+    void runSafe('create-worker', async () => {
+      const created = await api.createWorker({
+        alias: workerAlias.trim(),
+        language: workerLang,
+        skills: workerSkills
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        transport_preferences: [workerTransport],
+        opt_in: workerOptIn,
+      });
+      const res = await api.listWorkers();
+      setWorkers(res.workers);
+      setWorkerAlias('');
+      setShowCreateWorker(false);
+      await onRefresh();
+      onNotify(`Trabajador ${created.id} (${created.alias}) registrado en el tenant.`);
+    });
+  };
+
   const handleDownloadCsv = () =>
     runSafe('csv', async () => {
       if (!selectedFaena) return;
       await api.downloadRosterCsv(selectedFaena.id);
-      onNotify(`CSV roster-${selectedFaena.id}.csv descargado (exportación operacional F12).`);
+      onNotify(
+        `CSV roster-${selectedFaena.id}.csv descargado (listado operacional F12 — no equivale a contrato ni formalización legal).`,
+      );
     });
 
   const handleRunCycle = () =>
@@ -137,16 +200,34 @@ export function ContractorAgentsPanel({
             className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-bold text-slate-900 hover:bg-slate-100"
           >
             <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
-            {showCreate ? 'Ocultar formulario' : 'Nueva faena'}
+            {showCreate ? 'Ocultar nueva' : 'Nueva faena'}
+          </button>
+          <button
+            type="button"
+            disabled={!selectedFaena}
+            onClick={() => setShowEditFaena((prev) => !prev)}
+            className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-bold text-slate-900 hover:bg-slate-100 disabled:opacity-40"
+          >
+            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            Editar faena ({selectedFaena?.code ?? '-'})
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowCreateWorker((prev) => !prev)}
+            className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-bold text-slate-900 hover:bg-slate-100"
+          >
+            <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+            Registrar trabajador
           </button>
           <button
             type="button"
             disabled={!selectedFaena || busy !== null}
             onClick={() => void handleDownloadCsv()}
+            title="Listado operacional CSV (F12): no equivale a contrato ni formalización"
             className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-bold text-slate-900 hover:bg-slate-100 disabled:opacity-40"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            Exportar CSV ({selectedFaena?.code ?? '-'})
+            Descargar listado operacional (CSV)
           </button>
           <button
             type="button"
@@ -242,6 +323,141 @@ export function ContractorAgentsPanel({
               </button>
             </div>
           </label>
+        </form>
+      )}
+
+      {showEditFaena && selectedFaena && (
+        <form
+          onSubmit={handleEditFaena}
+          className="grid gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs sm:grid-cols-4"
+        >
+          <label className="block sm:col-span-2">
+            <span className="font-bold text-slate-800">Editar título ({selectedFaena.id} · v{selectedFaena.version})</span>
+            <input
+              value={editTitle}
+              onChange={(e) => setEditTitle(e.target.value)}
+              required
+              className="mt-1 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
+            />
+          </label>
+          <label className="block">
+            <span className="font-bold text-slate-800">Zona</span>
+            <input
+              value={editZone}
+              onChange={(e) => setEditZone(e.target.value)}
+              required
+              className="mt-1 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
+            />
+          </label>
+          <label className="block">
+            <span className="font-bold text-slate-800">Cupos</span>
+            <input
+              type="number"
+              min={1}
+              max={100}
+              value={editCapacity}
+              onChange={(e) => setEditCapacity(Number(e.target.value) || 1)}
+              className="mt-1 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
+            />
+          </label>
+          <label className="block sm:col-span-2">
+            <span className="font-bold text-slate-800">Pago declarado (CLP)</span>
+            <input
+              type="number"
+              min={1000}
+              value={editWage}
+              onChange={(e) => setEditWage(Number(e.target.value) || 1000)}
+              className="mt-1 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
+            />
+          </label>
+          <div className="flex items-end gap-2 sm:col-span-2">
+            <button
+              type="submit"
+              disabled={busy !== null}
+              className="rounded bg-blue-800 px-3 py-1.5 font-bold text-white hover:bg-blue-900"
+            >
+              Guardar cambios de faena
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowEditFaena(false)}
+              className="rounded border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-800"
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+      )}
+
+      {showCreateWorker && (
+        <form
+          onSubmit={handleCreateWorker}
+          className="grid gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs sm:grid-cols-4"
+        >
+          <label className="block">
+            <span className="font-bold text-slate-800">Alias sintético / operacional</span>
+            <input
+              value={workerAlias}
+              onChange={(e) => setWorkerAlias(e.target.value)}
+              placeholder="Ej: Trabajador W11"
+              required
+              className="mt-1 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
+            />
+          </label>
+          <label className="block">
+            <span className="font-bold text-slate-800">Idioma comunicación</span>
+            <select
+              value={workerLang}
+              onChange={(e) => setWorkerLang(e.target.value as 'es' | 'ht')}
+              className="mt-1 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
+            >
+              <option value="es">Español (es)</option>
+              <option value="ht">Kreyòl (ht)</option>
+            </select>
+          </label>
+          <label className="block">
+            <span className="font-bold text-slate-800">Habilidades (coma)</span>
+            <input
+              value={workerSkills}
+              onChange={(e) => setWorkerSkills(e.target.value)}
+              className="mt-1 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
+            />
+          </label>
+          <label className="block">
+            <span className="font-bold text-slate-800">Transporte</span>
+            <select
+              value={workerTransport}
+              onChange={(e) => setWorkerTransport(e.target.value as 'BUS' | 'SELF')}
+              className="mt-1 w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"
+            >
+              <option value="BUS">Bus</option>
+              <option value="SELF">Propio (SELF)</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-2 font-semibold text-slate-900 sm:col-span-2">
+            <input
+              type="checkbox"
+              checked={workerOptIn}
+              onChange={(e) => setWorkerOptIn(e.target.checked)}
+            />
+            Consentimiento de contacto operacional (opt-in)
+          </label>
+          <div className="flex items-end gap-2 sm:col-span-2">
+            <button
+              type="submit"
+              disabled={busy !== null}
+              className="rounded bg-emerald-800 px-3 py-1.5 font-bold text-white hover:bg-emerald-900"
+            >
+              Crear trabajador en backend
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowCreateWorker(false)}
+              className="rounded border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-800"
+            >
+              Cancelar
+            </button>
+          </div>
         </form>
       )}
 

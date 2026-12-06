@@ -1,0 +1,225 @@
+"""Rutas HTTP mínimas de H3. El contrato se congela en H5; aquí no hay voz ni estáticos."""
+
+from __future__ import annotations
+
+import sqlite3
+
+from fastapi import APIRouter, Depends
+
+from yunta.api.deps import get_clock, get_db, require_role
+from yunta.api.schemas import (
+    AcceptRequest,
+    CancelRequest,
+    DeclineRequest,
+    FaenaCreate,
+    FaenaUpdate,
+    OfferRequest,
+    PublishRequest,
+    WorkerCreate,
+)
+from yunta.contracts.clock import Clock
+from yunta.contracts.errors import ErrorCode, YuntaError
+from yunta.services import assignments as cupos
+from yunta.services import faenas as faenas_svc
+from yunta.services import workers as workers_svc
+from yunta.services.dashboard import dashboard as dashboard_projection
+
+router = APIRouter(prefix="/api")
+
+
+@router.post("/workers", status_code=201)
+def create_worker(
+    body: WorkerCreate,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return workers_svc.create_worker(
+        conn,
+        clock,
+        tenant_id=session.tenant_id,
+        alias=body.alias,
+        language=body.language,
+        skills=body.skills,
+        transport_preferences=body.transport_preferences,
+        opt_in=body.opt_in,
+    )
+
+
+@router.post("/faenas", status_code=201)
+def create_faena(
+    body: FaenaCreate,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return faenas_svc.create_faena(
+        conn,
+        clock,
+        tenant_id=session.tenant_id,
+        contractor_id=session.actor_id,
+        title=body.title,
+        location_label=body.location_label,
+        start_at=body.start_at,
+        end_at=body.end_at,
+        timezone=body.timezone,
+        capacity=body.capacity,
+        currency=body.currency,
+        declared_pay_minor=body.declared_pay_minor,
+        pay_unit=body.pay_unit,
+        required_skills=body.required_skills,
+    )
+
+
+@router.get("/faenas")
+def list_faenas(
+    session=Depends(require_role("CONTRACTOR", "SYSTEM", "WORKER", "REVIEWER")),
+    conn: sqlite3.Connection = Depends(get_db),
+):
+    return {"faenas": faenas_svc.list_faenas(conn, session.tenant_id)}
+
+
+@router.get("/faenas/{faena_id}")
+def get_faena(
+    faena_id: str,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM", "WORKER", "REVIEWER")),
+    conn: sqlite3.Connection = Depends(get_db),
+):
+    return faenas_svc.get_faena(conn, faena_id, session.tenant_id)
+
+
+@router.patch("/faenas/{faena_id}")
+def update_faena(
+    faena_id: str,
+    body: FaenaUpdate,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    changes = body.model_dump(exclude_none=True)
+    expected_version = changes.pop("expected_version")
+    return faenas_svc.update_faena(
+        conn,
+        clock,
+        faena_id=faena_id,
+        tenant_id=session.tenant_id,
+        expected_version=expected_version,
+        changes=changes,
+        actor_id=session.actor_id,
+    )
+
+
+@router.post("/faenas/{faena_id}/publish")
+def publish_faena(
+    faena_id: str,
+    body: PublishRequest,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return faenas_svc.publish_faena(
+        conn,
+        clock,
+        faena_id=faena_id,
+        tenant_id=session.tenant_id,
+        expected_version=body.expected_version,
+        actor_id=session.actor_id,
+    )
+
+
+@router.post("/assignments/offer", status_code=201)
+def offer(
+    body: OfferRequest,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return cupos.offer(
+        conn,
+        clock,
+        tenant_id=session.tenant_id,
+        faena_id=body.faena_id,
+        worker_id=body.worker_id,
+        actor_id=session.actor_id,
+        idempotency_key=body.idempotency_key,
+    )
+
+
+@router.get("/assignments/{assignment_id}")
+def get_assignment(
+    assignment_id: str,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM", "WORKER", "REVIEWER")),
+    conn: sqlite3.Connection = Depends(get_db),
+):
+    assignment = cupos.get_assignment(conn, assignment_id)
+    if assignment["tenant_id"] != session.tenant_id:
+        raise YuntaError(ErrorCode.NOT_FOUND, "Asignación no encontrada")
+    if session.role == "WORKER" and assignment["worker_id"] != session.actor_id:
+        raise YuntaError(ErrorCode.FORBIDDEN, "La asignación pertenece a otra persona")
+    return assignment
+
+
+@router.post("/assignments/{assignment_id}/accept")
+def accept(
+    assignment_id: str,
+    body: AcceptRequest,
+    session=Depends(require_role("WORKER")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return cupos.accept(
+        conn,
+        clock,
+        assignment_id=assignment_id,
+        worker_id=session.actor_id,
+        tenant_id=session.tenant_id,
+        terms_version=body.terms_version,
+        opt_in_waitlist=body.opt_in_waitlist,
+        transport_option_id=body.transport_option_id,
+        explicit_acceptance=body.explicit_acceptance,
+        idempotency_key=body.idempotency_key,
+    )
+
+
+@router.post("/assignments/{assignment_id}/decline")
+def decline(
+    assignment_id: str,
+    body: DeclineRequest,
+    session=Depends(require_role("WORKER")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return cupos.decline(
+        conn,
+        clock,
+        assignment_id=assignment_id,
+        worker_id=session.actor_id,
+        tenant_id=session.tenant_id,
+        reason=body.reason,
+    )
+
+
+@router.post("/assignments/{assignment_id}/cancel")
+def cancel(
+    assignment_id: str,
+    body: CancelRequest,
+    session=Depends(require_role("WORKER")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return cupos.cancel(
+        conn,
+        clock,
+        assignment_id=assignment_id,
+        worker_id=session.actor_id,
+        tenant_id=session.tenant_id,
+        reason=body.reason,
+    )
+
+
+@router.get("/dashboard")
+def dashboard(
+    session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER")),
+    conn: sqlite3.Connection = Depends(get_db),
+):
+    return dashboard_projection(conn, session.tenant_id)

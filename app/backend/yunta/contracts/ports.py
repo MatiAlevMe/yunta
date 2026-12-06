@@ -7,8 +7,11 @@ simula una función no construida.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, Protocol
+
+from yunta.contracts.enums import DeliveryState
 
 
 class Capability(StrEnum):
@@ -17,6 +20,13 @@ class Capability(StrEnum):
     CHANNEL = "channel"
     SOURCE = "source"
     VOICE = "voice"
+
+
+@dataclass(frozen=True)
+class SendResult:
+    state: DeliveryState
+    provider_message_id: str | None = None
+    error: str | None = None
 
 
 class Port(Protocol):
@@ -34,7 +44,7 @@ class ProfileAgentPort(Port):
 
 
 class ChannelPort(Port):
-    def send(self, recipient_ref: str, template_code: str, payload: dict[str, Any]) -> str: ...
+    def send(self, recipient_ref: str, template_code: str, payload: dict[str, Any]) -> SendResult: ...
 
 
 class SourcePort(Port):

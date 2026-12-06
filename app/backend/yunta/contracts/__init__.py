@@ -38,6 +38,7 @@ from yunta.contracts.ports import (
     ChannelPort,
     OptimizerPort,
     ProfileAgentPort,
+    SendResult,
     SourcePort,
     VoicePort,
 )
@@ -70,6 +71,7 @@ __all__ = [
     "PayUnit",
     "ProfileAgentPort",
     "Provenance",
+    "SendResult",
     "SourcePort",
     "SystemClock",
     "Tenant",

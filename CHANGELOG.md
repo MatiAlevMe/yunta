@@ -3,6 +3,23 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
 
+## Pendiente de publicación — 2026-12-06 · archivo de antecedentes
+
+### Changed
+
+- `docs/archive/hackathon-2026-12/`: mover los blueprints v5–v8, el plan táctico de puntaje y la ficha
+  «Cuadrilla AI» desde `docs/work/`. Se conservan congelados como antecedentes del hackathon y dejan de
+  estar en el nivel de trabajos activos.
+- `docs/work/README.md`: retirar la excepción para documentos sueltos; `docs/work/` queda solo con slugs.
+- `docs/work/mvp-cuadrillas/features/00_LEEME.md`: apuntar a las rutas archivadas de los antecedentes.
+
+### Verificación
+
+- Referencias a las rutas movidas revisadas en documentos Markdown; sin destinos rotos fuera del
+  material congelado.
+- `git diff --check`: OK.
+- No aplica build ni pruebas de software: cambio documental.
+
 ## Publicado — 2026-12-05 · selección de coordinación de cuadrillas
 
 ### Added

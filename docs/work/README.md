@@ -14,5 +14,5 @@ rama propios; `docs/README.md` mantiene el índice completo.
   `backend/`). No son documentos aprobados ni reemplazan el ADR: se leen como material del slug y se
   promueven a `../plans/` solo con autorización.
 - Al cerrar, el slug se mueve a `../archive/` y se registra en `CHANGELOG.md`.
-- Los blueprints y planes tácticos sueltos en este nivel son propuestas de trabajo no vigentes. No
-  reemplazan el ADR, la especificación ni el `HANDOFF.md` del slug activo; se leen solo como antecedente.
+- Este nivel contiene solo slugs. Los antecedentes históricos viven en `../archive/` y no se leen por
+  defecto.

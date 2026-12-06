@@ -232,7 +232,7 @@ def test_interview_persists_shift_preference_and_reports_metrics(tmp_path, monke
         assert "JORNADA_COMPLETA" in passport["preferences"]["preferred_shift_types"]
 
 
-def test_pending_clarifying_questions_keep_session_in_draft_and_block_confirmation(tmp_path, monkeypatch):
+def test_clarifying_questions_are_optional_and_do_not_block_explicit_confirmation(tmp_path, monkeypatch):
     llm = ScriptedLLM((SmartProfileExtraction, _extraction(
         competencies=[{"activity_code": "poda"}], transport={"modes": []},
         clarifying_questions=["¿Qué días de la semana puedes trabajar?"],
@@ -242,11 +242,11 @@ def test_pending_clarifying_questions_keep_session_in_draft_and_block_confirmati
     with TestClient(app) as client:
         body = client.post("/api/agents/profile/interview", headers=W1,
                            json={"message": "puedo trabajar de lunes a viernes"}).json()
-        assert body["status"] == "DRAFT"
-        assert body["requires_confirmation"] is False
-        blocked = client.post(f"/api/agents/profile/interview/{body['session_id']}/confirm", headers=W1,
-                              json={"confirm": True})
-        assert blocked.status_code == 409
+        assert body["status"] == "AWAITING_CONFIRMATION"
+        assert body["clarifying_questions"] == ["¿Qué días de la semana puedes trabajar?"]
+        assert body["requires_confirmation"] is True
+        assert client.post(f"/api/agents/profile/interview/{body['session_id']}/confirm", headers=W1,
+                           json={"confirm": True}).status_code == 200
 
 
 def test_only_workers_can_interview_and_whatsapp_requires_opt_in(tmp_path, monkeypatch):

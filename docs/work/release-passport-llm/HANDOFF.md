@@ -65,8 +65,8 @@ smoke Chromium/Playwright del despliegue. Evidencia en `VALIDACION_MISTRAL_LIVE.
 - `app/web/scripts/e2e-passport-live.cjs` y `npm run e2e:passport:live`: smoke Chromium del despliegue.
 - `llm_client`: tarifas verificadas de Mistral Small 4 (0.15/0.60 USD por millón), modelo real en la traza y
   `llm_metrics` (tokens, latencia, costo) en las respuestas de los agentes.
-- Smart Profile: `preferred_shift_types` (jornada completa/media/por hora/trato/nocturna) y bloqueo de
-  confirmación cuando hay preguntas aclaratorias pendientes.
+- Smart Profile: `preferred_shift_types` (jornada completa/media/por hora/trato/nocturna); las preguntas
+  aclaratorias no bloquean confirmar lo ya declarado y una contradicción sí lo bloquea.
 - `.env.example`: variables de tarifas para auditar costos sin hardcodear precios.
 
 **No se tocó:** `engines/`, `integrations/` (WhatsApp, voz), `optimization/`, `app/web/src/` ni ADR.
@@ -93,8 +93,9 @@ corrió Playwright contra el despliegue; el script está listo y espera credenci
 1. Sin clave de Mistral no se puede cerrar T6/T7. En Railway: `LLM_ENABLED=true`, `MISTRAL_API_KEY` (secreto),
    `LLM_PROVIDER=mistral`, `LLM_MODEL=mistral-small-latest`, `LLM_BASE_URL=https://api.mistral.ai/v1`,
    `LLM_TIMEOUT_SECONDS=30`, `LLM_MAX_TOKENS=2048`, `LLM_MAX_RETRIES=2`. No pegar la clave en el chat ni en Git.
-2. El runner y Playwright necesitan `DEMO_ACCESS_CODE` (>=16) y, para la UI, `DEMO_PASSWORD_TRABAJADOR2`.
-   Se leen desde `.env.validation` (ignorado por Git) o variables del entorno; nunca se imprimen.
+2. El runner y Playwright necesitan `DEMO_ACCESS_CODE` (>=16) y, para la UI, `DEMO_PASSWORD_TRABAJADOR2`
+   o `DEMO_PASSWORD_TRABAJADOR`. Se leen desde `.env.validation` (ignorado por Git) o variables del entorno;
+   nunca se imprimen.
 3. Railway puede bloquear la salida a `api.mistral.ai`; si falla, el backend responde `LLM_PROVIDER_ERROR` y no
    se debe declarar éxito. Verificar `/api/salud` y una llamada real antes de la campaña.
 4. La base del despliegue es compartida y no conserva `/data` entre redespliegues (B-135). La persistencia que se

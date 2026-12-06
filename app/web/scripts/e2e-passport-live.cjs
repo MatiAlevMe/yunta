@@ -18,12 +18,13 @@ const path = require('path');
 const BASE = (process.env.BASE_URL || 'https://yunta-production.up.railway.app').replace(/\/$/, '');
 const OUT = process.env.E2E_OUT || path.resolve(__dirname, '..', 'e2e-artifacts');
 const CODE = process.env.DEMO_ACCESS_CODE || '';
-const PASSWORD = process.env.DEMO_PASSWORD_TRABAJADOR2 || '';
-const USER = process.env.E2E_WORKER_USER || 'trabajador2';
-const WORKER = process.env.E2E_WORKER_ID || 'W02';
+const USE_W2 = Boolean(process.env.DEMO_PASSWORD_TRABAJADOR2);
+const PASSWORD = process.env.DEMO_PASSWORD_TRABAJADOR2 || process.env.DEMO_PASSWORD_TRABAJADOR || '';
+const USER = process.env.E2E_WORKER_USER || (USE_W2 ? 'trabajador2' : 'trabajador');
+const WORKER = process.env.E2E_WORKER_ID || (USE_W2 ? 'W02' : 'W01');
 
 if (CODE.length < 16 || !PASSWORD) {
-  console.error('Faltan DEMO_ACCESS_CODE (>=16) o DEMO_PASSWORD_TRABAJADOR2; no se imprimen valores.');
+  console.error('Faltan DEMO_ACCESS_CODE (>=16) y un DEMO_PASSWORD_TRABAJADOR[2]; no se imprimen valores.');
   process.exit(2);
 }
 fs.mkdirSync(OUT, { recursive: true });

@@ -39,7 +39,8 @@ Marcar `MISTRAL_API_KEY` como **secreto**. No pegar la clave en el chat, en Git 
 | `DEMO_MODE` | `true` | Ya existente | Mantiene la demo sintética |
 | `DEMO_SEED_IF_EMPTY` | `true` | Ya existente | Siembra una base vacía; no reinicia una con datos |
 
-Para el smoke de UI se necesita además `DEMO_PASSWORD_TRABAJADOR2` (o el password del trabajador que se use).
+Para el smoke de UI se necesita además `DEMO_PASSWORD_TRABAJADOR2` (o `DEMO_PASSWORD_TRABAJADOR`;
+el script elige W02 o W01 según cuál exista).
 El runner y Playwright los leen desde `.env.validation`, que está en `.gitignore`.
 
 ## 3. Evidencia de conectividad
@@ -117,7 +118,7 @@ Se completan con `app/backend/tools/live_eval/runner.py`; no se usa al LLM como 
 |---|---|---|
 | La tarifa usada era 0.20/0.60 USD/Mtok y no coincidía con Mistral Small 4 | Tarifas configurables 0.15/0.60 y modelo real en la traza | `test_cost_uses_verified_mistral_small_rates_and_reports_metrics` |
 | Smart Profile no podía persistir «prefiero jornada completa» | `preferred_shift_types` en extracción, parche y Pasaporte | `test_interview_persists_shift_preference_and_reports_metrics` |
-| Una sesión con preguntas aclaratorias pendientes podía confirmarse | `status=DRAFT` y confirmación bloqueada mientras falten respuestas | `test_pending_clarifying_questions_keep_session_in_draft_and_block_confirmation` |
+| Las preguntas aclaratorias bloqueaban la confirmación de lo ya declarado | Las preguntas son opcionales; una contradicción sí bloquea; la confirmación explícita sigue siendo obligatoria | `test_clarifying_questions_are_optional_and_do_not_block_explicit_confirmation` |
 | Las respuestas no exponían tokens/latencia/costo para auditar el despliegue | Bloque `llm_metrics` en los cuatro agentes, sin contenido ni secretos | `test_cost_uses_verified_mistral_small_rates_and_reports_metrics` |
 
 ### Defectos fuera del componente (documentados, no corregidos aquí)

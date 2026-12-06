@@ -361,8 +361,9 @@ def run_interview_turn(
     transcript.append({"role": "worker", "text": cleaned, "at": now_iso})
     transcript.append({"role": "assistant", "text": assistant_msg, "at": now_iso})
     contradictions = list(dict.fromkeys([*extracted.contradictions]))
-    pending_questions = bool(extracted.clarifying_questions) and not extracted.ready_for_confirmation
-    status = "AWAITING_CONFIRMATION" if merged and not contradictions and not pending_questions else "DRAFT"
+    # Las preguntas aclaratorias son opcionales: el trabajador puede responderlas o confirmar solo lo
+    # que ya declaró. Una contradicción sí bloquea la confirmación hasta que se aclare.
+    status = "AWAITING_CONFIRMATION" if merged and not contradictions else "DRAFT"
     traces = [*prior_traces, *([llm_res.trace_id] if llm_res.trace_id else [])]
     sid = session_id or new_id("INTV-")
     with write_tx(conn):

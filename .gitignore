@@ -26,3 +26,13 @@ dist/
 build/
 coverage/
 *.log
+
+# Python y entorno virtual
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Audios temporales y generados en runtime
+static/audio/

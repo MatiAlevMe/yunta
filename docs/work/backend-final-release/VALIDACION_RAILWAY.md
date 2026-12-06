@@ -63,5 +63,8 @@ recién confirmada. El gate local sí verifica confirmación, persistencia y uso
 adaptador LLM de pruebas. Los cuatro casos de seguridad del corpus cubren roles y participantes;
 la comprobación entre tenants se ejecutó en la suite local.
 
-El objetivo de F1 de actividades ≥ 0,95 sigue abierto. Verificarlo junto con el costo y las
-latencias en una copia limpia, y registrar los indicadores para el prompt nuevo.
+Al incorporar `46670df` se añadió el informe independiente de una corrida limpia de `088a27e`.
+Esa corrida aprobó 61/61 con F1 1,00, persistencia 100% y Playwright 9/9. El resultado pertenece
+a la revisión desplegada anterior. La validación real de v4 y el escenario con pasaporte poblado
+quedan pendientes del despliegue de este candidato.
+[Informe archivado de Mistral](../../archive/release-passport-llm/VALIDACION_MISTRAL_LIVE.md)

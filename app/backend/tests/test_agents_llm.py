@@ -20,7 +20,9 @@ from yunta.agents.smart_enrichment import (
     SmartEnrichmentPlanLLM,
 )
 from yunta.agents.smart_filter import SmartFilterExtraction
-from yunta.agents.smart_profile import ExtractedAvailabilityRule, ExtractedPreferences, SmartProfileExtraction
+from yunta.agents.smart_profile import (
+    ExtractedAvailabilityRule, ExtractedPreferences, SmartProfileExtraction, cancel_interview_session,
+)
 from yunta.contracts.clock import iso
 from yunta.engines.snapshot_builder import build_snapshot
 
@@ -76,6 +78,35 @@ def test_provider_error_or_invalid_output_returns_explicit_error_and_no_state(tm
         # la edición manual sigue funcionando cuando el LLM cae
         ok = client.post("/api/passport/me/competencies", headers=W1, json={"activity_code": "riego"})
         assert ok.status_code == 201
+
+
+def test_late_model_reply_cannot_reopen_cancelled_interview(tmp_path, monkeypatch):
+    def reply_after_cancel(_):
+        conn = db(db_path)
+        try:
+            cancel_interview_session(
+                conn, clock, tenant_id=first["tenant_id"], worker_id=first["worker_id"],
+                session_id=first["session_id"],
+            )
+        finally:
+            conn.close()
+        return _extraction()
+
+    llm = ScriptedLLM((SmartProfileExtraction, _extraction()), (SmartProfileExtraction, reply_after_cancel))
+    app, db_path, clock = _app(tmp_path, monkeypatch, llm)
+    path = "/api/agents/profile/interview"
+    with TestClient(app) as client:
+        version = _version(client)
+        first = client.post(path, headers=W1, json={"message": "Hago riego."}).json()
+        response = client.post(path, headers=W1, json={
+            "message": "También viajo en bus.", "session_id": first["session_id"],
+        })
+        assert response.status_code == 409
+        assert response.json()["error"]["details"]["reason_code"] == "INTERVIEW_CHANGED"
+        session = client.get(f"{path}/{first['session_id']}", headers=W1).json()
+        assert session["status"] == "CANCELLED"
+        assert session["transcript"] == first["transcript"]
+        assert _version(client) == version
 
 
 def test_interview_proposes_without_saving_then_worker_confirms_atomically(tmp_path, monkeypatch):

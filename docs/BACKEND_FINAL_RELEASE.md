@@ -1,6 +1,6 @@
 # Candidato de cierre del backend de Yunta
 
-Rama local `fix/ultimoms-fixes-definito` · Base de integración `origin/develop` (`088a27e`).
+Rama local `fix/ultimoms-fixes-definito` · Base de integración `origin/develop` (`46670df`).
 
 La API y sus contratos se publican en `/openapi.json` y `/docs` desde el backend. Esta guía cubre
 el flujo que consume el frontend y las condiciones para verificar el candidato.
@@ -20,6 +20,8 @@ el flujo que consume el frontend y las condiciones para verificar el candidato.
 - `401` indica sesión ausente, revocada o vencida. `403` indica rol, actor u origen sin permiso.
   `404` cubre recursos inexistentes o fuera del ámbito de la ruta. `429` indica límite de
   intentos. `503` indica una dependencia o capacidad indisponible.
+- Si una entrevista cambia mientras el proveedor responde, `409 INTERVIEW_CHANGED` se identifica
+  en `error.details.reason_code`. Volver a leer la sesión antes de reenviar el mensaje.
 
 ## Flujo de punta a punta
 

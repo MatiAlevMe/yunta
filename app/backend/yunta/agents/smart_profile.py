@@ -590,13 +590,20 @@ def run_interview_turn(
                  json.dumps(missing), now_iso, now_iso, context["profile_version"], json.dumps(traces)),
             )
         else:
-            conn.execute(
+            updated = conn.execute(
                 "UPDATE interview_sessions SET status = ?, transcript_json = ?, proposed_patch_json = ?, "
                 "missing_fields_json = ?, updated_at = ?, base_profile_version = ?, llm_trace_ids_json = ? "
-                "WHERE id = ?",
+                "WHERE id = ? AND tenant_id = ? AND worker_id = ? AND status = ? AND transcript_json = ?",
                 (status, json.dumps(transcript, ensure_ascii=False), json.dumps(merged, ensure_ascii=False),
-                 json.dumps(missing), now_iso, context["profile_version"], json.dumps(traces), sid),
+                 json.dumps(missing), now_iso, context["profile_version"], json.dumps(traces), sid, tenant_id,
+                 worker_id, existing["status"], existing["transcript_json"]),
             )
+            if updated.rowcount != 1:
+                raise YuntaError(
+                    ErrorCode.CONFLICT,
+                    "La entrevista cambió mientras se procesaba el mensaje. Revisa su estado antes de reenviar.",
+                    {"reason_code": "INTERVIEW_CHANGED", "session_id": sid},
+                )
     return {
         "session_id": sid,
         "tenant_id": tenant_id,

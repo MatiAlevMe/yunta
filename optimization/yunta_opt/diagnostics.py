@@ -24,7 +24,8 @@ class ScenarioChange:
 
 
 def _certified_delta(after: Plan, before: Plan) -> int | None:
-    if after.solver_status == before.solver_status == "OPTIMAL":
+    if all(plan.bounds is not None and plan.bounds[0] == plan.bounds[1]
+           for plan in (after, before)):
         return after.coverage - before.coverage
     return None
 

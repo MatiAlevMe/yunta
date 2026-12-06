@@ -30,7 +30,12 @@ datos disponibles y razón para descartar las demás.
 
 ## Fase 2 — MVP de coordinación de cupos
 
+- **Base matemática disponible.** El motor experimental puro en `optimization/` ya valida snapshots,
+  construye elegibilidad, resuelve propuestas lexicográficas, entrega déficits y cotas, y ofrece
+  What-If de solo lectura. Su verificación está registrada en el handoff de `optimization-engine`.
 - Implementar el recorrido de dos faenas: oferta, aceptación, lista de espera, no viaje y recuperación.
+- Integrar el motor mediante un contrato aprobado con el Core, revalidando snapshot, capacidad y
+  compromisos dentro de la transacción.
 - Demostrar captura offline y sincronización.
 - Integrar el canal principal y un fallback sin datos.
 - Añadir datos de demo sintéticos y fuentes reales con procedencia.
@@ -38,6 +43,9 @@ datos disponibles y razón para descartar las demás.
 
 **Criterio de cierre:** una persona externa puede ejecutar el flujo con instrucciones y observar una
 acción final verificable, incluso al perder conectividad.
+
+La verificación del motor no cierra esta fase. Faltan integración operacional, canal, persistencia,
+captura offline, pruebas end-to-end y validación con usuarios.
 
 ## Fase 3 — Piloto asistido
 

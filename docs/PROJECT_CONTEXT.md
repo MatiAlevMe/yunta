@@ -11,8 +11,9 @@ trabajan en terreno, sin exigirles un computador, un dashboard o un teclado.
 La dirección elegida para el primer MVP es **coordinación de cupos y recuperación de cuadrillas
 agrícolas**, documentada en el [`ADR 0002`](decisions/0002-seleccion-coordinacion-cuadrillas.md). La
 arquitectura, el stack y el despliegue del MVP están en el
-[`ADR 0003`](decisions/0003-arquitectura-mvp-cuadrillas.md). Todavía no existe una aplicación, una
-validación con usuarios ni un producto comercial.
+[`ADR 0003`](decisions/0003-arquitectura-mvp-cuadrillas.md). El repositorio contiene un backend mínimo
+y un motor matemático puro verificado con datos sintéticos. Todavía no existe validación con usuarios
+ni un producto comercial.
 
 ## Problema y usuarios
 
@@ -45,7 +46,9 @@ persona responsable.
 El stack del MVP está fijado en el
 [`ADR 0003`](decisions/0003-arquitectura-mvp-cuadrillas.md): Python 3.14 + FastAPI, React + Vite, SQLite,
 WhatsApp Cloud API, PWA y Railway con respaldo Fly.io. La base sigue siendo documental salvo el backend
-mínimo (`GET /api/salud`) ya desplegado; la implementación del dominio está en curso.
+mínimo (`GET /api/salud`) y el paquete experimental `optimization/`. El motor no usa HTTP, base de datos,
+OR-Tools ni proveedores externos. Su estado y pruebas viven en
+[`docs/work/optimization-engine/HANDOFF.md`](work/optimization-engine/HANDOFF.md).
 
 ## Módulos documentales
 
@@ -76,6 +79,9 @@ mínimo (`GET /api/salud`) ya desplegado; la implementación del dominio está e
 9. **Alcance ampliado por etapas.** La visión funcional amplia se documenta como hoja de ruta en el slug
    `mvp-cuadrillas`, no como alcance comprometido. El P0 sigue congelado y cada etapa requiere autorización
    ([`ADR 0004`](decisions/0004-alcance-ampliado-por-etapas.md)).
+10. **Motor matemático experimental.** `optimization/yunta_opt/` calcula propuestas potenciales sobre
+    snapshots inmutables mediante una política lexicográfica, restricciones de capacidad, conflictos,
+    recursos compartidos y compromisos fijos. El backend sigue siendo la autoridad operacional.
 
 ## Dónde vive el estado
 

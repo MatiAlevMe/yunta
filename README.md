@@ -5,7 +5,8 @@ industrias que sostienen al país: agricultura, transporte, mantención, energí
 servicios rurales.
 
 > **Yunta ya eligió una dirección, pero todavía no es una aplicación ni un producto validado.** El
-> primer MVP será coordinación de cupos y recuperación de cuadrillas agrícolas. Antes de escribir código
+> primer MVP será coordinación de cupos y recuperación de cuadrillas agrícolas. Existe un motor matemático
+> experimental aislado para propuestas sobre datos sintéticos. Antes de escribir código
 > de producto se validan usuario, canal y alcance; la decisión y sus límites viven en el
 > [`ADR 0002`](docs/decisions/0002-seleccion-coordinacion-cuadrillas.md).
 
@@ -36,6 +37,7 @@ Yunta investiga una interfaz distinta:
 - Análisis de competencia y sustitutos reales.
 - Requisitos transversales de offline, inclusión e internacionalización.
 - Patrones de procesamiento documental con revisión humana y de agentes confiables.
+- Motor matemático experimental en `optimization/` con pruebas sintéticas y objetivos lexicográficos.
 - Guiones para validar con empleadores, trabajadores y agricultores.
 - Un marco de demo honesto y verificable.
 - Workflow documental con planes, handoffs, decisiones y plantillas.

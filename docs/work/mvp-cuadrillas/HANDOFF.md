@@ -78,7 +78,9 @@ máquina de estados, orden D2, expiración D3 con reloj inyectable) y pruebas T-
 - v7 y v8 no amplían el alcance. Se rescatan matriz afirmación–evidencia, congelamiento de funciones no
   probadas, timebox de canal y reinicio determinista seguro.
 - La transcripción cruda, el audio y los datos sensibles no se incorporan a Git.
-- Los pilares Agent/Trust/Optimizer/Recovery/Compliance son mapa de visión, no módulos aprobados.
+- Los pilares Agent/Trust/Optimizer/Recovery/Compliance son mapa de visión para el producto. El motor
+  matemático experimental del Optimizer existe en `optimization/`, pero no está integrado al Core ni
+  habilita convocatorias.
 - Arquitectura, stack, canal, reinicio, voz opcional y hosting: ADR 0003 (D1–D23).
 - La visión ampliada es hoja de ruta por etapas, no alcance: ADR 0004. Sus especificaciones viven en el
   slug y no autorizan implementar fuera del P0.

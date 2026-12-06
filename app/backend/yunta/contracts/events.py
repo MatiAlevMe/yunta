@@ -32,6 +32,12 @@ class EventType(StrEnum):
     RECOVERY_COMPLETED = "recovery.completed"
     RECOVERY_EXHAUSTED = "recovery.exhausted"
     PROOF_CHECKIN = "proof.checkin"
+    PROOF_VERIFIED_BILATERAL = "proof.verified_bilateral"
+    EVALUATION_SUBMITTED = "evaluation.submitted"
+    EVALUATION_RECTIFIED = "evaluation.rectified"
+    EVALUATION_WITHDRAWN = "evaluation.withdrawn"
+    EVALUATION_APPEALED = "evaluation.appealed"
+    PASSPORT_SHARED = "passport.shared"
     OPTIMIZER_PROPOSED = "optimizer.proposed"
     EXPORT_GENERATED = "export.generated"
 

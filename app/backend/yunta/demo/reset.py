@@ -16,6 +16,12 @@ from yunta.demo.fixtures import demo_epoch, logical_state_hash, seed_demo
 from yunta.persistence.migrator import apply_migrations
 
 _DELETE_ORDER = (
+    "evaluation_audit",
+    "llm_traces",
+    "passport_shares",
+    "worker_availability_rules",
+    "worker_competencies",
+    "worker_passport_profiles",
     "scenario_applications",
     "enrichment_plans",
     "match_queries",

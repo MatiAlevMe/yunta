@@ -13,7 +13,8 @@ humana antes de persistir y fallo cerrado. Contratos para Agentes 1, 3 y 4 en `C
 - **Git:** código y pruebas en `679ad46`, documentación en `caef54e`, merge `--no-ff` en `develop` `05ddfba`
   (autorizado por el usuario en el momento; antes se avanzó `develop` a `origin/develop` 431714e por fast-forward).
   La rama de trabajo sigue local y no se publicó en `origin`.
-- **Documentación:** `PLAN.md`, este handoff y `CONTRATOS.md`; índice en `docs/README.md`.
+- **Documentación:** `PLAN.md`, este handoff, `CONTRATOS.md` y `PROMPT-CONTINUACION.md` (prompt autocontenido para
+  que otro agente retome el trabajo); índice en `docs/README.md`.
 - **Decisiones:** ver `PLAN.md` (D1–D8). 009 queda reservada para otro slug; el migrador tolera el hueco.
 - **Pendiente inmediato:** verificación en vivo con Mistral (T6) y adaptación de la web a los cambios incompatibles.
 - **Pendiente de autorización:** promover a `main` (pull request revisado por otra persona).

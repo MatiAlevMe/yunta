@@ -250,6 +250,7 @@ async function main() {
     }
 
     // 7. El login devuelve 429 tras varios fallos (B-127) y la UI muestra el mensaje.
+    // Se usa un usuario inexistente para no dejar bloqueado a un usuario real del recorrido.
     {
       const { context, page } = await newPage(browser);
       watch(page, 'rate-limit');
@@ -259,13 +260,13 @@ async function main() {
         const password = page.locator('input[autocomplete="current-password"]');
         const entrar = page.getByRole('button', { name: 'Entrar' });
         for (let i = 0; i < 5; i += 1) {
-          await username.fill('revisor');
+          await username.fill('intruso-e2e');
           await password.fill('incorrecta');
           await entrar.click();
           await page.getByRole('alert').waitFor({ timeout: 10000 });
         }
-        await username.fill('revisor');
-        await password.fill(P.revisor);
+        await username.fill('intruso-e2e');
+        await password.fill('incorrecta');
         await entrar.click();
         await page.getByText('Demasiados intentos fallidos').waitFor({ timeout: 10000 });
       });

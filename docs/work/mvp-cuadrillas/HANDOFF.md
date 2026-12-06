@@ -41,7 +41,7 @@ dependencia, back office legal y redes sociales quedan fuera.
 Objetivo: convertir el P0 documentado en responsabilidades y decisiones ejecutables.
 
 1. Revisar el `HANDOFF.md` y el `PLAN.md`; confirmar que el P0 congelado es el alcance común.
-2. Confirmar Product Owner, roles, disponibilidad y reemplazos.
+2. Confirmar Product Owner, roles, disponibilidad, reemplazos y propiedad de archivos/slugs.
 3. Acordar lenguaje, framework, persistencia, proveedor de canal, reinicio y hospedaje como insumos del ADR.
 4. Elegir fecha, audiencia y formato de demo y pitch.
 5. Definir evidencia mínima para cerrar `seleccion-proyecto` y quién la consigue.
@@ -150,6 +150,7 @@ acción manual antes de ejecutar.
 ## Referencias
 
 - Plan y tareas: `PLAN.md`
+- Arranque y reparto: `ARRANQUE.md`
 - Selección activa: `docs/work/seleccion-proyecto/HANDOFF.md`
 - Decisión de producto: `docs/decisions/0002-seleccion-coordinacion-cuadrillas.md`
 - MVP y pruebas: `docs/plans/2026-12-05-mvp-cuadrillas.md`

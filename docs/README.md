@@ -43,6 +43,7 @@ retirar los que se archiven.
 |---|---|---|---|
 | [`work/mvp-cuadrillas/`](work/mvp-cuadrillas/) | Implementar MVP, prototipo, demo, pitch y despliegue de coordinación de cupos | Por definir en reunión; Matías — coordinación documental provisional | Activo; P0 congelado; ADR 0003 aceptado; backend mínimo en Railway; propuesta funcional y de backend en el slug; núcleo y T0 pendientes |
 | [`work/optimization-engine/`](work/optimization-engine/) | Calcular propuestas multifaena, diagnóstico y What-If sintético | Responsable del motor matemático YOE/F05 | Activo; motor experimental verificado localmente; estado en el `HANDOFF.md` |
+| [`work/frontend-mvp/`](work/frontend-mvp/) | Construir el prototipo/frontend P0 en `app/web/` (contratista, trabajador, terreno offline y zona futura) sobre fixtures sintéticos | Gabriel — prototipo y frontend P0 | Activo; integrado en `develop`; scaffold React+Vite+TS+Tailwind en `app/web/` verificado en modo mock local; pendiente recorrido manual y conexión HTTP real |
 
 Si dos personas necesitan el mismo slug, dividen el trabajo en slugs separados o coordinan para no
 editar el mismo alcance. Un slug sin trabajo real se cierra y se archiva; no se mantiene “activo” por

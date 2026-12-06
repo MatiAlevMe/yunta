@@ -43,6 +43,8 @@ tareas diarias.
 | B-136 | Dejar la demo pública limpia y verificada antes del pitch | operación | Integración y demo | Antes de presentar la demo | Cargar `DEMO_PASSWORD_TRABAJADOR3/4`, redesplegar `develop`, confirmar `/data` y 8 migraciones, ejecutar reset sintético y repetir el E2E de 15 pasos contra la URL pública; sin secretos en Git ni logs | abierto; absorbido del slug archivado `acceso-demo` |
 | B-137 | Ratificación del ADR 0007 y decisión sobre el PR a `main` | decisión | Coordinación | Antes de promover el release | El equipo ratifica el ADR 0007; decisión explícita sobre `develop` → `main`; ninguna bandera se activa sin su garantía | abierto; el ADR 0007 está aceptado por coordinación con banderas en `false`; falta ratificación del equipo y decisión de `main` |
 | B-138 | Smoke live del pasaporte y Playwright independiente | verificación | Pasaporte y QA | Después de la demo | Consulta real a Mistral con clave autorizada y recorrido del pasaporte en navegador; sin secretos en Git ni logs | abierto; trasladado al cerrar `worker-intelligence-passport` |
+| B-139 | `assignment_id` de Proof en mayúsculas no se acepta en `POST /api/proof/{id}/event` | deuda | Backend | Antes de integrar `frontend-inicial` en `develop` | El POST acepta el id tal como lo devuelve `GET /api/proof/{id}` o la respuesta conserva el id original; prueba de regresión | abierto; la web usa el id original de la asignación |
+| B-140 | Cerrar o cancelar una faena publicada (C15) | deuda | Backend y frontend | Después de la demo | Endpoint con `expected_version`, motivo e idempotencia; botón conectado en la pantalla de condiciones | abierto; la UI explica que la operación no existe |
 
 ## Ideas diferidas
 

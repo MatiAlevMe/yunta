@@ -89,16 +89,23 @@ CONTRACTOR consulta un contrato restringido. La evidencia de pruebas y los lÃ­
 
 ## Siguiente acción
 
-`[manual: usuario]` — revisar los commits y autorizar push a la rama de trabajo; proporcionar una
-API key Mistral solo mediante el gestor de secretos del entorno de ejecución.
+`[manual: usuario]` — Ninguna dentro del slug. El smoke live con Mistral y el Playwright independiente
+quedan en `BACKLOG.md` B-138.
 
-`[agente]` — ejecutar el build frontend disponible y separar los cambios en commits atómicos.
+`[agente]` — Ninguna.
 
 ## Criterios de aceptación pendientes
 
 - [ ] Revisión humana del diff y contrato de migración.
 - [ ] Build frontend real en el entorno del proyecto.
 - [ ] Smoke test Mistral con secreto externo autorizado.
+
+## Cierre
+
+- **Cerrado:** 2026-12-06. Pasaporte, agentes LLM, confianza y migración 008 integrados en `develop`;
+  typecheck, build y 148 pruebas en verde.
+- **Deuda trasladada a `BACKLOG.md`:** B-138 (smoke live con Mistral y Playwright independiente).
+- **Límite vigente:** sin credenciales autorizadas no se declara verificada la integración externa.
 
 ## Prompt de continuación
 

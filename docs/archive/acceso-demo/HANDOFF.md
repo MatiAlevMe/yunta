@@ -100,14 +100,10 @@ contraseñas, reinicio limpio del deploy y comportamiento en un dispositivo móv
 
 ## Siguiente acción
 
-`[manual: usuario]` — Antes de una demo limpia, cargar `DEMO_PASSWORD_TRABAJADOR3` y
-`DEMO_PASSWORD_TRABAJADOR4` en Railway, añadir `TRUST_PROXY_HEADERS=true` si se quiere límite por IP
-real, redesplegar `develop` con este hardening y reiniciar la base del deploy con
-`python -m yunta.demo --db /data/demo.sqlite reset --yes` o recreando el volumen con
-`DEMO_SEED_IF_EMPTY=true`. Rotar las contraseñas si la URL se comparte fuera del equipo.
+`[manual: usuario]` — Ninguna dentro del slug. Cargar `DEMO_PASSWORD_TRABAJADOR3/4`, rotar credenciales
+y repetir el E2E limpio quedan en `BACKLOG.md` B-136.
 
-`[agente]` — Con las credenciales y un shell de Railway habilitados, repetir el recorrido de 15 pasos
-contra el deploy limpio y confirmar `auth_demo: OK`, seis usuarios y `429` tras cinco fallos.
+`[agente]` — Ninguna.
 
 ## Prompt de continuación
 
@@ -120,6 +116,15 @@ personales. No presentes esta autenticación como producción.
 El rate limiting es en memoria por proceso (B-127); no lo presentes como control distribuido.
 Los seis usuarios demo solo existen si sus DEMO_PASSWORD_* están definidos en el entorno.
 ```
+
+## Cierre
+
+- **Cerrado:** 2026-12-06. Login demo, roles, sesiones, rate limiting y E2E están integrados en
+  `develop` y desplegados; el objetivo del slug está cumplido.
+- **Deuda trasladada a `BACKLOG.md`:** B-136 (contraseñas de W02/W04 en Railway, rotación y E2E limpio
+  contra el despliegue).
+- **Límite vigente:** el login es de demo, no autenticación de producción; el límite de intentos es en
+  memoria y por proceso.
 
 ## Referencias
 

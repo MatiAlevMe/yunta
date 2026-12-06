@@ -1,6 +1,8 @@
 # ADR 0007 — Extensiones operacionales por bandera de características (`feature flags`)
 
-- **Estado:** Propuesta (requiere ratificación explícita del equipo antes de activar en producción).
+- **Estado:** Aceptada el 2026-12-06 por coordinación documental (Matías), sin activar ninguna bandera.
+  La ratificación del equipo y la autorización para activar una extensión quedan pendientes y se
+  resuelven en el momento, con las pruebas de la columna «Garantía obligatoria».
 - **Fecha:** 2026-12-06
 - **Relación con ADRs previos:** Extiende [ADR 0003](0003-arquitectura-mvp-cuadrillas.md), [ADR 0004](0004-alcance-ampliado-por-etapas.md) y [ADR 0006](0006-autenticacion-demo.md) sin alterar el contrato base `FIFO_COMPATIBLE` (`D1`).
 
@@ -12,7 +14,7 @@ Los motores matemáticos y de análisis (`optimization/yunta_opt/`, `optimizatio
 2. La política por defecto `FIFO_COMPATIBLE` (`D1`) como baseline y fallback automático.
 3. El control humano y revalidación de snapshot antes de ejecutar intervenciones prescriptivas o externas.
 
-## Decisión propuesta
+## Decisión
 
 Mantener todas las capacidades avanzadas **implementadas y probadas**, pero **apagadas por defecto (`false` / fail-closed)** mediante banderas explícitas de entorno:
 
@@ -26,5 +28,6 @@ Mantener todas las capacidades avanzadas **implementadas y probadas**, pero **ap
 
 ## Consecuencias
 
+- La aceptación de este ADR no activa ninguna bandera: todos los valores por defecto siguen en `false`.
 - Ninguna extensión altera la política productiva vigente mientras su bandera permanezca en `false`.
 - El entorno de pruebas y demostración controlada puede habilitar banderas explícitamente tras aprobación del equipo para evaluar olas optimizadas, aplicación What-If y worker autónomo con trazabilidad completa.

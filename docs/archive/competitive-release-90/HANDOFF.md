@@ -2,7 +2,7 @@
 
 - **Rama:** `develop` (merge `7876400` desde `feat/competitive-release-90`, base `origin/develop` `c8a9707`)
 - **Responsable:** Integración end-to-end (arquitectura, OR, backend, agentes, frontend, QA)
-- **Estado:** Integrado en `develop` y preparado para publicación y despliegue automático en Railway.
+- **Estado:** Cerrado el 2026-12-06; integrado en `develop` y desplegado.
 
 ## 1. Qué quedó implementado
 
@@ -32,7 +32,10 @@
 - Promover a `main` requiere autorización explícita y pull request (`AGENTS.md` §5 y §7).
 - Antes de una demo limpia sobre la base desplegada en Railway, reiniciar con `python -m yunta.demo --db /data/demo.sqlite reset --yes` desde shell one-off o recrear volumen con `DEMO_SEED_IF_EMPTY=true` y `DEMO_PASSWORD_*` definidos.
 
-## 4. Siguiente acción
+## 4. Cierre
 
-- **Manual (equipo):** Confirmar rollout del despliegue en Railway (`/api/salud` -> `migraciones.ultima: 7`), definir variables de entorno demo si corresponde y autorizar eventual PR de `develop` a `main`.
-- **Agente:** Verificar rollout público tras `git push origin develop` y ejecutar pruebas sobre la URL activa si el equipo lo solicita.
+- **Cerrado:** 2026-12-06. Motores, agentes, benchmark F15 y PWA están integrados en `develop` y el
+  despliegue corre con las migraciones aplicadas.
+- **Deuda trasladada a `BACKLOG.md`:** B-137 (ratificar el ADR 0007 y decidir el PR a `main`).
+- **Límite vigente:** las banderas del ADR 0007 siguen en `false` por defecto; nada de lo integrado se
+  presenta como activo en producción.

@@ -2,7 +2,7 @@
 
 > Máximo ~175 líneas. No es bitácora.
 
-**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06` · **Sesión:** backend mínimo, puerta de Railway y orden documental
+**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06` · **Sesión:** orden documental y apertura de `backend-core`
 **Rama / base:** `feat/mvp-cuadrillas` → `develop` (integrada en `develop` el 2026-12-06; se sigue trabajando en esta rama) · **Repositorio:** `yunta`
 
 ## Objetivo
@@ -20,7 +20,7 @@ dependencia, back office legal y redes sociales quedan fuera.
 - **Selección:** `seleccion-proyecto` sigue activo hasta completar evidencia, formularios y canal.
 - **Implementación:** stack decidido en el ADR 0003 (Python 3.14 + FastAPI, React + Vite, SQLite,
   WhatsApp, PWA, Railway con respaldo Fly.io). Hay un backend mínimo (FastAPI, `GET /api/salud`,
-  contador de arranques en SQLite) desplegado en Railway; aún no hay núcleo de cupos, frontend ni canal.
+  contador de arranques en SQLite) en Railway. El núcleo se construye en el slug `backend-core`; sin frontend ni canal.
 - **Documentación:** la propuesta funcional ampliada (`features/`) y la integración de backend
   (`backend/`) viven en este slug; no son ADR ni alcance aprobado (ADR 0004).
 - **Roles:** se definen en T0. Tomás es candidato a Product Owner por acceso y contexto; no está confirmado.
@@ -33,13 +33,11 @@ dependencia, back office legal y redes sociales quedan fuera.
 
 ## Completado en esta sesión
 
-- Backend mínimo con pruebas (`pytest`: 3 pasan) y dependencias fijadas en `app/backend/`, autorizadas.
-- Proyecto de Railway creado por Tomás; Matías instaló la app de Railway de GitHub solo para `yunta`.
-- Servicio desde `feat/mvp-cuadrillas`, volumen en `/data`, dominio público al puerto 8080.
-- Corregido `--host ::` → `0.0.0.0`: con `::` Uvicorn usa `asyncio.create_server`, que fija
-  `IPV6_V6ONLY`, y el dominio público respondía 502.
+- ADR 0004 y reubicación de `features/` y `backend/` en este slug; núcleo delegado al slug `backend-core`.
+- Sesión previa: backend mínimo, Railway con volumen `/data` y corrección `--host ::` → `0.0.0.0` (502).
+- Railway: proyecto creado por Tomás; Matías instaló la app de GitHub solo para `yunta`; dominio al 8080.
 
-**No se tocó:** núcleo de cupos, frontend, canal, Meta, Fly.io, marca ni validación.
+**No se tocó:** código, frontend, canal, Meta, Fly.io, marca ni validación.
 
 ## Próxima reunión del equipo
 
@@ -59,8 +57,8 @@ Objetivo: convertir el P0 documentado en responsabilidades y decisiones ejecutab
 insumos del ADR, fecha de demo y responsables. Dejar en este archivo el acta breve con acuerdos, vacíos y
 próxima revisión.
 
-`[agente]` — En `feat/mvp-cuadrillas`: núcleo de cupos en `app/backend` (esquema SQLite, triggers I1–I7,
-máquina de estados, orden D2, expiración D3 con reloj inyectable) y pruebas T-02 a T-06 y T-11.
+`[agente]` — El núcleo (T3–T5) sigue en `docs/work/backend-core/HANDOFF.md`. En este slug: preparar la
+prueba T2 de WhatsApp (timebox y criterio de fallo) contra el puerto de canal del Core.
 
 ## Decisiones cerradas
 
@@ -115,7 +113,7 @@ El valor `arranques = 1` no se pudo leer por HTTP (502); se infiere del `primer_
 2. ADR 0003 aceptado; dependencias y cuentas (Meta, Railway, `cloudflared`) requieren autorización en el momento.
 3. El canal real no está probado.
 4. La validación de selección sigue pendiente y puede ajustar mensajes.
-5. No hay núcleo, fixtures ni demo; solo el backend mínimo desplegado.
+5. Núcleo y fixtures en curso en `backend-core`, sin commitear ni probar; no hay demo.
 6. El alcance legal de Croma no está definido.
 7. Redes sociales no tiene responsable ni slug todavía.
 8. La CLI de Railway (`@railway/cli` 5.77.2, global por npm) la bloquea el Control de aplicaciones de
@@ -148,7 +146,7 @@ docs/knowledge/mentoria-joaquin-lavin-2026-12-05.md, docs/guides/demo.md y
 docs/guides/validacion-usuarios.md.
 
 Acción manual: ejecutar T0 y registrar en el handoff PO, roles, acuerdos, vacíos y próxima revisión.
-Acción de agente: según el ADR 0003, núcleo de cupos en app/backend con pruebas T-02 a T-06 y T-11.
+Acción de agente: preparar T2 (WhatsApp) contra el puerto de canal; el núcleo vive en backend-core.
 
 Mantén el P0 congelado. No incorpores audio, transcripción, documentos legales, Trust real, Croma,
 evaluación, ranking, What-If, swipe, redes ni alcance internacional operativo. No declares validado el canal,
@@ -158,7 +156,7 @@ acción manual antes de ejecutar.
 
 ## Referencias
 
-- Plan y tareas: `PLAN.md`
+- Plan y tareas: `PLAN.md` · Núcleo: `docs/work/backend-core/HANDOFF.md`
 - Arranque y reparto: `ARRANQUE.md`
 - Roles y cobertura: `ROLES.md`
 - Recursos de hackathon: `RECURSOS.md`

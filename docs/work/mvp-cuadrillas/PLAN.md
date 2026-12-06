@@ -2,8 +2,8 @@
 
 > Máximo ~300 líneas. El estado y la siguiente acción viven en `HANDOFF.md`.
 
-**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-05`
-**Repositorio:** `yunta` · **Rama/base:** `develop`; implementación en `feat/mvp-cuadrillas` al iniciar código
+**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06`
+**Repositorio:** `yunta` · **Rama/base:** `develop`; implementación en `feat/mvp-cuadrillas`; núcleo en `feat/backend-core`
 
 ## Objetivo
 
@@ -99,12 +99,11 @@ detalle y límites viven en [`coordinacion-cuadrillas.md`](../../knowledge/coord
 11. La aceptación es operacional, no contrato ni consentimiento legal.
 12. El reinicio de demo es determinista y seguro; no se expone como borrado público.
 13. Una función no probada en el recorrido no se presenta como producto actual.
+14. El ADR 0003 cierra T1. T3–T5 se ejecutan en el slug `backend-core` con `backend/INTEGRACION_BACKEND.md`.
 
 ## Decisiones abiertas
 
 - Roles definitivos, dedicación y Product Owner.
-- Lenguaje, framework, base de datos, proveedor de canal y hospedaje.
-- Diseño y protección del reinicio de demo.
 - Alcance exacto de Croma y revisión externa antes de cualquier uso.
 - Fecha, audiencia y formato de la demo y el pitch.
 - Responsable, herramienta y fidelidad del prototipo.

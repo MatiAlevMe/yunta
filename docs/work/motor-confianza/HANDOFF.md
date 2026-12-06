@@ -32,6 +32,8 @@ permita corregirla. Priorizar F09, después F13 y F10, con F03 como proyección 
 - `providers.py` define `NormativeProvider` y normaliza respuestas Croma. No realiza red ni acepta
   una referencia sin campos de cita.
 - Las vistas se aislan por tenant y cada afirmacion conserva IDs de evidencia y fuente.
+- Se corrigio una fuga potencial detectada durante la revision. Las tarjetas ahora filtran Proof y
+  evaluaciones por `tenant_id` y sujeto antes de proyectar claims.
 
 ## Verificación real
 
@@ -39,8 +41,8 @@ permita corregirla. Priorizar F09, después F13 y F10, con F03 como proyección 
   proveedores del repositorio.
 - Se revisaron la referencia pública de Ley Chile y el catálogo de Croma. No se usaron
   credenciales ni se ejecutaron consultas autenticadas.
-- `python -m unittest discover -s optimization/tests -q`, Python 3.10.11, **47 pruebas OK**.
-- `uv python find 3.14 -m pytest optimization/tests -q`, Python 3.14.5, **47 pruebas y 29 subpruebas OK**.
+- `python -m unittest discover -s optimization/tests -q`, Python 3.10.11, **48 pruebas OK**.
+- `uv python find 3.14 -m pytest optimization/tests -q`, Python 3.14.5, **48 pruebas y 29 subpruebas OK**.
 - `git diff --check`, sin errores.
 
 ## Siguiente acción

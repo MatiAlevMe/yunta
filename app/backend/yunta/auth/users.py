@@ -33,6 +33,8 @@ DEMO_USER_SPECS: tuple[DemoUserSpec, ...] = (
     DemoUserSpec("contratista", "Contratista demo", "CONTRACTOR", "C01", "demo_password_contratista"),
     DemoUserSpec("trabajador", "Trabajador W03", "WORKER", "W03", "demo_password_trabajador"),
     DemoUserSpec("trabajador2", "Trabajador W01", "WORKER", "W01", "demo_password_trabajador2"),
+    DemoUserSpec("trabajador3", "Trabajador W02", "WORKER", "W02", "demo_password_trabajador3"),
+    DemoUserSpec("trabajador4", "Trabajador W04", "WORKER", "W04", "demo_password_trabajador4"),
     DemoUserSpec("revisor", "Revisor demo", "REVIEWER", "R01", "demo_password_revisor"),
 )
 

@@ -92,7 +92,7 @@ export function LoginPanel({ onSubmit, busy, error }: LoginPanelProps) {
           <p className="font-semibold text-slate-800">Usuarios demo</p>
           <p className="mt-1">
             <code>contratista</code> · <code>trabajador</code> · <code>trabajador2</code> ·{' '}
-            <code>revisor</code>
+            <code>trabajador3</code> · <code>trabajador4</code> · <code>revisor</code>
           </p>
           <p className="mt-1">Las contraseñas se entregan fuera de Git y se rotan antes de publicar.</p>
         </div>

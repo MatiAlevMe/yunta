@@ -58,6 +58,8 @@ class YuntaError(Exception):
     message: str
     details: dict[str, Any] = field(default_factory=dict)
     retryable: bool = False
+    # Solo se usa para `Retry-After` (por ejemplo, límite de intentos de login).
+    retry_after_seconds: int | None = None
 
     @property
     def http_status(self) -> int:

@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 
 from yunta.api.deps import Session, get_clock, get_db, get_session
+from yunta.auth.rate_limit import UNKNOWN_CLIENT, LoginRateLimiter
 from yunta.auth.sessions import create_session, revoke_session
 from yunta.auth.users import authenticate
 from yunta.config import Settings
@@ -42,6 +43,20 @@ def _user_payload(row: sqlite3.Row) -> dict[str, object]:
     }
 
 
+def _login_limiter(request: Request) -> LoginRateLimiter | None:
+    return getattr(request.app.state, "login_limiter", None)
+
+
+def _client_ip(request: Request, settings: Settings) -> str:
+    """IP para el límite de intentos. X-Forwarded-For solo se usa si se confía en el proxy."""
+    if settings.trust_proxy_headers:
+        forwarded = request.headers.get("x-forwarded-for", "")
+        candidate = forwarded.split(",", 1)[0].strip()
+        if candidate:
+            return candidate
+    return request.client.host if request.client else UNKNOWN_CLIENT
+
+
 @router.post("/login", operation_id="auth_login")
 def login(
     body: LoginRequest,
@@ -51,10 +66,28 @@ def login(
     clock: Clock = Depends(get_clock),
 ):
     """Valida usuario/contraseña y crea una sesión en la base."""
+    settings = _settings(request)
+    now = clock.now()
+    limiter = _login_limiter(request)
+    client_ip = _client_ip(request, settings)
+    retry_after = (
+        limiter.blocked_for(client_ip, body.username, now) if limiter is not None else None
+    )
+    if retry_after is not None:
+        raise YuntaError(
+            ErrorCode.RATE_LIMITED,
+            "Demasiados intentos fallidos. Espera antes de reintentar.",
+            {"retry_after_seconds": retry_after},
+            retryable=True,
+            retry_after_seconds=retry_after,
+        )
     user = authenticate(conn, body.username, body.password)
     if user is None:
+        if limiter is not None:
+            limiter.register_failure(client_ip, body.username, now)
         raise YuntaError(ErrorCode.UNAUTHORIZED, "Usuario o contraseña incorrectos")
-    settings = _settings(request)
+    if limiter is not None:
+        limiter.register_success(client_ip, body.username)
     token, expires_at = create_session(
         conn,
         clock,

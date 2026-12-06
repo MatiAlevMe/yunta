@@ -68,7 +68,7 @@ laborales públicas, trazabilidad, persistencia, aislamiento por tenant y degrad
 
 | Verificación | Resultado |
 |---|---|
-| `pytest -q tests` desde `app/backend` con `PYTHONPATH=""` | **242 passed** |
+| `pytest -q tests` desde `app/backend` con `PYTHONPATH=""` | **269 passed** en `develop` final (`23d4954`); 242 en la rama |
 | `pytest -q tests` desde `optimization` con `PYTHONPATH=""` | **65 passed, 29 subtests** |
 | `py_compile` de adaptador y arneses | OK |
 | 26 consultas live contra `api.croma.run` | **26/26 OK**; 108 referencias; 5/5 fuentes |

@@ -133,79 +133,20 @@ independiente (opción C). No se crean cinco slugs el primer día.
 
 ## 5. Roles del equipo
 
-### 5.1 Product Owner — Tomás (candidato propuesto)
+El detalle completo vive en [`ROLES.md`](ROLES.md). Este documento solo resume la cobertura para T0.
 
-- **Mandato:** dueño del “qué” y del “para quién”.
-- **Responsabilidades:** prioridades, relación con contratistas, aceptación de historias y límites del
-  pitch.
-- **Entregables:** acta de T0, criterios de aceptación, decisiones de alcance y lista de vacíos.
-- **Tareas:** T0, T12 y apoyo en T16.
-- **Límites:** no reabre el P0; no promete tracción, piloto, precios, impacto ni verificación no
-  demostrada.
-- **Riesgo si falta:** decisiones lentas, retrabajo y un pitch sin dueño.
-
-### 5.2 Líder técnico y entrega — Matías (por confirmar)
-
-- **Mandato:** decidir y sostener la arquitectura, coordinar la implementación, la demo y el QA.
-- **Responsabilidades:** ADR de stack, coordinación técnica, transacciones, panel, cancelación y
-  reemplazo, suite de aceptación y demo.
-- **Entregables:** ADR aprobado, implementación, pruebas T-01 a T-11 ejecutadas o limitación
-  registrada, demo reproducible y video de respaldo.
-- **Tareas:** T1, T4, T6, T7, T9, T11.
-- **Límites:** no inicia código antes del ADR; no amplía el blueprint v5–v8; no declara impacto por una
-  demo.
-- **Dependencias:** con Miguel para canal, persistencia y despliegue; con Gabriel para pruebas y
-  privacidad; con el PO para prioridades.
-
-### 5.3 Canal, offline y despliegue — Miguel (por confirmar)
-
-- **Mandato:** conectar el producto con el mundo real y con la operación.
-- **Responsabilidades:** proveedor de canal, adaptador, prueba entre dos teléfonos, captura local,
-  sincronización idempotente, entorno y despliegue.
-- **Entregables:** evidencia técnica fechada de canal, adaptador con pruebas de duplicado y error,
-  demo offline, entorno reproducible y fallback declarado.
-- **Tareas:** T2, T5, T8, T13.
-- **Límites:** no afirma entrega no observada; no dice “funciona offline” sin prueba; no publica sin
-  autorización; no expone un reinicio destructivo.
-- **Dependencias:** con Matías para arquitectura; con Gabriel para secretos y datos sintéticos; con el
-  PO para el mensaje al usuario.
-
-### 5.4 Growth, pitch y métricas — Álvaro (por confirmar)
-
-- **Mandato:** construir la narrativa y la evidencia comunicable.
-- **Responsabilidades:** comparación tradicional vs Yunta, pitch, métricas de demo y enlace con el
-  lanzamiento.
-- **Entregables:** comparación marcada como simulación, pitch de 1:30, métricas con fuente y fecha y
-  matriz de evidencia.
-- **Tareas:** T10, T12 y apoyo en T11.
-- **Límites:** no presenta simulación como piloto; no usa cifras de ahorro, viajes evitados o adopción
-  sin medición propia; no publica cuentas ni contenidos.
-- **Dependencias:** con el PO para límites; con Gabriel para fuentes; con Matías y Miguel para lo que
-  se puede mostrar en vivo.
-
-### 5.5 Datos, privacidad y calidad — Gabriel (por confirmar)
-
-- **Mandato:** garantizar datos sintéticos, pruebas reales, fuentes con fecha y afirmaciones honestas.
-- **Responsabilidades:** fixtures, reinicio determinista, suite de aceptación, privacidad, fuentes y
-  revisión de afirmaciones.
-- **Entregables:** fixtures versionados, resultados T-01 a T-11, informe de límites, revisión de
-  secretos y datos personales y matriz afirmación–evidencia.
-- **Tareas:** T3, T9 y apoyo en T1 y T13.
-- **Límites:** no acepta datos reales “para probar”; no declara una prueba pasada sin evidencia; no
-  permite que una pantalla futura parezca verificación o documento legal.
-- **Dependencias:** con Matías para QA; con Miguel para entorno y secretos; con Álvaro y el PO para
-  afirmaciones.
+| Rol | Responsable propuesto | Tareas principales | Estado |
+|---|---|---|---|
+| Product Owner | Tomás | T0, T12, apoyo en T16 | Candidato propuesto; confirmar |
+| Líder técnico y entrega | Matías | T1, T4, T6, T7, T9, T11 | Por confirmar |
+| Canal, offline y despliegue | Miguel | T2, T5, T8, T13 | Por confirmar |
+| Growth, pitch y métricas | Álvaro | T10, T12, apoyo en T11 | Por confirmar |
+| Datos, privacidad y calidad | Gabriel | T3, T9, apoyo en T1 y T13 | Por confirmar |
 
 ## 6. Roles del producto
 
-| Actor | Necesidad | Qué hace en el MVP | Límite |
-|---|---|---|---|
-| Contratista o encargado | Cubrir dos faenas sin sobrecupos ni dobles compromisos | Crea faenas, revisa estados y autoriza la convocatoria | No es un “empleador” adicional; el P0 mantiene dos roles visuales |
-| Trabajador de temporada | Saber si tiene cupo antes de viajar | Recibe, acepta, rechaza o cancela por un canal real | La aceptación es operacional, no contrato ni consentimiento legal |
-| Sistema | Mantener un estado consistente | Aplica reglas deterministas, expira ofertas, bloquea dobles compromisos y recupera vacantes | El LLM no asigna cupos; el estado persistido es la fuente de verdad |
-
-**Actores secundarios no P0:** encargado de operación y organización de apoyo. Aparecen como usuarios
-potenciales del problema, no como perfiles que la demo deba implementar.
+Contratista, trabajador y sistema son perfiles que el MVP debe modelar, no personas del equipo. Su
+detalle, límites y decisiones pendientes están en [`ROLES.md`](ROLES.md).
 
 ## 7. El ADR pendiente
 
@@ -373,6 +314,8 @@ T0 · roles + propiedad + slugs/ramas + dueño del ADR
 
 - Plan y tareas: `PLAN.md`
 - Estado real: `HANDOFF.md`
+- Roles y cobertura: `ROLES.md`
+- Recursos de hackathon: `RECURSOS.md`
 - Decisión de producto: `docs/decisions/0002-seleccion-coordinacion-cuadrillas.md`
 - Especificación y pruebas: `docs/plans/2026-12-05-mvp-cuadrillas.md`
 - Reglas del repositorio: `AGENTS.md`

@@ -20,6 +20,7 @@ dependencia, back office legal y redes sociales quedan fuera.
 - **Selección:** `seleccion-proyecto` sigue activo hasta completar evidencia, formularios y canal.
 - **Implementación:** no hay código, stack, repositorio desplegado ni rol definitivo.
 - **Roles:** se definen en T0. Tomás es candidato a Product Owner por acceso y contexto; no está confirmado.
+- **Exploraciones paralelas:** Miguel revisa ElevenLabs fuera del P0; no cambia el alcance ni autoriza integración.
 - **Fuentes:** la transcripción privada disponible se revisó completa fuera de Git; audio y DOCX quedan
   fuera. v7 y v8 están rotulados como propuestas no vigentes. Los cinco pilares se documentan como visión.
 - **Prototipo:** requerido para contratista y trabajador; aún no existe. La zona futura de boletas,
@@ -32,6 +33,7 @@ dependencia, back office legal y redes sociales quedan fuera.
 - Transcripción privada revisada sin incorporarla; atribuciones y límites corregidos.
 - v8 rotulado como propuesta no vigente; prácticas útiles incorporadas al plan.
 - Documentación, backlog, guías, `PLAN.md`, `HANDOFF.md` e índice actualizados.
+- Documentos de arranque, roles y recursos del hackathon añadidos y enlazados.
 - Integración documental en `develop` y publicación en `origin/develop` verificadas.
 
 **No se tocó:** código, stack, dependencias, canal, despliegue, marca, precios ni validación de mercado.
@@ -151,6 +153,8 @@ acción manual antes de ejecutar.
 
 - Plan y tareas: `PLAN.md`
 - Arranque y reparto: `ARRANQUE.md`
+- Roles y cobertura: `ROLES.md`
+- Recursos de hackathon: `RECURSOS.md`
 - Selección activa: `docs/work/seleccion-proyecto/HANDOFF.md`
 - Decisión de producto: `docs/decisions/0002-seleccion-coordinacion-cuadrillas.md`
 - MVP y pruebas: `docs/plans/2026-12-05-mvp-cuadrillas.md`

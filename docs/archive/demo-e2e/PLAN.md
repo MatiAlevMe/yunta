@@ -51,7 +51,7 @@ coincide con el estado persistido. Si el canal real no está probado, la demo lo
 | `app/web` | 4 vistas; cliente HTTP con D16 y mutaciones; `mock` sigue por defecto | Recorrido en navegador e IndexedDB pendientes |
 | `HttpYuntaApiClient` | Envía `X-Demo-Access`, usa `/api/demo/*` y `/api/arrivals/sync` | El código del trabajador está atado al worker seleccionado |
 | Acceso demo D16 | Panel pide códigos derivados de `DEMO_ACCESS_CODE` | Sin autenticación real; códigos en `sessionStorage` |
-| `Dockerfile` | Multi-stage; compila `app/web` y sirve `/srv/web` | Build local y despliegue en modo `http` no verificados |
+| `Dockerfile` | Multi-stage; compila `app/web` y sirve `/srv/web` | Build local con `VITE_API_MODE=http` verificado; despliegue en Railway pendiente |
 | Railway | `/` y `/api/salud` responden en la URL pública | La UI publicada sigue en `mock` |
 
 ## Brecha de integración identificada
@@ -168,14 +168,14 @@ Esto es lectura del código actual, no una promesa. T1–T5 están implementados
 
 ## Criterios de cierre
 
-- [ ] Un contenedor sirve `/` y `/api/salud`; la UI se abre desde la URL pública.
-- [ ] El cliente HTTP usa sesión de demo y no hay DTO inventados.
-- [ ] Contratista y trabajador leen datos del Core.
-- [ ] Aceptación, cancelación y recuperación funcionan sin doble confirmación.
-- [ ] Llegada offline se sincroniza una vez y conserva conflictos.
-- [ ] Reset determinista desde dos estados sucios.
-- [ ] Recorrido E2E registrado con evidencia y límites.
-- [ ] Despliegue reproducible y autorizado, sin secretos ni datos personales.
+- [x] Un contenedor sirve `/` y `/api/salud`; la UI se abre desde el contenedor local.
+- [x] El cliente HTTP usa sesión de demo y no hay DTO inventados.
+- [x] Contratista y trabajador leen datos del Core.
+- [x] Aceptación, cancelación y recuperación funcionan sin doble confirmación por API.
+- [x] Llegada offline se sincroniza una vez y conserva conflictos por API.
+- [x] Reset determinista desde dos estados sucios.
+- [ ] Recorrido E2E interactivo en navegador (B-126).
+- [ ] Despliegue de la UI HTTP en la URL pública (B-125).
 
 ## Referencias
 

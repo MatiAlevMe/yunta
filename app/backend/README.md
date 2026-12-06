@@ -115,8 +115,9 @@ TTS→STT en `es` y `ht` sin exponer rutas HTTP de voz.
 ## Puerta de Railway (ADR 0003, D22)
 
 1. Desplegar este repositorio en Railway desde `develop`; Railway detecta el `Dockerfile`, compila
-   `app/web` en un stage Node y lo copia a `/srv/web` (`VITE_API_MODE=mock` por defecto hasta cerrar
-   el E2E HTTP).
+   `app/web` en un stage Node y lo copia a `/srv/web`. La imagen compila `VITE_API_MODE=http` por
+   defecto; para el prototipo mock usar `--build-arg VITE_API_MODE=mock` o la variable de servicio
+   `VITE_API_MODE=mock`.
 2. Montar un volumen persistente en `/data`.
 3. Configurar variables en el panel web de Railway, incluidos `DEMO_ACCESS_CODE` y `DEMO_SEED_IF_EMPTY=true`
    para sembrar la demo en el volumen vacío, y verificar `GET /`, `GET /api/salud` (`siembra_demo`:

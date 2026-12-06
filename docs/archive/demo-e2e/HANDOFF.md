@@ -1,8 +1,12 @@
 # HANDOFF — demo-e2e
 
+> **Archivado el 2026-12-06.** T1–T6 verificados: UI+API en un contenedor, lecturas y mutaciones
+> `/api/demo/*`, llegadas idempotentes y reset determinista. El recorrido interactivo y el despliegue
+> de la UI HTTP en Railway quedan en `BACKLOG.md` (B-125, B-126); la URL pública sigue en `mock`.
+>
 > Máximo ~175 líneas. No es bitácora.
 
-**Slug:** `demo-e2e` · **Actualizado:** `2026-12-06` · **Sesión:** T4+T5 · mutaciones y llegadas HTTP
+**Slug:** `demo-e2e` · **Actualizado:** `2026-12-06` · **Sesión:** T6, Docker y cierre
 **Rama / base:** `develop` local; T2/T3 en `b1597b9` y T4/T5 en `c44a7fa` · **Repositorio:** `yunta`
 
 ## Objetivo
@@ -13,10 +17,11 @@ Firecrawl o scraping.
 
 ## Estado actual
 
-- **Git:** T2/T3 integrados en `develop` (`63abcc3`, merge `b1597b9`). T4/T5 en `c44a7fa`, local y
-  sin push.
+- **Git:** T2/T3 en `b1597b9`; T4/T5 en `c44a7fa`. `develop` local y `origin/develop` están
+  sincronizados.
 - **Docker:** `Dockerfile` multi-stage. `node:22-slim` compila `app/web`; `python:3.14-slim` sirve la
-  API y copia `dist` a `/srv/web` con `WEB_DIST=/srv/web`.
+  API y copia `dist` a `/srv/web` con `WEB_DIST=/srv/web`. La imagen compila `VITE_API_MODE=http` por
+  defecto; `--build-arg VITE_API_MODE=mock` conserva el prototipo mock.
 - **API de lectura:** `/api/demo/dashboard`, `/api/demo/faenas`, `/api/demo/faenas/{id}`,
   `/api/demo/workers/{id}/assignments` y `/api/demo/capabilities`. Solo lectura, tenant-scoped y con
   `X-Demo-Access`; no cambia el contrato `/api/*` ni calcula cupos.
@@ -32,9 +37,15 @@ Firecrawl o scraping.
   `transport_option_id` al aceptar. El modo `mock` sigue siendo el default. El panel de acceso aparece
   en `VITE_API_MODE=http` sin código.
 - **Pruebas:** 105 pasan; 3 nuevas cubren mutaciones HTTP, cancelación por rol y sync de llegadas.
+- **Docker:** build con `VITE_API_MODE=http` y contenedor con volumen sembrado; `/` y `/api/salud`
+  responden, `/api/demo/dashboard` exige código y la API completa oferta → aceptar → cancelar →
+  recuperar → llegada.
+- **T6:** reset desde dos estados sucios converge al hash `104b22b4…`, deja contadores en cero y
+  `smoke` responde OK.
 - **URL pública:** `https://yunta-production.up.railway.app/` responde 200 y `/api/salud` responde 200
-  (Python 3.14.10, SQLite 3.46.1, 4 migraciones). La UI publicada sigue en modo `mock`: el backend
-  existe, pero la demo del navegador todavía no consume el Core.
+  (Python 3.14.10, SQLite 3.46.1, 4 migraciones, `siembra_demo: SEMBRADA`). La UI publicada está en
+  modo `mock`; el cambio de `Dockerfile` a `VITE_API_MODE=http` queda pendiente de redespliegue y
+  verificación del bundle.
 - **Archivo relacionado:** `optimization-engine`, `smart-recovery-engine`, `motor-confianza`,
   `what-if-descriptivo-economico`, `channels-voice` y `whatsapp-core-e2e` quedaron archivados; su
   integración o prueba live está en `BACKLOG.md` (B-119 a B-124).
@@ -71,30 +82,34 @@ Meta, `main` ni datos reales.
 | `VITE_API_MODE=http npm run build` | Exit 0 |
 | Uvicorn con DB sembrada y `WEB_DIST` | `/` 200; `/api/demo/dashboard` 200; sin código 401; con código worker 403; oferta 201; aceptación 200; dashboard con `confirmed_total=1`; vista W01 200; capacidades 200 |
 | `test_web_static.py` | 2 pasan |
+| Reset T6 desde asignación y desde trabajador borrado | Ambos vuelven al hash `104b22b4…`; contadores en cero y `smoke` OK |
+| `docker build --build-arg VITE_API_MODE=http` | Exit 0 |
+| Contenedor con `/data` sembrado | `/` 200; `/api/salud` 200; 4 migraciones; `siembra_demo=SEMBRADA` |
+| E2E por API en contenedor | Oferta 201; aceptar `CONFIRMADA`; cancelar `CANCELADA`; recuperar 200; llegada `SYNCED`/`ASISTIO` |
+| Chrome headless sobre el contenedor | Renderiza “Acceso a la demo HTTP” y los campos de contratista/trabajador |
 | `curl https://yunta-production.up.railway.app/` | 200; `/api/salud` 200, Python 3.14.10, SQLite 3.46.1, 4 migraciones |
-| Build Docker local | **No verificado**: daemon apagado |
-| Navegador real con `VITE_API_MODE=http` | **No verificado**: solo build y API |
-| UI de Railway conectada al Core | **No verificado**: la build publicada sigue en `mock` |
+| Navegador interactivo | **No verificado**: sin clics, IndexedDB ni modo avión |
+| UI de Railway conectada al Core | **Pendiente**: el `Dockerfile` compila `http`, pero falta redesplegar y verificar el bundle |
 
 ## Problemas conocidos y bloqueos
 
 1. **Código del trabajador:** está atado al trabajador seleccionado; cambiar de worker exige cambiar
    el código en el panel.
-2. **Recorrido real:** T4/T5 se probaron por API con `TestClient`, no en navegador con IndexedDB y
-   recarga; la cola offline y el modo avión siguen sin evidencia de navegador.
-3. **Reset:** sigue siendo CLI (`yunta.demo`), no endpoint HTTP (T6).
-4. **Despliegue:** falta verificar Docker local, reconstruir con `VITE_API_MODE=http` y conectar la UI
-   publicada al Core. La URL actual sirve la build `mock`.
+2. **Recorrido real:** T4/T5 se probaron por API y en contenedor, no con clics en navegador ni
+   IndexedDB/modo avión; esa verificación queda en B-126.
+3. **Reset:** sigue siendo CLI (`yunta.demo`), no endpoint HTTP, por diseño. T6 quedó verificado.
+4. **Despliegue:** Docker local ya se verificó con `VITE_API_MODE=http`; falta publicar esa build en
+   Railway y conectar la UI al Core (B-125). La URL actual sirve la build `mock`.
 5. **Railway:** el plan gratis no admite dominio propio y mostró “Sleeping” (no confirmado).
 
 ## Siguiente acción
 
-`[manual: usuario]` — Reconstruir la imagen con `VITE_API_MODE=http`, `DEMO_ACCESS_CODE` de 16+
-caracteres y una base sembrada; desplegar en Railway y abrir la URL con el código de contratista y el
-del trabajador. Probar también un código inválido y la ausencia de código.
+`[manual: usuario]` — B-125: reconstruir con `VITE_API_MODE=http`, cargar `DEMO_ACCESS_CODE` y
+`DEMO_SEED_IF_EMPTY=true` en Railway, desplegar y verificar `/` y `/api/demo/*`. Después, B-126:
+recorrer en navegador contratista, trabajador y terreno offline.
 
-`[agente]` — T6: verificar el reset determinista desde dos estados sucios; después T7/T8: recorrido
-E2E en navegador, Docker y despliegue conectado, registrando límites.
+`[agente]` — Sin código pendiente en este slug. Al retomar, leer `BACKLOG.md` B-125/B-126 y el
+archivo congelado; no reabrir la demo sin una decisión nueva.
 
 ## Criterios de aceptación pendientes
 
@@ -104,17 +119,17 @@ E2E en navegador, Docker y despliegue conectado, registrando límites.
 - [x] T3: read model `/api/demo/*` para dashboard, faenas, trabajador y capacidades.
 - [x] T4: aceptar, rechazar, cancelar y recuperar con versión, roles y DTO probados por HTTP.
 - [x] T5: `/api/arrivals/sync` por ítem, idempotente por `local_id` y con conflicto visible.
-- [ ] T4/T5: recorrido en navegador con IndexedDB, modo avión y recarga.
-- [ ] T6: fixtures/reset determinista de demo.
-- [ ] Build Docker y despliegue en Railway con `VITE_API_MODE=http`.
-- [ ] Recorrido E2E en navegador registrado.
+- [x] T6: reset determinista desde dos estados sucios, contadores en cero y smoke OK.
+- [x] Build Docker con `VITE_API_MODE=http` y E2E por API en el contenedor.
+- [ ] B-125: desplegar la UI HTTP en Railway y verificar la URL.
+- [ ] B-126: recorrido E2E interactivo en navegador con IndexedDB y modo avión.
 
 ## Prompt de continuación
 
 ```text
 Lee AGENTS.md, docs/README.md, docs/work/demo-e2e/PLAN.md y HANDOFF.md.
-Acción manual: reconstruir con VITE_API_MODE=http, desplegar en Railway y recorrer la UI con códigos.
-Acción de agente: T6 (reset determinista) y T7/T8 (recorrido E2E, Docker y despliegue conectado).
+Acción manual: B-125 (Railway con VITE_API_MODE=http y códigos demo) y B-126 (recorrido en navegador).
+Acción de agente: no hay código pendiente; leer BACKLOG.md B-125/B-126 antes de reabrir el trabajo.
 No declares E2E, canal real ni impacto sin evidencia. Mantén el P0 congelado y no toques main.
 Si el prompt y el handoff discrepan, manda el handoff. Confirma la acción manual antes de ejecutar.
 ```

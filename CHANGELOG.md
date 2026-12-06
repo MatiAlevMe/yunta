@@ -3,6 +3,27 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
 
+## Pendiente de publicación — 2026-12-06 · archivo de demo-e2e y build HTTP
+
+### Changed
+
+- `docs/work/demo-e2e/` → `docs/archive/demo-e2e/`: T1–T6 verificados; el recorrido interactivo y el
+  despliegue de la UI HTTP quedan en `BACKLOG.md` (B-125, B-126).
+- `Dockerfile`: la UI compila `VITE_API_MODE=http` por defecto; `--build-arg VITE_API_MODE=mock`
+  conserva el prototipo mock. Una variable de servicio `VITE_API_MODE` de Railway se inyecta como
+  build arg porque el Dockerfile la declara.
+- `docs/README.md` y `BACKLOG.md`: `demo-e2e` sale del índice activo; B-117 se cierra y B-125/B-126
+  registran despliegue y recorrido pendientes.
+- `app/backend/README.md` y `app/web/README.md`: build HTTP por defecto y modo mock explícito.
+
+### Verification
+
+- `pytest -q tests` en `app/backend`: **105 pasan**; `npm run typecheck` y `npm run build`: exit 0.
+- `https://yunta-production.up.railway.app/` y `/api/salud`: 200; `siembra_demo: SEMBRADA`.
+- El handoff archivado registra build Docker con `VITE_API_MODE=http`, E2E por API en contenedor,
+  Chrome headless y reset T6; no se re-ejecutaron en esta sesión.
+- Pendiente: redespliegue de la UI HTTP en Railway (B-125) y recorrido interactivo (B-126).
+
 ## Pendiente de publicación — 2026-12-06 · demo-e2e T4+T5 y URL pública
 
 ### Added

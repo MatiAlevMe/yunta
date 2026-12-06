@@ -636,7 +636,10 @@ async def capabilities(
             "confidence_f09_f10_f13_f03": {"available": True, "mode": "explicit_evidence"},
             "agents_f02_f03_f04_f08": {
                 "available": True,
-                "mode": "llm_assisted" if (settings.llm_enabled and settings.llm_api_key) else "deterministic_local",
+                # No hay cliente LLM implementado: la extracción es determinista aunque la bandera
+                # esté activa. Declararlo distinto sería anunciar una capacidad inexistente.
+                "mode": "deterministic_local",
+                "llm_requested": bool(settings.llm_enabled and settings.llm_api_key),
             },
             "arrivals_f16": {"available": True, "mode": "offline_explicit_sync"},
             "roster_export_f12": {"available": True, "mode": "operational_csv"},

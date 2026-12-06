@@ -149,14 +149,19 @@ def parse_nl_filter(
     if not location_hint:
         warnings.append("Zona o punto de encuentro no indicado explícitamente.")
 
+    # No existe extractor LLM en el repositorio: la extracción es siempre determinista. Si la bandera
+    # está activa se informa, en lugar de declarar una asistencia que no ocurre (ADR 0007).
+    extraction_mode = "deterministic_parser"
+    if settings and settings.llm_enabled and settings.llm_api_key:
+        warnings.append(
+            "LLM_ENABLED está activo, pero el extractor LLM no está implementado; "
+            "se usó el parser determinista."
+        )
+
     return {
         "raw_query": cleaned,
         "language": language,
-        "extraction_mode": (
-            "llm_assisted"
-            if (settings and settings.llm_enabled and settings.llm_api_key)
-            else "deterministic_parser"
-        ),
+        "extraction_mode": extraction_mode,
         "extracted": {
             "required_skills": skills,
             "capacity": capacity,

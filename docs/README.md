@@ -89,6 +89,7 @@ inercia.
 | Ejecutar el MVP, la demo y el pitch | `archive/mvp-cuadrillas/PLAN.md` |
 | Revisar la validación live de Mistral y el Pasaporte | `archive/release-passport-llm/VALIDACION_MISTRAL_LIVE.md` |
 | Ensayar la demo de 90 s y el pitch de 1:30 | `archive/mvp-cuadrillas/DEMO-90S.md` |
+| Ensayar el pitch de 3 min (mesas) y de 4 min (escenario) | `archive/mvp-cuadrillas/PITCH-3MIN.md` |
 | Revisar el track y la rúbrica | `knowledge/track-4.md` |
 | Evaluar coordinación de cuadrillas | `knowledge/coordinacion-cuadrillas.md` |
 | Revisar fundamentación matemática OR y análisis de solvers (insumo T1/T10) | `knowledge/fundamentacion-matematica-motor-optimizacion.md` |

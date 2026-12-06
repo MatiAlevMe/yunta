@@ -100,7 +100,8 @@ con Chromium/Playwright. El informe vive en [`VALIDACION_MISTRAL_LIVE.md`](VALID
 
 ### T6 · Verificación en vivo con Mistral — en ejecución
 - **Qué:** una consulta real por agente con clave autorizada (variables `MISTRAL_API_KEY`/`LLM_*`), sin
-  secretos en Git ni en logs.
+  secretos en Git ni en logs. `python -m yunta.agents.live_smoke` (desde `app/backend`) ejecuta un caso por
+  contrato con datos sintéticos, base en memoria y salida sin contenido.
 - **Criterio:** respuesta aceptada por el esquema estricto y trazas con huellas; si el proveedor rechaza el
   esquema (`strict`), ajustar `provider_schema()`.
 - **Estado:** credenciales pendientes de configurar en Railway por el usuario. La rama incluye

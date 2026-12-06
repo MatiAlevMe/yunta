@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 import sqlite3
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 
 from yunta.api.deps import get_clock, get_db, require_role
 from yunta.api.schemas import (
@@ -12,15 +14,27 @@ from yunta.api.schemas import (
     EvidenceAppealRequest,
     EvidenceCorrectRequest,
     EvidenceCreateRequest,
+    NormativeQueryRequest,
     OpportunityCostRequest,
+    OptimizationDispatchRequest,
     OptimizationProposeRequest,
+    ProofCorrectRequest,
     ProofEventRequest,
+    ScenarioApplyRequest,
+    ScenarioCompareRequest,
     ScenarioCreateRequest,
     ScenarioEconomicsRequest,
+    SimulationRunRequest,
 )
 from yunta.contracts.clock import Clock
 from yunta.contracts.errors import ErrorCode, YuntaError
-from yunta.engines import confidence_adapter, optimizer_adapter, recovery_adapter, what_if_adapter
+from yunta.engines import (
+    confidence_adapter,
+    ensure_optimization_on_path,
+    optimizer_adapter,
+    recovery_adapter,
+    what_if_adapter,
+)
 
 router = APIRouter(prefix="/api", tags=["engines"])
 
@@ -50,6 +64,29 @@ def optimization_opportunity_cost(
 ):
     return optimizer_adapter.evaluate_opportunity_cost(
         conn, clock, session.tenant_id, body.option_id, timeout_seconds=body.timeout_seconds
+    )
+
+
+@router.post("/optimization/proposals/dispatch", operation_id="dispatch_optimization_proposals")
+def dispatch_optimization_proposals(
+    request: Request,
+    body: OptimizationDispatchRequest,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return optimizer_adapter.dispatch_approved_proposal(
+        conn,
+        clock,
+        tenant_id=session.tenant_id,
+        settings=request.app.state.settings,
+        actor_id=session.actor_id,
+        expected_snapshot_hash=body.expected_snapshot_hash,
+        approve=body.approve,
+        option_ids=body.option_ids,
+        fallback_to_fifo=body.fallback_to_fifo,
+        idempotency_key=body.idempotency_key,
+        timeout_seconds=body.timeout_seconds,
     )
 
 
@@ -314,3 +351,154 @@ def get_trust_card_endpoint(
         subject_id=subject_id,
         min_sample=min_sample,
     )
+
+
+@router.post("/scenarios/compare", operation_id="compare_what_if_scenarios")
+def compare_what_if_scenarios(
+    body: ScenarioCompareRequest,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return what_if_adapter.compare_scenarios(
+        conn,
+        clock,
+        session.tenant_id,
+        alternatives=[item.model_dump() for item in body.alternatives],
+        timeout_seconds=body.timeout_seconds,
+    )
+
+
+@router.post("/scenarios/{scenario_id}/apply", operation_id="apply_what_if_scenario")
+def apply_what_if_scenario(
+    scenario_id: str,
+    request: Request,
+    body: ScenarioApplyRequest,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return what_if_adapter.apply_scenario(
+        conn,
+        clock,
+        session.tenant_id,
+        request.app.state.settings,
+        scenario_id=scenario_id,
+        actor_id=session.actor_id,
+        approve=body.approve,
+        expected_version=body.expected_version,
+        expected_snapshot_hash=body.expected_snapshot_hash,
+        idempotency_key=body.idempotency_key,
+        dispatch_offers=body.dispatch_offers,
+        fallback_to_fifo=body.fallback_to_fifo,
+    )
+
+
+@router.post("/evidence/normative-query", operation_id="query_normative_evidence")
+def query_normative_evidence(
+    request: Request,
+    body: NormativeQueryRequest,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER")),
+):
+    adapter = getattr(request.app.state, "croma_adapter", None)
+    if adapter is None:
+        adapter = confidence_adapter.CromaSourceAdapter(request.app.state.settings)
+    return adapter.query_normative(
+        body.query, jurisdiction=body.jurisdiction, per_page=body.per_page
+    )
+
+
+@router.post("/proof/{assignment_id}/correct", operation_id="correct_proof_record")
+def correct_proof_endpoint(
+    assignment_id: str,
+    body: ProofCorrectRequest,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    actor = "WORKER" if session.role == "WORKER" else "CONTRACTOR"
+    return confidence_adapter.correct_proof_record(
+        conn,
+        clock,
+        tenant_id=session.tenant_id,
+        assignment_id=assignment_id,
+        actor=actor,
+        reason=body.reason,
+    )
+
+
+@router.get("/proof/{assignment_id}/events", operation_id="list_proof_events")
+def list_proof_events_endpoint(
+    assignment_id: str,
+    session=Depends(require_role("WORKER", "CONTRACTOR", "SYSTEM", "REVIEWER")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    return confidence_adapter.list_proof_events(
+        conn, clock, tenant_id=session.tenant_id, assignment_id=assignment_id
+    )
+
+
+def _default_sim_dir(request: Request) -> Path:
+    configured = request.app.state.settings.simulation_artifacts_dir
+    if configured is not None:
+        return configured
+    candidate_srv = Path("/srv/optimization/simulation/artifacts/latest")
+    if candidate_srv.exists():
+        return candidate_srv
+    return Path(__file__).resolve().parents[4] / "optimization" / "simulation" / "artifacts" / "latest"
+
+
+@router.get("/simulation/latest", operation_id="get_latest_simulation")
+def get_latest_simulation(
+    request: Request,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER")),
+):
+    out_dir = _default_sim_dir(request)
+    summary_path = out_dir / "summary.json"
+    manifest_path = out_dir / "manifest.json"
+    if summary_path.exists() and manifest_path.exists():
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            summary = json.loads(summary_path.read_text(encoding="utf-8"))
+            if "policy_summary" not in summary or "total_runs" not in manifest:
+                raise ValueError("invalid simulation artifact schema")
+            return {"source": "artifacts", "manifest": manifest, "summary": summary}
+        except (ValueError, OSError) as exc:
+            raise YuntaError(
+                ErrorCode.CONFLICT,
+                "Artefactos de simulación F15 inválidos o corruptos; ejecuta una corrida limpia.",
+                {"reason_code": "INVALID_SIMULATION_ARTIFACT", "detalle": str(exc)},
+            ) from exc
+
+    ensure_optimization_on_path()
+    from simulation.engine import run_suite  # type: ignore[import-not-found]
+    from simulation.report import build_summary_payload  # type: ignore[import-not-found]
+
+    suite = run_suite(replicates=10, base_seed=20261206)
+    return {
+        "source": "on_demand",
+        "manifest": suite["manifest"],
+        "summary": build_summary_payload(suite),
+    }
+
+
+@router.post("/simulation/run", operation_id="run_simulation_on_demand")
+def run_simulation_endpoint(
+    body: SimulationRunRequest,
+    session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER")),
+):
+    ensure_optimization_on_path()
+    from simulation.engine import run_suite  # type: ignore[import-not-found]
+    from simulation.report import build_summary_payload  # type: ignore[import-not-found]
+
+    suite = run_suite(
+        replicates=body.replicates,
+        base_seed=body.seed,
+        scenario_filter=body.scenarios,
+    )
+    return {
+        "source": "on_demand",
+        "manifest": suite["manifest"],
+        "summary": build_summary_payload(suite),
+    }

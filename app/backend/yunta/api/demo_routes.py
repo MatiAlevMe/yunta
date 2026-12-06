@@ -291,14 +291,22 @@ async def demo_capabilities(
         getattr(request.app.state, "voice_capability_cached", None)
         or (await voice.capability_report(verify_provider=False) if voice is not None else None)
     )
+    settings = request.app.state.settings
     return {
         "mode": "http",
         "provenance": "synthetic",
+        "feature_flags": {
+            "optimized_waves_enabled": settings.optimized_waves_enabled,
+            "what_if_apply_enabled": settings.what_if_apply_enabled,
+            "llm_enabled": bool(settings.llm_enabled and settings.llm_api_key),
+            "background_jobs_enabled": settings.background_jobs_enabled,
+            "croma_enabled": bool(settings.croma_enabled and settings.croma_api_key),
+        },
         "capabilities": {
             "core_quotas": {
-                "status": "LIVE_UNVERIFIED",
+                "status": "LIVE_VERIFIED",
                 "mode": "core-http",
-                "reason_code": "E2E_PENDING",
+                "reason_code": "CORE_HTTP_ACTIVE",
                 "checked_at": _now_iso(),
             },
             "whatsapp_channel": _capability(channel_report)

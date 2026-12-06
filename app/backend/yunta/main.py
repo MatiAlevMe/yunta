@@ -16,6 +16,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from yunta import __version__
+from yunta.agents.smart_profile import ProfileAgentPortBridge
+from yunta.api.agents_routes import router as agents_router
 from yunta.api.auth_routes import router as auth_router
 from yunta.api.demo_routes import router as demo_router
 from yunta.api.engines_routes import router as engines_router
@@ -23,7 +25,7 @@ from yunta.api.routes import router as api_router
 from yunta.auth.users import ensure_demo_auth, passwords_from_settings
 from yunta.config import Settings, get_settings
 from yunta.contracts.errors import YuntaError
-from yunta.contracts.extensions import register_extension
+from yunta.contracts.extensions import CONTRACT_VERSION, ExtensionManifest, register_extension
 from yunta.contracts.ports import Capability
 from yunta.db import connect, read_runtime, register_boot
 from yunta.engines.confidence_adapter import CROMA_MANIFEST, CromaSourceAdapter
@@ -33,8 +35,10 @@ from yunta.integrations.contracts import ChannelPort, VoicePort
 from yunta.integrations.core_bridge import (
     ChannelIdentityResolver,
     CoreChannelPortBridge,
+    CoreOutboxDispatcher,
     CoreVoicePortBridge,
 )
+from yunta.jobs.worker import background_worker_loop
 from yunta.integrations.registry import PortRegistry
 from yunta.integrations.translation import (
     LanguagePreferenceStore,
@@ -151,6 +155,12 @@ def create_app(
         app_instance.state.identity_resolver = ChannelIdentityResolver(
             active_settings.whatsapp_worker_map
         )
+        app_instance.state.outbox_dispatcher = CoreOutboxDispatcher(
+            channel_adapter=active_channel,
+            voice_adapter=active_voice,
+            lang_store=app_instance.state.lang_store,
+            resolver=app_instance.state.identity_resolver,
+        )
         app_instance.state.voice_capability_cached = None
 
         if active_settings.voice_enabled:
@@ -164,6 +174,18 @@ def create_app(
                 CoreChannelPortBridge(configured=True),
             )
         register_extension(app_instance.state.ports, OPTIMIZER_MANIFEST, YoeOptimizerAdapter())
+        register_extension(
+            app_instance.state.ports,
+            ExtensionManifest(
+                extension_id="yunta.smart_profile",
+                version="1.0.0",
+                capability=Capability.PROFILE_AGENT,
+                contract_version=CONTRACT_VERSION,
+                description="Agente conversacional de perfil laboral F03 (es/ht, confirmación explícita).",
+                enabled=True,
+            ),
+            ProfileAgentPortBridge(enabled=True),
+        )
         croma_adapter = CromaSourceAdapter(active_settings)
         if croma_adapter.available():
             register_extension(
@@ -175,6 +197,7 @@ def create_app(
 
         app_instance.state.egress = {"estado": "no verificado"}
         tasks: list[asyncio.Task[None]] = []
+        worker_stop = asyncio.Event()
         if active_settings.verify_egress:
             async def _run_egress() -> None:
                 app_instance.state.egress = await check_egress(active_settings)
@@ -189,8 +212,12 @@ def create_app(
 
             tasks.append(asyncio.create_task(_run_voice_probe()))
 
+        if active_settings.background_jobs_enabled:
+            tasks.append(asyncio.create_task(background_worker_loop(app_instance.state, worker_stop)))
+
         yield
 
+        worker_stop.set()
         for task in tasks:
             if not task.done():
                 task.cancel()
@@ -213,6 +240,7 @@ def create_app(
     application.include_router(api_router)
     application.include_router(demo_router)
     application.include_router(engines_router)
+    application.include_router(agents_router)
     application.include_router(build_channels_router())
 
     @application.exception_handler(YuntaError)

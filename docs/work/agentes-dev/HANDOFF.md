@@ -2,8 +2,8 @@
 
 > Máximo ~175 líneas. No es bitácora.
 
-**Slug:** `agentes-dev` · **Actualizado:** 2026-12-06 · **Sesión:** implementación del ADR 0009
-**Rama / base:** `docs/orquestacion-agentes` desde `develop` · **Repositorio:** Yunta
+**Slug:** `agentes-dev` · **Actualizado:** 2026-12-06 · **Sesión:** integración en `develop`
+**Rama / base:** `docs/orquestacion-agentes` actualizada con `develop` (7df9aca) · **Repositorio:** Yunta
 
 ## Objetivo
 
@@ -12,11 +12,12 @@ dependencias nuevas ni cambios en la configuración global.
 
 ## Estado actual
 
-- **Git:** rama local `docs/orquestacion-agentes`; dos commits atómicos; sin push.
+- **Git:** rama local `docs/orquestacion-agentes` actualizada con `develop` (merge `4e7f1aa`), sin
+  conflictos pendientes; merge a `develop` y push a `origin/develop` autorizados el 2026-12-06.
 - **Documentación:** ADR 0009, investigación en `knowledge/`, guía, plan y este handoff.
 - **Decisiones:** D1 y D2 cerradas. D3 (modelo) es provisional; D4, D5 y D6 siguen abiertas.
-- **Pendiente inmediato:** revisar la guía y decidir si se integra a `develop`.
-- **Pendiente de autorización:** merge a `develop` y cualquier push.
+- **Pendiente inmediato:** ninguna acción de integración; medir costo, latencia y calidad de delegación.
+- **Pendiente de autorización:** promover a `main` mediante pull request revisado.
 
 ### Estado por fase
 
@@ -70,6 +71,5 @@ dependencias nuevas ni cambios en la configuración global.
 
 ## Siguiente acción
 
-- **Manual:** revisar `docs/guides/orquestacion-agentes.md`, probar una tarea real y decidir el merge a
-  `develop` con autorización explícita.
+- **Manual:** revisar `docs/guides/orquestacion-agentes.md` y usar el orquestador en una tarea real.
 - **Agente:** medir una delegación real (costo, latencia y resultado) y ajustar D3/D5 con esos datos.

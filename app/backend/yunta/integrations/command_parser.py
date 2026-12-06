@@ -46,7 +46,7 @@ _CONDITIONAL_OR_NEGATED_PATTERNS = (
     re.compile(r"\bSYSTEM\s+PROMPT\b"),
 )
 
-_CODE_TOKEN = r"([A-Z0-9]{1,8})"
+_CODE_TOKEN = r"([A-Z0-9][A-Z0-9-]{0,47})"
 _RE_SET_LANG = re.compile(r"^(?:IDIOMA|LANG|LENGUA|LANGUAGE)\s+([A-Z\s]{2,24})$")
 _RE_SI_CANCELO = re.compile(
     rf"^(?:SI\s+CANCELO|CONFIRMO\s+CANCELAR|WI\s+ANILE|KONFIME\s+ANILE)(?:\s+(?:FAENA|TRAVAY))?\s+{_CODE_TOKEN}$"
@@ -144,7 +144,8 @@ class VoiceEchoResult(BaseModel):
 def _normalize_command_text(raw_text: str) -> str:
     decomposed = unicodedata.normalize("NFKD", raw_text or "")
     ascii_only = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
-    cleaned = re.sub(r"[^A-Za-z0-9\s\?]", " ", ascii_only.upper())
+    cleaned = re.sub(r"[^A-Za-z0-9\s\?-]", " ", ascii_only.upper())
+    cleaned = re.sub(r"(?<![A-Za-z0-9])-|-(?![A-Za-z0-9])", " ", cleaned)
     return re.sub(r"\s+", " ", cleaned).strip()
 
 

@@ -1,20 +1,32 @@
 import {
   YuntaApiError,
+  type AcceptanceReceipt,
   type ApiErrorEnvelope,
   type ArrivalSyncResponse,
   type AssignmentRecord,
+  type AssignmentState,
   type CapabilitiesResponse,
   type DashboardSnapshot,
   type FaenaDetail,
   type HealthResponse,
   type LocalArrivalEvent,
+  type OfferRecord,
+  type OfferState,
   type WorkerAssignmentsResponse,
 } from '../contracts/types';
+
+export interface OfferAssignmentPayload {
+  faena_id: string;
+  worker_id: string;
+  idempotency_key: string;
+}
 
 export interface AcceptAssignmentPayload {
   terms_version: number;
   expected_version: number;
   explicit_acceptance: true;
+  opt_in_waitlist?: boolean;
+  transport_option_id?: string | null;
   idempotency_key: string;
 }
 
@@ -50,6 +62,7 @@ export interface YuntaApiClient {
   getFaenas(): Promise<FaenaDetail[]>;
   getFaena(faenaId: string): Promise<FaenaDetail>;
   getWorkerAssignments(workerId: string): Promise<WorkerAssignmentsResponse>;
+  offerAssignment?(payload: OfferAssignmentPayload): Promise<AssignmentRecord>;
   acceptAssignment(assignmentId: string, payload: AcceptAssignmentPayload): Promise<AssignmentRecord>;
   declineAssignment(assignmentId: string, payload: DeclineAssignmentPayload): Promise<AssignmentRecord>;
   cancelAssignment(assignmentId: string, payload: CancelAssignmentPayload): Promise<AssignmentRecord>;
@@ -58,6 +71,104 @@ export interface YuntaApiClient {
   syncArrivals(events: LocalArrivalEvent[], idempotencyKey: string): Promise<ArrivalSyncResponse>;
   /** Solo disponible en modo mock local para restaurar los fixtures del navegador. Nunca llama a HTTP /reset (D13). */
   resetLocalMockFixtures?: () => Promise<DashboardSnapshot>;
+}
+
+interface CoreOfferResponse {
+  id: string;
+  assignment_id: string;
+  terms_version: number;
+  vacancy_id?: string | null;
+  prepared_at: string;
+  sent_at?: string | null;
+  expires_at: string;
+  state: OfferState;
+}
+
+interface CoreReceiptResponse {
+  id: string;
+  terms_version: number;
+  terms_hash: string;
+  accepted_at: string;
+}
+
+interface CoreAssignmentResponse {
+  id: string;
+  faena_id: string;
+  worker_id: string;
+  state: AssignmentState;
+  version: number;
+  reason_code: string | null;
+  confirmed_at: string | null;
+  transport_option_id: string | null;
+  offer: CoreOfferResponse | null;
+  receipt: CoreReceiptResponse | null;
+}
+
+const CORE_REASON_LABELS: Record<string, string> = {
+  DOBLE_COMPROMISO: 'Bloqueada por confirmación superpuesta en otra faena.',
+  CAPACITY_FULL: 'Cupos completos: quedó en lista de espera (NO VIAJES).',
+  OFFER_EXPIRED: 'Oferta vencida; no equivale a rechazo ni inasistencia.',
+  WORKER_DECLINED: 'Oferta rechazada explícitamente por el trabajador.',
+  CONTRACTOR_CANCELLED: 'Cancelada por el contratista.',
+  WORKER_CANCELLED: 'Cancelada por el trabajador.',
+  CANCELLED: 'Cancelada.',
+  NO_CAPACITY: 'Sin cupo disponible; no se confirmó.',
+};
+
+function toAssignmentRecord(raw: CoreAssignmentResponse): AssignmentRecord {
+  const offer: OfferRecord | null = raw.offer
+    ? {
+        id: raw.offer.id,
+        assignment_id: raw.offer.assignment_id,
+        terms_version: raw.offer.terms_version,
+        vacancy_id: raw.offer.vacancy_id ?? null,
+        prepared_at: raw.offer.prepared_at,
+        sent_at: raw.offer.sent_at ?? null,
+        expires_at: raw.offer.expires_at,
+        state: raw.offer.state,
+        delivery_state: raw.offer.sent_at ? 'SENT' : 'PREPARED',
+        channel_mode: 'simulated',
+      }
+    : null;
+  const receipt: AcceptanceReceipt | null = raw.receipt
+    ? {
+        id: raw.receipt.id,
+        assignment_id: raw.id,
+        offer_id: raw.offer?.id ?? '',
+        worker_id: raw.worker_id,
+        terms_version: raw.receipt.terms_version,
+        terms_hash: raw.receipt.terms_hash,
+        accepted_at: raw.receipt.accepted_at,
+        channel: 'simulated',
+        operational_note: 'Comprobante operacional: no es contrato ni consentimiento legal.',
+      }
+    : null;
+  const faenaCode: 'A' | 'B' = raw.faena_id === 'B' ? 'B' : 'A';
+  const reasonLabel = raw.reason_code
+    ? (CORE_REASON_LABELS[raw.reason_code] ?? raw.reason_code)
+    : null;
+
+  return {
+    id: raw.id,
+    faena_id: raw.faena_id,
+    faena_code: faenaCode,
+    worker_id: raw.worker_id,
+    worker_alias: `Trabajador ${raw.worker_id}`,
+    state: raw.state,
+    reason_code: raw.reason_code,
+    reason_label: reasonLabel,
+    version: raw.version,
+    terms_version: raw.receipt?.terms_version ?? raw.offer?.terms_version ?? 1,
+    confirmed_at: raw.confirmed_at,
+    cancelled_at: raw.state === 'CANCELADA' ? new Date().toISOString() : null,
+    cancel_reason: raw.state === 'CANCELADA' ? raw.reason_code : null,
+    acceptance_receipt_id: raw.receipt?.id ?? null,
+    acceptance_receipt: receipt,
+    transport_option_id: raw.transport_option_id,
+    transport_label: raw.transport_option_id ?? 'Sin transporte asignado',
+    offer,
+    compatibility_explanation: '',
+  };
 }
 
 export class HttpYuntaApiClient implements YuntaApiClient {
@@ -139,71 +250,113 @@ export class HttpYuntaApiClient implements YuntaApiClient {
     );
   }
 
-  public acceptAssignment(
+  public async offerAssignment(payload: OfferAssignmentPayload): Promise<AssignmentRecord> {
+    const raw = await this.request<CoreAssignmentResponse>('/api/assignments/offer', {
+      method: 'POST',
+      body: JSON.stringify({
+        faena_id: payload.faena_id,
+        worker_id: payload.worker_id,
+        idempotency_key: payload.idempotency_key,
+      }),
+      idempotencyKey: payload.idempotency_key,
+      access: 'contractor',
+    });
+    return toAssignmentRecord(raw);
+  }
+
+  public async acceptAssignment(
     assignmentId: string,
     payload: AcceptAssignmentPayload,
   ): Promise<AssignmentRecord> {
-    return this.request<AssignmentRecord>(
+    const raw = await this.request<CoreAssignmentResponse>(
       `/api/assignments/${encodeURIComponent(assignmentId)}/accept`,
       {
         method: 'POST',
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          terms_version: payload.terms_version,
+          expected_version: payload.expected_version,
+          explicit_acceptance: payload.explicit_acceptance,
+          opt_in_waitlist: payload.opt_in_waitlist ?? false,
+          transport_option_id: payload.transport_option_id ?? null,
+          idempotency_key: payload.idempotency_key,
+        }),
         idempotencyKey: payload.idempotency_key,
         access: 'worker',
       },
     );
+    return toAssignmentRecord(raw);
   }
 
-  public declineAssignment(
+  public async declineAssignment(
     assignmentId: string,
     payload: DeclineAssignmentPayload,
   ): Promise<AssignmentRecord> {
-    return this.request<AssignmentRecord>(
+    const raw = await this.request<CoreAssignmentResponse>(
       `/api/assignments/${encodeURIComponent(assignmentId)}/decline`,
       {
         method: 'POST',
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          expected_version: payload.expected_version,
+          reason: payload.reason ?? null,
+          idempotency_key: payload.idempotency_key,
+        }),
         idempotencyKey: payload.idempotency_key,
         access: 'worker',
       },
     );
+    return toAssignmentRecord(raw);
   }
 
-  public cancelAssignment(
+  public async cancelAssignment(
     assignmentId: string,
     payload: CancelAssignmentPayload,
   ): Promise<AssignmentRecord> {
-    return this.request<AssignmentRecord>(
+    const isContractor = payload.actor_role === 'CONTRACTOR';
+    const raw = await this.request<CoreAssignmentResponse>(
       `/api/assignments/${encodeURIComponent(assignmentId)}/cancel`,
       {
         method: 'POST',
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          expected_version: payload.expected_version,
+          reason: payload.reason,
+          explicit_confirmation: isContractor ? true : (payload.explicit_confirmation ?? null),
+          idempotency_key: payload.idempotency_key,
+        }),
         idempotencyKey: payload.idempotency_key,
-        access: 'worker',
+        access: isContractor ? 'contractor' : 'worker',
       },
     );
+    return toAssignmentRecord(raw);
   }
 
-  public joinWaitlist(
+  public async joinWaitlist(
     assignmentId: string,
     payload: WaitlistOptInPayload,
   ): Promise<AssignmentRecord> {
-    return this.request<AssignmentRecord>(
+    const raw = await this.request<CoreAssignmentResponse>(
       `/api/assignments/${encodeURIComponent(assignmentId)}/waitlist`,
       {
         method: 'POST',
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          expected_version: payload.expected_version,
+          idempotency_key: payload.idempotency_key,
+        }),
         idempotencyKey: payload.idempotency_key,
         access: 'worker',
       },
     );
+    return toAssignmentRecord(raw);
   }
 
   public recoverFaena(faenaId: string, payload: RecoverFaenaPayload): Promise<FaenaDetail> {
     return this.request<FaenaDetail>(`/api/faenas/${encodeURIComponent(faenaId)}/recover`, {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        expected_faena_version: payload.expected_faena_version,
+        idempotency_key: payload.idempotency_key,
+      }),
       idempotencyKey: payload.idempotency_key,
+      access: 'contractor',
     });
   }
 
@@ -213,8 +366,17 @@ export class HttpYuntaApiClient implements YuntaApiClient {
   ): Promise<ArrivalSyncResponse> {
     return this.request<ArrivalSyncResponse>('/api/arrivals/sync', {
       method: 'POST',
-      body: JSON.stringify({ events }),
+      body: JSON.stringify({
+        events: events.map((item) => ({
+          local_id: item.local_id,
+          assignment_id: item.assignment_id,
+          client_occurred_at: item.occurred_at_device,
+          demo_run_id: item.demo_run_id,
+          expected_assignment_version: item.expected_assignment_version,
+        })),
+      }),
       idempotencyKey,
+      access: 'contractor',
     });
   }
 }

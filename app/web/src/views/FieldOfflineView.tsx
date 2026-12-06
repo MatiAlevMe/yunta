@@ -255,38 +255,45 @@ export function FieldOfflineView({
         </p>
 
         <div className="mt-3 grid gap-3 md:grid-cols-2">
-          {confirmedAssignments.map(({ faena, assignment }) => (
-            <div
-              key={assignment.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3"
-            >
-              <div>
-                <p className="text-sm font-bold text-slate-950">
-                  {assignment.worker_alias} · Faena {faena.code}
-                </p>
-                <p className="text-xs text-slate-600">
-                  Estado servidor: <strong>{assignment.state}</strong> · v{assignment.version}
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={assignment.state === 'ASISTIO' || busy}
-                onClick={() =>
-                  void handleCaptureLocalArrival(
-                    faena.id,
-                    faena.code,
-                    assignment.id,
-                    assignment.worker_id,
-                    assignment.worker_alias,
-                    assignment.version,
-                  )
-                }
-                className="rounded-md bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+          {confirmedAssignments.length === 0 ? (
+            <p className="text-xs text-slate-600 md:col-span-2">
+              Aún no hay asignaciones CONFIRMADAS para capturar llegadas. Confirma al menos un cupo
+              en Contratista/Trabajador para probar la cola offline.
+            </p>
+          ) : (
+            confirmedAssignments.map(({ faena, assignment }) => (
+              <div
+                key={assignment.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3"
               >
-                {assignment.state === 'ASISTIO' ? 'Ya sincronizado' : 'Registrar llegada local'}
-              </button>
-            </div>
-          ))}
+                <div>
+                  <p className="text-sm font-bold text-slate-950">
+                    {assignment.worker_alias} · Faena {faena.code}
+                  </p>
+                  <p className="text-xs text-slate-600">
+                    Estado servidor: <strong>{assignment.state}</strong> · v{assignment.version}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={assignment.state === 'ASISTIO' || busy}
+                  onClick={() =>
+                    void handleCaptureLocalArrival(
+                      faena.id,
+                      faena.code,
+                      assignment.id,
+                      assignment.worker_id,
+                      assignment.worker_alias,
+                      assignment.version,
+                    )
+                  }
+                  className="rounded-md bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {assignment.state === 'ASISTIO' ? 'Ya sincronizado' : 'Registrar llegada local'}
+                </button>
+              </div>
+            ))
+          )}
         </div>
       </section>
 

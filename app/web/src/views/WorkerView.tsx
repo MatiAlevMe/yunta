@@ -57,6 +57,18 @@ export function WorkerView({
   const [error, setError] = useState<ApiErrorDetail | string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [modal, setModal] = useState<WorkerModalState>(null);
+  const [selectedTransportId, setSelectedTransportId] = useState<string>('');
+  const [optInWaitlist, setOptInWaitlist] = useState<boolean>(true);
+
+  const openAcceptModal = (assignment: AssignmentRecord, faena: FaenaSummary) => {
+    const defaultTransport =
+      assignment.transport_option_id ??
+      faena.transport_options.find((opt) => opt.occupied_seats < opt.seats)?.id ??
+      '';
+    setSelectedTransportId(defaultTransport);
+    setOptInWaitlist(true);
+    setModal({ kind: 'accept', assignment, faena });
+  };
 
   const loadWorker = useCallback(async () => {
     setLoading(true);
@@ -98,6 +110,8 @@ export function WorkerView({
           terms_version: modal.assignment.terms_version,
           expected_version: modal.assignment.version,
           explicit_acceptance: true,
+          opt_in_waitlist: optInWaitlist,
+          transport_option_id: selectedTransportId || null,
           idempotency_key: idempotencyKey,
         });
         setFeedback(
@@ -355,7 +369,7 @@ export function WorkerView({
                       <button
                         type="button"
                         disabled={busy || isOffline}
-                        onClick={() => setModal({ kind: 'accept', assignment: asg, faena })}
+                        onClick={() => openAcceptModal(asg, faena)}
                         className="rounded-md bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         Aceptar cupo
@@ -421,8 +435,38 @@ export function WorkerView({
                   Horario: {formatHalfOpenInterval(modal.faena.start_at, modal.faena.end_at, pack)}
                 </li>
                 <li>Encuentro: {modal.faena.meeting_point_label}</li>
-                <li>Transporte: {modal.assignment.transport_label}</li>
+                <li>Transporte actual: {modal.assignment.transport_label}</li>
               </ul>
+              {modal.faena.transport_options.length > 0 && (
+                <label className="block text-xs font-bold text-slate-900">
+                  <span>Opción de transporte</span>
+                  <select
+                    value={selectedTransportId}
+                    onChange={(e) => setSelectedTransportId(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-slate-400 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-950"
+                  >
+                    <option value="">Sin transporte asignado</option>
+                    {modal.faena.transport_options.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.mode === 'SELF' ? 'Movilización propia' : `${opt.mode} ${opt.pickup_zone}`} (
+                        {opt.occupied_seats}/{opt.seats} asientos)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <label className="flex items-start gap-2 rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-950">
+                <input
+                  type="checkbox"
+                  checked={optInWaitlist}
+                  onChange={(e) => setOptInWaitlist(e.target.checked)}
+                  className="mt-0.5"
+                />
+                <span>
+                  Si los cupos se completan antes, anotarme en lista de espera (aviso{' '}
+                  <strong>NO VIAJES</strong> hasta confirmar vacante).
+                </span>
+              </label>
               <p className="rounded bg-slate-100 p-2 text-xs font-semibold text-slate-800">
                 La aceptación registrada es un hecho operacional (términos v
                 {modal.assignment.terms_version}), no es un contrato ni consentimiento legal.

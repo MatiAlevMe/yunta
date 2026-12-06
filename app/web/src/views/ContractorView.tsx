@@ -29,6 +29,7 @@ import {
   type CountryPack,
   type DashboardSnapshot,
 } from '../contracts/types';
+import { DEMO_WORKERS } from '../fixtures/demoScenario';
 
 interface ContractorViewProps {
   api: YuntaApiClient;
@@ -53,6 +54,7 @@ export function ContractorView({
     dashboard.faenas[0]?.id ?? 'FAENA-A',
   );
   const [cancelTarget, setCancelTarget] = useState<AssignmentRecord | null>(null);
+  const [offerWorkerId, setOfferWorkerId] = useState<string>('W01');
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [error, setError] = useState<ApiErrorDetail | string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
@@ -80,13 +82,43 @@ export function ContractorView({
       setCancelTarget(null);
       await onRefresh();
       setActionNotice(
-        `Cancelación confirmada por servidor para ${updated.worker_alias}. Se actualizó la proyección y se evaluó recuperación automática (1 oferta activa máx.).`,
+        `Cancelación confirmada por servidor para ${updated.worker_alias}. Se abrió una vacante recuperable; usa "Ejecutar recuperación" para ofrecerla (máx. 1 oferta activa).`,
       );
     } catch (err) {
       if (err instanceof YuntaApiError) {
         setError(err.detail);
       } else {
         setError('No se pudo completar la cancelación.');
+      }
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleOfferWorker = async (faenaId: string) => {
+    if (!api.offerAssignment) return;
+    if (isOffline) {
+      setError('Sin conexión: no se pueden enviar ofertas en modo offline.');
+      return;
+    }
+    setBusyAction(`offer-${faenaId}-${offerWorkerId}`);
+    setError(null);
+    setActionNotice(null);
+    try {
+      const created = await api.offerAssignment({
+        faena_id: faenaId,
+        worker_id: offerWorkerId,
+        idempotency_key: crypto.randomUUID(),
+      });
+      await onRefresh();
+      setActionNotice(
+        `Oferta enviada a ${created.worker_alias} en Faena ${created.faena_code} (estado ${created.state}; no reserva cupo hasta aceptación explícita).`,
+      );
+    } catch (err) {
+      if (err instanceof YuntaApiError) {
+        setError(err.detail);
+      } else {
+        setError('No se pudo enviar la oferta en el servidor.');
       }
     } finally {
       setBusyAction(null);
@@ -336,7 +368,7 @@ export function ContractorView({
                     className="inline-flex items-center gap-1 rounded-md border border-blue-700 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-950 hover:bg-blue-100 disabled:opacity-50"
                   >
                     <Activity className="h-3.5 w-3.5" aria-hidden="true" />
-                    Reintentar recuperación
+                    Ejecutar recuperación
                   </button>
                 )}
               </div>
@@ -361,6 +393,33 @@ export function ContractorView({
                 X={selectedFaena.offer_ttl_minutes_demo} min / Y={selectedFaena.travel_cutoff_minutes_demo} min antes del inicio.
               </p>
             </div>
+            {api.offerAssignment && (
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="sr-only" htmlFor="offer-worker-select">
+                  Trabajador para enviar oferta
+                </label>
+                <select
+                  id="offer-worker-select"
+                  value={offerWorkerId}
+                  onChange={(e) => setOfferWorkerId(e.target.value)}
+                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-950"
+                >
+                  {DEMO_WORKERS.map((worker) => (
+                    <option key={worker.id} value={worker.id}>
+                      {worker.id} — {worker.alias}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={busyAction !== null || isOffline}
+                  onClick={() => void handleOfferWorker(selectedFaena.id)}
+                  className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Enviar oferta (D1)
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="mt-4 overflow-x-auto">
@@ -537,9 +596,9 @@ export function ContractorView({
           <div className="space-y-2">
             <p>
               Vas a cancelar una asignación <strong>CONFIRMADA</strong> en Faena{' '}
-              {cancelTarget?.faena_code}. El servidor liberará el cupo una sola vez y enviará{' '}
-              <strong>como máximo 1 oferta de recuperación</strong> al siguiente trabajador compatible
-              en lista de espera (sin autoconfirmar).
+              {cancelTarget?.faena_code}. El servidor liberará el cupo una sola vez y abrirá una
+              vacante recuperable para enviar <strong>como máximo 1 oferta de recuperación</strong>{' '}
+              al siguiente trabajador compatible en lista de espera (sin autoconfirmar).
             </p>
             <p className="text-xs text-slate-600">
               Regla D4: el contratista debe registrar un motivo obligatorio.

@@ -62,7 +62,7 @@ convertirlo en autenticación de producción ni ampliar el P0 de cupos.
 | Verificación | Resultado |
 |---|---|
 | `pytest -q` desde `app/backend` (Python 3.14.5, venv local) | **135 passed** |
-| `pytest -q --ignore=tests/test_voice.py` desde la raíz | **173 passed**, 29 subtests passed (sesión previa) |
+| `pytest -q --ignore=tests/test_voice.py` desde la raíz | **187 passed**, 29 subtests passed |
 | `pytest -q` completo desde la raíz | Bloqueado: el venv local no tiene `python-multipart` para `tests/test_voice.py`; no se instaló |
 | `npm run typecheck` | Exit 0 |
 | `VITE_API_MODE=http npm run build` | Exit 0 |

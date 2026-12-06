@@ -1,5 +1,8 @@
 # PLAN — optimization-engine
 
+> **Archivado el 2026-12-06.** El motor puro quedó verificado; la integración de producto y la
+> simulación F15 se retoman solo con autorización de etapa (B-119, B-121 en `BACKLOG.md`).
+
 **Slug** `optimization-engine` · **Actualizado** 2026-12-06
 **Repositorio** Yunta · **Rama/base** `feat/optimization-engine` desde `develop`
 

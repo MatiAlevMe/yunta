@@ -103,12 +103,15 @@ TTS→STT en `es` y `ht` sin exponer rutas HTTP de voz.
 | `CHANNEL_MODE` | `simulated` | `simulated` o `whatsapp` (Meta Cloud API) |
 | `WHATSAPP_ACCESS_TOKEN` / `PHONE_NUMBER_ID` / `APP_SECRET` / `VERIFY_TOKEN` | vacío | Credenciales Meta Graph API y firma webhook |
 | `WHATSAPP_ALLOWED_NUMBERS` / `WHATSAPP_WORKER_MAP` / `WHATSAPP_CONTRACTOR_NUMBER` | vacío | Teléfonos autorizados y mapeo runtime `W01:<tel>,...` (enmascarados en DB/logs) |
+| `WEB_DIST` | vacío | Directorio de la UI compilada; `/srv/web` en la imagen Docker. Vacío no monta estáticos |
 
 ## Puerta de Railway (ADR 0003, D22)
 
-1. Desplegar este repositorio en Railway desde `develop`; Railway detecta el `Dockerfile` (`COPY voice ./voice`).
+1. Desplegar este repositorio en Railway desde `develop`; Railway detecta el `Dockerfile`, compila
+   `app/web` en un stage Node y lo copia a `/srv/web` (`VITE_API_MODE=mock` por defecto hasta cerrar
+   el E2E HTTP).
 2. Montar un volumen persistente en `/data`.
 3. Configurar variables en el panel web de Railway, incluidos `DEMO_ACCESS_CODE` y `DEMO_SEED_IF_EMPTY=true`
-   para sembrar la demo en el volumen vacío, y verificar `GET /api/salud` (`siembra_demo`: `SEMBRADA` en el
-   primer arranque, `BASE_CON_DATOS` después), `GET /api/capabilities` (con `X-Demo-Access`) y `404` en
-   `/api/voice/health`.
+   para sembrar la demo en el volumen vacío, y verificar `GET /`, `GET /api/salud` (`siembra_demo`:
+   `SEMBRADA` en el primer arranque, `BASE_CON_DATOS` después), `GET /api/capabilities` (con
+   `X-Demo-Access`) y `404` en `/api/voice/health`.

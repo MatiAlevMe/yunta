@@ -1,5 +1,8 @@
 # HANDOFF - smart-recovery-engine
 
+> **Archivado el 2026-12-06.** BUILD verificado; la integración con H2 y la simulación F15 quedan
+> diferidas en `BACKLOG.md` (B-120, B-121). El Core conserva su flujo FIFO en `services/recovery.py`.
+
 **Slug** `smart-recovery-engine` - **Actualizado** 2026-12-06
 **Sesion** BUILD - **Rama** `feat/smart-recovery-engine`
 

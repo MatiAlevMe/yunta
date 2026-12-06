@@ -30,6 +30,11 @@ def _csv_tuple(name: str) -> tuple[str, ...]:
     return tuple(item.strip() for item in raw.split(",") if item.strip())
 
 
+def _path_env(name: str) -> Path | None:
+    raw = os.getenv(name, "").strip()
+    return Path(raw) if raw else None
+
+
 def parse_worker_map(raw: str) -> tuple[tuple[str, str], ...]:
     """Parsea WHATSAPP_WORKER_MAP ('W01:56911111111,W02:56922222222') a pares (worker_id, phone)."""
     pairs: list[tuple[str, str]] = []
@@ -73,6 +78,8 @@ class Settings:
     whatsapp_worker_map: tuple[tuple[str, str], ...] = ()
     whatsapp_contractor_number: str = ""
     whatsapp_worker_default_language: str = "es"
+    # UI compilada de `app/web`. Vacío en local/tests; `/srv/web` en la imagen Docker.
+    web_dist: Path | None = None
     # Acceso demo (D16): los códigos se derivan de este secreto; sin él, la siembra no crea sesiones.
     demo_access_code: str = ""
     # Siembra el escenario sintético al arrancar si la base está vacía (hosting sin CLI).
@@ -124,6 +131,7 @@ def get_settings() -> Settings:
         whatsapp_worker_map=worker_map,
         whatsapp_contractor_number=os.getenv("WHATSAPP_CONTRACTOR_NUMBER", "").strip(),
         whatsapp_worker_default_language=os.getenv("WHATSAPP_WORKER_DEFAULT_LANGUAGE", "es").strip() or "es",
+        web_dist=_path_env("WEB_DIST"),
         demo_access_code=_access_code(os.getenv("DEMO_ACCESS_CODE", "")),
         demo_seed_if_empty=_flag("DEMO_SEED_IF_EMPTY", False),
     )

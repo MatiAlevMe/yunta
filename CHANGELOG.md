@@ -3,6 +3,36 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
 
+## Pendiente de publicación — 2026-12-06 · demo-e2e y archivo de motores
+
+### Added
+
+- `Dockerfile` multi-stage: `node:22-slim` compila `app/web` y `python:3.14-slim` sirve la UI en
+  `/srv/web` junto a la API (`WEB_DIST`).
+- `app/backend/yunta/main.py`: estáticos, index y fallback de SPA al final, sin capturar `/api/*`.
+- `app/backend/yunta/config.py`: `Settings.web_dist` opcional desde `WEB_DIST`.
+- `app/backend/tests/test_web_static.py`: 2 pruebas de mismo origen y ausencia de `WEB_DIST`.
+- `docs/work/demo-e2e/`: `PLAN.md` y `HANDOFF.md` con la brecha de integración HTTP y su secuencia.
+
+### Changed
+
+- `docs/work/optimization-engine/` → `docs/archive/optimization-engine/`: BUILD verificado; integración
+  y F15 diferidas a `BACKLOG.md` (B-119, B-121).
+- `docs/work/smart-recovery-engine/` → `docs/archive/smart-recovery-engine/`: BUILD verificado;
+  integración con H2 y F15 diferidas a `BACKLOG.md` (B-120, B-121).
+- `docs/README.md`, `BACKLOG.md`, `app/web/README.md` y `app/backend/README.md`: índices, deuda y
+  estado real de la UI/Docker.
+- Rama actualizada con `origin/develop` (WhatsApp E2E, acceso demo D16 y What-If); conflictos de
+  `config.py`, `main.py`, README e índice resueltos conservando ambos lados.
+
+### Verification
+
+- `npm run build` en `app/web` (Node 22.23.2): exit 0.
+- `pytest -q tests` en `app/backend` (Python 3.14.6) tras integrar `origin/develop`: **99 pasan**.
+- Uvicorn con `WEB_DIST=app/web/dist`: `/` 200, `/api/salud` 200, `/api/noexiste` 404, `/docs` 200,
+  `/openapi.json` 200, `/assets/*` 200 y fallback de SPA 200.
+- No verificado: build Docker (daemon apagado), despliegue en Railway y E2E HTTP de la UI.
+
 ## Pendiente de publicación — 2026-12-06 · archivo de backend-core
 
 ### Added

@@ -14,7 +14,7 @@ dependencia, back office legal y redes sociales quedan fuera.
 
 ## Estado actual
 
-- **Git:** `feat/engines-railway-integration` integrada en `develop` sobre `82f1672` (`demo-e2e`). `origin/fix/core-acceso-c04` sigue en `ad97666`.
+- **Git:** `develop` en `48f05e6`, sincronizado con `origin/develop`; las ramas de esta integración ya están fusionadas. `origin` solo conserva `main`, `develop` y una rama de trabajo pendiente de limpieza.
 - **Producto:** P0 congelado conforme al ADR 0002 y a la especificación del MVP. Motores F05/F07/F08/F14/F09/F13/F10 integrados en solo lectura sobre cupos.
 - **Implementación:** stack ADR 0003. `Dockerfile` multi-stage (`VITE_API_MODE=http`, `optimization/` copiado, `WEB_DIST=/srv/web`) sirve API, motores, `/api/demo/*` y SPA.
 - **Recorrido demostrable:** seis usuarios demo permiten completar Faena A (3 cupos), dejar a W04 en
@@ -50,7 +50,9 @@ HTTP y la persistencia entre despliegues quedó registrada como pendiente (B-135
 - Congelar el P0 del ADR 0002: dos faenas, 8–10 trabajadores sintéticos, texto real, aceptación, no viaje,
   cancelación, recuperación, panel, histórico y captura offline.
 - Usar datos sintéticos y etiquetar la comparación como simulación.
-- No contratos, pagos, nómina, ERP, ranking, audio ni *What-If* en el P0.
+- No contratos, pagos, nómina, ERP, ranking ni *What-If* en el P0.
+- La voz queda habilitada en el entorno de demo por [`ADR 0008`](../../decisions/0008-voz-habilitada-en-demo.md);
+  no se presenta como función de la demo mientras B-124 siga abierto.
 - Prototipo con contratista y trabajador; zona futura separada, rotulada “no implementado / sin validez”.
 - La aceptación es operacional, no contrato ni consentimiento legal.
 - `NO_ASISTIO` requiere revisión humana; falta de respuesta no equivale a inasistencia.
@@ -60,9 +62,10 @@ HTTP y la persistencia entre despliegues quedó registrada como pendiente (B-135
 - v7 y v8 no amplían el alcance. Se rescatan matriz afirmación–evidencia, congelamiento de funciones no
   probadas, timebox de canal y reinicio determinista seguro.
 - La transcripción cruda, el audio y los datos sensibles no se incorporan a Git.
-- Los pilares Agent/Trust/Optimizer/Recovery/Compliance son mapa de visión para el producto. El motor
-  matemático experimental del Optimizer existe en `optimization/`, pero no está integrado al Core ni
-  habilita convocatorias.
+- Los pilares Agent/Trust/Optimizer/Recovery/Compliance son mapa de visión para el producto. Los motores
+  matemáticos de `optimization/` están integrados en el Core detrás de banderas apagadas por defecto
+  (ADR 0007, propuesto): las convocatorias optimizadas requieren `OPTIMIZED_WAVES_ENABLED=true` y la
+  aplicación de escenarios, `WHAT_IF_APPLY_ENABLED=true`.
 - Arquitectura, stack, canal, reinicio, voz opcional y hosting: ADR 0003 (D1–D23).
 - La visión ampliada es hoja de ruta por etapas, no alcance: ADR 0004. Sus especificaciones viven en el
   slug y no autorizan implementar fuera del P0.

@@ -98,6 +98,47 @@ def recover(
     return results
 
 
+def release_recovery_state(
+    conn: sqlite3.Connection,
+    assignment_id: str,
+    *,
+    outcome: str,
+    retire_waitlist: bool = False,
+) -> None:
+    """Libera la vacante y la lista de espera de una oferta de recuperación.
+
+    Se ejecuta dentro de una transacción ya abierta. Implementa ADR 0003 D3: que una oferta de
+    recuperación venza o se bloquee no saca a la persona de la espera ni cierra la vacante; el
+    siguiente ciclo puede ofrecerla a otro candidato. Si la persona declina, se retira su interés
+    (``RETIRADA``), como exige el contrato del Core.
+    """
+    row = conn.execute(
+        "SELECT o.vacancy_id, a.worker_id, a.faena_id FROM offers o "
+        "JOIN assignments a ON a.id = o.assignment_id "
+        "WHERE o.assignment_id = ? AND o.vacancy_id IS NOT NULL "
+        "ORDER BY o.prepared_at DESC LIMIT 1",
+        (assignment_id,),
+    ).fetchone()
+    if row is None or row["vacancy_id"] is None:
+        return
+    vacancy_id = str(row["vacancy_id"])
+    conn.execute(
+        "UPDATE recovery_attempts SET outcome = ? WHERE vacancy_id = ? AND assignment_id = ? "
+        "AND outcome = 'PENDING'",
+        (outcome, vacancy_id, assignment_id),
+    )
+    conn.execute(
+        "UPDATE vacancies SET state = 'OPEN' WHERE id = ? AND state = 'OFFERED'",
+        (vacancy_id,),
+    )
+    waitlist_state = "RETIRADA" if retire_waitlist else "EN_ESPERA"
+    conn.execute(
+        "UPDATE waitlist SET state = ?, current_offer_id = NULL "
+        "WHERE worker_id = ? AND faena_id = ? AND state = 'OFRECIDA'",
+        (waitlist_state, row["worker_id"], row["faena_id"]),
+    )
+
+
 def _active_offer(conn: sqlite3.Connection, vacancy_id: str) -> sqlite3.Row | None:
     return conn.execute(
         "SELECT o.*, a.worker_id FROM offers o JOIN assignments a ON a.id = o.assignment_id "
@@ -123,11 +164,7 @@ def _expire_due_recovery_offers(conn: sqlite3.Connection, clock: Clock, *, faena
                 "UPDATE assignments SET state = 'EXPIRADA', version = version + 1, updated_at = ? WHERE id = ?",
                 (now_iso, row["assignment_id"]),
             )
-            conn.execute(
-                "UPDATE recovery_attempts SET outcome = 'EXPIRED' WHERE vacancy_id = ? AND assignment_id = ?",
-                (row["vacancy_id"], row["assignment_id"]),
-            )
-            conn.execute("UPDATE vacancies SET state = 'OPEN' WHERE id = ?", (row["vacancy_id"],))
+            release_recovery_state(conn, str(row["assignment_id"]), outcome="EXPIRED")
             emit(
                 conn,
                 clock,

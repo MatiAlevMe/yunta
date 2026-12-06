@@ -279,6 +279,16 @@ def record_proof_event_endpoint(
     confidence_adapter.assert_proof_access(conn, tenant_id=session.tenant_id, assignment_id=assignment_id,
                                            actor_role=session.role, actor_id=session.actor_id)
     actor = "WORKER" if session.role == "WORKER" else "CONTRACTOR"
+    if body.kind == "WORKER_ACK" and session.role != "WORKER":
+        raise YuntaError(
+            ErrorCode.FORBIDDEN,
+            "El ACK del trabajador solo lo registra la sesión del trabajador",
+        )
+    if body.kind == "CONTRACTOR_ACK" and session.role not in {"CONTRACTOR", "SYSTEM", "REVIEWER"}:
+        raise YuntaError(
+            ErrorCode.FORBIDDEN,
+            "El ACK del contratista no lo registra una sesión de trabajador",
+        )
     return confidence_adapter.record_proof_event(
         conn,
         clock,

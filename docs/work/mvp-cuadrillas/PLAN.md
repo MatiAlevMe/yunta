@@ -2,8 +2,8 @@
 
 > Máximo ~300 líneas. El estado y la siguiente acción viven en `HANDOFF.md`.
 
-**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-05`
-**Repositorio:** `yunta` · **Rama/base:** `develop`; implementación en `feat/mvp-cuadrillas` al iniciar código
+**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06`
+**Repositorio:** `yunta` · **Rama/base:** `develop`; el núcleo se ejecuta en `feat/backend-core`
 
 ## Objetivo
 
@@ -102,12 +102,11 @@ operacional requiere autorización de etapa.
 11. La aceptación es operacional, no contrato ni consentimiento legal.
 12. El reinicio de demo es determinista y seguro; no se expone como borrado público.
 13. Una función no probada en el recorrido no se presenta como producto actual.
+14. El ADR 0003 cierra T1. T3–T5 se ejecutan en el slug `backend-core` con `backend/INTEGRACION_BACKEND.md`.
 
 ## Decisiones abiertas
 
 - Roles definitivos, dedicación y Product Owner.
-- Lenguaje, framework, base de datos, proveedor de canal y hospedaje.
-- Diseño y protección del reinicio de demo.
 - Alcance exacto de Croma y revisión externa antes de cualquier uso.
 - Fecha, audiencia y formato de la demo y el pitch.
 - Responsable, herramienta y fidelidad del prototipo.
@@ -296,7 +295,6 @@ Puede iniciarse después de T0 y usarse en validación; no necesita esperar el n
 
 ## Referencias
 
-- Reglas y mapa: [`AGENTS.md`](../../../AGENTS.md), [`docs/README.md`](../../README.md), [selección](../../archive/seleccion-proyecto/HANDOFF.md).
-- Decisión y alcance: [`ADR 0002`](../../decisions/0002-seleccion-coordinacion-cuadrillas.md), [MVP](../../plans/2026-12-05-mvp-cuadrillas.md).
+- Reglas y mapa: [`AGENTS.md`](../../../AGENTS.md), [`docs/README.md`](../../README.md), [selección](../../archive/seleccion-proyecto/HANDOFF.md), [`ADR 0002`](../../decisions/0002-seleccion-coordinacion-cuadrillas.md), [MVP](../../plans/2026-12-05-mvp-cuadrillas.md).
 - Conocimiento: [coordinación y pilares](../../knowledge/coordinacion-cuadrillas.md), [competencia](../../knowledge/competencia.md), [estrategia](../../knowledge/estrategia-comercial.md), [mentoría](../../knowledge/mentoria-joaquin-lavin-2026-12-05.md), [offline](../../knowledge/offline-internacional.md), [agentes](../../knowledge/agentes-confiables.md).
 - Guías: [demo](../../guides/demo.md), [publicación segura](../../guides/publicacion-segura.md), [validación](../../guides/validacion-usuarios.md).

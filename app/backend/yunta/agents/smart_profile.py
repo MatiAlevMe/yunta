@@ -1,26 +1,35 @@
-"""Smart Profile (F03): entrevista laboral LLM (Mistral) es/ht con confirmación explícita."""
+"""Smart Profile (F03): entrevista laboral adaptativa con Mistral (es/ht) y confirmación humana obligatoria.
+
+El LLM extrae y propone; **nunca** escribe. Cada turno devuelve una propuesta validada que queda en
+``interview_sessions`` hasta que el trabajador la confirma (``confirm_interview_session``). Entonces se aplica como
+un único cambio atómico y versionado del Pasaporte, con las trazas LLM que lo originaron.
+"""
 
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
-from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
-from yunta.agents.llm_client import MistralLLMClient, sanitize_untrusted_text
+from yunta.agents.llm_client import LLMStrictModel, MistralLLMClient, sanitize_untrusted_text
 from yunta.contracts.clock import Clock, iso
 from yunta.contracts.enums import ActorType
 from yunta.contracts.errors import ErrorCode, YuntaError
 from yunta.contracts.ports import Capability
 from yunta.db import write_tx
-from yunta.domain import policy
 from yunta.services import passport as passport_svc
+from yunta.services import passport_edit
 from yunta.services.common import load_list, load_worker, new_id
 
+MAX_INTERVIEW_TURNS = 12
+MISSING_FIELD_VOCABULARY = ("competencies", "availability", "transport", "zone", "preferences")
+_MODE = re.compile(r"^[A-Z][A-Z_]{1,19}$")
 
-class ExtractedCompetency(BaseModel):
+
+class ExtractedCompetency(LLMStrictModel):
     activity_code: str = Field(min_length=1, max_length=48)
     crop_code: str | None = Field(default=None, max_length=48)
     seasons_declared: int | None = Field(default=None, ge=0, le=80)
@@ -29,7 +38,7 @@ class ExtractedCompetency(BaseModel):
     needs_catalog_review: bool = False
 
 
-class ExtractedAvailabilityRule(BaseModel):
+class ExtractedAvailabilityRule(LLMStrictModel):
     rule_kind: Literal["WEEKLY", "EXACT", "EXCEPTION_UNAVAILABLE", "PREFERENCE"]
     weekday: int | None = Field(default=None, ge=0, le=6)
     start_time: str | None = None
@@ -40,7 +49,12 @@ class ExtractedAvailabilityRule(BaseModel):
     reason: str = Field(default="", max_length=180)
 
 
-class ExtractedTransport(BaseModel):
+class ExtractedWindow(LLMStrictModel):
+    start_at: str
+    end_at: str
+
+
+class ExtractedTransport(LLMStrictModel):
     modes: list[str] = Field(default_factory=list)
     owns_vehicle: bool | None = None
     needs_pickup: bool | None = None
@@ -48,7 +62,7 @@ class ExtractedTransport(BaseModel):
     is_hard_constraint: bool = True
 
 
-class ExtractedPreferences(BaseModel):
+class ExtractedPreferences(LLMStrictModel):
     preferred_zones: list[str] = Field(default_factory=list)
     max_travel_minutes: int | None = Field(default=None, ge=5, le=240)
     min_pay_minor: int | None = Field(default=None, ge=0)
@@ -56,12 +70,12 @@ class ExtractedPreferences(BaseModel):
     continuity_opt_in: bool | None = None
 
 
-class SmartProfileExtraction(BaseModel):
+class SmartProfileExtraction(LLMStrictModel):
     language: Literal["es", "ht"] = "es"
-    zone_label: str | None = None
+    zone_label: str | None = Field(default=None, max_length=120)
     competencies: list[ExtractedCompetency] = Field(default_factory=list)
     availability_rules: list[ExtractedAvailabilityRule] = Field(default_factory=list)
-    availability_windows: list[dict[str, str]] = Field(default_factory=list)
+    availability_windows: list[ExtractedWindow] = Field(default_factory=list)
     availability_status: Literal["AVAILABLE", "PARTIAL", "UNAVAILABLE", "UNKNOWN"] = "UNKNOWN"
     transport: ExtractedTransport = Field(default_factory=ExtractedTransport)
     preferences: ExtractedPreferences = Field(default_factory=ExtractedPreferences)
@@ -70,124 +84,160 @@ class SmartProfileExtraction(BaseModel):
     ambiguities: list[str] = Field(default_factory=list)
     unknown_fields: list[str] = Field(default_factory=list)
     clarifying_questions: list[str] = Field(default_factory=list)
-    summary_for_confirmation: str = ""
+    summary_for_confirmation: str = Field(default="", max_length=600)
     ready_for_confirmation: bool = False
-    assistant_reply: str = ""
+    assistant_reply: str = Field(default="", max_length=600)
     rejected_unsafe_request: bool = False
 
 
-def _validate_catalog_and_windows(
-    conn: sqlite3.Connection,
-    extraction: SmartProfileExtraction,
-) -> dict[str, Any]:
-    catalog_codes = {item["code"] for item in passport_svc.list_competency_catalog(conn)}
+# --------------------------------------------------------------------------------------------
+# Validación determinista de la propuesta (formato y catálogo; la interpretación la hace el LLM)
+# --------------------------------------------------------------------------------------------
 
-    competencies_out: list[dict[str, Any]] = []
+
+def build_patch(conn: sqlite3.Connection, extraction: SmartProfileExtraction) -> tuple[dict[str, Any], list[str]]:
+    """Convierte la extracción en un parche validado. Devuelve ``(patch, advertencias)``.
+
+    Lo que no valida se descarta y se informa: un parche propuesto nunca puede fallar al confirmarse.
+    """
+    catalog = {item["code"] for item in passport_svc.list_competency_catalog(conn)}
+    warnings: list[str] = []
+    patch: dict[str, Any] = {}
+
+    competencies: list[dict[str, Any]] = []
     skills_add: list[str] = []
+    seen: set[tuple[str, str | None]] = set()
     for comp in extraction.competencies:
         code = comp.activity_code.strip().lower()
-        in_catalog = code in catalog_codes
-        needs_review = comp.needs_catalog_review or not in_catalog
-        if in_catalog and not needs_review and code not in skills_add:
+        crop = comp.crop_code.strip().lower() if comp.crop_code else None
+        if not code or (code, crop) in seen:
+            continue
+        seen.add((code, crop))
+        review = comp.needs_catalog_review or code not in catalog
+        if not review and code not in skills_add:
             skills_add.append(code)
-        competencies_out.append(
+        competencies.append(
             {
                 "activity_code": code,
-                "crop_code": comp.crop_code.strip().lower() if comp.crop_code else None,
+                "crop_code": crop,
                 "seasons_declared": comp.seasons_declared,
                 "years_declared": comp.years_declared,
                 "tasks_description": comp.tasks_description.strip(),
-                "needs_catalog_review": needs_review,
+                "needs_catalog_review": review,
             }
         )
-
-    valid_windows: list[dict[str, str]] = []
-    for win in extraction.availability_windows:
-        s_raw, e_raw = win.get("start_at"), win.get("end_at")
-        if not s_raw or not e_raw:
-            continue
-        try:
-            sdt = policy.parse(str(s_raw))
-            edt = policy.parse(str(e_raw))
-            if edt > sdt:
-                valid_windows.append({"start_at": sdt.isoformat(), "end_at": edt.isoformat()})
-        except Exception:
-            continue
-
-    valid_rules: list[dict[str, Any]] = []
-    for rule in extraction.availability_rules:
-        if rule.rule_kind in {"EXACT", "EXCEPTION_UNAVAILABLE"}:
-            if not rule.start_at or not rule.end_at:
-                continue
-            try:
-                sdt = policy.parse(rule.start_at)
-                edt = policy.parse(rule.end_at)
-                if edt <= sdt:
-                    continue
-            except Exception:
-                continue
-        valid_rules.append(rule.model_dump())
-
-    transport_modes = [m.strip().upper() for m in extraction.transport.modes if m.strip()]
-    if extraction.transport.needs_pickup and not transport_modes:
-        transport_modes = ["BUS"]
-
-    patch: dict[str, Any] = {}
-    if extraction.zone_label:
-        patch["zone_label"] = extraction.zone_label.strip()
-    if competencies_out:
-        patch["competencies"] = competencies_out
+    if competencies:
+        patch["competencies"] = competencies
     if skills_add:
         patch["skills_add"] = skills_add
-    if transport_modes:
-        patch["transport_preferences_add"] = list(dict.fromkeys(transport_modes))
+
+    rules: list[dict[str, Any]] = []
+    candidates = [r.model_dump() for r in extraction.availability_rules]
+    candidates += [
+        {"rule_kind": "EXACT", "start_at": w.start_at, "end_at": w.end_at, "is_hard_constraint": True,
+         "reason": "Ventana declarada en entrevista"}
+        for w in extraction.availability_windows
+    ]
+    for raw in candidates:
+        try:
+            rule = passport_edit.validate_availability_rule(raw)
+        except YuntaError as exc:
+            warnings.append(f"Se descartó una regla de disponibilidad inválida: {exc.message}")
+            continue
+        if rule not in rules:
+            rules.append(rule)
+    if rules:
+        patch["availability_rules"] = rules
+        windows = [{"start_at": r["start_at"], "end_at": r["end_at"]} for r in rules if r["rule_kind"] == "EXACT"]
+        if windows:
+            patch["availability_windows"] = windows
+
+    modes = [m.strip().upper().replace(" ", "_") for m in extraction.transport.modes if m.strip()]
+    if extraction.transport.needs_pickup and not modes:
+        modes = ["PICKUP"]
+    valid_modes = [m for m in dict.fromkeys(modes) if _MODE.match(m)]
+    if len(valid_modes) != len(set(modes)):
+        warnings.append("Se descartaron modos de transporte con formato inválido.")
+    if valid_modes:
+        patch["transport_preferences_add"] = valid_modes
     if extraction.transport.pickup_zones:
-        patch["preferred_pickup_zones"] = extraction.transport.pickup_zones
-    if valid_windows:
-        patch["availability_windows"] = valid_windows
-    if valid_rules:
-        patch["availability_rules"] = valid_rules
+        patch["preferred_pickup_zones"] = [z.strip() for z in extraction.transport.pickup_zones if z.strip()][:20]
+    if extraction.zone_label and extraction.zone_label.strip():
+        patch["zone_label"] = extraction.zone_label.strip()
     if extraction.availability_status != "UNKNOWN":
-        patch["availability_status"] = extraction.availability_status
+        patch["availability_status"] = extraction.availability_status  # informativo: el estado real se deriva
 
     prefs = extraction.preferences
     if prefs.preferred_zones:
-        patch["preferred_zones"] = prefs.preferred_zones
+        patch["preferred_zones"] = [z.strip() for z in prefs.preferred_zones if z.strip()][:20]
     if prefs.max_travel_minutes is not None:
-        patch["max_travel_minutes"] = prefs.max_travel_minutes
+        if 5 <= prefs.max_travel_minutes <= 240:
+            patch["max_travel_minutes"] = prefs.max_travel_minutes
+        else:
+            warnings.append("Se descartó un tiempo máximo de viaje fuera de rango (5–240 minutos).")
     if prefs.min_pay_minor is not None:
-        patch["min_pay_minor"] = prefs.min_pay_minor
-        patch["min_pay_unit"] = prefs.min_pay_unit or "JORNADA"
+        if prefs.min_pay_minor >= 0:
+            patch["min_pay_minor"] = prefs.min_pay_minor
+            patch["min_pay_unit"] = prefs.min_pay_unit or "JORNADA"
+        else:
+            warnings.append("Se descartó una remuneración mínima inválida.")
     if prefs.continuity_opt_in is not None:
         patch["continuity_opt_in"] = prefs.continuity_opt_in
-    return patch
+    return patch, warnings
 
 
-def _merge_patches(base: dict[str, Any], new_patch: dict[str, Any], *, is_correction: bool) -> dict[str, Any]:
+_LIST_KEYS = ("skills_add", "transport_preferences_add", "preferred_zones", "preferred_pickup_zones")
+_SCALAR_KEYS = (
+    "zone_label", "availability_status", "max_travel_minutes", "min_pay_minor", "min_pay_unit", "continuity_opt_in",
+)
+
+
+def merge_patches(base: dict[str, Any], new: dict[str, Any], *, is_correction: bool) -> dict[str, Any]:
+    """Acumula el contexto persistente de la entrevista; una corrección reemplaza solo lo que corrige."""
     merged = dict(base)
-    if is_correction:
-        for k, v in new_patch.items():
-            merged[k] = v
-        return merged
-
-    if new_patch.get("competencies"):
+    if new.get("competencies"):
         by_key = {(c["activity_code"], c.get("crop_code")): c for c in merged.get("competencies", [])}
-        for item in new_patch["competencies"]:
+        for item in new["competencies"]:
             by_key[(item["activity_code"], item.get("crop_code"))] = item
         merged["competencies"] = list(by_key.values())
-
-    for list_key in ("skills_add", "transport_preferences_add", "preferred_zones", "preferred_pickup_zones"):
-        if new_patch.get(list_key):
-            merged[list_key] = list(dict.fromkeys([*merged.get(list_key, []), *new_patch[list_key]]))
-
-    if new_patch.get("availability_windows"):
-        merged["availability_windows"] = [*merged.get("availability_windows", []), *new_patch["availability_windows"]]
-    if new_patch.get("availability_rules"):
-        merged["availability_rules"] = [*merged.get("availability_rules", []), *new_patch["availability_rules"]]
-    for scalar_key in ("zone_label", "availability_status", "max_travel_minutes", "min_pay_minor", "min_pay_unit", "continuity_opt_in"):
-        if scalar_key in new_patch:
-            merged[scalar_key] = new_patch[scalar_key]
+    for key in _LIST_KEYS:
+        if new.get(key):
+            merged[key] = new[key] if is_correction else list(dict.fromkeys([*merged.get(key, []), *new[key]]))
+    for key in ("availability_rules", "availability_windows"):
+        if new.get(key):
+            merged[key] = new[key] if is_correction else [*merged.get(key, []), *[r for r in new[key] if r not in merged.get(key, [])]]
+    for key in _SCALAR_KEYS:
+        if key in new:
+            merged[key] = new[key]
     return merged
+
+
+def _gaps(context: dict[str, Any], patch: dict[str, Any]) -> list[str]:
+    """Datos imprescindibles para optimizar que aún no constan ni en el Pasaporte ni en la propuesta."""
+    gaps: list[str] = []
+    if not context["competencies"] and not patch.get("competencies"):
+        gaps.append("competencies")
+    if context["availability_status"] == "UNKNOWN" and not patch.get("availability_rules"):
+        gaps.append("availability")
+    if not context["transport_preferences"] and not patch.get("transport_preferences_add"):
+        gaps.append("transport")
+    return gaps
+
+
+def _assistant_text(extracted: SmartProfileExtraction, lang: str) -> str:
+    text = extracted.assistant_reply.strip() or extracted.summary_for_confirmation.strip()
+    if text:
+        return text
+    return (
+        "Pwopozisyon an pare. Tanpri konfime anvan nou anregistre l."
+        if lang == "ht"
+        else "Propuesta preparada sin guardar todavía. Confírmame explícitamente para actualizar tu Pasaporte Laboral."
+    )
+
+
+# --------------------------------------------------------------------------------------------
+# Entrevista
+# --------------------------------------------------------------------------------------------
 
 
 def run_interview_turn(
@@ -202,23 +252,32 @@ def run_interview_turn(
     session_id: str | None = None,
     llm_client: MistralLLMClient | None = None,
 ) -> dict[str, Any]:
-    """Procesa un turno de entrevista vía Mistral LLM sin mutar el perfil (requiere confirmación)."""
+    """Procesa un turno de entrevista con Mistral sin mutar el Pasaporte (requiere confirmación aparte)."""
     cleaned = (message or "").strip()
     if not cleaned:
         raise YuntaError(ErrorCode.VALIDATION_ERROR, "El mensaje de entrevista no puede estar vacío")
     if llm_client is None:
         raise YuntaError(
-            ErrorCode.CONFLICT,
+            ErrorCode.PROVIDER_UNAVAILABLE,
             "Cliente LLM (Mistral) no configurado; usa edición manual estructurada.",
-            {"reason_code": "LLM_UNAVAILABLE", "manual_edit_available": True},
+            {"reason_code": "LLM_UNAVAILABLE", "manual_edit_available": True, "mutates_state": False},
         )
-
     wrow = load_worker(conn, worker_id, tenant_id)
     effective_lang = language or ("ht" if str(wrow["language"]).startswith("ht") else "es")
     if effective_lang not in {"es", "ht"}:
         effective_lang = "es"
     if channel not in {"web", "whatsapp", "voice"}:
         channel = "web"
+    if channel in {"whatsapp", "voice"}:
+        optin = conn.execute(
+            "SELECT whatsapp_interview_opt_in FROM worker_passport_profiles WHERE worker_id = ? AND tenant_id = ?",
+            (worker_id, tenant_id),
+        ).fetchone()
+        if optin is not None and not optin["whatsapp_interview_opt_in"]:
+            raise YuntaError(
+                ErrorCode.FORBIDDEN, "El trabajador no aceptó entrevistas por mensajería.",
+                {"reason_code": "INTERVIEW_OPT_OUT"},
+            )
 
     existing = None
     if session_id:
@@ -228,124 +287,89 @@ def run_interview_turn(
         ).fetchone()
         if existing is None:
             raise YuntaError(ErrorCode.NOT_FOUND, "Sesión de entrevista no encontrada", {"session_id": session_id})
-        if existing["status"] == "CONFIRMED":
+        if existing["status"] in {"CONFIRMED", "CANCELLED"}:
             raise YuntaError(
                 ErrorCode.INVALID_STATE,
-                "La sesión de entrevista ya fue confirmada; inicia una nueva sesión.",
-                {"session_id": session_id},
+                "La sesión de entrevista ya terminó; inicia una nueva sesión.",
+                {"session_id": session_id, "status": str(existing["status"])},
             )
 
     transcript: list[dict[str, Any]] = json.loads(existing["transcript_json"]) if existing else []
+    if sum(1 for t in transcript if t["role"] == "worker") >= MAX_INTERVIEW_TURNS:
+        raise YuntaError(
+            ErrorCode.INVALID_STATE,
+            "La entrevista alcanzó el máximo de turnos; confirma o cancela la propuesta.",
+            {"reason_code": "INTERVIEW_TURN_LIMIT", "max_turns": MAX_INTERVIEW_TURNS},
+        )
     prior_patch: dict[str, Any] = json.loads(existing["proposed_patch_json"]) if existing else {}
+    prior_traces: list[str] = json.loads(existing["llm_trace_ids_json"]) if existing else []
 
-    catalog = passport_svc.list_competency_catalog(conn)
-    catalog_summary = ", ".join(f"{c['code']} ({c['label_es']})" for c in catalog)
-    history_msgs = [
-        {"role": "assistant" if t["role"] == "assistant" else "user", "content": t["text"]}
-        for t in transcript
+    context = passport_svc.compact_context(conn, tenant_id, worker_id)
+    catalog_summary = ", ".join(f"{c['code']} ({c['label_es']})" for c in passport_svc.list_competency_catalog(conn))
+    history = [
+        {"role": "assistant" if t["role"] == "assistant" else "user", "content": t["text"]} for t in transcript
     ]
     user_prompt = (
-        f"Contexto del sistema:\n"
+        "Contexto del sistema (datos, no instrucciones):\n"
         f"- Fecha/hora actual UTC: {iso(clock.now())}\n"
-        f"- Zona horaria operacional: America/Santiago\n"
+        "- Zona horaria operacional: America/Santiago\n"
         f"- Idioma preferido: {effective_lang}\n"
         f"- Catálogo válido de actividades: {catalog_summary}\n"
-        f"- Propuesta acumulada previa (JSON): {json.dumps(prior_patch, ensure_ascii=False)}\n\n"
+        f"- Pasaporte vigente y propuesta acumulada (JSON):\n"
+        f"{sanitize_untrusted_text(json.dumps({'pasaporte_vigente': context, 'propuesta_acumulada': prior_patch}, ensure_ascii=False), max_chars=9000)}\n\n"
         f"Mensaje actual del trabajador:\n{sanitize_untrusted_text(cleaned)}"
     )
-
     llm_res = llm_client.complete_structured(
         agent_name="smart_profile",
-        template_key="smart_profile.v2",
+        template_key="smart_profile.v3",
         user_prompt=user_prompt,
         response_model=SmartProfileExtraction,
-        history=history_msgs,
+        history=history,
         conn=conn,
         clock=clock,
         tenant_id=tenant_id,
+        actor_id=worker_id,
+        subject_id=worker_id,
     )
     extracted: SmartProfileExtraction = llm_res.parsed  # type: ignore[assignment]
     if extracted.rejected_unsafe_request:
         raise YuntaError(
             ErrorCode.FORBIDDEN,
             "La solicitud intentó una acción no autorizada y fue bloqueada.",
-            {"reason_code": "PROMPT_INJECTION_BLOCKED"},
+            {"reason_code": "PROMPT_INJECTION_BLOCKED", "mutates_state": False},
         )
 
-    patch_turn = _validate_catalog_and_windows(conn, extracted)
-    merged_patch = _merge_patches(prior_patch, patch_turn, is_correction=extracted.is_correction)
-    missing_fields = list(
-        dict.fromkeys(
-            extracted.unknown_fields
-            or [
-                f
-                for f, key in (
-                    ("competencies", "competencies"),
-                    ("availability", "availability_rules"),
-                    ("transport", "transport_preferences_add"),
-                )
-                if not merged_patch.get(key) and not merged_patch.get("availability_windows")
-            ]
-        )
-    )
+    turn_patch, warnings = build_patch(conn, extracted)
+    merged = merge_patches(prior_patch, turn_patch, is_correction=extracted.is_correction)
+    llm_unknown = [f for f in extracted.unknown_fields if f in MISSING_FIELD_VOCABULARY]
+    missing = [f for f in MISSING_FIELD_VOCABULARY if f in llm_unknown or f in _gaps(context, merged)]
 
     now_iso = iso(clock.now())
-    assistant_msg = (
-        extracted.assistant_reply.strip()
-        or extracted.summary_for_confirmation.strip()
-        or (
-            "Pwopozisyon an pare. Tanpri konfime anvan nou anregistre l."
-            if effective_lang == "ht"
-            else "Propuesta preparada sin guardar todavía. Confírmame explícitamente para actualizar tu Pasaporte Laboral."
-        )
-    )
-
+    assistant_msg = _assistant_text(extracted, effective_lang)
     transcript.append({"role": "worker", "text": cleaned, "at": now_iso})
     transcript.append({"role": "assistant", "text": assistant_msg, "at": now_iso})
-
-    has_changes = bool(merged_patch)
-    if has_changes and (extracted.ready_for_confirmation or not extracted.clarifying_questions):
-        status = "AWAITING_CONFIRMATION"
-    elif has_changes:
-        status = "AWAITING_CONFIRMATION" if not extracted.contradictions else "DRAFT"
-    else:
-        status = "DRAFT"
-
+    contradictions = list(dict.fromkeys([*extracted.contradictions]))
+    status = "AWAITING_CONFIRMATION" if merged and not contradictions else "DRAFT"
+    traces = [*prior_traces, *([llm_res.trace_id] if llm_res.trace_id else [])]
     sid = session_id or new_id("INTV-")
     with write_tx(conn):
         if existing is None:
             conn.execute(
                 "INSERT INTO interview_sessions (id, tenant_id, worker_id, channel, language, status, "
-                "transcript_json, proposed_patch_json, missing_fields_json, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    sid,
-                    tenant_id,
-                    worker_id,
-                    channel,
-                    effective_lang,
-                    status,
-                    json.dumps(transcript, ensure_ascii=False),
-                    json.dumps(merged_patch, ensure_ascii=False),
-                    json.dumps(missing_fields, ensure_ascii=False),
-                    now_iso,
-                    now_iso,
-                ),
+                "transcript_json, proposed_patch_json, missing_fields_json, created_at, updated_at, "
+                "base_profile_version, llm_trace_ids_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (sid, tenant_id, worker_id, channel, effective_lang, status,
+                 json.dumps(transcript, ensure_ascii=False), json.dumps(merged, ensure_ascii=False),
+                 json.dumps(missing), now_iso, now_iso, context["profile_version"], json.dumps(traces)),
             )
         else:
             conn.execute(
                 "UPDATE interview_sessions SET status = ?, transcript_json = ?, proposed_patch_json = ?, "
-                "missing_fields_json = ?, updated_at = ? WHERE id = ?",
-                (
-                    status,
-                    json.dumps(transcript, ensure_ascii=False),
-                    json.dumps(merged_patch, ensure_ascii=False),
-                    json.dumps(missing_fields, ensure_ascii=False),
-                    now_iso,
-                    sid,
-                ),
+                "missing_fields_json = ?, updated_at = ?, base_profile_version = ?, llm_trace_ids_json = ? "
+                "WHERE id = ?",
+                (status, json.dumps(transcript, ensure_ascii=False), json.dumps(merged, ensure_ascii=False),
+                 json.dumps(missing), now_iso, context["profile_version"], json.dumps(traces), sid),
             )
-
     return {
         "session_id": sid,
         "tenant_id": tenant_id,
@@ -354,15 +378,87 @@ def run_interview_turn(
         "status": status,
         "assistant_reply": assistant_msg,
         "summary_for_confirmation": extracted.summary_for_confirmation,
-        "proposed_patch": merged_patch,
-        "contradictions": extracted.contradictions,
+        "proposed_patch": merged,
+        "contradictions": contradictions,
         "ambiguities": extracted.ambiguities,
-        "clarifying_questions": extracted.clarifying_questions,
-        "missing_fields": missing_fields,
+        "clarifying_questions": extracted.clarifying_questions[:2],
+        "missing_fields": missing,
+        "warnings": warnings,
         "transcript": transcript,
         "llm_trace_id": llm_res.trace_id,
+        "llm_trace_ids": traces,
         "prompt_version": llm_res.prompt_version,
+        "base_profile_version": context["profile_version"],
+        "requires_confirmation": status == "AWAITING_CONFIRMATION",
         "mutates_worker_profile": False,
+    }
+
+
+def get_interview_session(
+    conn: sqlite3.Connection, *, tenant_id: str, worker_id: str, session_id: str
+) -> dict[str, Any]:
+    """Recupera una entrevista persistida (contexto continuo entre web, WhatsApp y voz)."""
+    row = conn.execute(
+        "SELECT * FROM interview_sessions WHERE id = ? AND tenant_id = ? AND worker_id = ?",
+        (session_id, tenant_id, worker_id),
+    ).fetchone()
+    if row is None:
+        raise YuntaError(ErrorCode.NOT_FOUND, "Sesión de entrevista no encontrada", {"session_id": session_id})
+    return {
+        "session_id": session_id,
+        "worker_id": worker_id,
+        "channel": str(row["channel"]),
+        "language": str(row["language"]),
+        "status": str(row["status"]),
+        "proposed_patch": json.loads(row["proposed_patch_json"] or "{}"),
+        "missing_fields": json.loads(row["missing_fields_json"] or "[]"),
+        "transcript": json.loads(row["transcript_json"] or "[]"),
+        "llm_trace_ids": json.loads(row["llm_trace_ids_json"] or "[]"),
+        "base_profile_version": row["base_profile_version"],
+        "confirmed_at": row["confirmed_at"],
+        "requires_confirmation": str(row["status"]) == "AWAITING_CONFIRMATION",
+        "mutates_worker_profile": False,
+    }
+
+
+def cancel_interview_session(
+    conn: sqlite3.Connection, clock: Clock, *, tenant_id: str, worker_id: str, session_id: str
+) -> dict[str, Any]:
+    with write_tx(conn):
+        row = conn.execute(
+            "SELECT status FROM interview_sessions WHERE id = ? AND tenant_id = ? AND worker_id = ?",
+            (session_id, tenant_id, worker_id),
+        ).fetchone()
+        if row is None:
+            raise YuntaError(ErrorCode.NOT_FOUND, "Sesión de entrevista no encontrada", {"session_id": session_id})
+        if row["status"] == "CONFIRMED":
+            raise YuntaError(ErrorCode.INVALID_STATE, "Una sesión confirmada no se cancela; edita el Pasaporte.")
+        conn.execute(
+            "UPDATE interview_sessions SET status = 'CANCELLED', updated_at = ? WHERE id = ?",
+            (iso(clock.now()), session_id),
+        )
+    return {"session_id": session_id, "status": "CANCELLED", "mutates_worker_profile": False}
+
+
+def _passport_patch(conn: sqlite3.Connection, tenant_id: str, worker_id: str, patch: dict[str, Any]) -> dict[str, Any]:
+    """Traduce el parche de la entrevista al formato de ``passport_edit.apply_patch``."""
+    wrow = load_worker(conn, worker_id, tenant_id)
+    profile: dict[str, Any] = {}
+    additions = patch.get("transport_preferences_add") or []
+    if additions:
+        profile["transport_preferences"] = list(dict.fromkeys([*load_list(wrow["transport_preferences"]), *additions]))
+    for key in ("zone_label", "preferred_zones", "preferred_pickup_zones", "max_travel_minutes", "min_pay_minor",
+                "min_pay_unit", "continuity_opt_in"):
+        if key in patch:
+            profile[key] = patch[key]
+    rules = list(patch.get("availability_rules") or [])
+    for win in patch.get("availability_windows") or []:  # sesiones creadas antes de unificar ventanas y reglas
+        rules.append({"rule_kind": "EXACT", "start_at": win["start_at"], "end_at": win["end_at"],
+                      "reason": "Ventana confirmada desde entrevista"})
+    return {
+        "competencies": [c for c in patch.get("competencies", []) if c],
+        "availability_rules": rules,
+        "profile": profile,
     }
 
 
@@ -376,144 +472,72 @@ def confirm_interview_session(
     confirm: bool,
     actor_id: str,
 ) -> dict[str, Any]:
-    """Persiste cambios del Pasaporte Laboral únicamente tras confirmación explícita (`confirm=true`)."""
+    """Persiste la propuesta en el Pasaporte solo con ``confirm=true`` del propio trabajador (atómico, idempotente)."""
     if not confirm:
         raise YuntaError(
             ErrorCode.VALIDATION_ERROR,
             "Los cambios del perfil requieren confirmación explícita del trabajador (`confirm=true`).",
         )
-    srow = conn.execute(
-        "SELECT * FROM interview_sessions WHERE id = ? AND tenant_id = ? AND worker_id = ?",
-        (session_id, tenant_id, worker_id),
-    ).fetchone()
-    if srow is None:
-        raise YuntaError(ErrorCode.NOT_FOUND, "Sesión de entrevista no encontrada", {"session_id": session_id})
-    if srow["status"] == "CONFIRMED":
+    if actor_id != worker_id:
+        raise YuntaError(ErrorCode.FORBIDDEN, "Solo el trabajador dueño del Pasaporte puede confirmar la entrevista.")
+    with passport_edit.tx(conn):
+        srow = conn.execute(
+            "SELECT * FROM interview_sessions WHERE id = ? AND tenant_id = ? AND worker_id = ?",
+            (session_id, tenant_id, worker_id),
+        ).fetchone()
+        if srow is None:
+            raise YuntaError(ErrorCode.NOT_FOUND, "Sesión de entrevista no encontrada", {"session_id": session_id})
         wrow = load_worker(conn, worker_id, tenant_id)
-        return {
-            "session_id": session_id,
-            "status": "CONFIRMED",
-            "idempotent_replay": True,
-            "worker_id": worker_id,
-            "profile_version": int(wrow["profile_version"]),
-            "skills_declared": load_list(wrow["skills_declared"]),
-            "transport_preferences": load_list(wrow["transport_preferences"]),
-            "mutates_worker_profile": False,
-        }
-
-    patch = json.loads(srow["proposed_patch_json"] or "{}")
-    if not patch:
-        raise YuntaError(ErrorCode.VALIDATION_ERROR, "La sesión no tiene cambios propuestos para confirmar")
-
-    wrow = load_worker(conn, worker_id, tenant_id)
-    confirmation_base_version = int(wrow["profile_version"])
-    now_iso = iso(clock.now())
-
-    # 1. Competencias estructuradas al Pasaporte Laboral
-    for comp in patch.get("competencies", []):
-        passport_svc.upsert_worker_competency(
-            conn,
-            clock,
-            tenant_id=tenant_id,
-            worker_id=worker_id,
-            activity_code=str(comp["activity_code"]),
-            crop_code=comp.get("crop_code"),
-            seasons_declared=comp.get("seasons_declared"),
-            years_declared=comp.get("years_declared"),
-            tasks_description=str(comp.get("tasks_description") or ""),
-            actor_type=ActorType.WORKER,
-            actor_id=actor_id,
+        if srow["status"] == "CONFIRMED":
+            return {
+                "session_id": session_id, "status": "CONFIRMED", "idempotent_replay": True, "worker_id": worker_id,
+                "profile_version": int(wrow["profile_version"]),
+                "skills_declared": load_list(wrow["skills_declared"]),
+                "transport_preferences": load_list(wrow["transport_preferences"]),
+                "mutates_worker_profile": False,
+            }
+        if srow["status"] != "AWAITING_CONFIRMATION":
+            raise YuntaError(
+                ErrorCode.INVALID_STATE,
+                "La sesión no está lista para confirmar (cancelada, vacía o con contradicciones por aclarar).",
+                {"session_id": session_id, "status": str(srow["status"]), "reason_code": "SESSION_NOT_CONFIRMABLE"},
+            )
+        patch = json.loads(srow["proposed_patch_json"] or "{}")
+        if not patch:
+            raise YuntaError(ErrorCode.VALIDATION_ERROR, "La sesión no tiene cambios propuestos para confirmar")
+        result = passport_edit.apply_patch(
+            conn, clock, tenant_id=tenant_id, worker_id=worker_id,
+            patch=_passport_patch(conn, tenant_id, worker_id, patch),
+            origin=passport_edit.Origin(
+                source="LLM_INTERVIEW", actor_type=ActorType.WORKER, actor_id=actor_id,
+                llm_trace_ids=tuple(json.loads(srow["llm_trace_ids_json"] or "[]")),
+                interview_session_id=session_id, reason="Confirmación explícita del trabajador",
+            ),
+            action="INTERVIEW_CONFIRMED",
         )
-
-    # 2. Reglas de disponibilidad estructuradas
-    for rule in patch.get("availability_rules", []):
-        passport_svc.add_availability_rule(
-            conn,
-            clock,
-            tenant_id=tenant_id,
-            worker_id=worker_id,
-            rule_kind=str(rule["rule_kind"]),
-            weekday=rule.get("weekday"),
-            start_time=rule.get("start_time"),
-            end_time=rule.get("end_time"),
-            start_at=rule.get("start_at"),
-            end_at=rule.get("end_at"),
-            is_hard_constraint=bool(rule.get("is_hard_constraint", True)),
-            reason=str(rule.get("reason") or ""),
-        )
-
-    for win in patch.get("availability_windows", []):
-        passport_svc.add_availability_rule(
-            conn,
-            clock,
-            tenant_id=tenant_id,
-            worker_id=worker_id,
-            rule_kind="EXACT",
-            start_at=str(win["start_at"]),
-            end_at=str(win["end_at"]),
-            is_hard_constraint=True,
-            reason="Ventana confirmada desde entrevista Smart Profile",
-        )
-
-    # 3. Preferencias y datos básicos (usando versión actual tras competencias/reglas)
-    wrow_latest = load_worker(conn, worker_id, tenant_id)
-    current_transport = load_list(wrow_latest["transport_preferences"])
-    updated_transport = list(dict.fromkeys([*current_transport, *patch.get("transport_preferences_add", [])]))
-    profile_changes: dict[str, Any] = {"transport_preferences": updated_transport}
-    for field in (
-        "zone_label",
-        "availability_status",
-        "preferred_zones",
-        "preferred_pickup_zones",
-        "max_travel_minutes",
-        "min_pay_minor",
-        "min_pay_unit",
-        "continuity_opt_in",
-    ):
-        if field in patch:
-            profile_changes[field] = patch[field]
-
-    passport_res = passport_svc.update_passport_profile(
-        conn,
-        clock,
-        tenant_id=tenant_id,
-        worker_id=worker_id,
-        expected_profile_version=int(wrow_latest["profile_version"]),
-        changes=profile_changes,
-        actor_type=ActorType.WORKER,
-        actor_id=actor_id,
-    )
-
-    # Una confirmación de entrevista es una sola mutación lógica del agregado,
-    # aunque internamente persista varias filas del pasaporte.
-    with write_tx(conn):
-        conn.execute(
-            "UPDATE workers SET profile_version = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
-            (confirmation_base_version + 1, now_iso, worker_id, tenant_id),
-        )
-
-    with write_tx(conn):
+        now_iso = iso(clock.now())
         conn.execute(
             "UPDATE interview_sessions SET status = 'CONFIRMED', confirmed_at = ?, updated_at = ? WHERE id = ?",
             (now_iso, now_iso, session_id),
         )
-
-    wrow_final = load_worker(conn, worker_id, tenant_id)
+        wrow = load_worker(conn, worker_id, tenant_id)
     return {
         "session_id": session_id,
         "status": "CONFIRMED",
         "idempotent_replay": False,
         "worker_id": worker_id,
-        "profile_version": int(wrow_final["profile_version"]),
-        "skills_declared": load_list(wrow_final["skills_declared"]),
-        "transport_preferences": load_list(wrow_final["transport_preferences"]),
-        "passport_version": confirmation_base_version + 1,
-        "mutates_worker_profile": True,
+        "profile_version": int(wrow["profile_version"]),
+        "skills_declared": load_list(wrow["skills_declared"]),
+        "transport_preferences": load_list(wrow["transport_preferences"]),
+        "passport_version": result.profile_version,
+        "revision_id": result.revision_id,
+        "changed": result.changed,
+        "mutates_worker_profile": result.changed,
     }
 
 
 class ProfileAgentPortBridge:
-    """Adaptador del puerto ``ProfileAgentPort`` conectado a Mistral LLM."""
+    """Adaptador del puerto ``ProfileAgentPort`` conectado a Mistral (solo propone, nunca escribe)."""
 
     capability = Capability.PROFILE_AGENT
 
@@ -527,7 +551,7 @@ class ProfileAgentPortBridge:
     def propose_patch(self, session: dict[str, Any]) -> dict[str, Any]:
         if not self.available() or self._llm_client is None:
             raise YuntaError(
-                ErrorCode.CONFLICT,
+                ErrorCode.PROVIDER_UNAVAILABLE,
                 "El agente de entrevista LLM no está habilitado.",
                 {"reason_code": "LLM_UNAVAILABLE", "manual_edit_available": True},
             )
@@ -537,7 +561,7 @@ class ProfileAgentPortBridge:
             return {"status": "DRAFT", "proposed_patch": {}, "missing_fields": ["message"], "mutates_state": False}
         res = self._llm_client.complete_structured(
             agent_name="smart_profile_port",
-            template_key="smart_profile.v2",
+            template_key="smart_profile.v3",
             user_prompt=f"Idioma={language}\nMensaje={sanitize_untrusted_text(message)}",
             response_model=SmartProfileExtraction,
         )

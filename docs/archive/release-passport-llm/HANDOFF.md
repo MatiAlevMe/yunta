@@ -130,3 +130,19 @@ Deuda abierta: web/contratos (B-139), Agente 3 (B-140), disponibilidad semanal n
 No reabras el slug sin una decisión nueva; no publiques main sin autorización.
 ```
 
+## Adenda post-cierre (2026-12-06) — sobre inválido y smoke CLI
+
+Trabajo posterior al cierre del slug, integrado en `develop` desde `fix/llm-envelope-fail-closed`. Se registra
+aquí para no reabrir un slug cerrado.
+
+- `agents/llm_client.py`: un `200` con sobre JSON que no es objeto (p. ej. `[]`), o con `choices`/`usage` de
+  tipo inesperado, responde `503 LLM_INVALID_OUTPUT` con `manual_edit_available=true` y deja traza
+  `INVALID_OUTPUT`; ya no puede escapar un `KeyError`/`AttributeError` sin tipar.
+- `python -m yunta.agents.live_smoke` (desde `app/backend`): una llamada real por contrato de agente (seis)
+  con datos sintéticos y SQLite en memoria; imprime estado, latencia, tokens y huellas, nunca el contenido ni
+  la clave. Sin proveedor sale con código 2 sin tocar la red; un caso fallido no corta los demás.
+- `.env.example` y `app/backend/README.md`: `MISTRAL_API_KEY` tiene prioridad sobre `LLM_API_KEY` y ya no se
+  declara un cliente inexistente.
+- Verificación: `pytest app/backend/tests optimization/tests` 388 pasan + 29 subtests. El smoke real sigue
+  pendiente de una clave autorizada (B-138): lo ejecutado usa `httpx.MockTransport`.
+

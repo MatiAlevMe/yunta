@@ -97,6 +97,21 @@ la edición manual y se informan como `503` con el motivo en `error.details.reas
 Los contratos de transporte, Proof QR/OTP, dashboard y pasos de despliegue están en la guía de
 integración. [Candidato de cierre del backend](../../docs/BACKEND_FINAL_RELEASE.md)
 
+### Smoke real del proveedor LLM
+
+Desde `app/backend`, con la clave exportada en la terminal (nunca en Git ni en el chat):
+
+```powershell
+$env:LLM_ENABLED = "true"
+$env:MISTRAL_API_KEY = "<clave>"
+python -m yunta.agents.live_smoke
+```
+
+Hace una llamada real por contrato de agente (seis en total), usando una base SQLite en memoria y datos
+sintéticos. Imprime estado, latencia, tokens y la traza con huellas; no imprime el contenido ni la clave.
+Sin proveedor configurado sale con código 2 sin llamar a la red. Si un caso falla, sigue con los demás y
+sale con código 1.
+
 ## Variables de entorno
 
 | Variable | Por defecto | Uso |
@@ -132,7 +147,7 @@ integración. [Candidato de cierre del backend](../../docs/BACKEND_FINAL_RELEASE
 | `CROMA_ENABLED` / `CROMA_BASE_URL` | `false` / `https://api.croma.run` | Consulta normativa F09; sin clave responde `503` (falla cerrado) |
 | `OPTIMIZED_WAVES_ENABLED` | `false` | Habilita el despacho de propuestas F05 (ADR 0007, propuesta) |
 | `WHAT_IF_APPLY_ENABLED` | `false` | Habilita aplicar escenarios What-If con versión y hash (ADR 0007) |
-| `LLM_ENABLED` / `MISTRAL_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` | `false` / vacío / `https://api.mistral.ai/v1` / `mistral-small-latest` | Cliente Mistral estructurado para los cuatro agentes; acepta `LLM_API_KEY` como alternativa |
+| `LLM_ENABLED` / `MISTRAL_API_KEY` / `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` | `false` / vacío / vacío / `https://api.mistral.ai/v1` / `mistral-small-latest` | Cliente Mistral estructurado para los cuatro agentes; sin clave o con salida inválida falla cerrado con `503 PROVIDER_UNAVAILABLE` y edición manual disponible. `MISTRAL_API_KEY` tiene prioridad sobre `LLM_API_KEY` |
 | `PROOF_CHALLENGE_SECRET` / `PROOF_CHALLENGE_REQUIRED` / `PROOF_CHALLENGE_TTL_SECONDS` | vacío / `false` / `300` | Secreto de al menos 32 bytes, exigencia opcional y vigencia en segundos de QR/OTP |
 | `BACKGROUND_JOBS_ENABLED` / `JOBS_POLL_SECONDS` | `false` / `30` | Expiración de ofertas, reintentos de recuperación y drenaje de `outbox` en segundo plano |
 | `SIMULATION_ARTIFACTS_DIR` | vacío | Directorio de artefactos F15; vacío usa `/srv/optimization/...` o el del repositorio |

@@ -1,0 +1,53 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "yunta-backend",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "C:\\Users\\imtom\\AppData\\Local\\Temp\\claude\\s\\358811810073\\scratchpad\\local-demo\\backend.ps1"
+      ],
+      "port": 8000
+    },
+    {
+      "name": "yunta-web",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "C:\\Users\\imtom\\AppData\\Local\\Temp\\claude\\s\\358811810073\\scratchpad\\local-demo\\web.ps1"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "fi-backend",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "C:\\Users\\imtom\\AppData\\Local\\Temp\\claude\\s\\995546487172\\scratchpad\\local\\backend.ps1"
+      ],
+      "port": 8000
+    },
+    {
+      "name": "fi-web",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "C:\\Users\\imtom\\AppData\\Local\\Temp\\claude\\s\\995546487172\\scratchpad\\local\\web.ps1"
+      ],
+      "port": 5173
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 """Cliente Mistral para los agentes de Yunta: salida estructurada estricta, trazas y fail-closed.
 
 Garantías (todas verificables con ``httpx.MockTransport`` sin tocar la red; el proveedor real se prueba
-solo con credenciales autorizadas, ver ``docs/work/release-passport-llm/HANDOFF.md``):
+solo con credenciales autorizadas, ver ``docs/archive/release-passport-llm/HANDOFF.md``):
 
 * Sin ``LLM_ENABLED=true`` y clave, **ninguna** llamada sale y se responde 503 ``LLM_UNAVAILABLE``.
 * La respuesta del modelo se valida contra un modelo Pydantic con ``extra="forbid"``; si no cumple, error
@@ -195,6 +195,14 @@ PROMPT_TEMPLATES: dict[str, dict[str, str]] = {
 
 def _sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _int_or_zero(value: Any) -> int:
+    """Normaliza contadores del proveedor: un tipo inesperado no debe romper el fallo cerrado."""
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
 
 
 def provider_schema(model: type[BaseModel]) -> dict[str, Any]:
@@ -425,7 +433,10 @@ class MistralLLMClient:
                         except ValueError:
                             last_error = "INVALID_HTTP_JSON"
                             break
-                        choice = (response_data.get("choices") or [{}])[0]
+                        if not isinstance(response_data, dict):
+                            break  # un sobre que no es objeto se resuelve abajo como LLM_INVALID_OUTPUT
+                        choices_in = response_data.get("choices")
+                        choice = choices_in[0] if isinstance(choices_in, list) and choices_in else {}
                         choice = choice if isinstance(choice, dict) else {}
                         if choice.get("finish_reason") == "length" and max_tokens < 4096 and attempt < retries:
                             # Una respuesta truncada no es un fallo del proveedor: se reintenta con más espacio.
@@ -445,14 +456,28 @@ class MistralLLMClient:
             trace("ERROR", last_error, latency_ms=latency_ms)
             raise _unavailable(self.settings, "LLM_PROVIDER_ERROR", detalle=last_error, retryable=True)
 
-        choice = (response_data.get("choices") or [{}])[0]
+        if not isinstance(response_data, dict):
+            # Un 200 con un sobre que no es objeto (p. ej. ``[]``) es salida inválida, no un 500:
+            # el contrato de fallo cerrado exige 503 LLM_INVALID_OUTPUT y edición manual disponible.
+            trace(
+                "INVALID_OUTPUT", "LLM_INVALID_OUTPUT", latency_ms=latency_ms,
+                response_sha256=_sha256(json.dumps(response_data, ensure_ascii=False, sort_keys=True)),
+            )
+            raise _unavailable(
+                self.settings, "LLM_INVALID_OUTPUT", detalle="INVALID_RESPONSE_ENVELOPE", retryable=True
+            )
+
+        choices = response_data.get("choices")
+        choice = choices[0] if isinstance(choices, list) and choices else {}
         choice = choice if isinstance(choice, dict) else {}
         message = choice.get("message") if isinstance(choice.get("message"), dict) else {}
         raw_content = str(message.get("content") or "").strip()
         provider_model = str(response_data.get("model") or self.settings.llm_model)
-        usage = response_data.get("usage") or {}
-        in_tok = int(usage.get("prompt_tokens") or 0)
-        out_tok = int(usage.get("completion_tokens") or 0)
+        # El uso del proveedor puede venir ausente o con tipos inesperados: no debe romper el fallo cerrado.
+        usage_value = response_data.get("usage")
+        usage = usage_value if isinstance(usage_value, dict) else {}
+        in_tok = _int_or_zero(usage.get("prompt_tokens"))
+        out_tok = _int_or_zero(usage.get("completion_tokens"))
         cost = (
             (Decimal(in_tok) * Decimal(str(self.settings.llm_cost_input_per_mtok)))
             + (Decimal(out_tok) * Decimal(str(self.settings.llm_cost_output_per_mtok)))

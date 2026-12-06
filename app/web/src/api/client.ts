@@ -116,6 +116,7 @@ export interface YuntaApiClient {
   createWorker(payload: WorkerCreatePayload): Promise<WorkerDirectoryItem>;
   createAndPublishFaena(payload: FaenaCreatePayload): Promise<FaenaDetail>;
   updateFaena(faenaId: string, payload: FaenaUpdatePayload): Promise<FaenaDetail>;
+  applyToFaena(faenaId: string): Promise<Record<string, unknown>>;
   offerBatchFifo(faenaId: string, workerIds?: string[], maxOffers?: number): Promise<DispatchProposalResult>;
   downloadRosterCsv(faenaId: string): Promise<void>;
   proposeOptimization(): Promise<OptimizationProposal>;
@@ -462,6 +463,13 @@ export class HttpYuntaApiClient implements YuntaApiClient {
       body: JSON.stringify(payload),
     });
     return this.getFaena(faenaId);
+  }
+
+  public applyToFaena(faenaId: string): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(
+      `/api/faenas/${encodeURIComponent(faenaId)}/apply`,
+      { method: 'POST' },
+    );
   }
 
   public offerBatchFifo(

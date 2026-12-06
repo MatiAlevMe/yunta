@@ -213,6 +213,42 @@ def test_confirmed_availability_reaches_the_optimizer_snapshot(tmp_path, monkeyp
         conn.close()
 
 
+def test_interview_persists_shift_preference_and_reports_metrics(tmp_path, monkeypatch):
+    llm = ScriptedLLM((SmartProfileExtraction, _extraction(
+        competencies=[], transport={"modes": []},
+        preferences=ExtractedPreferences(preferred_shift_types=["jornada completa"]),
+    )))
+    app, _, _ = _app(tmp_path, monkeypatch, llm)
+    with TestClient(app) as client:
+        body = client.post("/api/agents/profile/interview", headers=W1,
+                           json={"message": "prefiero trabajos de jornada completa"}).json()
+        assert body["proposed_patch"]["preferred_shift_types"] == ["JORNADA_COMPLETA"]
+        assert body["llm_metrics"]["input_tokens"] == 1
+        assert body["llm_metrics"]["model"] == "scripted"
+        sid = body["session_id"]
+        assert client.post(f"/api/agents/profile/interview/{sid}/confirm", headers=W1,
+                           json={"confirm": True}).status_code == 200
+        passport = client.get("/api/passport/me", headers=W1).json()
+        assert "JORNADA_COMPLETA" in passport["preferences"]["preferred_shift_types"]
+
+
+def test_clarifying_questions_are_optional_and_do_not_block_explicit_confirmation(tmp_path, monkeypatch):
+    llm = ScriptedLLM((SmartProfileExtraction, _extraction(
+        competencies=[{"activity_code": "poda"}], transport={"modes": []},
+        clarifying_questions=["¿Qué días de la semana puedes trabajar?"],
+        ready_for_confirmation=False,
+    )))
+    app, _, _ = _app(tmp_path, monkeypatch, llm)
+    with TestClient(app) as client:
+        body = client.post("/api/agents/profile/interview", headers=W1,
+                           json={"message": "puedo trabajar de lunes a viernes"}).json()
+        assert body["status"] == "AWAITING_CONFIRMATION"
+        assert body["clarifying_questions"] == ["¿Qué días de la semana puedes trabajar?"]
+        assert body["requires_confirmation"] is True
+        assert client.post(f"/api/agents/profile/interview/{body['session_id']}/confirm", headers=W1,
+                           json={"confirm": True}).status_code == 200
+
+
 def test_only_workers_can_interview_and_whatsapp_requires_opt_in(tmp_path, monkeypatch):
     llm = ScriptedLLM((SmartProfileExtraction, _extraction()))
     app, _, _ = _app(tmp_path, monkeypatch, llm)

@@ -330,6 +330,35 @@ def recover_faena(
     return {"faena": faena, "recovery_results": results}
 
 
+@router.post("/faenas/{faena_id}/apply", status_code=201, operation_id="apply_to_faena")
+def apply_to_faena(
+    faena_id: str,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    session=Depends(require_role("WORKER")),
+    conn: sqlite3.Connection = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+):
+    """Permite al trabajador postular a una faena publicada creando una oferta D1 (no confirma cupo)."""
+    faenas_svc.get_faena(conn, faena_id, session.tenant_id)
+    result = cupos.offer(
+        conn,
+        clock,
+        tenant_id=session.tenant_id,
+        faena_id=faena_id,
+        worker_id=session.actor_id,
+        actor_id=session.actor_id,
+        idempotency_key=f"apply:{faena_id}:{session.actor_id}",
+    )
+    background_tasks.add_task(
+        schedule_outbox_dispatch,
+        request.app.state,
+        clock,
+        only_templates={"assignment.offered"},
+    )
+    return result
+
+
 def _csv_safe(value: object) -> str:
     text = "" if value is None else str(value)
     if text and text[0] in ("=", "+", "-", "@", "\t", "\r"):

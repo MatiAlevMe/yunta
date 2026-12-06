@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b --noEmit",
     "preview": "vite preview",
-    "e2e:demo": "node scripts/e2e-demo.cjs"
+    "e2e:demo": "node scripts/e2e-demo.cjs",
+    "e2e:passport:live": "node scripts/e2e-passport-live.cjs"
   },
   "dependencies": {
     "lucide-react": "^0.511.0",

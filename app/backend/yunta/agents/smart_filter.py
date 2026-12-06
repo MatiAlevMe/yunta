@@ -141,6 +141,7 @@ def parse_nl_filter(
         "extraction_mode": f"llm:{llm_res.provider}:{llm_res.model}",
         "prompt_version": llm_res.prompt_version,
         "llm_trace_id": llm_res.trace_id,
+        "llm_metrics": llm_res.metrics(),
         "extracted": {
             "required_skills": skills_clean,
             "crop_codes": [strip_accents(c) for c in ext.crop_codes if c.strip()],

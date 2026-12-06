@@ -12,8 +12,9 @@ convertirlo en autenticación de producción ni ampliar el P0 de cupos.
 
 ## Estado actual
 
-- **Git:** `feat/acceso-demo` integrada en `develop` y publicada en `origin/develop` (`b488073`); la rama de trabajo no se publicó.
+- **Git:** `feat/acceso-demo` integrada en `develop` y publicada en `origin/develop`; la rama de trabajo no se publicó.
 - **Decisión:** ADR 0006 aceptado para la demo; no habilita autenticación productiva.
+- **Fix asociado:** `ff5542a` permite cerrar la conexión SQLite en otro hilo del threadpool de FastAPI; el navegador había expuesto `500` intermitentes.
 - **Backend:** migración `006`, tabla `users`, sesiones con token opaco, `scrypt`, cookie `HttpOnly`,
   login/logout/me, seed idempotente y validación de `Origin`; suite backend en verde.
 - **Web:** login por usuario/contraseña, pestañas por rol, modo solo lectura y logout; typecheck y build
@@ -41,37 +42,44 @@ convertirlo en autenticación de producción ni ampliar el P0 de cupos.
 
 | Verificación | Resultado |
 |---|---|
-| `pytest -q` desde `app/backend` (Python 3.14.5, venv local) | **120 passed** |
-| `pytest -q --ignore=tests/test_voice.py` desde la raíz | **172 passed**, 29 subtests passed |
+| `pytest -q` desde `app/backend` (Python 3.14.5, venv local) | **121 passed** |
+| `pytest -q --ignore=tests/test_voice.py` desde la raíz | **173 passed**, 29 subtests passed |
 | `pytest -q` completo desde la raíz | Bloqueado: el venv local no tiene `python-multipart` para `tests/test_voice.py`; no se instaló |
 | `npm run typecheck` | Exit 0 |
 | `VITE_API_MODE=http npm run build` | Exit 0 |
+| Playwright local con Chrome y build servida por el backend | Login, 4 roles, oferta, aceptación, cancelación, reemplazo W01, offline con IndexedDB y revisor: OK |
+| Playwright contra Railway (`https://yunta-production.up.railway.app/`) | Login, cookie `HttpOnly`/`Secure`/`SameSite=Lax`, oferta, aceptación, cancelación, reemplazo, offline, revisor y logout: OK |
 | Login/logout real con `uvicorn` + `curl` y cookie | 200 login, 200 `/api/auth/me`, 200 dashboard, 401 tras logout |
 | Migración `006` sobre base con `001`–`005` + `ensure_demo_auth` | Aplicó solo `006`; creó 4 usuarios sin borrar el tenant |
-| Railway tras push a `develop` | Migración `006` aplicada y bundle nuevo servido; `auth_demo: SIN_CREDENCIALES` hasta cargar `DEMO_PASSWORD_*` |
+| Railway tras push a `develop` | Migración `006` aplicada, bundle nuevo y `auth_demo: OK` después de cargar `DEMO_PASSWORD_*` |
 | `X-Demo-Access` en `/api/demo/dashboard` | 200 con fixture; fallback conservado |
 
-**No verificado:** recorrido en navegador con dos perfiles, carga de variables en Railway, rotación de
-passwords, rate limiting y comportamiento detrás del proxy de Railway.
+**Estado del deploy después del E2E:** Faena A con W03 `CANCELADA`, W01 `ASISTIO` y 1 llegada sincronizada;
+Faena B limpia. Es estado sintético, no una demo limpia. Para presentar desde cero hay que reiniciar la base
+con la CLI protegida o recrear el volumen de demo.
+
+**No verificado:** rate limiting, rotación de contraseñas, reinicio limpio del deploy y comportamiento en
+un dispositivo móvil real.
 
 ## Problemas conocidos y bloqueos
 
-1. Railway no tiene CLI accesible desde el equipo; las variables se cargan en el panel web.
-2. La base existente recibe los usuarios con `ensure_demo_auth` al arrancar; falta confirmarlo en Railway.
+1. Railway no tiene CLI accesible desde el equipo; el reinicio de la demo debe hacerse desde el panel o
+   con una shell/one-off si el plan lo permite.
+2. La base del deploy quedó con estado sintético del E2E; hay que reiniciarla antes de una demo limpia.
 3. Una cookie por origen impide dos roles en la misma ventana; se usan dos perfiles.
 4. La demo pública comparte URL; las credenciales deben rotarse si se filtran.
 5. No hay rate limiting; se acepta para demo y queda como deuda B-127.
-6. El recorrido de dos perfiles y la rotación de passwords no se han probado en el navegador.
+6. El recorrido en móvil real y la rotación de contraseñas no se han probado.
 
 ## Siguiente acción
 
-`[manual: usuario]` — Cargar las credenciales demo entregadas fuera de Git en
-`DEMO_PASSWORD_CONTRATISTA`, `DEMO_PASSWORD_TRABAJADOR`, `DEMO_PASSWORD_TRABAJADOR2` y
-`DEMO_PASSWORD_REVISOR`; además `SESSION_TTL_HOURS=168` y `SESSION_COOKIE_SECURE=true`; redesplegar.
+`[manual: usuario]` — Antes de una demo limpia, reiniciar la base del deploy con
+`python -m yunta.demo --db /data/demo.sqlite reset --yes` desde una shell/one-off de Railway, o recrear el
+volumen de demo con `DEMO_SEED_IF_EMPTY=true` y `DEMO_PASSWORD_*` cargados. Rotar las contraseñas si la URL
+se comparte fuera del equipo.
 
-`[agente]` — Tras el redespliegue, verificar `auth_demo: OK` en `/api/salud`, login/logout en navegador
-con dos perfiles, cookie `Secure` en HTTPS y que el recorrido contratista/trabajador conserva el estado.
-Registrar el resultado y no commitear credenciales.
+`[agente]` — Si se habilita una shell de Railway, ejecutar el reset y confirmar `auth_demo: OK`, cero
+asignaciones y los cuatro usuarios; después repetir el Playwright contra el deploy limpio.
 
 ## Prompt de continuación
 

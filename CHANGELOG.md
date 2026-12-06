@@ -3,6 +3,22 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
 
+## Pendiente de publicación — 2026-12-06 · archivo de frontend-mvp
+
+### Changed
+
+- `docs/work/frontend-mvp/` → `docs/archive/frontend-mvp/`: archivar el slug del prototipo P0 tras
+  integrar `app/web/` en `develop`; no se declara recorrido manual ni conexión HTTP real.
+- `docs/README.md` y `docs/work/backend-core/HANDOFF.md`: retirar el slug del índice activo y actualizar
+  la ruta de referencia.
+- `BACKLOG.md`: B-115 y B-116 registran el recorrido manual pendiente y la integración HTTP real.
+
+### Verification
+
+- `app/web/` sin cambios: se archiva el slug documental, no el código.
+- `git diff --check`: OK.
+- No aplica build ni pruebas de software: cambio documental.
+
 ## Publicado — 2026-12-06 · motor matemático experimental
 
 ### Added

@@ -1,5 +1,9 @@
 # HANDOFF — frontend-mvp
 
+> **Archivado el 2026-12-06.** Prototipo P0 integrado en `develop` y operativo solo con
+> `MockYuntaApiClient`. No se declara recorrido manual ni conexión HTTP real: ambos pendientes quedan
+> como deuda B-115 y B-116 en `BACKLOG.md`.
+>
 > Máximo ~175 líneas. No es bitácora.
 
 **Slug:** `frontend-mvp` · **Actualizado:** `2026-12-06` · **Sesión:** integración en `develop` y resolución de discrepancias

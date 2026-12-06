@@ -84,6 +84,10 @@ class Settings:
     demo_access_code: str = ""
     # Siembra el escenario sintético al arrancar si la base está vacía (hosting sin CLI).
     demo_seed_if_empty: bool = False
+    # Croma normativo contextual (F09): fail-closed por defecto.
+    croma_enabled: bool = False
+    croma_api_key: str = ""
+    croma_base_url: str = "https://api.usecroma.com"
 
 
 def get_settings() -> Settings:
@@ -134,6 +138,9 @@ def get_settings() -> Settings:
         web_dist=_path_env("WEB_DIST"),
         demo_access_code=_access_code(os.getenv("DEMO_ACCESS_CODE", "")),
         demo_seed_if_empty=_flag("DEMO_SEED_IF_EMPTY", False),
+        croma_enabled=_flag("CROMA_ENABLED", False),
+        croma_api_key=os.getenv("CROMA_API_KEY", "").strip(),
+        croma_base_url=os.getenv("CROMA_BASE_URL", "https://api.usecroma.com").strip() or "https://api.usecroma.com",
     )
 
 

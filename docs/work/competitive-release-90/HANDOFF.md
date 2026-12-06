@@ -1,8 +1,8 @@
 # HANDOFF — `competitive-release-90`
 
-- **Rama:** `feat/competitive-release-90` (base `origin/develop` `c8a9707`)
+- **Rama:** `develop` (merge `7876400` desde `feat/competitive-release-90`, base `origin/develop` `c8a9707`)
 - **Responsable:** Integración end-to-end (arquitectura, OR, backend, agentes, frontend, QA)
-- **Estado:** Listo localmente para revisión de equipo e integración previa autorización.
+- **Estado:** Integrado en `develop` y preparado para publicación y despliegue automático en Railway.
 
 ## 1. Qué quedó implementado
 
@@ -23,12 +23,16 @@
 - Frontend: `npm run typecheck` y `VITE_API_MODE=http npm run build` exit `0`.
 - E2E Edge headless contra Uvicorn live: login cookie, Service Worker `sw.js`, Smart Filter -> Prellenar, CSV HTTP 200, F05, TrustCard, Simulación F15, captura offline en IndexedDB, `page.reload()` offline preservando cola y sync `SYNCED` (`0` errores 5xx / consola post-login).
 
+- Arranque puro con `app/backend/requirements.txt` (sin extras dev) + migración incremental `001..006` -> `007_agents.sql` sin pérdida de datos (`aplicadas: 7`, `/api/salud`, `/openapi.json` y `/sw.js` `200`).
+- **Docker:** daemon local no activo en este equipo Windows; la imagen se construye directamente desde `Dockerfile` en Railway (`VITE_API_MODE=http`).
+
 ## 3. Bloqueos y límites
 
 - `OPTIMIZED_WAVES_ENABLED`, `WHAT_IF_APPLY_ENABLED`, `LLM_ENABLED`, `BACKGROUND_JOBS_ENABLED` y `CROMA_ENABLED` permanecen apagadas por defecto hasta aprobación de `ADR 0007`.
-- Integrar a `develop` o `main` requiere autorización explícita del equipo (`AGENTS.md` §5 y §7).
+- Promover a `main` requiere autorización explícita y pull request (`AGENTS.md` §5 y §7).
+- Antes de una demo limpia sobre la base desplegada en Railway, reiniciar con `python -m yunta.demo --db /data/demo.sqlite reset --yes` desde shell one-off o recrear volumen con `DEMO_SEED_IF_EMPTY=true` y `DEMO_PASSWORD_*` definidos.
 
 ## 4. Siguiente acción
 
-- **Manual (equipo):** Revisar `feat/competitive-release-90` contra `origin/develop` y autorizar merge a `develop` si aprueba QA.
-- **Agente:** Integrar localmente a `develop` y verificar despliegue una vez recibida la autorización explícita.
+- **Manual (equipo):** Confirmar rollout del despliegue en Railway (`/api/salud` -> `migraciones.ultima: 7`), definir variables de entorno demo si corresponde y autorizar eventual PR de `develop` a `main`.
+- **Agente:** Verificar rollout público tras `git push origin develop` y ejecutar pruebas sobre la URL activa si el equipo lo solicita.

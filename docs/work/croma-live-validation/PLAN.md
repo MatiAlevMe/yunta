@@ -93,12 +93,11 @@ evidencia, aislamiento por tenant y degradación segura cuando el proveedor fall
 - **Verificación:** `scripts/validate_croma_integration.py`; **9/9 pasos OK**, trust card `SUPPORTED`
   y 0 registros cross-tenant; salida en `evidence/croma_integration_results.json`.
 
-### T5 · Conectividad desde Railway — pendiente de configuración
+### T5 · Conectividad desde Railway — hecha
 - **Qué:** confirmar `CROMA_ENABLED` y `CROMA_API_KEY` sin revelar la clave; ejecutar una consulta real
   desde el backend desplegado; distinguir `configured` de `live_tested`.
-- **Verificación:** `/api/salud`, `/api/capabilities` y `POST /api/evidence/normative-query`.
-- **Estado:** el backend público reporta `croma: deshabilitado`; la consulta live se ejecutó desde el
-  backend local con la clave real.
+- **Verificación:** `/api/salud` con `croma: activo` y `POST /api/evidence/normative-query` con
+  `norm_id=1191554`; **200 `OK`**, 5 referencias y sesión `CONTRACTOR`.
 
 ### T6 · Informe y cierre — hecha
 - **Qué:** consolidar métricas, fuentes, errores, correcciones, SHA auditado y limitaciones.

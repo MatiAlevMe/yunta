@@ -9,7 +9,8 @@ Pasaporte, optimización, frontend, WhatsApp ni voz.
 ## 1. Resumen ejecutivo
 
 La integración de Croma quedó funcional y probada contra la API real `https://api.croma.run` desde un
-backend Yunta local con una base demo temporal. Resultados de la corrida de evidencia:
+backend Yunta local con una base demo temporal y desde el backend desplegado en Railway. Resultados de
+la corrida de evidencia:
 
 | Resultado | Valor |
 |---|---|
@@ -25,6 +26,7 @@ backend Yunta local con una base demo temporal. Resultados de la corrida de evid
 | Persistencia de evidencia aceptada | **9/9 pasos OK** |
 | Trust card con `EVIDENCE_NORMATIVE_REFERENCE=SUPPORTED` | **Sí** |
 | Núcleo disponible con Croma caído o clave inválida | **Sí** (`/api/ready` 200) |
+| Consulta real desde Railway | **Sí** (200 `OK`, 5 referencias, sesión `CONTRACTOR`) |
 | Latencia p50 / p95 / máx | **513,3 / 719,7 / 2.026,1 ms** |
 | Créditos estimados de la corrida | **52** (26 consultas + 26 verificaciones) |
 
@@ -32,12 +34,13 @@ backend Yunta local con una base demo temporal. Resultados de la corrida de evid
 identidad, habilitación laboral, antecedentes ni registros oficiales de personas. La integración debe
 presentarse como contexto citado con revisión humana, nunca como certificación.
 
-**Estado Railway:** al cierre de esta corrida, `https://yunta-production.up.railway.app/api/salud`
-seguía reportando `"croma": "deshabilitado"` (último arranque `2026-12-06T13:29:28Z`). La validación
-live se ejecutó desde el backend local con la misma clave real. Hay dos condiciones pendientes:
-(1) `CROMA_ENABLED=true` y la clave efectiva en el servicio; (2) desplegar el adaptador corregido, porque
-el backend público sigue `develop` y no contiene los commits de este slug. Habilitar solo la bandera
-haría que el adaptador antiguo devolviera `SCHEMA_ERROR`. No se presenta como verificado desde Railway.
+**Estado Railway:** verificado. El servicio `yunta` del proyecto `aware-mercy` no tenía
+`CROMA_ENABLED` ni `CROMA_API_KEY` cargadas al inicio de la auditoría. Se cargaron ambas variables más
+`CROMA_BASE_URL=https://api.croma.run`, se redesplegó el último `develop` y el deployment
+`3893e24c-7ead-4605-becd-7c9f557b6c42` (commit `483dee9`, que contiene el merge `4fe6a01` de este slug)
+quedó `SUCCESS`. `/api/salud` reporta `"croma": "activo"` y una consulta real desde el backend desplegado
+devolvió `200 OK` con 5 referencias. Evidencia sanitizada:
+`evidence/croma_railway_probe.json`.
 
 ## 2. Capacidades reales verificadas
 
@@ -210,6 +213,7 @@ Verificación: detalle encontrado; el texto completo contiene "jornada" 3 veces
 | Latencia p95 | **719,7 ms** | Consulta de dataset |
 | Latencia máxima | **2.026,1 ms** | Incluye una consulta con mayor latencia de red |
 | Persistencia correcta | **100%** (9/9 pasos) | Consulta, evidencia, lectura, trust card, repetición, caída, núcleo y tenant |
+| Consulta real desde Railway | **200 OK** | 5 referencias; sesión `CONTRACTOR`; deployment `3893e24c` |
 | Costo estimado | **52 créditos** | 26 consultas + 26 verificaciones; sin acceso a facturación |
 
 La corrida se ejecutó el `2026-12-06` entre `13:31:13Z` y `13:31:37Z` (24,6 s de pared para 52
@@ -281,6 +285,23 @@ source.provenance = LIVE
 Esto permite que el motor de confianza muestre una referencia normativa con fecha, alcance y
 procedencia, sin convertirla en verificación de identidad ni en certificación oficial.
 
+### 8.1 Consulta real desde Railway
+
+Archivo: `evidence/croma_railway_probe.json`.
+
+| Paso | Resultado |
+|---|---|
+| `/api/salud` | 200; `croma: activo`; arranques 1; último arranque `2026-12-06T13:48:58Z` |
+| Sesión demo (`X-Demo-Access`) | 200; rol `CONTRACTOR` |
+| `POST /api/evidence/normative-query` con `norm_id=1191554` | 200; `OK`; 5 referencias |
+| `provider_request_id` | `req_c37daee9-dccc-4d6e-862c-de88890b50b8` |
+| Primera referencia | Ley 21561, Artículo 1; `LeyChile:1191554:10426155` |
+| `data_as_of` de la primera referencia | `2023-04-26` |
+| Deployment | `3893e24c-7ead-4605-becd-7c9f557b6c42`, commit `483dee9`, estado `SUCCESS` |
+
+La consulta se ejecutó contra el backend desplegado, no contra un mock ni contra el backend local. La
+sesión demo se usó solo para autorizar la lectura y el código no se imprimió ni se guardó en Git.
+
 ## 9. Seguridad y resiliencia
 
 | Prueba | Resultado |
@@ -311,6 +332,8 @@ instrucciones. Aun así, el adaptador limpia caracteres de control y limita la c
 |---|---|
 | Código del adaptador y motor de confianza | `5c72ac7` |
 | Arneses, pruebas live y evidencia sanitizada | `2925f9c` |
+| Integración en `develop` | merge `4fe6a01` (ancestro de `origin/develop` `483dee9`) |
+| Deployment Railway verificado | `3893e24c-7ead-4605-becd-7c9f557b6c42` (`483dee9`, `SUCCESS`) |
 | Base de la rama | `origin/develop` `f1396b2` |
 
 La rama `fix/croma-live-validation` es local; no se publicó en `origin`. `develop` se actualizó por
@@ -318,10 +341,10 @@ fast-forward a `origin/develop` sin conflictos antes de crear el worktree.
 
 ## 11. Limitaciones
 
-1. **Railway no quedó live-tested.** El backend público reportó `croma: deshabilitado` durante la
-   corrida y sigue desplegando `develop`, que no incluye este adaptador. La API real se probó desde el
-   backend local con la misma clave; la consulta desde Railway requiere habilitar la bandera y desplegar
-   los commits `5c72ac7`/`2925f9c` (merge autorizado a `develop` o despliegue directo de la rama).
+1. **Las variables de Railway no estaban cargadas al inicio.** El servicio `yunta` no tenía
+   `CROMA_ENABLED` ni `CROMA_API_KEY`; se cargaron y se redesplegó `develop`. Quedó verificado con
+   `/api/salud` y una consulta real. Si Railway vuelve a crear el servicio o cambia de entorno, hay que
+   repetir la carga de variables.
 2. **Ley Chile no expone los códigos consolidados en la práctica observada.** `type=codigo` devolvió 0
    resultados y `norm_id=207436` (Código del Trabajo) devolvió `found=false` el 2026-12-06. Sí se
    recuperan las leyes que modifican el Código y sus artículos mediante `norm_id`.
@@ -390,7 +413,7 @@ fast-forward a `origin/develop` sin conflictos antes de crear el worktree.
 | 0 certificaciones oficiales falsas | **Cumplido**; toda respuesta lleva limitación explícita |
 | 100% de persistencia correcta | **Cumplido** (9/9 pasos) |
 | Operación principal disponible con Croma caído | **Cumplido** (`/api/ready` 200 con clave inválida) |
-| Consulta real desde Railway | **Pendiente** de bandera/redeploy y sesión demo |
+| Consulta real desde Railway | **Cumplido** (200 OK, 5 referencias, sesión `CONTRACTOR`) |
 
 ## 14. Conclusión
 
@@ -399,6 +422,7 @@ adaptador corregido entiende el contrato real, conserva citas y fechas, bloquea 
 segura. La API real respondió a 26 consultas laborales públicas, con 26 citas verificadas y sin
 inventar evidencia. La persistencia y la trust card funcionan de extremo a extremo en el backend local.
 
-La única brecha abierta es la verificación desde Railway: el despliegue público aún reporta
-`croma: deshabilitado`. Hasta que se habilite la bandera y se redespliegue, esa parte debe describirse
-como `configured_not_live_tested`, no como funcionando.
+La verificación desde Railway también quedó cerrada: se cargaron las variables ausentes, se desplegó el
+`develop` que contiene el merge y una consulta real devolvió `200 OK` con 5 referencias. La integración
+queda funcional y probada, sin presentar a Croma como certificador ni como sustituto de la revisión
+humana.

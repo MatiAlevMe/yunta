@@ -3,6 +3,34 @@
 Registra cambios publicados o pendientes de publicación. No es un tablero de trabajo: el estado vive
 en los handoffs de los slugs activos y lo histórico en este archivo.
 
+## Pendiente de publicación — 2026-12-06 · correcciones HTTP demo-e2e
+
+### Fixed
+
+- `app/web/src/api/client.ts`: `cancelAssignment` selecciona el código de contratista (`contractor`)
+  cuando `actor_role === 'CONTRACTOR'`, evitando `403`/`401` al cancelar desde `ContractorView`.
+- `app/web/src/views/WorkerView.tsx`: opción explícita `opt_in_waitlist` (con aviso `NO VIAJES`) en
+  el diálogo de aceptación para permitir pasar a `EN_ESPERA` cuando la faena está completa.
+- `app/backend/yunta/api/demo_routes.py`: `/api/demo/capabilities` reporta `offline_arrivals` como
+  `LIVE_UNVERIFIED` (`sqlite-sync-http`) en lugar de `MOCK`.
+- `app/backend/yunta/api/routes.py`: `POST /api/arrivals/sync` devuelve el `demo_run_id` real del
+  servidor (`demo_meta`) y evita exponer estado/versión de asignaciones de otro tenant o trabajador.
+- `app/web/src/views/FieldOfflineView.tsx`: mensaje explícito cuando aún no hay cupos confirmados.
+
+### Added
+
+- `app/backend/tests/test_demo_e2e_http.py`: pruebas complementarias de cancelación por rol,
+  aislamiento multi-tenant en `/api/arrivals/sync`, capacidades, OpenAPI y guardas D13/D23 con SPA.
+
+### Verification
+
+- `pytest -q app/backend/tests`: **111 pasan**; `tests/test_voice.py -k "not live"`: **6 pasan**;
+  `optimization/tests`: **52 pasan** (29 subtests).
+- `npm run typecheck`, `npm run build` (`mock`) y `VITE_API_MODE=http npm run build`: exit 0.
+- Smoke mismo origen con Uvicorn (`WEB_DIST=app/web/dist`, `DEMO_SEED_IF_EMPTY=true`): `SMOKE_OK`
+  (incluyendo cancelación de contratista, recuperación, `/api/arrivals/sync` y `404` en D13/D23).
+- `docs/archive/demo-e2e/` permanece archivado y congelado; `docs/work/demo-e2e/` no existe.
+
 ## Pendiente de publicación — 2026-12-06 · convocatoria desde la UI
 
 ### Added

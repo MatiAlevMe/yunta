@@ -97,7 +97,7 @@ según el ADR 0003, pidiendo autorización antes de instalar cada grupo de depen
 | Límites de documentos | `PLAN.md` 299/300; `HANDOFF.md` dentro de 175 |
 | Enlaces y rutas Markdown | 10 archivos modificados revisados; 0 destinos relativos rotos |
 | Datos personales | Sin transcripción, contactos, documentos ni respuestas; fuentes privadas no trackeadas |
-| `gitleaks detect --no-git` | Sin hallazgos |
+| gitleaks 8.30.1 `git` (41 commits) y `dir`, 2026-12-06 | Sin hallazgos |
 | `git diff --check` | OK |
 | Integración | Merge documental en `develop` y publicación en `origin/develop` |
 | Aplicación/build | No aplica: cambio documental; no hay código |

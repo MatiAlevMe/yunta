@@ -17,6 +17,11 @@ from yunta.config import Settings, get_settings
 from yunta.db import read_runtime, register_boot
 from yunta.integrations.command_parser import VoiceEchoStore
 from yunta.integrations.contracts import ChannelPort, VoicePort
+from yunta.integrations.translation import (
+    LanguagePreferenceStore,
+    TranslationPort,
+    build_translator,
+)
 from yunta.integrations.voice import build_voice_adapter
 from yunta.integrations.webhook_router import build_channels_router
 from yunta.integrations.whatsapp import ChannelInboxStore, build_channel_adapter
@@ -51,6 +56,7 @@ def create_app(
     settings: Settings | None = None,
     voice_adapter: VoicePort | None = None,
     channel_adapter: ChannelPort | None = None,
+    translator: TranslationPort | None = None,
 ) -> FastAPI:
     """Construye la aplicación FastAPI (sin montar nunca /api/voice/* ni /static/audio)."""
 
@@ -62,10 +68,13 @@ def create_app(
 
         active_voice = voice_adapter or build_voice_adapter(active_settings)
         active_channel = channel_adapter or build_channel_adapter(active_settings)
+        active_translator = translator or build_translator(active_settings)
         app_instance.state.voice_adapter = active_voice
         app_instance.state.channel_adapter = active_channel
+        app_instance.state.translator = active_translator
         app_instance.state.inbox_store = ChannelInboxStore(active_settings.database_path)
         app_instance.state.echo_store = VoiceEchoStore(active_settings.database_path)
+        app_instance.state.lang_store = LanguagePreferenceStore(active_settings.database_path)
         app_instance.state.voice_capability_cached = None
 
         app_instance.state.egress = {"estado": "no verificado"}
@@ -106,6 +115,7 @@ def create_app(
             verify_provider=False
         )
         channel_cap = application.state.channel_adapter.capability_report()
+        translation_cap = application.state.translator.capability_report()
         return {
             "estado": "ok",
             "version": __version__,
@@ -129,6 +139,11 @@ def create_app(
                     "estado": channel_cap.status.value,
                     "modo": channel_cap.mode,
                     "motivo": channel_cap.reason_code,
+                },
+                "traduccion": {
+                    "estado": translation_cap.status.value,
+                    "modo": translation_cap.mode,
+                    "motivo": translation_cap.reason_code,
                 },
             },
         }

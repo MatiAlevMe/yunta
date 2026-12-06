@@ -1,4 +1,4 @@
-"""Integraciones de canal y voz de Yunta (WhatsApp Cloud API y ElevenLabs bajo ADR 0003 D23)."""
+"""Integraciones de canal, voz y traducción bidireccional de Yunta (ADR 0003 D23)."""
 
 from yunta.integrations.command_parser import (
     CommandKind,
@@ -24,6 +24,21 @@ from yunta.integrations.contracts import (
     TranscribeResult,
     VoicePort,
 )
+from yunta.integrations.relay import BidirectionalRelayService, RelayResult
+from yunta.integrations.translation import (
+    SUPPORTED_LANGUAGES,
+    DisabledTranslator,
+    LanguagePreferenceStore,
+    OpenAICompatibleTranslator,
+    TranslationInput,
+    TranslationPort,
+    TranslationResult,
+    build_translator,
+    normalize_language_code,
+    render_canonical_offer,
+    render_system_message,
+    render_voice_echo,
+)
 from yunta.integrations.voice import (
     DisabledVoiceAdapter,
     ElevenLabsVoiceAdapter,
@@ -33,29 +48,43 @@ from yunta.integrations.voice import (
 )
 
 __all__ = [
+    "BidirectionalRelayService",
     "CapabilityReport",
     "CapabilityStatus",
     "ChannelPort",
     "CommandKind",
     "DeliveryState",
+    "DisabledTranslator",
     "DisabledVoiceAdapter",
     "ElevenLabsVoiceAdapter",
     "InboundEnvelope",
     "InboundEventKind",
+    "LanguagePreferenceStore",
+    "OpenAICompatibleTranslator",
     "OutboundMessage",
     "ParsedCommand",
     "PendingVoiceAction",
+    "RelayResult",
+    "SUPPORTED_LANGUAGES",
     "SendResult",
     "SynthesizeInput",
     "SynthesizeResult",
     "TranscribeInput",
     "TranscribeResult",
+    "TranslationInput",
+    "TranslationPort",
+    "TranslationResult",
     "VoiceCommandOrchestrator",
     "VoiceEchoResult",
     "VoiceEchoStore",
     "VoicePort",
     "build_canonical_offer_tts_text",
+    "build_translator",
     "build_voice_adapter",
     "build_voice_echo_message",
+    "normalize_language_code",
     "parse_deterministic_command",
+    "render_canonical_offer",
+    "render_system_message",
+    "render_voice_echo",
 ]

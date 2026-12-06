@@ -4,6 +4,7 @@ Invariante ADR 0003 D23:
 - Nunca expone ``/api/voice/*`` ni ``/static/audio``.
 - El webhook valida ``X-Hub-Signature-256`` antes de parsear o descargar multimedia.
 - Ningún audio confirma ni cancela un cupo directamente: siempre responde con eco escrito.
+- Auto-detección de idioma en STT (Scribe v2) y retransmisión bidireccional (es <-> ht).
 """
 
 from __future__ import annotations
@@ -30,10 +31,20 @@ from yunta.integrations.contracts import (
     TranscribeInput,
     VoicePort,
 )
+from yunta.integrations.relay import BidirectionalRelayService
+from yunta.integrations.translation import (
+    LanguagePreferenceStore,
+    TranslationPort,
+    language_display_name,
+    normalize_language_code,
+    render_system_message,
+)
 from yunta.integrations.whatsapp import (
     ChannelInboxStore,
     MediaDownloadError,
     WhatsAppCloudAdapter,
+    mask_subject_ref,
+    normalize_phone,
     verify_webhook_challenge,
     verify_webhook_signature,
 )
@@ -49,12 +60,15 @@ def build_channels_router() -> APIRouter:
         """Informa capacidades reales sin secretos ni efectos externos."""
         voice_adapter: VoicePort = request.app.state.voice_adapter
         channel_adapter: ChannelPort = request.app.state.channel_adapter
+        translator: TranslationPort = request.app.state.translator
         cached_voice = getattr(request.app.state, "voice_capability_cached", None)
         voice_report = cached_voice or await voice_adapter.capability_report(verify_provider=False)
         channel_report = channel_adapter.capability_report()
+        translation_report = translator.capability_report()
         return {
             "voice": voice_report.model_dump(mode="json"),
             "channel": channel_report.model_dump(mode="json"),
+            "translation": translation_report.model_dump(mode="json"),
         }
 
     @router.get("/webhooks/whatsapp")
@@ -95,8 +109,10 @@ def build_channels_router() -> APIRouter:
 
         channel_adapter: ChannelPort = request.app.state.channel_adapter
         voice_adapter: VoicePort = request.app.state.voice_adapter
+        translator: TranslationPort = request.app.state.translator
         inbox_store: ChannelInboxStore = request.app.state.inbox_store
         echo_store: VoiceEchoStore = request.app.state.echo_store
+        lang_store: LanguagePreferenceStore = request.app.state.lang_store
 
         parser_adapter = (
             channel_adapter
@@ -126,8 +142,10 @@ def build_channels_router() -> APIRouter:
                 settings=settings,
                 voice_adapter=voice_adapter,
                 channel_adapter=channel_adapter,
+                translator=translator,
                 media_adapter=parser_adapter,
                 echo_store=echo_store,
+                lang_store=lang_store,
                 now=now,
             )
 
@@ -140,6 +158,8 @@ async def _send_reply(
     channel_adapter: ChannelPort,
     envelope: InboundEnvelope,
     text: str,
+    *,
+    locale: str = "es",
 ) -> None:
     if not envelope.reply_target:
         return
@@ -149,10 +169,79 @@ async def _send_reply(
         recipient_ref=envelope.reply_target,
         kind="TEXT",
         text=text,
+        locale=locale,
         correlation_id=envelope.correlation_id,
         epoch=envelope.epoch,
     )
     await channel_adapter.send(outbound)
+
+
+def _resolve_counterpart_target(settings: Any, sender_phone: str | None) -> tuple[str, str] | None:
+    """Si hay contratista configurado para demo bidireccional, resuelve (recipient_ref, phone)."""
+    contractor_phone = normalize_phone(getattr(settings, "whatsapp_contractor_number", ""))
+    clean_sender = normalize_phone(sender_phone or "")
+    if not contractor_phone or not clean_sender:
+        return None
+    if clean_sender != contractor_phone:
+        return mask_subject_ref(contractor_phone), contractor_phone
+    # Si quien escribe es el contratista, busca el primer trabajador autorizado distinto en allowlist.
+    for candidate in getattr(settings, "whatsapp_allowed_numbers", ()):
+        clean_cand = normalize_phone(candidate)
+        if clean_cand and clean_cand != contractor_phone:
+            return mask_subject_ref(clean_cand), clean_cand
+    return None
+
+
+async def _try_bidirectional_relay(
+    envelope: InboundEnvelope,
+    *,
+    text: str,
+    sender_lang: str,
+    settings: Any,
+    voice_adapter: VoicePort,
+    channel_adapter: ChannelPort,
+    translator: TranslationPort,
+    lang_store: LanguagePreferenceStore,
+    now: datetime,
+) -> bool:
+    """Retransmite un mensaje libre traducido a la contraparte si está configurada."""
+    counterpart = _resolve_counterpart_target(settings, envelope.reply_target)
+    if counterpart is None:
+        return False
+    recipient_ref, recipient_phone = counterpart
+    relay = BidirectionalRelayService(
+        voice_adapter=voice_adapter,
+        channel_adapter=channel_adapter,
+        translator=translator,
+        lang_store=lang_store,
+    )
+    res = await relay.relay_message(
+        sender_ref=envelope.channel_subject_ref,
+        recipient_ref=recipient_ref,
+        recipient_reply_target=recipient_phone,
+        correlation_id=envelope.correlation_id,
+        text=text,
+        source_language_hint=sender_lang,
+        include_audio_reply=bool(settings.voice_enabled and settings.voice_tts_reply_enabled),
+        epoch=envelope.epoch,
+        now=now,
+    )
+    if res.translation_status in {"OK", "UNCHANGED"}:
+        target_name = language_display_name(res.target_language, in_language=sender_lang)
+        await _send_reply(
+            channel_adapter,
+            envelope,
+            render_system_message("relay_sent", language=sender_lang, lang_name=target_name),
+            locale=sender_lang,
+        )
+        return True
+    await _send_reply(
+        channel_adapter,
+        envelope,
+        render_system_message("translation_unavailable", language=sender_lang),
+        locale=sender_lang,
+    )
+    return True
 
 
 async def _handle_envelope(
@@ -161,19 +250,25 @@ async def _handle_envelope(
     settings: Any,
     voice_adapter: VoicePort,
     channel_adapter: ChannelPort,
+    translator: TranslationPort,
     media_adapter: WhatsAppCloudAdapter,
     echo_store: VoiceEchoStore,
+    lang_store: LanguagePreferenceStore,
     now: datetime,
 ) -> None:
     if envelope.event_kind == InboundEventKind.DELIVERY_STATUS:
         return
+
+    default_lang = normalize_language_code(getattr(settings, "whatsapp_worker_default_language", "es")) or "es"
+    sender_lang = lang_store.get_preference(envelope.channel_subject_ref, default=default_lang)
 
     if envelope.event_kind == InboundEventKind.AUDIO:
         if not settings.voice_enabled:
             await _send_reply(
                 channel_adapter,
                 envelope,
-                "El procesamiento de audio está desactivado. Responde por texto (ej: SI A, NO A, ESTADO).",
+                render_system_message("voice_disabled", language=sender_lang),
+                locale=sender_lang,
             )
             return
 
@@ -181,7 +276,8 @@ async def _handle_envelope(
             await _send_reply(
                 channel_adapter,
                 envelope,
-                "No pudimos leer tu nota de voz. Responde por texto con el código de faena (ej: SI A).",
+                render_system_message("audio_read_error", language=sender_lang),
+                locale=sender_lang,
             )
             return
 
@@ -192,36 +288,98 @@ async def _handle_envelope(
             await _send_reply(
                 channel_adapter,
                 envelope,
-                "No pudimos procesar tu nota de voz. Por favor responde por texto (ej: SI A, NO A, CANCELAR A).",
+                render_system_message("audio_read_error", language=sender_lang),
+                locale=sender_lang,
             )
             return
 
+        # locale=None activa la detección automática de idioma en ElevenLabs Scribe v2.
         stt = await voice_adapter.transcribe(
             TranscribeInput(
                 audio_bytes=audio_bytes,
                 mime_type=mime_type or envelope.media_mime,
-                locale="spa",
+                locale=None,
             )
         )
         if stt.status != "OK" or not stt.transcript:
             await _send_reply(
                 channel_adapter,
                 envelope,
-                "No pudimos transcribir tu audio en este momento. Responde por texto (ej: SI A, NO A, ESTADO).",
+                render_system_message("stt_failed", language=sender_lang),
+                locale=sender_lang,
             )
             return
 
-        orchestrator = VoiceCommandOrchestrator(
-            echo_store,
-            echo_ttl_seconds=settings.voice_echo_ttl_seconds,
-        )
-        echo_result = orchestrator.handle_transcript(
-            subject_ref=envelope.channel_subject_ref,
-            transcript=stt.transcript,
-            source_event_id=envelope.provider_event_id,
+        sender_lang = lang_store.record_detected_language(
+            envelope.channel_subject_ref,
+            stt.language_code,
+            default=sender_lang,
             now=now,
         )
-        await _send_reply(channel_adapter, envelope, echo_result.reply_text)
+        parsed = parse_deterministic_command(stt.transcript, allow_echo_shortcut=False)
+
+        if parsed.kind == CommandKind.SET_LANGUAGE and parsed.target_language:
+            saved_lang = lang_store.set_preference(
+                envelope.channel_subject_ref,
+                parsed.target_language,
+                explicit=True,
+                now=now,
+            )
+            await _send_reply(
+                channel_adapter,
+                envelope,
+                render_system_message(
+                    "language_updated",
+                    language=saved_lang,
+                    lang_name=language_display_name(saved_lang, in_language=saved_lang),
+                ),
+                locale=saved_lang,
+            )
+            return
+
+        actionable = {
+            CommandKind.ACCEPT,
+            CommandKind.DECLINE,
+            CommandKind.CANCEL_REQUEST,
+            CommandKind.CANCEL_CONFIRM,
+            CommandKind.STATUS,
+        }
+        if parsed.kind in actionable:
+            orchestrator = VoiceCommandOrchestrator(
+                echo_store,
+                echo_ttl_seconds=settings.voice_echo_ttl_seconds,
+            )
+            echo_result = orchestrator.handle_transcript(
+                subject_ref=envelope.channel_subject_ref,
+                transcript=stt.transcript,
+                source_event_id=envelope.provider_event_id,
+                language=sender_lang,
+                now=now,
+            )
+            await _send_reply(channel_adapter, envelope, echo_result.reply_text, locale=sender_lang)
+            return
+
+        if parsed.kind == CommandKind.UNKNOWN:
+            relayed = await _try_bidirectional_relay(
+                envelope,
+                text=stt.transcript,
+                sender_lang=sender_lang,
+                settings=settings,
+                voice_adapter=voice_adapter,
+                channel_adapter=channel_adapter,
+                translator=translator,
+                lang_store=lang_store,
+                now=now,
+            )
+            if relayed:
+                return
+
+        await _send_reply(
+            channel_adapter,
+            envelope,
+            render_system_message("audio_unclear", language=sender_lang),
+            locale=sender_lang,
+        )
         return
 
     # TEXT o BUTTON: primero verificar si responde a un eco de voz pendiente.
@@ -230,6 +388,25 @@ async def _handle_envelope(
         envelope.text or "",
         allow_echo_shortcut=active_pending is not None,
     )
+
+    if parsed.kind == CommandKind.SET_LANGUAGE and parsed.target_language:
+        saved_lang = lang_store.set_preference(
+            envelope.channel_subject_ref,
+            parsed.target_language,
+            explicit=True,
+            now=now,
+        )
+        await _send_reply(
+            channel_adapter,
+            envelope,
+            render_system_message(
+                "language_updated",
+                language=saved_lang,
+                lang_name=language_display_name(saved_lang, in_language=saved_lang),
+            ),
+            locale=saved_lang,
+        )
+        return
 
     if active_pending is not None and parsed.kind == CommandKind.ECHO_CONFIRM:
         resolved = echo_store.resolve_pending(
@@ -241,14 +418,19 @@ async def _handle_envelope(
             await _send_reply(
                 channel_adapter,
                 envelope,
-                f"Confirmación escrita recibida para '{resolved.summary_text}'. "
-                "Registrada para validación en el núcleo de cupos.",
+                render_system_message(
+                    "echo_confirmed",
+                    language=sender_lang,
+                    summary=resolved.summary_text,
+                ),
+                locale=sender_lang,
             )
         else:
             await _send_reply(
                 channel_adapter,
                 envelope,
-                "La confirmación de tu audio venció. Envíalo nuevamente o responde por texto (ej: SI A).",
+                render_system_message("echo_expired", language=sender_lang),
+                locale=sender_lang,
             )
         return
 
@@ -261,7 +443,8 @@ async def _handle_envelope(
         await _send_reply(
             channel_adapter,
             envelope,
-            "Acción por audio cancelada. No se realizaron cambios.",
+            render_system_message("echo_cancelled", language=sender_lang),
+            locale=sender_lang,
         )
         return
 
@@ -269,21 +452,42 @@ async def _handle_envelope(
         await _send_reply(
             channel_adapter,
             envelope,
-            "Comandos válidos: SI <codigo>, NO <codigo>, CANCELAR <codigo>, SI CANCELO <codigo>, ESTADO.",
+            render_system_message("help", language=sender_lang),
+            locale=sender_lang,
         )
         return
+
+    if parsed.kind == CommandKind.UNKNOWN and (envelope.text or "").strip():
+        relayed = await _try_bidirectional_relay(
+            envelope,
+            text=(envelope.text or "").strip(),
+            sender_lang=sender_lang,
+            settings=settings,
+            voice_adapter=voice_adapter,
+            channel_adapter=channel_adapter,
+            translator=translator,
+            lang_store=lang_store,
+            now=now,
+        )
+        if relayed:
+            return
 
     if parsed.requires_clarification:
         await _send_reply(
             channel_adapter,
             envelope,
-            "No entendí el comando de forma inequívoca. Usa el código de faena (ej: SI A, NO A, CANCELAR A).",
+            render_system_message("clarification", language=sender_lang),
+            locale=sender_lang,
         )
         return
 
     await _send_reply(
         channel_adapter,
         envelope,
-        f"Recibimos tu instrucción '{parsed.command_label()}'. "
-        "El estado oficial de cupo se confirmará cuando el núcleo procese tu solicitud.",
+        render_system_message(
+            "command_received",
+            language=sender_lang,
+            label=parsed.command_label(language=sender_lang),
+        ),
+        locale=sender_lang,
     )

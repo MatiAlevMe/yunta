@@ -1,6 +1,6 @@
 # PLAN — release-core-or
 
-**Slug** `release-core-or` · **Rama** `feat/release-core-or` · **Base** `origin/develop`  
+**Slug** `release-core-or` · **Rama** `feat/release-core-or` · **Base** `origin/develop`
 **Responsable** Backend transaccional, investigación de operaciones y contratos comunes
 
 ## Objetivo

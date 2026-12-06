@@ -1,6 +1,6 @@
 # HANDOFF — release-core-or
 
-**Rama local** `feat/release-core-or` · **Base** `cc281b68836db6918fbf56944b300a0bb1e526bb`  
+**Rama local** `feat/release-core-or` · **Base** `cc281b68836db6918fbf56944b300a0bb1e526bb`
 **Python** `3.14.5` · **Estado** implementación local verificada; no integrada ni publicada.
 
 ## Resultado
@@ -67,5 +67,5 @@ aplica solo `009` y confirma que los datos permanecen.
 - **Siguiente acción manual:** decidir si se abre un ADR para registro/aprovisionamiento y para reservas;
   proveer una fuente de tiempos de traslado si la política debe usarse como filtro operativo.
 
-**SHA base:** `cc281b68836db6918fbf56944b300a0bb1e526bb`  
+**SHA base:** `cc281b68836db6918fbf56944b300a0bb1e526bb`
 **SHA local verificado de implementación:** `073887919e298cedf9082a0d74027323625e4ec4`.

@@ -50,20 +50,12 @@ Objetivo: convertir el P0 documentado en responsabilidades y decisiones ejecutab
 
 ## Siguiente acción
 
-`[equipo]` — Revisar juntos este handoff y el `PLAN.md`; ejecutar T0 y registrar roles, PO, acuerdos y vacíos
-en este archivo. La revisión documental es la acción manual inmediata.
+`[manual: usuario]` — Ejecutar T0: revisar este handoff y el `PLAN.md`; confirmar PO, roles, disponibilidad,
+insumos del ADR, fecha de demo y responsables. Dejar en este archivo el acta breve con acuerdos, vacíos y
+próxima revisión.
 
-`[PO por confirmar]` — Coordinar la evidencia que falta para cerrar `seleccion-proyecto`: formularios,
-conversaciones, límites y continuidad.
-
-`[responsable técnico por confirmar]` — Después de T0, escribir el ADR de arquitectura, stack, persistencia,
-canal, reinicio y despliegue. No agregar dependencias antes de aprobarlo.
-
-`[canal por confirmar]` — Probar oferta, aceptación y cancelación entre dos teléfonos con timebox y fallback
-declarado. No prometer el canal hasta tener evidencia.
-
-`[prototipo por confirmar]` — Preparar vistas de contratista y trabajador y probarlas con una persona de cada
-perfil, sin presentar módulos futuros como funciones reales.
+`[agente]` — Después de confirmar T0, redactar el ADR de arquitectura y stack con alternativas, pruebas,
+consecuencias y límites. No agregar dependencias ni código antes de aprobarlo.
 
 ## Decisiones cerradas
 
@@ -146,12 +138,13 @@ la especificación del MVP, docs/knowledge/coordinacion-cuadrillas.md,
 docs/knowledge/mentoria-joaquin-lavin-2026-12-05.md, docs/guides/demo.md y
 docs/guides/validacion-usuarios.md.
 
-Retoma por T0: revisar este handoff con el equipo, confirmar PO y roles, y registrar la decisión.
-Después de T0, escribir el ADR de arquitectura y stack antes de cualquier código.
+Acción manual: ejecutar T0 y registrar en el handoff PO, roles, acuerdos, vacíos y próxima revisión.
+Acción de agente: tras confirmar T0, redactar el ADR de arquitectura y stack con alternativas y pruebas.
 
 Mantén el P0 congelado. No incorpores audio, transcripción, documentos legales, Trust real, Croma,
 evaluación, ranking, What-If, swipe, redes ni alcance internacional operativo. No declares validado el canal,
-el mercado ni el impacto sin evidencia. Si este prompt y el handoff discrepan, manda el handoff.
+el mercado ni el impacto sin evidencia. Si el prompt y el handoff discrepan, manda el handoff. Confirma la
+acción manual antes de ejecutar.
 ```
 
 ## Referencias

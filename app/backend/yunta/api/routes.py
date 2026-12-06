@@ -227,13 +227,25 @@ def dashboard(
 
 
 @router.get("/capabilities", operation_id="get_capabilities")
-def capabilities(
+async def capabilities(
     request: Request,
     session=Depends(require_role("CONTRACTOR", "SYSTEM", "REVIEWER")),
 ):
     """Capacidades reales de esta instancia; las funciones futuras no se anuncian como disponibles."""
     registry = getattr(request.app.state, "ports", None)
-    return {
+    payload: dict = {
         "capabilities": registry.capabilities() if registry is not None else {},
         "future_functions": list(FUTURE_FUNCTIONS),
     }
+    voice_adapter = getattr(request.app.state, "voice_adapter", None)
+    channel_adapter = getattr(request.app.state, "channel_adapter", None)
+    translator = getattr(request.app.state, "translator", None)
+    if voice_adapter is not None and channel_adapter is not None and translator is not None:
+        cached_voice = getattr(request.app.state, "voice_capability_cached", None)
+        voice_report = cached_voice or await voice_adapter.capability_report(verify_provider=False)
+        payload["integrations"] = {
+            "voice": voice_report.model_dump(mode="json"),
+            "channel": channel_adapter.capability_report().model_dump(mode="json"),
+            "translation": translator.capability_report().model_dump(mode="json"),
+        }
+    return payload

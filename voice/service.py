@@ -19,6 +19,14 @@ from voice.schemas import SynthesisResult, TranscriptionResult
 logger = logging.getLogger("yunta.voice")
 
 
+def _normalize_optional_lang(language_code: str | None, default_lang: str) -> str | None:
+    """Convierte None, cadena vacía o 'auto' en None para activar auto-detección en ElevenLabs."""
+    raw = (language_code if language_code is not None else default_lang).strip()
+    if not raw or raw.lower() == "auto":
+        return None
+    return raw
+
+
 def _prepare_stt_input(
     audio: bytes | str | Path,
     *,
@@ -27,7 +35,7 @@ def _prepare_stt_input(
     language_code: str | None,
     model_id: str | None,
     settings: VoiceSettings,
-) -> tuple[bytes, str, str, str, str]:
+) -> tuple[bytes, str, str, str, str | None]:
     audio_bytes, resolved_name, resolved_mime = load_and_validate_audio(
         audio,
         filename=filename,
@@ -35,7 +43,7 @@ def _prepare_stt_input(
         max_size_bytes=settings.max_audio_size_bytes,
     )
     chosen_model = (model_id or settings.default_stt_model).strip()
-    chosen_lang = (language_code if language_code is not None else settings.default_stt_language).strip()
+    chosen_lang = _normalize_optional_lang(language_code, settings.default_stt_language)
     return audio_bytes, resolved_name, resolved_mime, chosen_model, chosen_lang
 
 
@@ -108,14 +116,14 @@ def _prepare_tts_input(
     language_code: str | None,
     output_format: str,
     settings: VoiceSettings,
-) -> tuple[str, str, str, str, str, str, str, str]:
+) -> tuple[str, str, str, str | None, str, str, str, str]:
     clean_text = (text or "").strip()
     if not clean_text:
         raise AudioValidationError("empty_text", "El texto para sintetizar no puede estar vacio.")
     elevenlabs_fmt, ext, mime = resolve_elevenlabs_tts_format(output_format)
     chosen_voice = (voice_id or settings.default_voice_id).strip()
     chosen_model = (model_id or settings.default_tts_model).strip()
-    chosen_lang = (language_code if language_code is not None else settings.default_tts_language).strip()
+    chosen_lang = _normalize_optional_lang(language_code, settings.default_tts_language)
     normalized_fmt = output_format.strip().lower().lstrip(".")
     return clean_text, chosen_voice, chosen_model, chosen_lang, normalized_fmt, elevenlabs_fmt, ext, mime
 

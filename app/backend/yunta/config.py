@@ -14,6 +14,22 @@ def _flag(name: str, default: bool) -> bool:
     return value.strip().lower() in {"1", "true", "si", "sí", "yes"}
 
 
+def _int_env(name: str, default: int, *, minimum: int = 1) -> int:
+    value = os.getenv(name)
+    if value is None or not value.strip():
+        return default
+    try:
+        parsed = int(value.strip())
+        return parsed if parsed >= minimum else default
+    except ValueError:
+        return default
+
+
+def _csv_tuple(name: str) -> tuple[str, ...]:
+    raw = os.getenv(name, "")
+    return tuple(item.strip() for item in raw.split(",") if item.strip())
+
+
 @dataclass(frozen=True)
 class Settings:
     database_path: Path
@@ -21,9 +37,43 @@ class Settings:
     verify_egress: bool
     egress_url: str
     egress_timeout_s: float
+    # Voz (ADR 0003 D23): apagada por defecto.
+    voice_enabled: bool = False
+    verify_voice_provider: bool = False
+    voice_echo_ttl_seconds: int = 180
+    voice_tts_reply_enabled: bool = False
+    # Traducción bidireccional de mensajes libres (plantillas es/ht siempre activas).
+    translation_enabled: bool = False
+    translation_api_key: str = ""
+    translation_base_url: str = "https://inkling.velum.sh/v1"
+    translation_model: str = "inkling-2-mini"
+    # Canal (ADR 0003 D6/D12/D17): simulado por defecto hasta configurar Meta.
+    channel_mode: str = "simulated"
+    whatsapp_access_token: str = ""
+    whatsapp_phone_number_id: str = ""
+    whatsapp_app_secret: str = ""
+    whatsapp_verify_token: str = ""
+    whatsapp_graph_version: str = "v21.0"
+    whatsapp_allowed_numbers: tuple[str, ...] = ()
+    whatsapp_contractor_number: str = ""
+    whatsapp_worker_default_language: str = "es"
 
 
 def get_settings() -> Settings:
+    raw_channel_mode = os.getenv("CHANNEL_MODE", "simulated").strip().lower()
+    channel_mode = raw_channel_mode if raw_channel_mode in {"simulated", "whatsapp"} else "simulated"
+    translation_api_key = (
+        os.getenv("TRANSLATION_API_KEY", "").strip()
+        or os.getenv("INKLING_API_KEY", "").strip()
+    )
+    translation_base_url = (
+        os.getenv("TRANSLATION_BASE_URL", "").strip()
+        or os.getenv("INKLING_BASE_URL", "https://inkling.velum.sh/v1").strip()
+    )
+    translation_model = (
+        os.getenv("TRANSLATION_MODEL", "").strip()
+        or os.getenv("INKLING_MODEL", "inkling-2-mini").strip()
+    )
     return Settings(
         database_path=Path(os.getenv("DATABASE_PATH", "data/demo.sqlite")),
         demo_mode=_flag("DEMO_MODE", True),
@@ -31,4 +81,21 @@ def get_settings() -> Settings:
         # Destino real que el MVP necesita alcanzar (WhatsApp Cloud API). Sin token: solo prueba la red.
         egress_url=os.getenv("EGRESS_CHECK_URL", "https://graph.facebook.com/"),
         egress_timeout_s=float(os.getenv("EGRESS_TIMEOUT_S", "10")),
+        voice_enabled=_flag("VOICE_ENABLED", False),
+        verify_voice_provider=_flag("VERIFY_VOICE_PROVIDER", False),
+        voice_echo_ttl_seconds=_int_env("VOICE_ECHO_TTL_SECONDS", 180, minimum=30),
+        voice_tts_reply_enabled=_flag("VOICE_TTS_REPLY_ENABLED", False),
+        translation_enabled=_flag("TRANSLATION_ENABLED", False),
+        translation_api_key=translation_api_key,
+        translation_base_url=translation_base_url,
+        translation_model=translation_model,
+        channel_mode=channel_mode,
+        whatsapp_access_token=os.getenv("WHATSAPP_ACCESS_TOKEN", "").strip(),
+        whatsapp_phone_number_id=os.getenv("WHATSAPP_PHONE_NUMBER_ID", "").strip(),
+        whatsapp_app_secret=os.getenv("WHATSAPP_APP_SECRET", "").strip(),
+        whatsapp_verify_token=os.getenv("WHATSAPP_VERIFY_TOKEN", "").strip(),
+        whatsapp_graph_version=os.getenv("WHATSAPP_GRAPH_VERSION", "v21.0").strip() or "v21.0",
+        whatsapp_allowed_numbers=_csv_tuple("WHATSAPP_ALLOWED_NUMBERS"),
+        whatsapp_contractor_number=os.getenv("WHATSAPP_CONTRACTOR_NUMBER", "").strip(),
+        whatsapp_worker_default_language=os.getenv("WHATSAPP_WORKER_DEFAULT_LANGUAGE", "es").strip() or "es",
     )

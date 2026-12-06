@@ -1,0 +1,61 @@
+"""Integraciones de canal y voz de Yunta (WhatsApp Cloud API y ElevenLabs bajo ADR 0003 D23)."""
+
+from yunta.integrations.command_parser import (
+    CommandKind,
+    ParsedCommand,
+    PendingVoiceAction,
+    VoiceCommandOrchestrator,
+    VoiceEchoResult,
+    VoiceEchoStore,
+    parse_deterministic_command,
+)
+from yunta.integrations.contracts import (
+    CapabilityReport,
+    CapabilityStatus,
+    ChannelPort,
+    DeliveryState,
+    InboundEnvelope,
+    InboundEventKind,
+    OutboundMessage,
+    SendResult,
+    SynthesizeInput,
+    SynthesizeResult,
+    TranscribeInput,
+    TranscribeResult,
+    VoicePort,
+)
+from yunta.integrations.voice import (
+    DisabledVoiceAdapter,
+    ElevenLabsVoiceAdapter,
+    build_canonical_offer_tts_text,
+    build_voice_adapter,
+    build_voice_echo_message,
+)
+
+__all__ = [
+    "CapabilityReport",
+    "CapabilityStatus",
+    "ChannelPort",
+    "CommandKind",
+    "DeliveryState",
+    "DisabledVoiceAdapter",
+    "ElevenLabsVoiceAdapter",
+    "InboundEnvelope",
+    "InboundEventKind",
+    "OutboundMessage",
+    "ParsedCommand",
+    "PendingVoiceAction",
+    "SendResult",
+    "SynthesizeInput",
+    "SynthesizeResult",
+    "TranscribeInput",
+    "TranscribeResult",
+    "VoiceCommandOrchestrator",
+    "VoiceEchoResult",
+    "VoiceEchoStore",
+    "VoicePort",
+    "build_canonical_offer_tts_text",
+    "build_voice_adapter",
+    "build_voice_echo_message",
+    "parse_deterministic_command",
+]

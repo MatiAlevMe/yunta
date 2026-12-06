@@ -13,14 +13,18 @@ Firecrawl o scraping.
 
 ## Estado actual
 
-- **Git:** rama local `feat/demo-e2e`; no publicada.
+- **Git:** rama local `feat/demo-e2e`, actualizada con `origin/develop`; no publicada.
 - **Docker:** `Dockerfile` multi-stage. `node:22-slim` compila `app/web`; `python:3.14-slim` sirve la
   API y copia `dist` a `/srv/web` con `WEB_DIST=/srv/web`.
 - **API:** `create_app` monta `/assets`, `/` y un fallback de SPA al final, después de `/api/salud`.
   Las rutas `/api/*` y `/docs` conservan prioridad; un `/api/*` desconocido devuelve 404.
 - **Configuración:** `Settings.web_dist` se lee de `WEB_DIST`; vacío en local/tests, por lo que la UI
   no se monta y las pruebas no cambian de comportamiento.
-- **Pruebas:** 87 pasan; dos nuevas cubren UI + API en el mismo origen y la ausencia de `WEB_DIST`.
+- **Acceso demo:** `origin/develop` incorporó D16; los códigos se derivan de `DEMO_ACCESS_CODE`
+  (`<secreto>-C`, `<secreto>-W01`…) y `DEMO_SEED_IF_EMPTY` siembra una base vacía. La UI todavía no
+  tiene dónde ingresar el código.
+- **Pruebas:** 99 pasan tras integrar `origin/develop`; dos nuevas cubren UI + API en el mismo origen
+  y la ausencia de `WEB_DIST`.
 - **Frontend:** sigue en modo `mock` por defecto. `VITE_API_MODE=http` no está verificado contra el
   Core; la brecha está en `PLAN.md`, no oculta.
 - **Archivo relacionado:** `optimization-engine` y `smart-recovery-engine` se archivaron el mismo día;
@@ -44,7 +48,7 @@ Meta, `main` ni datos.
 |---|---|
 | `npm run build` en `app/web` (Node v22.23.2, npm 10.9.8) | Exit 0; `dist/index.html` 0.49 kB, CSS 24.20 kB, JS 329.11 kB |
 | Uvicorn con `WEB_DIST=app/web/dist`, Python 3.14.6 | `/` 200 HTML con título Yunta; `/api/salud` 200 JSON; `/api/noexiste` 404; `/docs` 200; `/openapi.json` 200; `/assets/index-BFnxtLaL.js` 200; `/cualquier/ruta` 200 HTML |
-| `.venv/bin/python -m pytest -q tests` | **87 pasan**, 1 aviso de obsolescencia de Starlette |
+| `.venv/bin/python -m pytest -q tests` tras integrar `origin/develop` | **99 pasan**, 1 aviso de obsolescencia de Starlette |
 | `test_web_static.py` | 2 pasan: mismo origen y `WEB_DIST` vacío |
 | Build Docker local | **No verificado**: Docker Desktop con daemon apagado (`docker info` falla) |
 | UI en `VITE_API_MODE=http` | **No verificado**: faltan sesión, DTO y rutas de escritura |
@@ -52,7 +56,8 @@ Meta, `main` ni datos.
 
 ## Problemas conocidos y bloqueos
 
-1. El cliente HTTP no envía `X-Demo-Access`; sin eso toda ruta autenticada responde 401.
+1. El cliente HTTP no envía `X-Demo-Access`; sin eso toda ruta autenticada responde 401. Los códigos
+   ahora se derivan de `DEMO_ACCESS_CODE` (D16), así que la UI debe recibir el código y no asumir `DEMO-C`.
 2. El DTO del Core no coincide con `DashboardSnapshot`/`FaenaDetail`/`WorkerAssignmentsResponse`.
 3. No existe `/api/workers/me/assignments`, `/api/arrivals/sync` ni `/api/faenas/{id}/recover`.
 4. La cancelación por contratista no existe en el Core; `cancel` exige rol `WORKER`.
@@ -63,9 +68,10 @@ Meta, `main` ni datos.
 
 ## Siguiente acción
 
-`[manual: usuario]` — Desplegar `feat/demo-e2e` en Railway o local con Docker Desktop y comprobar
-`GET /` y `GET /api/salud` desde la URL pública. Confirmar que la UI se sirve en `mock` mientras el
-E2E HTTP no esté cerrado.
+`[manual: usuario]` — Desplegar `feat/demo-e2e` en Railway o local con Docker Desktop, con
+`DEMO_ACCESS_CODE` de 16+ caracteres y `DEMO_SEED_IF_EMPTY=true` si el volumen está vacío, y comprobar
+`GET /`, `GET /api/salud` (`siembra_demo`) y `GET /api/capabilities` con el código derivado. Confirmar
+que la UI se sirve en `mock` mientras el E2E HTTP no esté cerrado.
 
 `[agente]` — Implementar T2 y T3 del `PLAN.md`: sesión de demo en el cliente HTTP y read model
 `/api/demo/*` para dashboard, faenas y trabajador, con pruebas de contrato. Después T4/T5.

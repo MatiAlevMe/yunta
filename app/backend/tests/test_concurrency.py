@@ -12,6 +12,7 @@ from datetime import timedelta
 
 from conftest import BASE, seed_tenant
 from yunta.contracts.clock import FrozenClock
+from yunta.contracts.errors import ErrorCode, YuntaError
 from yunta.db import connect
 from yunta.persistence.migrator import apply_migrations
 from yunta.services import assignments as cupos
@@ -107,5 +108,73 @@ def test_c03_tres_aceptaciones_concurrentes(tmp_path):
             assert confirmed == 2
             assert waiting == 1
             assert confirmed <= capacity
+        finally:
+            conn.close()
+
+
+def _prepare_overlapping(db_path):
+    """Un trabajador con ofertas vivas en A y B, que se superponen en horario."""
+    conn = connect(db_path)
+    try:
+        apply_migrations(conn)
+        seed_tenant(conn)
+        workers_svc.create_worker(conn, _clock(), tenant_id=TENANT, alias="W01", worker_id="W01")
+        start = BASE + timedelta(days=2)
+        offers = []
+        for faena_id in ("A", "B"):
+            draft = faenas_svc.create_faena(
+                conn,
+                _clock(),
+                tenant_id=TENANT,
+                contractor_id="C01",
+                title=f"Faena {faena_id}",
+                location_label="Lugar",
+                start_at=start,
+                end_at=start + timedelta(hours=4),
+                timezone="America/Santiago",
+                capacity=2,
+                currency="CLP",
+                declared_pay_minor=2_500_000,
+                pay_unit="JORNADA",
+                faena_id=faena_id,
+            )
+            faenas_svc.publish_faena(
+                conn, _clock(), faena_id=faena_id, tenant_id=TENANT, expected_version=draft["version"]
+            )
+            offers.append(
+                cupos.offer(conn, _clock(), tenant_id=TENANT, faena_id=faena_id, worker_id="W01")["id"]
+            )
+        return offers
+    finally:
+        conn.close()
+
+
+def _accept_or_error(db_path, assignment_id, barrier):
+    try:
+        return _accept(db_path, assignment_id, "W01", barrier)
+    except YuntaError as exc:
+        return exc.code.value
+
+
+def test_c04_aceptaciones_simultaneas_superpuestas(tmp_path):
+    """C04 concurrente: una confirmada, la otra BLOQUEADA sin oferta viva (D18), 20 repeticiones."""
+    for index in range(20):
+        db_path = tmp_path / f"overlap-{index}.sqlite"
+        offers = _prepare_overlapping(db_path)
+        barrier = threading.Barrier(2)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = [pool.submit(_accept_or_error, db_path, offer_id, barrier) for offer_id in offers]
+            answers = sorted(future.result(timeout=30) for future in futures)
+
+        assert answers == sorted(["CONFIRMADA", ErrorCode.DOUBLE_COMMITMENT.value]), answers
+        conn = connect(db_path)
+        try:
+            states = sorted(row[0] for row in conn.execute("SELECT state FROM assignments"))
+            assert states == ["BLOQUEADA", "CONFIRMADA"], states
+            live = conn.execute(
+                "SELECT COUNT(*) FROM offers o JOIN assignments a ON a.id = o.assignment_id "
+                "WHERE a.state = 'BLOQUEADA' AND o.state IN ('PREPARED', 'SENT')"
+            ).fetchone()[0]
+            assert live == 0
         finally:
             conn.close()

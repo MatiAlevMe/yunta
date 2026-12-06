@@ -254,6 +254,68 @@ def render_system_message(key: str, *, language: str = "es", **kwargs: Any) -> s
             "es": "La traducción automática no está disponible ahora. Usa comandos cortos (ej: SI A, NO A, ESTADO).",
             "ht": "Tradiksyon otomatik la pa disponib kounye a. Sèvi ak kòmand kout (egzanp: WI A, NON A, ESTATI).",
         },
+        "slot_confirmed": {
+            "es": "Cupo confirmado en faena {faena_id}. Recibo {receipt_id}. Punto de encuentro: {location}.",
+            "ht": "Plas ou konfime nan travay {faena_id}. Resi {receipt_id}. Pwen rankont: {location}.",
+        },
+        "slot_waitlisted": {
+            "es": (
+                "Sin cupo disponible en faena {faena_id}. Quedaste en lista de espera. "
+                "NO VIAJES hasta recibir confirmación."
+            ),
+            "ht": (
+                "Pa gen plas disponib nan travay {faena_id}. Ou nan lis datant. "
+                "PA VWAYAJE jiskaske ou resevwa konfimasyon."
+            ),
+        },
+        "slot_double_commitment": {
+            "es": (
+                "No pudimos confirmar faena {faena_id}: ya tienes un compromiso en horario "
+                "superpuesto (BLOQUEADA)."
+            ),
+            "ht": (
+                "Nou pa t kapab konfime travay {faena_id}: ou deja gen yon lòt angajman "
+                "nan menm lè a (BLOKE)."
+            ),
+        },
+        "slot_expired": {
+            "es": "La oferta de faena {faena_id} ya expiró y no pudo confirmarse.",
+            "ht": "Òf pou travay {faena_id} la deja ekspire epi li pa t kapab konfime.",
+        },
+        "slot_terms_changed": {
+            "es": "Las condiciones de faena {faena_id} cambiaron. Espera la oferta actualizada para confirmar.",
+            "ht": "Kondisyon travay {faena_id} yo chanje. Tann nouvo òf la pou konfime.",
+        },
+        "slot_declined": {
+            "es": "Registramos tu rechazo para la faena {faena_id}. Gracias por avisar.",
+            "ht": "Nou anrejistre refi ou pou travay {faena_id}. Mèsi paske ou fè nou konnen.",
+        },
+        "cancel_ask_confirm": {
+            "es": (
+                "Tienes cupo confirmado en faena {faena_id}. "
+                "Para cancelar definitivamente responde: SI CANCELO {faena_id}"
+            ),
+            "ht": (
+                "Ou gen plas konfime nan travay {faena_id}. "
+                "Pou anile nèt, reponn: WI ANILE {faena_id}"
+            ),
+        },
+        "slot_cancelled": {
+            "es": "Cancelación confirmada en faena {faena_id}. Tu cupo fue liberado.",
+            "ht": "Anilasyon konfime pou travay {faena_id}. Plas ou a libere.",
+        },
+        "no_open_offer": {
+            "es": "No tienes una oferta vigente para la faena {faena_id}.",
+            "ht": "Ou pa gen yon òf ki aktif pou travay {faena_id}.",
+        },
+        "no_confirmed_slot": {
+            "es": "No tienes un cupo confirmado en la faena {faena_id} para cancelar.",
+            "ht": "Ou pa gen yon plas konfime nan travay {faena_id} pou anile.",
+        },
+        "status_empty": {
+            "es": "No tienes ofertas ni cupos registrados en este momento.",
+            "ht": "Ou pa gen okenn òf ni plas ki anrejistre kounye a.",
+        },
     }
     group = templates.get(key)
     if not group:

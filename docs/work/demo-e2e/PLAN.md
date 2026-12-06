@@ -47,9 +47,10 @@ coincide con el estado persistido. Si el canal real no está probado, la demo lo
 | Componente | Estado real | Límite |
 |---|---|---|
 | `app/backend` | Core READY; 65 pruebas; API demo con roles y tenant | Rutas de dominio mínimas, no el DTO que consume `app/web` |
-| Fixtures | `yunta.demo` con W01–W09, faenas A/B, reset protegido y smoke | Reset es CLI, no endpoint HTTP |
+| Fixtures | `yunta.demo` con W01–W09, faenas A/B, reset protegido y smoke | Reset es CLI; `DEMO_SEED_IF_EMPTY` solo siembra una base vacía |
 | `app/web` | 4 vistas con `MockYuntaApiClient`; build y typecheck verdes | `VITE_API_MODE=http` no está probado contra el Core |
 | `HttpYuntaApiClient` | Rutas y DTO de una propuesta anterior | No envía `X-Demo-Access`; varias rutas no existen |
+| Acceso demo D16 | Códigos derivados de `DEMO_ACCESS_CODE` (`<secreto>-C`, `<secreto>-W01`…) | La UI no tiene dónde ingresar el código ni sesión por rol |
 | `Dockerfile` | Un stage Python; copia backend y `voice/` | No compila ni sirve `app/web` |
 | Railway | Core responde `/api/salud` | La URL pública no muestra la UI |
 
@@ -83,11 +84,14 @@ Esto es lectura del código actual, no una promesa. Se resuelve por tareas, con 
 
 ### T2 · Sesión de demo en el cliente
 
-- **Qué:** el cliente HTTP envía `X-Demo-Access` desde una sesión de demo explícita.
-- **Cómo:** código de acceso por query/localStorage, sin secretos en el bundle; roles separados para
-  contratista y trabajador; error claro si falta o expira.
-- **Criterio:** dos clientes (contratista y trabajador) obtienen respuestas 200 y 401 honesto sin código.
-- **Verificación:** prueba con `DEMO-C`, `DEMO-W03` y un código inválido; sin códigos en logs.
+- **Qué:** el cliente HTTP envía `X-Demo-Access` con un código derivado de `DEMO_ACCESS_CODE` (D16).
+- **Cómo:** la UI pide el código (contratista `<secreto>-C`, trabajador `<secreto>-W01`… `<secreto>-W09`)
+  o lo recibe por configuración de despliegue; nunca se hardcodea ni se mete el secreto en el bundle;
+  roles separados y error claro si falta o expira.
+- **Criterio:** dos clientes (contratista y trabajador) obtienen respuestas 200; sin código hay 401
+  honesto; un código inválido no revela la base.
+- **Verificación:** secreto de prueba de 16+ caracteres, códigos derivados y un código inválido; sin
+  códigos en logs.
 
 ### T3 · Read model de demo
 
@@ -119,10 +123,11 @@ Esto es lectura del código actual, no una promesa. Se resuelve por tareas, con 
 ### T6 · Fixtures y reinicio de demo
 
 - **Qué:** dejar la demo en un estado conocido y repetible.
-- **Cómo:** seed de W01–W09 y faenas A/B; reset protegido por token de entorno; sin datos residuales.
+- **Cómo:** seed de W01–W09 y faenas A/B; reset CLI protegido por `DEMO_ACCESS_CODE`;
+  `DEMO_SEED_IF_EMPTY=true` siembra solo una base vacía en hosting; sin datos residuales.
 - **Criterio:** dos reinicios desde estados sucios producen el mismo hash lógico; el reset no es un
   borrado público.
-- **Verificación:** T-11, smoke del Core y comparación de hash.
+- **Verificación:** T-11, smoke del Core, `siembra_demo` en `/api/salud` y comparación de hash.
 
 ### T7 · Recorrido E2E y matriz de evidencia
 

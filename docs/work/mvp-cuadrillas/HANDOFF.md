@@ -2,8 +2,8 @@
 
 > Máximo ~175 líneas. No es bitácora.
 
-**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06` · **Sesión:** despliegue de `develop` en Railway
-**Rama / base:** `develop`; Railway despliega `develop` · **Repositorio:** `yunta`
+**Slug:** `mvp-cuadrillas` · **Actualizado:** `2026-12-06` · **Sesión:** arreglo C04 y acceso demo D16
+**Rama / base:** `fix/core-acceso-c04` (local) → `develop`; Railway despliega `develop` · **Repositorio:** `yunta`
 
 ## Objetivo
 
@@ -14,13 +14,14 @@ dependencia, back office legal y redes sociales quedan fuera.
 
 ## Estado actual
 
-- **Git:** `feat/mvp-cuadrillas` integrada en `develop` y ya ausente de `origin`; Railway sigue a `develop`.
+- **Git:** `fix/core-acceso-c04` integrada en `develop` con `merge --no-ff`. `origin/feat/backend-core` ya no
+  existe. `origin/fix/core-acceso-c04` sigue publicada en `ad97666`, sin contenido propio: borrarla requiere autorización.
 - **Producto:** P0 congelado conforme al ADR 0002 y a la especificación del MVP. No se reabre por los
   blueprints v5–v8.
 - **Selección:** `seleccion-proyecto` archivado el 2026-12-06 sin evidencia consolidada (ADR 0005); B-002 y B-010 abiertos.
 - **Implementación:** stack decidido en el ADR 0003 (Python 3.14 + FastAPI, React + Vite, SQLite,
   WhatsApp, PWA, Railway con respaldo Fly.io). Railway sirve el Core de `develop` (cerrado READY en
-  `backend-core`) sin datos de demo; el frontend sigue en `app/web` (mock); no hay canal.
+  `backend-core`); siembra la demo cuando se configure `DEMO_ACCESS_CODE` (D16); el frontend sigue en `app/web` (mock); no hay canal.
 - **Documentación:** la propuesta funcional ampliada (`features/`) y la integración de backend
   (`backend/`) viven en este slug; no son ADR ni alcance aprobado (ADR 0004).
 - **Roles:** se definen en T0. Tomás es candidato a Product Owner por acceso y contexto; no está confirmado.
@@ -34,11 +35,16 @@ dependencia, back office legal y redes sociales quedan fuera.
 
 ## Completado en esta sesión
 
-- Railway pasó de `feat/mvp-cuadrillas` (borrada de `origin`) a `develop`, mismo volumen `/data`.
-- Simulación previa: `develop` migró dos veces una copia de la base de la fase 1 sin perder datos.
-- Sin datos de demo en Railway a propósito: los códigos de `X-Demo-Access` son fijos y públicos.
+- Revisión del Core frente al slug archivado `backend-core`; se corrigen dos brechas:
+  - **C04** (`870fdb5`): dos aceptaciones simultáneas de faenas superpuestas ya no se confirman ambas;
+    `accept()` revisa el solape dentro de `write_tx` y deja la oferta en `SUPERSEDED`.
+  - **D16** (`ae61dcf`): códigos `X-Demo-Access` derivados de `DEMO_ACCESS_CODE` (≥ 16 caracteres, sin
+    defecto); sin `DEMO-C`/`DEMO-W0x`. `DEMO_SEED_IF_EMPTY` siembra solo base vacía (`siembra_demo`).
+- No se integra `backup/docs-backend-core-5c58946`: mueve `features/` a `knowledge/` y crea un plan en
+  `plans/` (contra ADR 0004 D3 y la decisión 2 del PLAN archivado), reabre `work/backend-core/` y
+  `git merge-tree` contra `develop` da 24 conflictos.
 
-**No se tocó:** código, variables de Railway, frontend, canal, Meta, Fly.io, marca ni validación.
+**No se tocó:** variables de Railway (las configura el usuario), frontend, canal, Meta, Fly.io ni marca.
 
 ## Próxima reunión del equipo
 
@@ -54,13 +60,11 @@ Objetivo: convertir el P0 documentado en responsabilidades y decisiones ejecutab
 
 ## Siguiente acción
 
-`[manual: usuario]` — Ejecutar T0: revisar este handoff y el `PLAN.md`; confirmar PO, roles, disponibilidad,
-insumos del ADR, fecha de demo y responsables. Dejar en este archivo el acta breve con acuerdos, vacíos y
-próxima revisión.
+`[manual: usuario]` — En el panel de Railway, definir `DEMO_ACCESS_CODE` (secreto propio ≥ 16 caracteres,
+fuera del chat y de Git) y `DEMO_SEED_IF_EMPTY=true`. Después, ejecutar T0 (ver «Próxima reunión»).
 
-`[agente]` — El núcleo (T3–T5) vive en `docs/archive/backend-core/HANDOFF.md`, cerrado READY. En este
-slug: conectar el frontend por HTTP según `docs/guides/integracion-backend.md` y preparar la prueba T2
-de WhatsApp contra el puerto de canal.
+`[agente]` — Verificar que `/api/salud` muestre `siembra_demo` en `SEMBRADA` y que `/docs` cargue; luego
+conectar el frontend por HTTP (`docs/guides/integracion-backend.md`) y preparar T2 contra el puerto de canal.
 
 ## Decisiones cerradas
 
@@ -98,17 +102,14 @@ de WhatsApp contra el puerto de canal.
 
 | Verificación | Resultado |
 |---|---|
-| `pytest -q tests` local (Python 3.14.6, SQLite 3.50.4) | 3 pasan; aviso de obsolescencia de Starlette |
+| `pytest -q` en `app/backend`, rama y `develop` integrada (Python 3.14.6, SQLite 3.50.4) | 92 pasan; aviso de obsolescencia de Starlette; OpenAPI local con 13 rutas |
+| `yunta.demo reset --yes` y `smoke` en `demo.sqlite` temporal | Con secreto: 10 sesiones, smoke OK y el código no aparece en la salida; sin secreto: aviso, 0 sesiones, smoke OK |
 | Uvicorn local | `arranques` 1 → 2 con el mismo `primer_arranque`; salida HTTPS a Meta con HTTP 400 |
 | Build Docker local | No verificado (Docker Desktop apagado); la imagen sí compiló en Railway |
-| Railway con `--host ::`, 2026-12-06 04:13–04:19 UTC | `/api/salud` → 502 “Application failed to respond” |
-| Railway con `0.0.0.0` (`8d2138e`), 04:21:56 UTC | 200; Python 3.14.10, SQLite 3.46.1; `arranques` 2 con `primer_arranque` del despliegue de 04:11:46; `salida_https.alcanzable` true (HTTP 400) |
-| Railway tras redesplegar (`b5d3bdc`), 04:24:10 UTC | 200; `arranques` 3, mismo `primer_arranque`; salida HTTPS true (HTTP 400). **Puerta D22 aprobada**; corte breve sin respuesta durante el cambio |
+| Railway, puerta D22, 2026-12-06 04:13–04:24 UTC | `--host ::` daba 502; con `0.0.0.0` (`8d2138e`, `b5d3bdc`) 200, Python 3.14.10, SQLite 3.46.1, `arranques` conservados y salida HTTPS true. **Puerta D22 aprobada** |
 | Railway desde `develop` (cabeza `03b87dc` al verificar), 06:53:03 UTC | `/api/salud` 200; 4 migraciones aplicadas sobre el volumen; `arranques` 7 con el mismo `primer_arranque` (04:11:46); salida HTTPS true (HTTP 400); `/openapi.json` 12 rutas y `/docs` 200; `/api/faenas` 401 sin código y con `DEMO-C`; `/api/voice/x` y `/api/ready` 404 |
-| gitleaks 8.30.1 (41 commits, árbol y cambios preparados) | Sin hallazgos |
+| gitleaks 8.30.1 (commits nuevos y cambios preparados) | Sin hallazgos (una constante de prueba se cambió por un valor de baja entropía) |
 | Datos personales | Sin contactos, documentos ni respuestas; fuentes privadas no trackeadas |
-
-El valor `arranques = 1` no se pudo leer por HTTP (502); se infiere del `primer_arranque` conservado.
 
 **No verificado:** roles, canal, recorrido del núcleo en Railway, prototipo, demo, Croma, validación,
 piloto, marca e impacto.
@@ -119,8 +120,7 @@ piloto, marca e impacto.
 2. ADR 0003 aceptado; dependencias y cuentas (Meta, Railway, `cloudflared`) requieren autorización en el momento.
 3. El canal real no está probado.
 4. La validación de selección sigue pendiente y puede ajustar mensajes.
-5. El Core en Railway aún no sirve para la demo: sin datos; acceso con códigos fijos y públicos (el PLAN
-   de `backend-core` pedía secreto de entorno, D16); faltan `/api/ready`, `/api/session` y otras de §8.1.
+5. Core en Railway sin datos hasta configurar las variables demo; faltan `/api/ready`, `/api/session` (§8.1).
 6. El alcance legal de Croma no está definido.
 7. Redes sociales no tiene responsable ni slug todavía.
 8. La CLI de Railway (`@railway/cli` 5.77.2, global por npm) la bloquea el Control de aplicaciones de
@@ -152,8 +152,8 @@ la especificación del MVP, docs/knowledge/coordinacion-cuadrillas.md,
 docs/knowledge/mentoria-joaquin-lavin-2026-12-05.md, docs/guides/demo.md y
 docs/guides/validacion-usuarios.md.
 
-Acción manual: ejecutar T0 y registrar en el handoff PO, roles, acuerdos, vacíos y próxima revisión.
-Acción de agente: preparar T2 (WhatsApp) contra el puerto de canal; el núcleo vive en backend-core.
+Acción manual: variables demo en Railway y luego T0 (PO, roles, acuerdos, vacíos y próxima revisión).
+Acción de agente: verificar siembra en Railway, conectar el frontend y preparar T2 contra el puerto de canal.
 
 Mantén el P0 congelado. No incorpores audio, transcripción, documentos legales, Trust real, Croma,
 evaluación, ranking, What-If, swipe, redes ni alcance internacional operativo. No declares validado el canal,

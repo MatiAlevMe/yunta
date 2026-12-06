@@ -46,10 +46,21 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "reset":
         try:
-            result = reset_demo(path, SystemClock(), demo_mode=settings.demo_mode, force=args.yes)
+            result = reset_demo(
+                path,
+                SystemClock(),
+                demo_mode=settings.demo_mode,
+                force=args.yes,
+                access_code=settings.demo_access_code or None,
+            )
         except ResetRefused as exc:
             print(f"reset rechazado: {exc}", file=sys.stderr)
             return 2
+        if not settings.demo_access_code:
+            print(
+                "aviso: sin DEMO_ACCESS_CODE (>= 16 caracteres) no se crean sesiones; la API queda cerrada",
+                file=sys.stderr,
+            )
         print(json.dumps(result, ensure_ascii=False, indent=2, default=str))
         return 0
 

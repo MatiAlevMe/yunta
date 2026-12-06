@@ -104,14 +104,17 @@ class SendResult(BaseModel):
 
 
 class TranscribeInput(BaseModel):
-    """Entrada en memoria para STT (sin ruta en disco ni persistencia de audio)."""
+    """Entrada en memoria para STT (sin ruta en disco ni persistencia de audio).
+
+    ``locale=None`` activa la detección automática de idioma en ElevenLabs Scribe.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     audio_bytes: bytes = Field(..., exclude=True)
     filename: str | None = Field(default=None, max_length=128)
     mime_type: str | None = Field(default=None, max_length=128)
-    locale: str = Field(default="spa", max_length=16)
+    locale: str | None = Field(default=None, max_length=16)
     max_bytes: int = Field(default=10 * 1024 * 1024, gt=0, le=25 * 1024 * 1024)
 
 
@@ -129,12 +132,15 @@ class TranscribeResult(BaseModel):
 
 
 class SynthesizeInput(BaseModel):
-    """Entrada validada para TTS en memoria (save_to_disk=False siempre)."""
+    """Entrada validada para TTS en memoria (save_to_disk=False siempre).
+
+    ``locale=None`` deja que ``eleven_v3`` detecte el idioma del texto (ej. español o criollo haitiano).
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     text: str = Field(..., min_length=1, max_length=1500)
-    locale: str = Field(default="es", max_length=16)
+    locale: str | None = Field(default=None, max_length=16)
     output_format: Literal["ogg", "opus", "mp3"] = "ogg"
     voice_id: str | None = Field(default=None, max_length=128)
 

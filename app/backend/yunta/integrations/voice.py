@@ -26,6 +26,13 @@ from yunta.integrations.contracts import (
     VoicePort,
 )
 
+from yunta.integrations.translation import (
+    SUPPORTED_LANGUAGES,
+    normalize_language_code,
+    render_canonical_offer,
+    render_voice_echo,
+)
+
 if TYPE_CHECKING:
     from yunta.config import Settings
 
@@ -40,27 +47,23 @@ def build_canonical_offer_tts_text(
     pay_text: str,
     location_label: str,
     cutoff_label: str,
+    language: str = "es",
 ) -> str:
     """Construye un guion TTS controlado desde condiciones validadas (anti-A08)."""
-    code = faena_code.strip().upper()
-    if not code:
-        raise ValueError("faena_code es obligatorio para el texto canonico de oferta.")
-    return (
-        f"Oferta faena {code}. "
-        f"Fecha {date_label.strip()}, horario {time_window.strip()}. "
-        f"Pago declarado {pay_text.strip()}. "
-        f"Punto de encuentro {location_label.strip()}. "
-        f"Para confirmar responde SI {code} por texto antes de las {cutoff_label.strip()}."
+    return render_canonical_offer(
+        language=language,
+        faena_code=faena_code,
+        date_label=date_label,
+        time_window=time_window,
+        pay_text=pay_text,
+        location_label=location_label,
+        cutoff_label=cutoff_label,
     )
 
 
-def build_voice_echo_message(command_label: str, ttl_minutes: int) -> str:
+def build_voice_echo_message(command_label: str, ttl_minutes: int, *, language: str = "es") -> str:
     """Construye el eco escrito obligatorio antes de confirmar cualquier acción por audio (D23)."""
-    mins = max(1, ttl_minutes)
-    return (
-        f"Entendí: {command_label}. "
-        f"Responde 1 para confirmar o 2 para cancelar (vence en {mins} min)."
-    )
+    return render_voice_echo(command_label, ttl_minutes, language=language)
 
 
 class DisabledVoiceAdapter:
@@ -142,16 +145,18 @@ class ElevenLabsVoiceAdapter:
             client=self._client,
         )
         if result.ok and result.text:
+            detected = normalize_language_code(result.language_code) or result.language_code
             logger.info(
-                "STT completado en memoria (model=%s, bytes=%d, words=%d)",
+                "STT completado en memoria (model=%s, lang=%s, bytes=%d, words=%d)",
                 result.model_id,
+                detected,
                 result.audio_size_bytes,
                 result.words_count,
             )
             return TranscribeResult(
                 status="OK",
                 transcript=result.text,
-                language_code=result.language_code,
+                language_code=detected,
                 confidence=result.language_probability,
                 error_code=None,
                 fallback_mode="text",
@@ -216,6 +221,8 @@ class ElevenLabsVoiceAdapter:
             "api_key_configured": self._settings.api_key_configured,
             "stt_model": self._settings.default_stt_model,
             "tts_model": self._settings.default_tts_model,
+            "auto_detect_language": not bool(self._settings.default_stt_language),
+            "supported_languages": ",".join(SUPPORTED_LANGUAGES),
             "save_to_disk": False,
         }
         if not self._settings.api_key_configured:

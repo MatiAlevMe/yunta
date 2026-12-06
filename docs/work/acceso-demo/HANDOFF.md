@@ -48,6 +48,7 @@ convertirlo en autenticación de producción ni ampliar el P0 de cupos.
 | `VITE_API_MODE=http npm run build` | Exit 0 |
 | Login/logout real con `uvicorn` + `curl` y cookie | 200 login, 200 `/api/auth/me`, 200 dashboard, 401 tras logout |
 | Migración `006` sobre base con `001`–`005` + `ensure_demo_auth` | Aplicó solo `006`; creó 4 usuarios sin borrar el tenant |
+| Railway tras push a `develop` | Migración `006` aplicada y bundle nuevo servido; `auth_demo: SIN_CREDENCIALES` hasta cargar `DEMO_PASSWORD_*` |
 | `X-Demo-Access` en `/api/demo/dashboard` | 200 con fixture; fallback conservado |
 
 **No verificado:** recorrido en navegador con dos perfiles, carga de variables en Railway, rotación de

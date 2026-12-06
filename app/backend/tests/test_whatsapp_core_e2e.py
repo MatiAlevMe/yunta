@@ -126,7 +126,7 @@ def test_e2e_1_outbox_dispatch_and_text_accept_confirms_slot_with_receipt(tmp_pa
     app, settings, clock = _build_e2e_app(tmp_path, meta_handler=meta_handler, voice_enabled=False, tts_reply=False)
     with TestClient(app) as client:
         conn = connect(settings.database_path)
-        seed_demo(conn, clock)
+        seed_demo(conn, clock, access_code="DEMO")
         conn.close()
 
         # 1. Contratista ofrece faena A a W01 vía API del Core.
@@ -201,7 +201,7 @@ def test_e2e_2_creole_voice_note_requires_written_echo_before_confirming_core(tm
     )
     with TestClient(app) as client:
         conn = connect(settings.database_path)
-        seed_demo(conn, clock)
+        seed_demo(conn, clock, access_code="DEMO")
         conn.close()
 
         # 1. W02 configura su idioma en criollo haitiano.
@@ -262,7 +262,7 @@ def test_e2e_3_waitlist_no_viajes_two_step_cancel_and_auto_fifo_recovery(tmp_pat
     app, settings, clock = _build_e2e_app(tmp_path, meta_handler=meta_handler, voice_enabled=False, tts_reply=False)
     with TestClient(app) as client:
         conn = connect(settings.database_path)
-        seed_demo(conn, clock)
+        seed_demo(conn, clock, access_code="DEMO")
         # Crear faena C con capacidad 1 para probar cupo lleno -> espera -> cancelación -> recovery FIFO.
         draft = faenas_svc.create_faena(
             conn,
@@ -334,7 +334,7 @@ def test_e2e_4_double_commitment_status_and_delivery_callback_in_provider_inbox(
     app, settings, clock = _build_e2e_app(tmp_path, meta_handler=meta_handler, voice_enabled=False, tts_reply=False)
     with TestClient(app) as client:
         conn = connect(settings.database_path)
-        seed_demo(conn, clock)
+        seed_demo(conn, clock, access_code="DEMO")
         # Crear faena D superpuesta con faena A (ambas en day=2).
         draft = faenas_svc.create_faena(
             conn,
@@ -402,7 +402,7 @@ def test_e2e_5_dispatch_auth_openapi_and_d23_security(tmp_path: Path) -> None:
     app, settings, clock = _build_e2e_app(tmp_path, meta_handler=meta_handler, voice_enabled=True, tts_reply=False)
     with TestClient(app) as client:
         conn = connect(settings.database_path)
-        seed_demo(conn, clock)
+        seed_demo(conn, clock, access_code="DEMO")
         conn.close()
 
         assert client.post("/api/jobs/dispatch").status_code == 401

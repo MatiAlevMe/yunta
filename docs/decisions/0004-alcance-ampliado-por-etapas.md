@@ -41,8 +41,8 @@ una autoridad que no tienen y rompe las reglas de estructura de `AGENTS.md` §3.
   documentada y por etapas. Nada fuera del P0 se implementa, activa ni presenta como producto sin una
   autorización por etapa registrada en un ADR o en una especificación aprobada.
 - **D3 · Las especificaciones viven en el slug.** El paquete funcional queda en
-  `docs/work/mvp-cuadrillas/features/` y la integración de backend en
-  `docs/work/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md`. No van en `decisions/`, no crean carpetas
+  `docs/archive/mvp-cuadrillas/features/` y la integración de backend en
+  `docs/archive/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md`. No van en `decisions/`, no crean carpetas
   nuevas en la raíz de `docs/` y no pasan a `plans/` hasta su aprobación.
 - **D4 · Precedencia documental.** Para arquitectura, persistencia, estados, API, eventos y QA manda el
   documento de integración de backend. Para comportamiento funcional mandan los archivos `00–17`. Ante
@@ -83,7 +83,7 @@ una autoridad que no tienen y rompe las reglas de estructura de `AGENTS.md` §3.
 
 - [`0002-seleccion-coordinacion-cuadrillas.md`](0002-seleccion-coordinacion-cuadrillas.md)
 - [`0003-arquitectura-mvp-cuadrillas.md`](0003-arquitectura-mvp-cuadrillas.md)
-- `docs/work/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md`
-- `docs/work/mvp-cuadrillas/backend/PROVEEDORES_Y_EXTENSIONES.md`
-- `docs/work/mvp-cuadrillas/features/00_LEEME.md`
+- `docs/archive/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md`
+- `docs/archive/mvp-cuadrillas/backend/PROVEEDORES_Y_EXTENSIONES.md`
+- `docs/archive/mvp-cuadrillas/features/00_LEEME.md`
 - [`../plans/2026-12-05-mvp-cuadrillas.md`](../plans/2026-12-05-mvp-cuadrillas.md)

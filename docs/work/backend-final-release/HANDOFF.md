@@ -1,16 +1,15 @@
 # Handoff del cierre técnico del backend
 
-Rama local `fix/ultimoms-fixes-definito`, creada desde `18cc436` y reconciliada con
-`origin/develop` en `46670df`. La integración local conserva la migración aprobada
-`011_trust_proof_offline`. Las dos extensiones del candidato quedaron en 012 y 013.
-La guía de API cubre DTO, permisos y procedimientos.
+El cierre está integrado en `develop` (merge `3de3002`) e incluye las migraciones 012 y 013. La
+validación de la revisión desplegada, el prompt `smart_profile.v4` y la persistencia entre
+redespliegues siguen pendientes. La guía de API cubre DTO, permisos y procedimientos.
 [Contrato para frontend](../../BACKEND_FINAL_RELEASE.md)
 
 ## Matriz de entrega
 
 | Subsistema | Implementación | Integración | Pruebas | Validación live | Pendientes |
 |---|---|---|---|---|---|
-| Backend transaccional | DEF-04 y DEF-03 implementados en `services/{faenas,transport,dashboard,assignments}.py` y rutas/DTO | Transporte enlazado con ofertas, términos, historial, F05, F07 y dashboard | Validado localmente con faena y ruta creadas por HTTP, última plaza concurrente, recuperación y CSV. `test_backend_final_release.py` y `test_release_qa_gate.py` | Salud de revisión previa accesible. Validación de la revisión candidata pendiente | Revisar e integrar con autorización |
+| Backend transaccional | DEF-04 y DEF-03 implementados en `services/{faenas,transport,dashboard,assignments}.py` y rutas/DTO | Transporte enlazado con ofertas, términos, historial, F05, F07 y dashboard | Validado localmente con faena y ruta creadas por HTTP, última plaza concurrente, recuperación y CSV. `test_backend_final_release.py` y `test_release_qa_gate.py` | Salud y readiness accesibles; validación de la revisión desplegada pendiente | Integrado en `develop`; verificar la revisión desplegada |
 | Motores matemáticos | F05 usa una solución inicial factible en `optimization/yunta_opt/solver.py`. F07 comparte elegibilidad de lectura y escritura | Propuesta F05, despacho gobernado, FIFO, recuperación y What-If consumen el snapshot | Validado localmente en suite y benchmark. 36 muestras por revisión con 0 violaciones. Mediana en estrés 7→644, FIFO 624 | F05/F07 y diagnóstico What-If verificados en Railway por HTTP 200 en modo de lectura | Despacho gobernado y jobs apagados en Railway. Medir SLA y optimalidad según escenario |
 | Agentes LLM | Cuatro agentes en la base. `smart_profile.py` y `llm_client.py` corrigen la exposición de competencias previas y protegen los cambios de entrevista mientras responde el LLM. `smart_filter.py` expone métricas | Pasaporte, filtro, enriquecimiento y evaluación mediante agente estructurado | Validación local con adaptador de pruebas, aserción sobre contexto y arneses en `tools/live_eval/` | El equipo verificó Smart Profile con 61/61 y F1 1,00 sobre la base limpia de `088a27e`. Este cierre verificó también los otros tres agentes con Mistral real | Verificar el prompt v4 del candidato y repetir casos con pasaporte ya poblado |
 | Pasaporte laboral | Implementado e integrado en la base | Entrevista confirmada → competencias persistidas → propuesta compatible F05. Proof alimenta historial | Validado localmente con `test_backend_final_release.py`, `test_passport_api.py` y `test_agents_llm.py` | Confirmaciones reales sobre valores que ya existían y propuestas rechazadas por el arnés. Escritura nueva y consumo live pendientes | Confirmar el recorrido completo del candidato |
@@ -49,7 +48,11 @@ por chat. La prueba root de síntesis/transcripción requiere `ELEVENLABS_API_KE
 requiere teléfonos autorizados. La continuidad en Railway requiere observar el mismo volumen
 después de un reinicio o redespliegue autorizado.
 
-- Acción manual de operación. Revisar el candidato y coordinar una demo sintética que permita
-  cambiar la revisión, verificar el volumen y ejecutar los casos restantes.
+El despliegue público informa 13 migraciones, `auth_demo: OK`, optimizador y What-If en modo lectura,
+y datos sintéticos (consulta del 2026-12-13). Eso no certifica por sí solo la persistencia entre
+redespliegues ni cierra B-135/B-136.
+
+- Acción manual de operación. Revisar la revisión desplegada y coordinar una demo sintética que permita
+  verificar el volumen y ejecutar los casos restantes.
 - Acción del agente. Repetir los 61 casos con `smart_profile.v4`, el gate HTTP y los sondeos
   correspondientes, y registrar resultados y revisión desplegada aquí.

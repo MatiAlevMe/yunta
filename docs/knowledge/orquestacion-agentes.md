@@ -26,11 +26,12 @@ documentada solo como referencia y no se recomienda ahora; si se elige, exige su
 | OpenCode | `v2.4.5`, instalado |
 | Licencia de OpenCode | MIT |
 | Configuración global | `~/.config/opencode/` (`opencode.jsonc`, `cli.json`, `AGENTS.md`) |
-| Configuración de proyecto en Yunta | No existe `opencode.json` ni `.opencode/` |
+| Configuración de proyecto en Yunta | `opencode.json` y `.opencode/` presentes (ADR 0009) |
 | Gentle AI | No instalado (`gentle-ai` no está en el `PATH`) |
 
-Conclusión: hoy la orquestación se hace con lo que OpenCode ya trae. Cualquier otra cosa sería una
-capa nueva sobre algo que todavía no se ha probado.
+Conclusión de la investigación original (2026-12-06): en esa fecha la orquestación se hacía con lo que
+OpenCode ya trae. El ADR 0009 y la guía posterior adoptaron una configuración de proyecto; este
+documento conserva el análisis, no el estado vigente.
 
 ## 3. OpenCode nativo: sí puede hacerlo
 

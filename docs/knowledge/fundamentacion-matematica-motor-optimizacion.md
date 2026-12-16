@@ -4,6 +4,10 @@
 >
 > **Alcance y límites:** este documento **no modifica el P0 congelado** del [`ADR 0002`](../decisions/0002-seleccion-coordinacion-cuadrillas.md) ni de la [`especificación del MVP`](../plans/2026-12-05-mvp-cuadrillas.md), no autoriza escribir código ni agregar dependencias antes de cerrar T0 y aprobar T1, y **toda comparativa `B0 / B1 / B2` es estrictamente simulación sobre datos sintéticos**, nunca piloto real ni ahorro auditado.
 
+> **Nota de lectura (2026-12-15):** este documento conserva la investigación previa a la
+> implementación. El ADR 0003 fijó el stack y el MVP se implementó en `develop`; las fórmulas y los
+> límites se mantienen como fundamentación, no como descripción del estado actual.
+
 ## Resumen ejecutivo
 
 El diseño de un motor determinista de optimización para Yunta (`mvp-cuadrillas`) exige resolver dos frentes en paralelo: la alineación estricta con las compuertas de gobernanza del repositorio público `MatiAlevMe/yunta` (rama `develop`) y la fundamentación matemática en Investigación Operativa (*Operations Research*, OR). La revisión de `HANDOFF.md`, `PLAN.md`, `ARRANQUE.md`, `ROLES.md`, `RECURSOS.md` y la [`especificación del MVP`](../plans/2026-12-05-mvp-cuadrillas.md) confirma una brecha crítica entre la visión de producto y el alcance congelado: el P0 está fijado en reglas deterministas auditables para 2 faenas y 8–10 trabajadores sintéticos sin código ni stack aprobado aún (bloqueado hasta cerrar T0 y aprobar el ADR T1), y deja explícitamente fuera del P0 el canal de voz/ElevenLabs, cualquier *scoring* o priorización por historial, el análisis *What-If* y el *benchmark* `B0 / B1 / B2`.

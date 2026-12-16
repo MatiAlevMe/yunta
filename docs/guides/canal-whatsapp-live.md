@@ -111,13 +111,13 @@ Registrar modelos de teléfono solo si aporta; no registrar números completos. 
 - Si el canal falla, mantener `CHANNEL_MODE=simulated` y decir en demo/pitch que el canal real no está
   probado.
 - Rotar tokens y contraseñas si se compartieron; revocar números de prueba que ya no se usen.
-- Actualizar `BACKLOG.md` B-010/B-124 con el resultado y la fecha, y el handoff de `mvp-cuadrillas`.
+- Actualizar `BACKLOG.md` B-124 con el resultado y la fecha.
 - Un resultado positivo demuestra el flujo de mensajería, **no** adopción, impacto ni cobertura de todos
   los teléfonos o operadores.
 
 ## Referencias
 
 - Prueba T2 y criterios: [`../plans/2026-12-05-mvp-cuadrillas.md`](../plans/2026-12-05-mvp-cuadrillas.md)
-- Configuración y webhook: [`../work/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md`](../work/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md)
+- Configuración y webhook: [`../BACKEND_FINAL_RELEASE.md`](../BACKEND_FINAL_RELEASE.md)
 - Voz y límites: [`../decisions/0003-arquitectura-mvp-cuadrillas.md`](../decisions/0003-arquitectura-mvp-cuadrillas.md)
 - Preparación de pruebas con canales: [`pruebas-agentes.md`](pruebas-agentes.md)

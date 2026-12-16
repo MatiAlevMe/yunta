@@ -179,17 +179,17 @@ Reglas:
 
 ## Evaluación bidireccional diferida
 
-La propuesta de evaluación bidireccional de los blueprints v6–v8 queda **fuera del P0**. Incluye dos mecanismos
-distintos:
+La propuesta de evaluación bidireccional de los blueprints v6–v8 quedó **fuera del P0** y se implementó
+después como etapa separada (ADR 0010). Incluye dos mecanismos distintos:
 
 - trabajador → contratista: reporte de pago, horario, transporte y condiciones, agregado como índice de
   cumplimiento;
 - contratista → trabajador: asistencia y disposición a reconvocar, usadas como prioridad para futuras
   faenas.
 
-El P0 registra `ASISTIO` y `NO_ASISTIO` como hechos operacionales, igual que una cancelación. No los
-convierte en reputación, índice, historial de confianza ni prioridad de asignación. Tampoco agrega una
-tabla de evaluaciones o un porcentaje de cumplimiento simulado.
+El P0 registra `ASISTIO` y `NO_ASISTIO` como hechos operacionales, igual que una cancelación. La etapa
+posterior agrega evaluación bilateral con rectificación y apelación, pero no la convierte en ranking,
+porcentaje de cumplimiento simulado ni prioridad automática de asignación.
 
 ### Riesgos
 

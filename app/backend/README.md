@@ -23,11 +23,14 @@ En Windows, usar `.venv\Scripts\python.exe`. La prueba live de voz necesita
 `ELEVENLABS_API_KEY` con acceso autorizado. Para ejecutar solo la suite local, agregar
 `-k 'not live_tts_to_stt_roundtrip'`.
 
-Desde `app/backend`, para levantar la API con ese mismo intérprete:
+Desde `app/backend`, para levantar la API con el intérprete de la raíz:
 
 ```bash
-../.venv/bin/python -m uvicorn yunta.main:app --port 8000
+../../.venv/bin/python -m uvicorn yunta.main:app --port 8000
 ```
+
+Si se ejecuta desde la raíz, fijar `PYTHONPATH=app/backend`:
+`PYTHONPATH=app/backend .venv/bin/python -m uvicorn yunta.main:app --port 8000`.
 
 `app/backend/.venv` creado solo con `app/backend/requirements.txt` sirve para el backend, pero **no** para
 la suite completa: no incluye `python-multipart` y `tests/test_voice.py` no colecciona.

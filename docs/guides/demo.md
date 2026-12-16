@@ -120,15 +120,16 @@ verificación de identidad. Si la URL y las credenciales se publican, rótalas a
 
 La demo pública vive en `https://yunta-production.up.railway.app/` y despliega la rama `develop`.
 
-Verificado el 2026-12-06: `/`, `/api/salud` y `/api/ready` responden `200`; la base aplica 7 migraciones;
-`auth_demo` informa `OK`; el canal está en `simulated` y la voz en `configured_not_probed`.
+Verificado el 2026-12-13: `/`, `/api/salud` y `/api/ready` responden `200`; la base aplica 13 migraciones;
+`auth_demo` informa `OK`; el optimizador y What-If están activos en modo lectura; WhatsApp y voz se
+informan como `LIVE_UNVERIFIED`.
 
 Límites que hay que declarar al usarla:
 
 - `auth_demo: OK` solo confirma que hay al menos una contraseña demo cargada; no prueba que estén las seis.
-- Los datos son sintéticos y el canal real de WhatsApp no está probado en ese entorno.
-- El reinicio de la base es solo por CLI (`python -m yunta.demo --db /data/demo.sqlite reset --yes`) y
-  exige autorización; no existe ruta HTTP de reset.
+- Los datos son sintéticos; WhatsApp y voz no están verificados en ese entorno.
+- El reinicio de la base es solo por CLI (`PYTHONPATH=app/backend python -m yunta.demo --db /data/demo.sqlite reset --yes`)
+  y exige autorización; no existe ruta HTTP de reset.
 - `/api/salud` no expone el directorio de la base: el montaje de `/data` se revisa en el panel de Railway.
 
 ## Pruebas obligatorias

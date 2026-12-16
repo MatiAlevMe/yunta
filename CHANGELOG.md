@@ -1,6 +1,6 @@
 # Changelog
 
-## Pendiente de publicación — 2026-12-15 · Sincronización documental post-MVP
+## Publicado en `develop` — 2026-12-15 · Sincronización documental post-MVP
 
 - `AGENTS.md`, `SECURITY.md` y `CONTRIBUTING.md` describen el stack, la superficie de seguridad y las
   puertas de integración vigentes.
@@ -10,6 +10,7 @@
 - Los handoffs de `backend-final-release` y `frontend-inicial` reflejan la integración en `develop`;
   la validación desplegada, `smart_profile.v4` y la persistencia entre redespliegues siguen abiertas.
 - No se modificó código, ADR, especificaciones aprobadas ni `docs/archive/`.
+- `main` no se modificó en esta sesión; la promoción queda para otra decisión.
 - `gitleaks dir`: 3 hallazgos de `generic-api-key` en fixtures de pruebas y placeholders `<secreto>`
   de un documento archivado; no son credenciales reales y no se alteró su contenido.
 

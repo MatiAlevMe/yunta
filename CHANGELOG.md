@@ -10,6 +10,8 @@
 - Los handoffs de `backend-final-release` y `frontend-inicial` reflejan la integración en `develop`;
   la validación desplegada, `smart_profile.v4` y la persistencia entre redespliegues siguen abiertas.
 - No se modificó código, ADR, especificaciones aprobadas ni `docs/archive/`.
+- `gitleaks dir`: 3 hallazgos de `generic-api-key` en fixtures de pruebas y placeholders `<secreto>`
+  de un documento archivado; no son credenciales reales y no se alteró su contenido.
 
 ## Publicado en `develop` — 2026-12-06 · Cierre del backend final y web V4
 

@@ -45,7 +45,7 @@ sin una cadena previa de llamadas**.
 ### Canales y relación
 
 - Venta directa mediante los fundadores.
-- WhatsApp como candidato operativo, no como integración aprobada ni ventaja exclusiva.
+- WhatsApp como canal implementado, con verificación live parcial y sin presentarlo como ventaja exclusiva.
 - Referidos entre contratistas.
 - OMIL y gremios como vías de contacto por explorar, no como socios.
 
@@ -69,7 +69,7 @@ completarse con evidencia.
 | Contratistas inscritos en la Inspección del Trabajo | **Segmento a prospectar.** La inscripción no implica vinculación ni verificación por Yunta. |
 | Asociaciones de agricultores | **Prospecto.** No hay relación, convenio ni respaldo. |
 | Sindicatos de temporeros | **Prospecto.** No hay relación, representación ni respaldo. |
-| WhatsApp, ElevenLabs y Croma | **Proveedores candidatos.** No hay stack aprobado, credenciales, contrato ni integración demostrada. |
+| WhatsApp, ElevenLabs y Croma | **Integraciones implementadas en el MVP.** WhatsApp y voz mantienen verificación live parcial (B-124); Croma tiene costo y revisión legal pendientes (B-148, B-107). |
 
 Ninguna mención en el canvas autoriza a afirmar afiliación institucional, alianza, acceso a bases de
 datos o canal de adquisición disponible.
@@ -113,7 +113,7 @@ del canvas no sustituyen esa puerta.
 | Tema | Resolución |
 |---|---|
 | **Faenas** | La demo P0 mantiene **dos faenas superpuestas** para probar doble compromiso, cupos y recuperación. Un **piloto futuro con una faena** puede validar adopción, canal y reemplazo, pero no la coordinación multifaena. |
-| **Canal y audio** | El P0 exige un canal real de texto probado; WhatsApp es solo candidato. Audio, transcripción y síntesis quedan en **P1**, después del flujo de texto y de resolver privacidad, retención y costos. |
+| **Canal y audio** | El canal de texto se probó entre dos teléfonos. WhatsApp y voz siguen con verificación live parcial (B-124); audio, transcripción y síntesis mantienen pendientes de privacidad, retención y costo. |
 | **Salida operativa** | “Nómina ordenada” se interpreta como **lista de confirmados**. La salida opcional es un CSV genérico con faena, horario y estado de aceptación; no es nómina, contrato, pago ni archivo compatible con un ERP. |
 | **OMIL y gremios** | Prospectos para conversar. No son socios, no aportan trabajadores y no validan el producto. |
 | **Promesa** | El valor a demostrar es consistencia de cupos y recuperación trazable, no eliminar toda llamada ni garantizar cobertura. |
@@ -177,7 +177,7 @@ No usar este canvas para afirmar:
 - funciones ausentes en competidores o superioridad no auditada;
 - certificación o verificación de contratistas por Croma;
 - compatibilidad con Mi DT, MiEst, Agrak, Agroprime, nómina o ERP;
-- que audio, WhatsApp o cualquier proveedor ya estén integrados.
+- que audio, WhatsApp o cualquier proveedor estén plenamente verificados en producción.
 
 Las afirmaciones sobre competencia se limitan a lo declarado por cada producto y registrado con fuente
 y fecha en [`competencia.md`](competencia.md). Las cifras de mercado o territorio siguen sujetas a las

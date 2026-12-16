@@ -1,4 +1,4 @@
-# Yunta Web — Prototipo P0 (`app/web/`)
+# Yunta Web — web V4 (`app/web/`)
 
 Frontend del MVP de coordinación de cupos y recuperación de cuadrillas agrícolas (`ADR 0003 D9`).
 
@@ -42,17 +42,20 @@ recién reiniciada y la UI en el mismo origen que `/api`:
 
 ```bash
 # 1. Reiniciar la base con passwords sintéticos definidos en el entorno
-python -m yunta.demo --db data/demo.sqlite reset --yes
+PYTHONPATH=app/backend python -m yunta.demo --db data/demo.sqlite reset --yes
 
 # 2a. Build servida por uvicorn (desde la raíz)
 VITE_API_MODE=http npm --prefix app/web run build
-WEB_DIST=app/web/dist python -m uvicorn yunta.main:app --port 8791
+PYTHONPATH=app/backend WEB_DIST=app/web/dist python -m uvicorn yunta.main:app --port 8791
 # 2b. o servidor de desarrollo con proxy: VITE_API_MODE=http npm run dev  →  BASE_URL=http://localhost:5173
 
 # 3. Ejecutar el recorrido (otra terminal)
 cd app/web
 DEMO_PASSWORD_CONTRATISTA=... DEMO_PASSWORD_TRABAJADOR=... DEMO_PASSWORD_TRABAJADOR2=... DEMO_PASSWORD_TRABAJADOR3=... DEMO_PASSWORD_TRABAJADOR4=... DEMO_PASSWORD_REVISOR=... BASE_URL=http://127.0.0.1:8791 npm run e2e:demo
 ```
+
+En PowerShell, definir `$env:PYTHONPATH='app/backend'`, `$env:VITE_API_MODE='http'` y
+`$env:WEB_DIST='app/web/dist'` antes del comando correspondiente.
 
 `E2E_OUT` cambia la carpeta de reporte y capturas (por defecto `app/web/e2e-artifacts/`, ignorada por Git),
 `PLAYWRIGHT_CHANNEL` el navegador (Chrome instalado por defecto) y `ONLY` limita los pasos por prefijo. El

@@ -390,5 +390,5 @@ Después de elegir:
 
 - [x] Escribir un ADR de selección con razón y descartes.
 - [x] Especificar el MVP en `docs/plans/`.
-- [ ] Definir stack mediante un ADR de arquitectura.
+- [x] Definir stack mediante un ADR de arquitectura (ADR 0003 aceptado).
 - [ ] Actualizar el handoff y el roadmap cuando cierre la validación.

@@ -1,9 +1,10 @@
-# Candidato de cierre del backend de Yunta
+# Contratos y verificación del backend de Yunta
 
-Rama local `fix/ultimoms-fixes-definito` · Base de integración `origin/develop` (`46670df`).
+Integrado en `develop`; el estado de despliegue y los pendientes viven en el handoff del slug
+`backend-final-release`.
 
 La API y sus contratos se publican en `/openapi.json` y `/docs` desde el backend. Esta guía cubre
-el flujo que consume el frontend y las condiciones para verificar el candidato.
+el flujo que consume el frontend y las condiciones para verificarlo.
 
 ## Sesión y errores
 
@@ -192,5 +193,5 @@ requiere un identificador de asignación sintética del contratista. Los escenar
 del smoke son lecturas o propuestas. Para verificar WhatsApp y voz, usar el procedimiento y
 dispositivos autorizados. [Guía del canal WhatsApp](guides/canal-whatsapp-live.md)
 
-El estado de ejecución, la matriz y el benchmark están en el handoff de la rama.
+El estado de ejecución, la matriz y el benchmark están en el handoff del slug.
 [Handoff](work/backend-final-release/HANDOFF.md)

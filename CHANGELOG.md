@@ -1,5 +1,27 @@
 # Changelog
 
+## Pendiente de publicación — 2026-12-15 · Sincronización documental post-MVP
+
+- `AGENTS.md`, `SECURITY.md` y `CONTRIBUTING.md` describen el stack, la superficie de seguridad y las
+  puertas de integración vigentes.
+- `docs/PROJECT_CONTEXT.md`, `docs/ROADMAP.md` y `docs/README.md` separan arquitectura estable, trabajo
+  futuro y slugs activos, sin duplicar conteos ni estados puntuales.
+- `BACKLOG.md` reconcilia IDs duplicados y estados con evidencia; B-153 y B-154 conservan Proof y C15.
+- Los handoffs de `backend-final-release` y `frontend-inicial` reflejan la integración en `develop`;
+  la validación desplegada, `smart_profile.v4` y la persistencia entre redespliegues siguen abiertas.
+- No se modificó código, ADR, especificaciones aprobadas ni `docs/archive/`.
+
+## Publicado en `develop` — 2026-12-06 · Cierre del backend final y web V4
+
+- Backend final integrado en `develop` (`3de3002`): transporte en faenas, Proof QR/OTP, dashboard
+  transaccional, outbox y migraciones 012 y 013.
+- Web V4 integrada en `develop` (`6d565b1`): design system, navegación por rol y pantallas conectadas
+  al backend real, con E2E local.
+- `main` recibió el squash del PR #11 (`08ed3d5`) con el árbol de código de `develop`; el delta
+  posterior es documental.
+- Deuda residual: B-135/B-136, B-153/B-154, validación de la revisión desplegada y ratificación del
+  ADR 0007 (B-137).
+
 ## Publicado en `develop` — 2026-12-06 · Cierre del MVP de cuadrillas
 
 - `mvp-cuadrillas` cerrado en su mínimo crítico y archivado en `docs/archive/mvp-cuadrillas/`.

@@ -6,8 +6,13 @@ en los handoffs de los slugs activos, lo histórico en `CHANGELOG.md` y lo cerra
 
 ## 0. Qué es este repositorio
 
-Yunta es una base pública de investigación y experimentación para agentes de IA en industrias
-esenciales y desatendidas. Todavía no contiene una aplicación ni un producto elegido.
+Yunta es un repositorio público de investigación, producto y MVP para agentes de IA en industrias
+esenciales y desatendidas. La dirección elegida es coordinación de cupos y recuperación de cuadrillas
+agrícolas (ADR 0002); la arquitectura y el stack están en el ADR 0003.
+
+El código vive en `app/backend` (Python/FastAPI + SQLite), `app/web` (React + Vite + TypeScript),
+`optimization/` (motor matemático puro) y `voice/`. La demo usa datos sintéticos. No existe validación
+con usuarios, piloto ni producto comercial: no inventar adopción, impacto ni premios.
 
 No inventar arquitectura, datos, métricas, usuarios ni resultados. Si falta contexto, detenerse y
 preguntar.
@@ -30,16 +35,23 @@ preguntar.
 
 ## 2. Stack y comandos
 
-Esta base es documental. No hay aplicación, dependencias, instalación, build ni pruebas de software.
+Stack vigente: Python 3.14 + FastAPI + SQLite, React 19 + Vite + TypeScript, Tailwind CSS, Docker y
+Railway. Los comandos completos, variables y límites viven en `README.md`, `app/backend/README.md` y
+`app/web/README.md`.
 
 | Componente | Comando |
 |---|---|
-| Instalar | No aplica todavía |
-| Desarrollo | No aplica todavía |
-| Pruebas | No aplica todavía |
-| Build | No aplica todavía |
+| Instalar | `python3.14 -m venv .venv`, `.venv/bin/pip install -r requirements.txt -r app/backend/requirements.txt` y `npm --prefix app/web install` |
+| Desarrollo | `PYTHONPATH=app/backend .venv/bin/python -m uvicorn yunta.main:app --port 8000` y `VITE_API_MODE=http npm --prefix app/web run dev` |
+| Pruebas | `DATABASE_PATH="$(mktemp -d)/demo.sqlite" .venv/bin/python -m pytest -q app/backend/tests optimization/tests tests` |
+| Typecheck/build web | `npm --prefix app/web run typecheck` y `npm --prefix app/web run build` |
+| Build y ejecución | `docker build -t yunta .` |
 
-No agregar un stack antes de que exista un ADR aprobado en `docs/decisions/`.
+En Windows, usar `.venv\Scripts\python.exe`. Las pruebas live de proveedores, navegador y Docker
+requieren credenciales y herramientas autorizadas; no se presentan como ejecutadas si faltan.
+
+Agregar dependencias, runtime, CI o servicios externos requiere ADR aprobado en `docs/decisions/` y la
+puerta de aprobación correspondiente.
 
 ## 3. Documentación
 

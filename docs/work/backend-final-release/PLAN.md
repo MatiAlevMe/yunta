@@ -1,8 +1,9 @@
 # Plan de cierre técnico del backend
 
-- Rama local `fix/ultimoms-fixes-definito` desde `18cc436`, reconciliada con `origin/develop` en `46670df`.
+- Integrado en `develop` (merge `3de3002`)
 - Responsables por rol: Backend, investigación de operaciones y QA.
 - Objetivo: incluir transporte para nuevas faenas, Proof QR/OTP, dashboard y evidencia reproducible de la regresión.
+- Trabajo pendiente: validación de la revisión desplegada, prompt `smart_profile.v4`, persistencia entre redespliegues y cierre de deuda del backlog.
 
 | Unidad | Criterio verificable |
 |---|---|

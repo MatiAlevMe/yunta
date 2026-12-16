@@ -1,6 +1,6 @@
 # PLAN — frontend-inicial
 
-**Slug:** `frontend-inicial` · **Rama:** `feat/frontend-inicial` (local, desde `develop`) · **Responsable de rol:**
+**Slug:** `frontend-inicial` · **Rama:** integrado en `develop` (`6d565b1`) · **Responsable de rol:**
 carril Frontend/UX; nominal en vacío explícito.
 
 ## Problema
@@ -28,7 +28,7 @@ fuente visual; `develop` es la fuente funcional.
 - Q01–Q03 (WhatsApp): son el canal externo, no pantallas web.
 - Cambios de backend salvo bloqueo de integración justificado y documentado.
 - Boletas, liquidaciones, firma y pagos.
-- Merge a `develop` o push (requiere autorización explícita).
+- Merge a `main` o push (requiere autorización explícita).
 
 ## Decisiones
 

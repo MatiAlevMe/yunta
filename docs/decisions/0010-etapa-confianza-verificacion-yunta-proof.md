@@ -86,5 +86,5 @@ legal y una autorización posterior. El slug de trabajo es `release-trust-proof`
 - [`0003-arquitectura-mvp-cuadrillas.md`](0003-arquitectura-mvp-cuadrillas.md)
 - [`0004-alcance-ampliado-por-etapas.md`](0004-alcance-ampliado-por-etapas.md)
 - [`0007-extensiones-operacionales-por-bandera.md`](0007-extensiones-operacionales-por-bandera.md)
-- `docs/work/mvp-cuadrillas/features/09_Confianza_Croma.md`, `10_Evaluacion_Bilateral.md`,
+- `docs/archive/mvp-cuadrillas/features/09_Confianza_Croma.md`, `10_Evaluacion_Bilateral.md`,
   `13_Yunta_Proof.md`, `16_Offline_Sincronizacion.md`

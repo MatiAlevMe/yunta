@@ -144,7 +144,7 @@ plataforma laboral completa:
 
 - [`ADR 0002`](../decisions/0002-seleccion-coordinacion-cuadrillas.md)
 - [`MVP`](../plans/2026-12-05-mvp-cuadrillas.md)
-- [`Plan de implementación`](../work/mvp-cuadrillas/PLAN.md)
+- [`Plan de implementación`](../archive/mvp-cuadrillas/PLAN.md)
 - [`Estrategia comercial`](estrategia-comercial.md)
 - [`Validación de usuarios`](../guides/validacion-usuarios.md)
 - [`Competencia`](competencia.md)

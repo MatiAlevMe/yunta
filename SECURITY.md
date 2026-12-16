@@ -2,9 +2,17 @@
 
 ## Alcance actual
 
-Yunta es una base documental. No contiene aplicación, backend, base de datos ni dependencias
-ejecutables. La superficie principal hoy es la filtración accidental de información en documentos,
-issues, pull requests o historial de Git.
+Yunta contiene una aplicación de demostración con API FastAPI, web React, SQLite, Docker y despliegue
+en Railway. La superficie incluye, además del repositorio y su historial:
+
+- sesiones demo por cookie `HttpOnly`, usuarios y contraseñas sintéticas;
+- API HTTP, webhooks firmados de WhatsApp y llamadas a proveedores externos;
+- base SQLite y volumen persistente, archivos y enlaces compartidos con expiración;
+- captura offline y sincronización idempotente de llegadas;
+- agentes LLM con salida estructurada y fallo cerrado.
+
+La autenticación es de demostración, no de producción. El alcance completo y sus límites están en
+`docs/PROJECT_CONTEXT.md` y los ADR de `docs/decisions/`.
 
 ## Reportar un problema
 
@@ -37,11 +45,12 @@ No se promete un plazo de respuesta que el equipo no haya acordado.
 
 ## Dependencias y despliegue
 
-Cuando exista código, este documento deberá incorporar:
-
-- versiones soportadas;
-- análisis de dependencias;
-- manejo de secretos en servidor;
-- retención y borrado de datos;
-- amenazas del canal de voz, archivos y enlaces;
-- procedimiento de respuesta a incidentes.
+- Versiones soportadas: Python 3.14 y Node.js 22 o superior, según `README.md`.
+- Las dependencias se instalan desde `requirements.txt` y `app/backend/requirements.txt`; no se
+  versionan entornos virtuales ni `node_modules`.
+- Los secretos viven en variables de entorno o en el panel del proveedor, nunca en Git ni en logs.
+- La base SQLite se monta en un volumen persistente; la retención y el borrado de datos todavía no
+  tienen política formal (B-006).
+- Los canales de voz, archivos y enlaces compartidos requieren revisión de amenazas antes de producir.
+- Ante un incidente: revocar la credencial, rotarla, revisar logs sin exponer datos y registrar el
+  alcance. Una reescritura de historial exige backup y autorización explícita.

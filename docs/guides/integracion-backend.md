@@ -1,7 +1,8 @@
 # Integración con el backend del MVP
 
 > Procedimiento para conectar funciones, agentes y frontend al Core sin duplicar escritura de estado.
-> Especificación de arquitectura: `docs/work/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md`. Ante
+> El contrato vigente está en [`../BACKEND_FINAL_RELEASE.md`](../BACKEND_FINAL_RELEASE.md); el
+> antecedente congelado, en `docs/archive/mvp-cuadrillas/backend/INTEGRACION_BACKEND.md`. Ante
 > contradicción, mandan los ADR 0002, 0003 y 0004.
 
 ## 1. Qué existe hoy
@@ -9,7 +10,7 @@
 | Capacidad | Estado | Dónde |
 |---|---|---|
 | Contratos, DTO y errores | Implementado | `app/backend/yunta/contracts/` |
-| Migraciones con checksum, invariantes I1–I8 y tablas de extensión | `001`–`010`. La auditoría del outbox se añade con `009`, incluso en bases que ya tienen `010` del Pasaporte. | `app/backend/yunta/persistence/` |
+| Migraciones con checksum, invariantes I1–I8 y tablas de extensión | `001`–`013`. La auditoría del outbox se añade con `009`, incluso en bases que ya tienen `010` del Pasaporte. | `app/backend/yunta/persistence/` |
 | Cupos, FIFO, recuperación, llegadas, panel y export CSV (F12/F16) | Implementado | `app/backend/yunta/services/`, `api/routes.py` |
 | Login demo con usuarios, contraseña, roles, CSRF y rate limit 429 (ADR 0006) | Implementado | `yunta/auth/`, `yunta/api/auth_routes.py` |
 | API demo con roles, tenant, `/ready`, `/session`, `/workers`, `/demo/*`, `/arrivals/sync` | Implementado | `app/backend/yunta/api/` |
@@ -21,7 +22,7 @@
 
 ## 2. Conectar el frontend
 
-1. Levantar el backend: `cd app/backend && python -m uvicorn yunta.main:app --port 8000`.
+1. Levantar el backend desde la raíz: `PYTHONPATH=app/backend .venv/bin/python -m uvicorn yunta.main:app --port 8000`.
 2. Definir `DEMO_PASSWORD_CONTRATISTA`, `DEMO_PASSWORD_TRABAJADOR`,
    `DEMO_PASSWORD_TRABAJADOR2`, `DEMO_PASSWORD_TRABAJADOR3`, `DEMO_PASSWORD_TRABAJADOR4` y
    `DEMO_PASSWORD_REVISOR` (nunca en Git) y crear la base demo:

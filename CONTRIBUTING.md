@@ -28,10 +28,11 @@ No cambies la configuración global ni publiques correos personales.
 | Corrección | `fix/<tema>` | Defectos o afirmaciones incorrectas |
 | Mantención | `chore/<tema>` | Workflow, plantillas, configuración |
 
-`develop` es la rama de integración del equipo: admite push directo de cambios verificados y no exige
-revisión obligatoria. Su force-push y borrado están bloqueados. `main` es la rama estable y solo se
-actualiza mediante pull request revisado y autorización explícita. El trabajo parte de `develop`; los
-hitos estables se promueven a `main`.
+`develop` es la rama de integración del equipo. Integrar o publicar en ella (merge local y push)
+requiere autorización explícita en el momento, además de verificación previa; la revisión es
+recomendable, pero no obligatoria. `main` es la rama estable y solo se actualiza mediante pull request
+revisado por otra persona y autorización explícita. El trabajo parte de `develop` en ramas cortas
+locales; los hitos estables se promueven a `main`.
 
 Commits en español, atómicos y con el formato:
 
@@ -47,7 +48,7 @@ Ejemplos: `docs(competencia): agregar empleo estacional`, `fix(candidatos): corr
 - Título y descripción explican problema, cambio y verificación.
 - Incluye fuentes, fechas y límites cuando agrega investigación.
 - Para integrar a `main`, un integrante distinto del autor revisa antes del merge. En `develop` la
-  revisión es recomendable, pero no obligatoria.
+  revisión es recomendable, pero la integración y el push requieren autorización explícita.
 - No se integra un PR con placeholders, secretos, datos personales o enlaces rotos.
 - No se hace merge solo porque la demo “se ve bien”: debe existir una verificación ejecutada.
 - No se publican resultados, métricas o integraciones simuladas como reales.
@@ -91,7 +92,7 @@ Si un cambio modifica alcance, licencia, arquitectura, datos o promesa pública:
 
 ## Reportes
 
-- Errores documentales o enlaces roto: issue público sin datos sensibles.
+- Errores documentales o enlaces rotos: issue público sin datos sensibles.
 - Vulnerabilidades o filtración potencial: seguir [`SECURITY.md`](SECURITY.md), nunca abrir un issue
   con la información sensible.
 - Conducta o conflicto interno: tratarlo en el canal privado del equipo, no en issues públicos.

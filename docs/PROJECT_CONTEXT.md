@@ -4,16 +4,16 @@
 
 ## Qué es
 
-Yunta es una base pública de investigación y experimentación para construir agentes de IA que operen
-en industrias esenciales y desatendidas. El objetivo es reducir trabajo operativo a personas que
-trabajan en terreno, sin exigirles un computador, un dashboard o un teclado.
+Yunta es un repositorio público de investigación, producto y experimentación para construir agentes de
+IA que operen en industrias esenciales y desatendidas. El objetivo es reducir trabajo operativo a
+personas que trabajan en terreno, sin exigirles un computador, un dashboard o un teclado.
 
 La dirección elegida para el primer MVP es **coordinación de cupos y recuperación de cuadrillas
 agrícolas**, documentada en el [`ADR 0002`](decisions/0002-seleccion-coordinacion-cuadrillas.md). La
-arquitectura, el stack y el despliegue del MVP están en el
-[`ADR 0003`](decisions/0003-arquitectura-mvp-cuadrillas.md). El repositorio contiene un backend mínimo
-y un motor matemático puro verificado con datos sintéticos. Todavía no existe validación con usuarios
-ni un producto comercial.
+arquitectura, el stack y el despliegue están en el
+[`ADR 0003`](decisions/0003-arquitectura-mvp-cuadrillas.md). El repositorio contiene un backend
+FastAPI y una web React funcionales, más un motor matemático puro verificado con datos sintéticos.
+Todavía no existe validación con usuarios ni un producto comercial.
 
 ## Problema y usuarios
 
@@ -43,21 +43,20 @@ persona responsable.
 
 ## Stack y arquitectura
 
-### Estado de implementaciÃ³n verificado
+### Arquitectura
 
-`develop` contiene un backend FastAPI y una UI React/Vite funcionales. El Pasaporte Laboral y los
-agentes Mistral estÃ¡n integrados con confirmaciÃ³n humana, Proof y evaluaciÃ³n bilateral. La UI expone
-el Pasaporte al trabajador autenticado y una consulta restringida al contratista. La verificaciÃ³n local
-actual es 148 pruebas backend, 65 pruebas de optimizaciÃ³n, typecheck y build web; los smoke live de
-proveedores, Playwright independiente y Docker requieren un entorno autorizado.
+- `app/backend`: Python 3.14 + FastAPI, SQLite con SQL explícito y migraciones versionadas, contratos
+  Pydantic, outbox/jobs, canales y agentes.
+- `app/web`: React 19 + Vite + TypeScript + Tailwind, pantallas por rol, cliente HTTP y cola offline.
+- `optimization/`: motor matemático puro sobre snapshots inmutables; el backend conserva la autoridad
+  operacional.
+- `voice/`: integraciones de voz.
+- Despliegue: Docker multi-stage y Railway con volumen persistente en `/data`.
 
-El stack del MVP está fijado en el
-[`ADR 0003`](decisions/0003-arquitectura-mvp-cuadrillas.md): Python 3.14 + FastAPI, React + Vite, SQLite,
-WhatsApp Cloud API, PWA y Railway con respaldo Fly.io. La base sigue siendo documental salvo el backend
-del MVP (`app/backend`) y el paquete matemático puro `optimization/`. El backend integra Pasaporte Laboral,
-agentes Mistral fail-closed, Proof, evaluaciones, WhatsApp/Twilio y snapshots con disponibilidad recurrente.
-El motor no usa HTTP, base de datos, OR-Tools ni proveedores externos. Su estado y pruebas viven en el archivo congelado
-[`docs/archive/optimization-engine/HANDOFF.md`](archive/optimization-engine/HANDOFF.md).
+El MVP integra Pasaporte Laboral, agentes Mistral fail-closed, Proof, evaluaciones bilaterales,
+WhatsApp/Twilio, chat web y snapshots con disponibilidad recurrente. Las capacidades opcionales se
+gobiernan por banderas y ADR. El estado puntual y la verificación viven en los handoffs y en
+`CHANGELOG.md`; este documento no los duplica.
 
 ## Módulos documentales
 
@@ -76,13 +75,14 @@ El motor no usa HTTP, base de datos, OR-Tools ni proveedores externos. Su estado
    `MatiAlevMe`; puede transferirse a una organización cuando exista.
 2. **Licencia.** MIT para el contenido original. No se incorpora código AGPL de FireGuard sin una
    decisión y revisión específicas.
-3. **Alcance inicial.** Documentación y workflow; no hay scaffold ni producto antes de seleccionar el
-   problema.
+3. **Alcance inicial.** Coordinación de cupos y recuperación de cuadrillas agrícolas. El MVP está
+   implementado y se mantiene como demo con datos sintéticos hasta la validación con usuarios.
 4. **Atribución.** Roles públicos; nombres solo con consentimiento.
 5. **Offline.** Deben cubrirse dos escenarios: sin datos móviles y sin señal.
 6. **Internacionalización.** Núcleo adaptable por país; la primera demo será chilena.
 7. **Dirección elegida.** Coordinación de cupos y recuperación de cuadrillas agrícolas, con un
-   contratista y su base existente; validación de usuarios y canal pendiente.
+   contratista y su base existente. El canal de texto se probó entre dos teléfonos; la validación con
+   usuarios y la voz completa siguen pendientes.
 8. **Otras propuestas del equipo.** AgroReserve, HarvestGuard, AgroRecovery, la capa de ejecución rural y
    NFC se conservan como investigación. AgroRecovery es el fallback de la dirección elegida.
 9. **Alcance ampliado por etapas.** La visión funcional amplia se documenta como hoja de ruta en el slug

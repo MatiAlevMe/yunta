@@ -20,6 +20,8 @@ cada trabajador confirma antes de viajar y la vacante se recupera cuando alguien
 - 🚀 **Demo en vivo:** [yunta-production.up.railway.app](https://yunta-production.up.railway.app/)
 - 🎬 **Video demo:** [youtu.be/mwQJbz66ntA](https://youtu.be/mwQJbz66ntA)
 - 📊 **Presentación:** [matialevme.github.io/yunta-pitch](https://matialevme.github.io/yunta-pitch/)
+- 🏗️ **Arquitectura:** [gitdiagram.com/matialevme/yunta](https://gitdiagram.com/matialevme/yunta)
+- 🔎 **Índice de código:** [gitingest.com/matialevme/yunta](https://gitingest.com/matialevme/yunta)
 - 📚 **Documentación:** [docs/README.md](docs/README.md)
 
 ## 📌 El problema

@@ -1,0 +1,40 @@
+# Allowlist acotada para los hallazgos clasificados en `personal-hub/docs/work/gitleaks-yunta`.
+#
+# Se limita a la regla `generic-api-key` y a la línea exacta señalada, no al archivo completo:
+# cualquier otra coincidencia dentro de los mismos archivos se sigue reportando.
+# Revisar al cambiar los fixtures o el bloque de reproducción del documento.
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+  # Fixture sintético: el código se siembra en una base temporal de test y no existe fuera de ella.
+  [[rules.allowlists]]
+  description = "fixture sintético de test_engines_integration"
+  condition = "AND"
+  regexTarget = "line"
+  paths = ['''^app/backend/tests/test_engines_integration\.py$''']
+  regexes = ['''SECRET = "''']
+
+  # Fixture sintético: código de acceso de la demo sembrado en la base temporal del test.
+  [[rules.allowlists]]
+  description = "fixture sintético de test_release_qa_gate"
+  condition = "AND"
+  regexTarget = "line"
+  paths = ['''^app/backend/tests/test_release_qa_gate\.py$''']
+  regexes = ['''demo_access_code=''']
+
+  # Valor de ejemplo: el bloque de reproducción usa el marcador `<secreto>` en lugar de una clave.
+  [[rules.allowlists]]
+  description = "marcador de ejemplo en el documento de validación archivado"
+  condition = "AND"
+  regexTarget = "line"
+  paths = ['''^docs/archive/release-passport-llm/VALIDACION_MISTRAL_LIVE\.md$''']
+  regexes = ['''MISTRAL_API_KEY=<secreto>''']
+
+  # Archivo local de credenciales de la demo: `.gitignore` lo excluye de Git y nunca estuvo versionado.
+  [[rules.allowlists]]
+  description = "archivo local de entorno, no versionado"
+  paths = ['''^\.env\.validation$''']
